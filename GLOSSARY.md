@@ -6,6 +6,10 @@ A video player for learning foreign languages: it plays video with one or two su
 
 ### Subtitles
 
+**Subtitle track**:
+One subtitle file shown with the video. At most two are shown at once, Track 1 and Track 2; Cue navigation follows Track 1, or Track 2 when Track 1 is absent or hidden.
+_Avoid_: Subtitles, subtitle file, stream
+
 **Cue**:
 One timed entry of a subtitle track: a stretch of text shown from a start time to an end time.
 _Avoid_: Subtitle line, caption, entry

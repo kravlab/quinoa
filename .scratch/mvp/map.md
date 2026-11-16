@@ -24,12 +24,13 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - [Webview options for Kotlin Multiplatform on Linux desktop and Android](issues/03-kmp-webview.md): top-level webviews avoid framing blocks; system Android WebView via `AndroidView` on Android, JCEF in `SwingPanel` on Linux (about 100-156 MB added); no official Compose WebView, and the only cross-platform wrapper depends on archived KCEF.
 - [StarDict format, parsers, and a fast lookup representation](issues/04-stardict-format.md): no parser fits both stacks (JVM `stardict4j` is GPL-3.0, JS options have gaps), so own importer; convert each dictionary into one SQLite file with normalized keys, synonyms and Hunspell-generated inflected forms as extra keys.
 - [Clickable subtitle behavior in the MVP](issues/05-clickable-subtitles-behavior.md): words only (apostrophe and hyphen keep a word whole, digit-only words not clickable), no sentence button; a click pauses and the pop-up resumes on close; one tab per enabled StarDict dictionary, no language matching; anchored panel on desktop, bottom sheet on Android.
+- [Player feature scope of the MVP](issues/06-mvp-player-scope.md): two tracks (track 1 bottom, track 2 top), standard controls, fullscreen, speed 0.5-2.0, Cue navigation on fixed keys (Linux) and panel buttons (Android), font size per track only, separate desktop and Android UIs; same-name SRT auto-loaded on Linux only.
 
 ## Not yet specified
 
 - Shape and contents of the final MVP specification document.
-- MVP persistence model: settings, playback position, per-file state.
-- Build and distribution for Linux and Android.
+- MVP persistence model: settings, playback position, per-file state (including whether loaded tracks, per-track font size and speed are remembered per file).
+- Build and distribution for Linux and Android (including whether a sandboxed Linux build, such as Flatpak, can read the same-name SRT next to a video).
 - Testing strategy.
 - Converting subtitles into a format the app can use quickly and efficiently (depends on the stack). For dictionaries the SQLite representation is chosen; still open: where import and inflected-form generation run (Lucene is JVM-only, a PWA has no equivalent), key normalization rules per language (including elision such as French `l'homme`, since a word keeps its apostrophe; the language is a property of the dictionary, not of the subtitle track), and Hunspell data licenses.
 - Reporting errors as pop-up messages in the MVP.
