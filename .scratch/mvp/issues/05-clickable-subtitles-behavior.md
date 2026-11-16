@@ -1,8 +1,24 @@
 # Clickable subtitle behavior in the MVP
 
 Type: grilling
-Status: open
+Status: resolved
 
 ## Question
 
 How do clickable subtitles behave in the MVP? Decide: how a Cue's text is split into clickable words (punctuation, apostrophes, hyphens, languages without spaces); how sentences are detected and where the sentence button sits; what a click on the sentence button shows in the MVP, given that the only MVP translation source, StarDict, is available for words only; whether playback pauses on click and resumes when the pop-up closes; what the translation pop-up looks like and how it is dismissed on desktop and on mobile.
+
+## Answer
+
+Words of a Cue are clickable, sentences are not in the MVP; a click pauses playback and opens a translation pop-up with one tab per StarDict dictionary. Decided in a grilling session:
+
+- Word splitting: a word is a run of letters and digits; an apostrophe or hyphen inside a word does not split it (`don't`, `mother-in-law` are one click unit); punctuation and whitespace are not clickable. Languages written without spaces (Chinese, Japanese, Thai) are not segmented in the MVP. Known cost: French `l'homme` is one word, so lookup has to strip the elision (key normalization, still open on the map).
+- SRT text: inline tags (`<i>`, `<b>`, `<u>`, `<font color>`) render as style and do not split a word; lookup gets the text without tags. A line break inside a Cue separates words; words hyphenated across lines are not joined. Dialogue dashes and annotations such as `[music]` follow the general rules (the dash is not clickable, `music` is). A word made only of digits (`1999`, `42`) is not clickable; a mixed one (`4th`, `mp3`) is.
+- Sentence button: none in the MVP, because StarDict, the only MVP translation source, translates words only. Sentence detection and the button's position are decided together with the first sentence translation source (webview translator or AI API), beyond the MVP. The architecture only needs a translation source to declare what it translates (words, sentences).
+- Playback: a click pauses the video. Closing the pop-up resumes playback only if the video was playing at the moment of the click. If the user presses play or seeks while the pop-up is open, the pop-up closes and nothing resumes automatically. A click on another word while the pop-up is open replaces its content and keeps the original "was playing" state. No setting for this in the MVP.
+- Tabs: every configured StarDict dictionary is a separate translation source and a separate tab named after its `bookname`; tab order is set in the settings. All tabs are shown; a tab without a result is dimmed; the pop-up opens on the first tab with a result.
+- Header and empty states: the pop-up header shows the clicked word as written in the subtitle; when the article was found through another form (`ran` -> `run`), the tab shows the found headword above the article. When no dictionary has the word, the pop-up still opens (and the video is paused) with "not found" on every tab. When no dictionary is configured, words stay clickable and the pop-up shows a message and a "connect a dictionary" button that opens the settings. Dictionary read errors belong to the map's open question on error pop-ups.
+- Article rendering by StarDict type: `m`, `l`, `t`, `y` as plain text (`t` styled as phonetics); `h`, `g`, `x` as formatted text in a limited subset (bold, italic, color, paragraphs, lists) with no scripts and no external loads; `k`, `w`, `n` as text with markup removed; `W`, `P`, `r` (sound, pictures, resources) are not shown in the MVP; links to other words inside an article are plain, non-clickable text.
+- Dictionaries searched: every enabled dictionary, with no language matching; the user enables and disables dictionaries in the settings. Neither subtitle tracks nor dictionaries carry a language in the MVP.
+- Desktop pop-up: the word under the pointer is highlighted (no hover tooltip); the clicked word stays highlighted while the pop-up is open. The pop-up is a panel anchored to the word, above the subtitle line, inside the video area, with a bounded size and a scrolling article; tabs on top. It closes on Esc, a click outside it, and a close button; a click on another word moves it to that word.
+- Mobile pop-up (Android): a tap on a word is the click (no long press). The pop-up is a bottom sheet no taller than half the screen, tabs on top; while it is open the subtitle line moves above the sheet and stays clickable, the clicked word highlighted. It closes on a tap outside the sheet, a swipe down, and the system Back action.
+- Two tracks (applies only if [Player feature scope of the MVP](06-mvp-player-scope.md) puts two simultaneous tracks into the MVP): both tracks are clickable in the same way, with the same word rules, pop-up and dictionaries; one pop-up at a time, and a click on a word of the other track moves it there. Clickability cannot be turned off per track in the MVP.
