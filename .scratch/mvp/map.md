@@ -19,6 +19,8 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 
 <!-- the index: one line per closed ticket, enough to judge relevance, then zoom the link for the detail the ticket holds -->
 
+- [Can a PWA meet Quinoa's requirements on Linux and Android?](issues/01-pwa-feasibility.md): MVP feasible only with Chromium as the target browser; full product blocked by translator sites in a webview and Apple Dictionary, AC3/DTS and embedded subtitles need a WASM pipeline.
+
 ## Not yet specified
 
 - Shape and contents of the final MVP specification document.
@@ -27,6 +29,7 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - Testing strategy.
 - Converting subtitles and dictionaries into a format the app can use quickly and efficiently (depends on the stack).
 - Reporting errors as pop-up messages in the MVP.
+- If the stack leans to a PWA: a device test of whether Chrome Android 132+ keeps File System Access permissions across sessions (file history, restoring position, the StarDict folder).
 
 ## Out of scope
 
