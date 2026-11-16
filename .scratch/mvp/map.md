@@ -1,0 +1,33 @@
+# Map: Quinoa MVP specification
+
+Label: wayfinder:map
+
+## Destination
+
+A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and Android, clickable subtitles, subtitle fps and offset, StarDict), with the stack chosen (PWA or Kotlin Multiplatform) and an architecture that keeps the path open to every requirement in `draft.md`.
+
+## Notes
+
+- Domain: a cross-platform video player for learning foreign languages, playing video with one or two clickable subtitle tracks. Source requirements: `draft.md`.
+- Requirements beyond the MVP are not specified on this map; they act only as constraints on the stack and architecture decisions.
+- Stack rule from `draft.md`: a PWA if it can meet the requirements, otherwise Kotlin Multiplatform.
+- Skills: `grilling` and `domain-modeling` for grilling tickets, `research` for research tickets, `prototype` for prototype tickets.
+- Tracker: local markdown, this file plus one file per ticket in `issues/NN-<slug>.md`.
+- The map and its tickets are written in English.
+
+## Decisions so far
+
+<!-- the index: one line per closed ticket, enough to judge relevance, then zoom the link for the detail the ticket holds -->
+
+## Not yet specified
+
+- Shape and contents of the final MVP specification document.
+- MVP persistence model: settings, playback position, per-file state.
+- Build and distribution for Linux and Android.
+- Testing strategy.
+- Converting subtitles and dictionaries into a format the app can use quickly and efficiently (depends on the stack).
+- Reporting errors as pop-up messages in the MVP.
+
+## Out of scope
+
+- Detailed specification of `draft.md` features beyond the MVP: OpenSubtitles search and download, Lingvo, MDict and Apple Dictionary sources, webview translators, AI translation APIs, favorites and export to Anki, sync, playlists and the playback queue, history, configurable hotkeys, mouse and gestures, UI localization, subtitle formats other than SRT, platforms other than Linux and Android. They are considered only as constraints in the stack and architecture tickets.
