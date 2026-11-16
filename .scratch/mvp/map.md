@@ -25,11 +25,12 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - [StarDict format, parsers, and a fast lookup representation](issues/04-stardict-format.md): no parser fits both stacks (JVM `stardict4j` is GPL-3.0, JS options have gaps), so own importer; convert each dictionary into one SQLite file with normalized keys, synonyms and Hunspell-generated inflected forms as extra keys.
 - [Clickable subtitle behavior in the MVP](issues/05-clickable-subtitles-behavior.md): words only (apostrophe and hyphen keep a word whole, digit-only words not clickable), no sentence button; a click pauses and the pop-up resumes on close; one tab per enabled StarDict dictionary, no language matching; anchored panel on desktop, bottom sheet on Android.
 - [Player feature scope of the MVP](issues/06-mvp-player-scope.md): two tracks (track 1 bottom, track 2 top), standard controls, fullscreen, speed 0.5-2.0, Cue navigation on fixed keys (Linux) and panel buttons (Android), font size per track only, separate desktop and Android UIs; same-name SRT auto-loaded on Linux only.
+- [Semantics of subtitle fps and offset for SRT](issues/07-subtitle-fps-offset.md): per track, a hand-picked source/target frame rate pair rescales Cue times, then an offset in ms (step 100 ms, positive = later) shifts them; set in the Subtitles menu, offset also on Z/X and Shift+Z/X on Linux; the SRT file is never rewritten.
 
 ## Not yet specified
 
 - Shape and contents of the final MVP specification document.
-- MVP persistence model: settings, playback position, per-file state (including whether loaded tracks, per-track font size and speed are remembered per file).
+- MVP persistence model: settings, playback position, per-file state (including whether loaded tracks, per-track font size, per-track Frame rate correction and Subtitle offset, and speed are remembered per file).
 - Build and distribution for Linux and Android (including whether a sandboxed Linux build, such as Flatpak, can read the same-name SRT next to a video).
 - Testing strategy.
 - Converting subtitles into a format the app can use quickly and efficiently (depends on the stack). For dictionaries the SQLite representation is chosen; still open: where import and inflected-form generation run (Lucene is JVM-only, a PWA has no equivalent), key normalization rules per language (including elision such as French `l'homme`, since a word keeps its apostrophe; the language is a property of the dictionary, not of the subtitle track), and Hunspell data licenses.

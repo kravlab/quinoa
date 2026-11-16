@@ -18,6 +18,14 @@ _Avoid_: Subtitle line, caption, entry
 The smallest clickable unit of a Cue's text: a run of letters and digits, kept whole across an inner apostrophe or hyphen.
 _Avoid_: Token, term
 
+**Frame rate correction**:
+Rescaling a Subtitle track's Cue times from the frame rate its subtitles were made for to the frame rate of the video.
+_Avoid_: fps, subtitle fps, speed
+
+**Subtitle offset**:
+A shift of every Cue time of a Subtitle track, applied after Frame rate correction; a positive offset shows Cues later.
+_Avoid_: delay, sync, shift
+
 ### Translation
 
 **Translation source**:
