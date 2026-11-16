@@ -20,6 +20,7 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 <!-- the index: one line per closed ticket, enough to judge relevance, then zoom the link for the detail the ticket holds -->
 
 - [Can a PWA meet Quinoa's requirements on Linux and Android?](issues/01-pwa-feasibility.md): MVP feasible only with Chromium as the target browser; full product blocked by translator sites in a webview and Apple Dictionary, AC3/DTS and embedded subtitles need a WASM pipeline.
+- [Video playback options for Kotlin Multiplatform on Linux desktop and Android](issues/02-kmp-video-playback.md): no engine fits both targets out of the box; libVLC on both, or Media3 on Android plus libVLC/vlcj or libmpv on desktop; on Linux the engine must hand frames to Compose for a clickable subtitle layer.
 
 ## Not yet specified
 
@@ -30,6 +31,7 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - Converting subtitles and dictionaries into a format the app can use quickly and efficiently (depends on the stack).
 - Reporting errors as pop-up messages in the MVP.
 - If the stack leans to a PWA: a device test of whether Chrome Android 132+ keeps File System Access permissions across sessions (file history, restoring position, the StarDict folder).
+- If the stack leans to Kotlin Multiplatform: a prototype measuring CPU frame copy into Compose on Linux at 1080p/4K (vlcj callback path or libmpv readback), and the project license given the engine licenses (vlcj GPLv3 or commercial, libmpv GPL or LGPL build, FFmpeg build flags).
 
 ## Out of scope
 
