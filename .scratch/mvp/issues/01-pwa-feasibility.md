@@ -5,7 +5,7 @@ Status: resolved
 
 ## Question
 
-Can a PWA meet the requirements in `draft.md` on Linux desktop and Android, both for the MVP and as constraints for the full product? For each point, state supported / partially supported / unsupported, with the browsers covered and primary sources:
+Can a PWA meet Quinoa's requirements on Linux desktop and Android, both for the MVP and as constraints for the full product? For each point, state supported / partially supported / unsupported, with the browsers covered and primary sources:
 
 - Playback of common video containers and codecs (including MKV, HEVC/H.265, AC3/E-AC3/DTS audio, embedded subtitle tracks) without server-side transcoding.
 - Opening local files by user choice and reopening them later (history, restoring position): persistent file handles.
