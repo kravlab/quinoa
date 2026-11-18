@@ -31,13 +31,7 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 
 ## Not yet specified
 
-- Shape and contents of the final MVP specification document.
-- MVP persistence model: settings, playback position, per-file state (including whether loaded tracks, per-track font size, per-track Frame rate correction and Subtitle offset, and speed are remembered per file).
-- Build, hosting and installation of the PWA for Linux and Android (origin, service worker and offline, install prompt).
-- Testing strategy.
-- Converting subtitles into a format the app can use quickly and efficiently. For dictionaries the SQLite representation is chosen, imported once on every platform; still open: the SQLite engine in the browser (SQLite WASM with OPFS: the `opfs` VFS needs COOP/COEP headers, `opfs-sahpool` allows one connection), how inflected forms are generated in the browser (Lucene is JVM-only), key normalization rules per language (including elision such as French `l'homme`, since a word keeps its apostrophe; the language is a property of the dictionary, not of the subtitle track), and Hunspell data licenses.
-- Reporting errors as pop-up messages in the MVP.
-- Decoding subtitle files into text: which encodings the MVP accepts and how it detects them (byte decoding is a separate step before the parser, see [Architecture seams for requirements beyond the MVP](issues/09-architecture-seams.md)).
+- Converting subtitles into a format the app can use quickly and efficiently.
 - Beyond the MVP, as constraints only: an MDict parser of its own (`js-mdict` is AGPL-3.0 from v7 and Node-only, `mdict-js` has no license); a device check that `muted` works in iOS Safari for the mute button.
 
 ## Out of scope
