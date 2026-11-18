@@ -1,7 +1,7 @@
 # Download from OpenSubtitles with a JWT in the browser
 
 Type: prototype
-Status: open
+Status: out-of-scope
 
 ## Question
 

@@ -1,7 +1,7 @@
 # File access permissions of an installed PWA on Chrome Android
 
 Type: task
-Status: open
+Status: out-of-scope
 
 ## Question
 
