@@ -27,6 +27,7 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - [Player feature scope of the MVP](issues/06-mvp-player-scope.md): two tracks (track 1 bottom, track 2 top), standard controls, fullscreen, speed 0.5-2.0, Cue navigation on fixed keys (Linux) and panel buttons (Android), font size per track only, separate desktop and Android UIs; same-name SRT auto-loaded on Linux only.
 - [Semantics of subtitle fps and offset for SRT](issues/07-subtitle-fps-offset.md): per track, a hand-picked source/target frame rate pair rescales Cue times, then an offset in ms (step 100 ms, positive = later) shifts them; set in the Subtitles menu, offset also on Z/X and Shift+Z/X on Linux; the SRT file is never rewritten.
 - [Stack choice: PWA or Kotlin Multiplatform](issues/08-stack-choice.md): PWA in TypeScript, Vite and Svelte with `<video>`, Chromium on Linux/Windows/macOS/Android plus Safari on iOS as a Home Screen app; requirements revised (translator sites in a browser tab, no Apple Dictionary or DeepL, Lingvo DSL only, native video formats now and an own pipeline later, text subtitles only, StarDict imported once, re-pick from history on iOS); same-name SRT replaced by multi-file pick.
+- [Architecture seams for requirements beyond the MVP](issues/09-architecture-seams.md): framework-free `core` with every seam as an interface (PlayerEngine, subtitle parser registry, Translation source registry, DictionaryImporter, SubtitleProvider, FileAccess, repositories, Exporter, SyncAdapter, command catalog), `platform` on Web APIs, separate desktop and mobile Svelte UIs picked at startup; records in IndexedDB keyed by Video fingerprint with UUIDs and tombstones, dictionaries in SQLite in a Worker; UI strings from a message catalog, English only in the MVP.
 
 ## Not yet specified
 
@@ -36,6 +37,7 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - Testing strategy.
 - Converting subtitles into a format the app can use quickly and efficiently. For dictionaries the SQLite representation is chosen, imported once on every platform; still open: the SQLite engine in the browser (SQLite WASM with OPFS: the `opfs` VFS needs COOP/COEP headers, `opfs-sahpool` allows one connection), how inflected forms are generated in the browser (Lucene is JVM-only), key normalization rules per language (including elision such as French `l'homme`, since a word keeps its apostrophe; the language is a property of the dictionary, not of the subtitle track), and Hunspell data licenses.
 - Reporting errors as pop-up messages in the MVP.
+- Decoding subtitle files into text: which encodings the MVP accepts and how it detects them (byte decoding is a separate step before the parser, see [Architecture seams for requirements beyond the MVP](issues/09-architecture-seams.md)).
 - Beyond the MVP, as constraints only: an MDict parser of its own (`js-mdict` is AGPL-3.0 from v7 and Node-only, `mdict-js` has no license); a device check that `muted` works in iOS Safari for the mute button.
 
 ## Out of scope

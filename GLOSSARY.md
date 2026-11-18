@@ -4,6 +4,16 @@ A video player for learning foreign languages: it plays video with one or two su
 
 ## Language
 
+### Playback
+
+**Playback session**:
+One video being watched, together with its Subtitle tracks, their Frame rate correction, Subtitle offset and style, the playback speed and the position; only one is open at a time.
+_Avoid_: Player state, session
+
+**Video fingerprint**:
+What identifies a video file regardless of its name or location, so that its remembered state and history follow the file.
+_Avoid_: File ID, hash, path
+
 ### Subtitles
 
 **Subtitle track**:
@@ -26,6 +36,10 @@ _Avoid_: fps, subtitle fps, speed
 A shift of every Cue time of a Subtitle track, applied after Frame rate correction; a positive offset shows Cues later.
 _Avoid_: delay, sync, shift
 
+**Subtitle provider**:
+An online service where subtitle files are searched for and downloaded into a Subtitle track; OpenSubtitles is one.
+_Avoid_: Subtitle source, subtitle site
+
 ### Translation
 
 **Translation source**:
@@ -43,3 +57,7 @@ _Avoid_: Page, section
 **Headword**:
 The dictionary entry's own word under which a translation was found, which may differ from the clicked Word (`ran` found under `run`).
 _Avoid_: Lemma, key, entry word
+
+**Favorite**:
+A saved Word or sentence together with the Cue it came from, the translation shown when it was saved, and the video it was found in.
+_Avoid_: Bookmark, card, saved word
