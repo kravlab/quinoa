@@ -22,6 +22,10 @@ _Avoid_: Per-file state, resume point, saved session
 What Quinoa remembers for all videos at once, independent of any one video.
 _Avoid_: Preferences, config, global state
 
+**Notice**:
+A short message shown over the player about something that just happened, an error or a warning; it disappears or is closed, unlike a problem shown on the Subtitle track, dictionary or Tab it belongs to.
+_Avoid_: Toast, snackbar, alert, popup
+
 ### Subtitles
 
 **Subtitle track**:
