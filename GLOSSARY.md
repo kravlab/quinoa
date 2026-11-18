@@ -14,6 +14,14 @@ _Avoid_: Player state, session
 What identifies a video file regardless of its name or location, so that its remembered state and history follow the file.
 _Avoid_: File ID, hash, path
 
+**Video state**:
+What Quinoa remembers about one video between Playback sessions: its Subtitle tracks with their own state, the playback speed and the position, found by its Video fingerprint.
+_Avoid_: Per-file state, resume point, saved session
+
+**App settings**:
+What Quinoa remembers for all videos at once, independent of any one video.
+_Avoid_: Preferences, config, global state
+
 ### Subtitles
 
 **Subtitle track**:
