@@ -36,6 +36,10 @@ _Avoid_: fps, subtitle fps, speed
 A shift of every Cue time of a Subtitle track, applied after Frame rate correction; a positive offset shows Cues later.
 _Avoid_: delay, sync, shift
 
+**Subtitle encoding**:
+How a Subtitle track's file is read as text; chosen automatically when the track is loaded, or by the user for that track.
+_Avoid_: Charset, codepage, character set
+
 **Subtitle provider**:
 An online service where subtitle files are searched for and downloaded into a Subtitle track; OpenSubtitles is one.
 _Avoid_: Subtitle source, subtitle site

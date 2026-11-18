@@ -31,6 +31,7 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - [SQLite engine for dictionaries in the browser](issues/12-sqlite-wasm-engine.md): official `@sqlite.org/sqlite-wasm` with the `opfs-sahpool` VFS in the dictionary Worker, no COOP/COEP headers needed; one pool owner per origin, so other tabs proxy to the owning tab's Worker.
 - [Inflected forms and Hunspell data in the browser](issues/13-inflected-forms-hunspell.md): own TypeScript affix expander in the import Worker, from MIT `hunspell-reader`, storing forms only for the dictionary's own headwords; user-supplied or on-demand Hunspell data, never bundled; irregular forms and compounds need other sources.
 - [Dictionary key normalization](issues/14-dictionary-key-normalization.md): one language-independent key (apostrophe and hyphen variants unified, NFKC, full case fold, periods and edge punctuation removed) behind a versioned `KeyNormalizer`, plus a diacritic-free key on miss; then apostrophe parts (last first) and hyphen parts; Hunspell forms join through the same key, ranked after Headwords and synonyms.
+- [Subtitle text encodings in the MVP](issues/15-subtitle-text-encodings.md): all WHATWG encodings; auto choice BOM, then strict UTF-8 (no `0x00`), then MIT `chardet`, then `windows-1252`; per-track Encoding menu re-decodes kept bytes, the choice is track state; NFC output; U+FFFD warns, zero Cues leaves an empty track with an error; policy in `core` over `TextDecoding` and `CharsetDetector`.
 
 ## Not yet specified
 
