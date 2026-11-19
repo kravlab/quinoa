@@ -1,8 +1,24 @@
 # Globals allowed in core
 
 Type: grilling
-Status: open
+Status: resolved
 
 ## Question
 
 [Code quality tooling for the MVP](22-code-quality-tooling.md) keeps DOM and Web API globals out of `core` with its own tsconfig (`lib: ["es2023"]`, `types: []`). Under it, `setTimeout`, `console`, `AbortSignal`, `TextDecoder`, `URL`, `structuredClone`, `queueMicrotask`, `performance` and `EventTarget` do not exist, although they are in both Node and browsers. Which of them may `core` use? For each, does `platform` inject it through an interface of [Architecture seams for requirements beyond the MVP](09-architecture-seams.md) (a clock and timers, cancellation, logging, text decoding), or does `core` get it from a small ambient declaration file of allowed globals? The answer fixes the `core` tsconfig and the seams `core` needs for the 5 s persistence writes, the 6 s Notice timeout, cancellable lookups and subtitle decoding.
+
+## Answer
+
+`core` gets everything that depends on time, randomness, I/O or the environment through interfaces that `platform` implements. A small ambient file declares only the cancellation types passed through seams. Every other global stays out until a need appears. Decided in a grilling session:
+
+- Rule: the `core` tsconfig keeps `lib: ["es2023"]` and `types: []`. `URL`, `structuredClone`, `queueMicrotask`, `EventTarget` and `performance` are not allowed: no MVP behavior of `core` needs them. `console` stays behind `Logger` ([Error messages in the MVP](17-mvp-error-messages.md)), and `TextDecoder` behind `TextDecoding` and `CharsetDetector` ([Subtitle text encodings in the MVP](15-subtitle-text-encodings.md)).
+- Ambient file: a hand-written `globals.d.ts` in `core`, included only by the `core` tsconfig. It declares `AbortController` (constructor, `signal`, `abort(reason?)`) and the instance members of `AbortSignal` (`aborted`, `reason`, `throwIfAborted()`, and `addEventListener`/`removeEventListener` for `"abort"` only). It has no static methods: `AbortSignal.timeout` bypasses `Clock`, and `AbortSignal.any` has no MVP use. The declarations are a subset of lib.dom, so `core` code also type-checks in the app project with the DOM lib, which must not include this file, or its declarations would conflict.
+- Cancellation: `core` always calls `abort(reason)` with its own cancellation value and recognizes a cancelled operation by `signal.aborted`, never by inspecting a `DOMException`. Each cancellable seam has the same contract: when the signal fires, the `platform` implementation rejects with `signal.reason` and leaves nothing behind. Its contract suite checks this. A cancellation is not logged as an error.
+- Time: one `Clock` interface with `now()` (milliseconds of Unix time) and `after(ms, callback)`, which returns a cancel function. `core` repeats the 5 s position write by rescheduling. `platform` implements `Clock` on `Date.now` and `setTimeout`/`clearTimeout`. The fake advances `now()` and the timers together.
+- ESLint forbids `Date.now()`, `new Date()` with no arguments and `Math.random()` in `core` files, because `lib: ["es2023"]` allows them. `new Date(ms)` for formatting a known time stays allowed.
+- Notice hide timer: stays in `ui/desktop` and `ui/mobile`, as in [Error messages in the MVP](17-mvp-error-messages.md). Pausing it under the pointer is UI behavior. [Testing strategy for the MVP](20-mvp-testing-strategy.md) is corrected to match.
+- `blocked` wait: in `core`. The storage implementation in `platform` reports `blocked` and `opened`. `core` waits 3 s through `Clock` and then queues the "Close other Quinoa windows" Notice from the code catalog ([Build, hosting and installation of the PWA](18-build-hosting-installation.md)).
+- IDs: an `IdGenerator` seam with `newId()`, which returns a UUID v4 string. `platform` implements it on `crypto.randomUUID()`. No MVP behavior orders records by ID, and last writer wins uses the modification time.
+- Files: `FileAccess` returns a `core` interface `PickedFile` with `name`, `size` and `read(offset, length)`, which returns `Promise<Uint8Array>`. `platform` wraps a `File` in it. The `<video>` engine in `platform` gets the underlying `File` from that wrapper, so `core` hands the engine only a `PickedFile`. SRT and dictionary files are read through the same `read()`.
+- Video fingerprint: the rule lives in `core`, because the fingerprint is a storage key that must not depend on a `platform` implementation. `core` reads the bytes through `PickedFile.read()` and hashes them through a `Hasher` seam with `digest(bytes)`, which returns `Promise<Uint8Array>`. `platform` implements it on `crypto.subtle.digest`. The exact rule (algorithm, byte ranges, versioning) is open in [Video fingerprint rule](24-video-fingerprint-rule.md).
+- Seams `core` needs for the cases in the question: `Clock` for the 5 s persistence writes and the 3 s `blocked` wait, none for the 6 s Notice timeout (UI), `AbortSignal` for cancellable lookups and imports, and `TextDecoding` with `CharsetDetector` for subtitle decoding.

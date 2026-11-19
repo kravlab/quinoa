@@ -25,6 +25,7 @@ The MVP is tested on four levels, with Vitest for the first three and Playwright
   - Playwright documents that WebKit on Linux is not branded Safari, so the WebKit runs are an early warning for the stack, not a check of iOS.
 - Levels:
   1. `core`: unit tests in Node for every function. `core` has no DOM or Web API, so only seam interfaces need fakes. Timer-driven behavior (the 5 s save, the 6 s Notice hide, the 3 s `blocked` wait) is tested with controlled clocks.
+     - Superseded by [Globals allowed in core](23-core-allowed-globals.md): the 6 s Notice hide is a UI timer, as in [Error messages in the MVP](17-mvp-error-messages.md), and is tested in the UI component tests; `core` tests the 5 s save and the 3 s `blocked` wait with a fake `Clock`.
   2. `platform`: integration tests in a real browser with no mocks of Web APIs. They use real Workers, IndexedDB, OPFS, sqlite-wasm, `TextDecoder` and `<video>`. Each implementation runs a contract suite for its `core` interface, and the same suite checks the fakes the unit tests use.
   3. Desktop and mobile UIs: Svelte component tests in a browser, with the real `core` and a fake `platform`.
   4. End to end: tests on the built production app with its service worker. They cover the main scenarios, CSP, precache, offline, the update flow and several tabs.
