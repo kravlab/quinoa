@@ -14,6 +14,7 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - Skills: `grilling` and `domain-modeling` for grilling tickets, `research` for research tickets, `prototype` for prototype tickets.
 - Tracker: local markdown, this file plus one file per ticket in `issues/NN-<slug>.md`.
 - The map and its tickets are written in English.
+- Execution override: writing the specification itself is carried into this map as the task [Write the MVP specification](issues/26-write-mvp-spec.md); the map ends when that task is resolved.
 
 ## Decisions so far
 
@@ -40,11 +41,10 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - [Code quality tooling for the MVP](issues/22-code-quality-tooling.md): Prettier with `prettier-plugin-svelte`, ESLint 10 with `eslint-plugin-svelte` (syntactic rules), `svelte-check` plus `tsc` per project on TypeScript 6.0.x, a `core` tsconfig with `lib: ["es2023"]` and `types: []` against DOM and Web API globals, dependency-cruiser for the layer rules; `erasableSyntaxOnly` in the scripts project.
 - [Globals allowed in core](issues/23-core-allowed-globals.md): time, randomness, I/O and environment through seams (`Clock` with `now()` and `after()`, `IdGenerator` on UUID v4, `Hasher`, `PickedFile`, plus the existing `Logger` and `TextDecoding`); a `core`-only `globals.d.ts` declares just `AbortController` and `AbortSignal` instance members; ESLint bans `Date.now()`, argless `new Date()` and `Math.random()` in `core`; the 6 s Notice hide stays in the UI, the 3 s `blocked` wait moves to `core`.
 - [Video fingerprint rule](issues/24-video-fingerprint-rule.md): key `v1:<size>:<SHA-256 hex>` over the first and last 64 KiB (the whole file up to 128 KiB), versioned by prefix with lazy migration of older keys on a miss; a failed read or hash plays without Video state and warns; computed in parallel with the engine, the session waits for it; collisions accepted; the OpenSubtitles hash can reuse the same reads; fixed expected keys in tests.
+- [Shape and contents of the MVP specification](issues/19-mvp-spec-shape.md): one self-contained English document `docs/specs/mvp.md` for implementing agents, 15 sections plus error-code and command appendices; every rule is a testable acceptance criterion with a stable never-reused ID (`SUB-12`), RFC 2119 wording, a `Why:` only where needed and `Rationale:` links per section; glossary terms verbatim; no implementation order; the spec becomes the source of truth and the map is frozen; completeness proven by traceability, a replaced-decisions list and a fresh-agent review.
 
 ## Not yet specified
 
-- Converting subtitles into a format the app can use quickly and efficiently.
-- Beyond the MVP, as constraints only: an MDict parser of its own (`js-mdict` is AGPL-3.0 from v7 and Node-only, `mdict-js` has no license); a device check that `muted` works in iOS Safari for the mute button.
 
 ## Out of scope
 
@@ -52,3 +52,4 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - The sentence button and sentence detection: no MVP translation source translates sentences, so they are decided with the first sentence source (webview translator or AI API), see [Clickable subtitle behavior in the MVP](issues/05-clickable-subtitles-behavior.md).
 - [Download from OpenSubtitles with a JWT in the browser](issues/10-opensubtitles-download-cors.md): whether a logged-in OpenSubtitles download passes CORS; out of scope because OpenSubtitles download is beyond the MVP.
 - [File access permissions of an installed PWA on Chrome Android](issues/11-chrome-android-fsa-persistence.md): whether an installed PWA on Chrome Android keeps File System Access permissions across sessions; out of scope because history is beyond the MVP.
+- An MDict parser of its own (`js-mdict` is AGPL-3.0 from v7 and Node-only, `mdict-js` has no license) and a device check that `muted` works in iOS Safari for the mute button: constraints for MDict sources and iOS, both beyond the MVP; recorded in section 14 of the specification, see [Shape and contents of the MVP specification](issues/19-mvp-spec-shape.md).
