@@ -29,7 +29,7 @@ Rationale: [Map: Quinoa MVP specification](../../.scratch/mvp/map.md), [ADR 0001
 - The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be interpreted as described in BCP 14 (RFC 2119, RFC 8174) when, and only when, they appear in all capitals. SHOULD and MAY appear only where the decisions behind this specification left a choice to the implementer.
 - A rule carries no reasoning, except a one-line `Why:` on rules an implementer would be tempted to simplify. Each section ends with a `Rationale:` line linking the tickets and ADRs where its decisions were made; they are consulted only for the reasoning.
 - `OPEN QUESTION:` marks a detail that no decision behind this specification settles. It is answered by changing this specification (a new rule ID, with the human's approval) before the affected code is written.
-- Error codes are written as quoted labels (for example "unparsable subtitles") and listed in Appendix A; commands are listed in Appendix B.
+- Error codes are written as quoted labels (for example "unparsable subtitles"); each also has a stable id such as `sub.unparsable` (ERR-18), and both are listed in Appendix A. Commands are written by name and also have ids such as `play.toggle` (UI-10); both are listed in Appendix B.
 - A gap or error found during implementation changes this specification first, then the code. History lives in git.
 
 Rationale: [Shape and contents of the MVP specification](../../.scratch/mvp/issues/19-mvp-spec-shape.md).
@@ -91,16 +91,16 @@ Rationale: [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues
 - **OPEN-2** When the picked files contain no video or more than one video, the app MUST NOT open any of them, the current Playback session MUST stay as it is, and an error Notice "no single video picked" MUST be shown (Appendix A).
 - **OPEN-3** When the picked files contain exactly one video, that video MUST open, and an SRT file among them whose base name equals the video's base name MUST become Track 1 (STORE-9 applies when the video has a Video state).
 - **OPEN-4** Every other picked file (other SRT files, unknown files) MUST be ignored, with one warning Notice "picked files ignored" listing their names. Track 2 MUST be loadable only through the Subtitles menu (PLAY-14).
-
-OPEN QUESTION: No decision fixes how a picked file is classified as a video (by extension, MIME type, `canPlayType` or content), nor whether the base-name comparison of OPEN-3 ignores case.
+- **OPEN-14** A picked file MUST be a video exactly when its name ends, in any case, with a dot and one of the extensions `mp4`, `m4v`, `mov`, `webm`, `mkv`, `ogv`, `avi`, `wmv`, `flv`, `ts`, `m2ts`, `mts`, `mpg`, `mpeg` and `3gp`. The list MUST be a `core` constant. A listed file that the browser cannot play is handled by OPEN-7.
+  Why: `PickedFile` has no MIME type, so a file is classified by its name only.
+- **OPEN-15** The base-name comparison of OPEN-3 MUST ignore case. When several SRT files match, the one equal in case MUST win, otherwise the first by name in code-point order; the other matching files fall under OPEN-4.
 
 ### Opening
 
 - **OPEN-5** Opening MUST succeed only when the engine has reported the video's metadata; an answer of `canPlayType` alone MUST NOT count as success.
 - **OPEN-6** The current Playback session MUST close only after the new video has loaded (OPEN-5). Only one Playback session is open at a time.
 - **OPEN-7** When the new video cannot be opened (format not supported by the browser, file not readable), the current Playback session MUST stay open, the SRT files picked with the video MUST be dropped, a Video state MUST NOT be created, and an error Notice "video cannot be opened" naming the file and the reason MUST be shown with an "Open file" action. With no Playback session open, the empty video area MUST show the same text inline with the same action.
-
-OPEN QUESTION: No decision fixes whether a video opened without a Video state starts playing or opens paused at 0.
+- **OPEN-16** A video opened without a Video state MUST open paused at 0, as STORE-6 states for a video with a Video state.
 
 ### Video fingerprint
 
@@ -115,7 +115,7 @@ OPEN QUESTION: No decision fixes whether a video opened without a Video state st
 - **OPEN-12** When `PickedFile.read()` or `Hasher.digest()` rejects, the video MUST still open from 0, a Video state MUST NOT be loaded or written in that Playback session, and a warning "video state unavailable" MUST be reported. An engine error is handled by PLAY-19, not by this rule.
 - **OPEN-13** Two different files with the same size and the same first and last 64 KiB share one Video state, and the same video with other bytes gets a new key; the MVP MUST NOT add protection against either.
 
-Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerprint-rule.md), [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-model.md).
+Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerprint-rule.md), [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-model.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 
 ## 5. Player
 
@@ -125,10 +125,11 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 - **PLAY-2** Stop MUST pause and return to the start; the video and its Subtitle tracks MUST stay open.
 - **PLAY-3** Seek back and forward MUST move the position by 5 s.
 - **PLAY-4** Playback speed MUST be one of the seven values 0.5, 0.75, 1.0, 1.25, 1.5, 1.75 and 2.0, chosen in the Speed menu or stepped with keys (Appendix B), with pitch preserved.
-
-OPEN QUESTION: No decision fixes the speed and volume of a video that has no Video state on first use, what speed down and speed up do at 0.5 and 2.0, or the step of the volume keys.
-
-- **PLAY-5** Fullscreen MUST be available in both UIs through the Fullscreen API; Subtitle tracks, the Translation pop-up and Notices MUST stay usable in fullscreen.
+- **PLAY-20** A video without a Video state MUST open at speed 1.0; the speed is not carried over from other videos.
+- **PLAY-21** Until the App settings hold a volume, the volume MUST be 1.0 and mute MUST be off.
+- **PLAY-22** Speed down at 0.5 and speed up at 2.0 MUST do nothing; the speed MUST NOT wrap around.
+- **PLAY-23** The volume keys MUST step the volume by 0.05, clamped to 0..1, with the result rounded to the step. Volume up while muted MUST unmute.
+- **PLAY-5** Fullscreen MUST be available in both UIs through the Fullscreen API when the browser provides it; otherwise the fullscreen control and the F key do nothing visible (ERR-19). Subtitle tracks, the Translation pop-up and Notices MUST stay usable in fullscreen.
 - **PLAY-6** On Android, orientation MUST follow the device and the system rotation lock; entering or leaving fullscreen MUST NOT change it.
 
 ### Cue navigation
@@ -157,7 +158,7 @@ OPEN QUESTION: No decision fixes the speed and volume of a video that has no Vid
 ### Input
 
 - **PLAY-15** The desktop UI MUST bind the fixed keys of Appendix B; the key table MUST NOT be editable in the MVP.
-- **PLAY-16** Esc MUST close the Translation pop-up when it is open, and otherwise leave fullscreen. Esc MUST NOT close Notices.
+- **PLAY-16** Esc MUST close the Translation pop-up when it is open, otherwise close the open panel (the dictionary settings, Settings or the app menu), and otherwise leave fullscreen. Esc MUST NOT close Notices.
 - **PLAY-17** The mobile UI MUST have no gestures on the video; a tap on a Word is a click (POP-9).
 
 ### Engine errors
@@ -166,7 +167,7 @@ OPEN QUESTION: No decision fixes the speed and volume of a video that has no Vid
   Why: `timeupdate` alone comes about every 250 ms, which is too coarse for subtitle timing.
 - **PLAY-19** When the engine reports an error during playback (decode error, file no longer readable), the video MUST pause, the Playback session MUST stay open with its position kept, and the video area MUST show an inline error "playback failed" with "Retry" (reopen the same file at the current position) and "Open file". Subtitle tracks and menus MUST keep working. The error MUST go away after a successful Retry or when another video is opened.
 
-Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Build, hosting and installation of the PWA](../../.scratch/mvp/issues/18-build-hosting-installation.md).
+Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Build, hosting and installation of the PWA](../../.scratch/mvp/issues/18-build-hosting-installation.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 
 ## 6. Subtitle tracks
 
@@ -182,9 +183,26 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
 - **SUB-3** The chosen encoding MUST be decoded without `fatal`, so decoding never fails and invalid bytes become U+FFFD. The output MUST have no byte order mark and MUST be normalized to NFC; line endings MUST be left to the parser.
 - **SUB-4** The decoding result MUST give the text, the encoding, how it was chosen (byte order mark, UTF-8, detector, fallback, manual) and whether the text contains U+FFFD. This policy MUST live in `core` over `TextDecoding` and `CharsetDetector`.
 - **SUB-5** The Encoding item of each track MUST list "Auto" first, which runs the automatic choice again and clears a manual choice, then every accepted encoding grouped by script. The current encoding MUST be marked, and so MUST an automatic choice.
-
-OPEN QUESTION: The decisions name only some script groups (Unicode, Western European, Central European, Cyrillic, Greek, Chinese, Japanese, Korean) and leave the full grouping and its order open.
-
+- **SUB-39** After "Auto", the Encoding item (SUB-5) MUST list these groups in this order, each with its encodings in this order; the group names are UI strings (UI-7):
+  - Unicode: UTF-8, UTF-16LE, UTF-16BE;
+  - Western European: windows-1252, ISO-8859-15, macintosh;
+  - Central European: windows-1250, ISO-8859-2;
+  - Cyrillic: windows-1251, KOI8-R, KOI8-U, ISO-8859-5, IBM866, x-mac-cyrillic;
+  - Greek: windows-1253, ISO-8859-7;
+  - Chinese Simplified: GBK, gb18030;
+  - Chinese Traditional: Big5;
+  - Japanese: Shift_JIS, EUC-JP, ISO-2022-JP;
+  - Korean: EUC-KR;
+  - Arabic: windows-1256, ISO-8859-6;
+  - Baltic: windows-1257, ISO-8859-13, ISO-8859-4;
+  - Celtic: ISO-8859-14;
+  - Hebrew: windows-1255, ISO-8859-8-I, ISO-8859-8;
+  - Nordic: ISO-8859-10;
+  - Romanian: ISO-8859-16;
+  - South European: ISO-8859-3;
+  - Thai: windows-874;
+  - Turkish: windows-1254;
+  - Vietnamese: windows-1258.
 - **SUB-6** A loaded track MUST keep its original bytes; a new Encoding choice MUST decode and parse them again without picking the file again. A manual choice MUST be part of the Subtitle track's state (STORE-4).
 - **SUB-7** When the decoded text contains U+FFFD, the track MUST be loaded and shown and the warning "wrong encoding suspected" MUST be reported (Appendix A).
 
@@ -243,15 +261,18 @@ OPEN QUESTION: The decisions name only some script groups (Unicode, Western Euro
 
 - **SUB-34** Track 1 MUST be shown at the bottom of the video and Track 2 at the top of the screen; positions MUST NOT be settable. Each track MUST be shown or hidden on its own; a hidden track MUST stay loaded.
 - **SUB-35** All Active Cues of a track MUST be shown, stacked in model order: the earliest at the track's edge (bottom for Track 1, top for Track 2), later ones towards the centre of the video, with no limit on the stack. When an earlier Cue ends, the remaining ones MUST move towards the edge.
-- **SUB-36** Font size MUST be set per track as a scale relative to the video height, so it looks the same in a window and in fullscreen. Colour, font and position MUST use fixed defaults.
-
-OPEN QUESTION: No decision fixes the initial default font size of each track before the user first chooses one (STORE-2), nor the range and step of the font size control.
-
+- **SUB-36** Font size MUST be set per track as a scale relative to the video height, so it looks the same in a window and in fullscreen. Colour, font and position MUST use the fixed defaults of SUB-41.
+- **SUB-40** The font size MUST be the CSS font size as a percentage of the video height. The default MUST be 5% for both Track 1 and Track 2 (the initial default font size of STORE-2), the range 2% to 10% and the step 0.5%; the value MUST be shown as `5.0 %`. The default, range and step MUST be constants in `core`.
+- **SUB-41** The fixed defaults of SUB-36 MUST be:
+  - white text when no `<font color>` (SUB-21) applies, with a black outline of about 8% of the font size and no background box;
+  - the font `system-ui, sans-serif`;
+  - lines centred, at most 90% of the video width, with wrapping;
+  - a distance of 5% of the video height from the track's edge, before the moves of PLAY-11, ERR-8 and POP-18;
+  - for the hover and clicked-Word highlight of POP-15, a translucent background behind the Word.
 - **SUB-37** Every change of Frame rate correction or Subtitle offset MUST apply at once and show an on-screen feedback message for 2 s (for example `Track 1 offset +0.3 s`), which is not a Notice (ERR-1).
+- **SUB-42** The feedback message of SUB-37 MUST be shown in the centre of the video area in both UIs, one at a time. A new message MUST replace the shown one and restart its 2 s. The message MUST NOT take pointer or touch input.
 
-OPEN QUESTION: No decision fixes where the feedback message of SUB-37 is placed.
-
-Rationale: [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Subtitle text encodings in the MVP](../../.scratch/mvp/issues/15-subtitle-text-encodings.md), [Semantics of subtitle fps and offset for SRT](../../.scratch/mvp/issues/07-subtitle-fps-offset.md), [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md).
+Rationale: [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Subtitle text encodings in the MVP](../../.scratch/mvp/issues/15-subtitle-text-encodings.md), [Semantics of subtitle fps and offset for SRT](../../.scratch/mvp/issues/07-subtitle-fps-offset.md), [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 
 ## 7. Clickable Words and Translation pop-up
 
@@ -262,9 +283,7 @@ Rationale: [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25
 - **POP-3** Style runs MUST NOT split a Word; the lookup MUST get the text without tags.
 - **POP-4** A Word made only of digits (`1999`) MUST NOT be clickable; a Word that mixes digits and letters (`4th`, `mp3`) MUST be clickable.
 - **POP-5** Text of languages written without spaces MUST NOT be segmented in the MVP.
-
-OPEN QUESTION: No decision fixes which Unicode categories count as letters and digits for POP-1 (for example, whether combining marks inside a Word count as letters).
-
+- **POP-20** For POP-1, letters MUST be `\p{L}` and digits `\p{N}`, so "only digits" in POP-4 means only `\p{N}`. A combining mark `\p{M}` MUST belong to the Word when it follows a Word character. ZWNJ U+200C and ZWJ U+200D between two Word characters MUST NOT split the Word.
 - **POP-6** Both Subtitle tracks MUST be clickable the same way, with the same Word rules, Translation pop-up and dictionaries; clickability MUST NOT be switchable per track. There is no sentence button and no sentence translation in the MVP.
 
 ### Opening and playback
@@ -276,13 +295,9 @@ OPEN QUESTION: No decision fixes which Unicode categories count as letters and d
 ### Tabs
 
 - **POP-10** The pop-up MUST show one Tab per enabled dictionary, named after its `bookname`, in the Tab order of the App settings (STORE-2), with no language matching. All Tabs MUST be shown; each Tab loads on its own; a Tab without a result MUST be dimmed; the pop-up MUST open on the first Tab with a result, and show "not found" on every Tab when none has one.
-- **POP-11** The pop-up header MUST show the clicked Word as written in the Cue. When an article was found under a Headword that differs from the Word, the Tab MUST show that Headword above the article. When the lookup found several parts (DICT-17), the Tab MUST show every part that was found, last part first.
-
-OPEN QUESTION: in which order the Tab shows the parts found by the hyphen split (DICT-18); ticket 14 fixes only the lookup order "in text order".
+- **POP-11** The pop-up header MUST show the clicked Word as written in the Cue. When an article was found under a Headword that differs from the Word, the Tab MUST show that Headword above the article. When the lookup found several parts (DICT-17, DICT-18), the Tab MUST show every part that was found: the parts of the apostrophe split last part first, the parts of the hyphen split in text order.
 - **POP-12** When no dictionary is imported, Words MUST stay clickable and the pop-up MUST show a message and a "connect a dictionary" button that opens the dictionary settings.
-
-OPEN QUESTION: No decision fixes what the pop-up shows when dictionaries are imported but none is enabled.
-
+- **POP-21** When dictionaries are imported but none is enabled, Words MUST stay clickable and the pop-up MUST show the message "No dictionary is enabled" and a "Dictionary settings" button that opens the dictionary settings with the same command as the "connect a dictionary" button of POP-12 (`dict.open-settings`).
 - **POP-13** A Tab whose lookup failed MUST be dimmed like a Tab without a result and show "Dictionary could not be read" with "Retry"; no Notice. When the dictionary pool is unavailable (STORE-19), the pop-up MUST show an inline error.
 
 ### Article rendering
@@ -298,9 +313,7 @@ OPEN QUESTION: No decision fixes what the pop-up shows when dictionaries are imp
 
 - **POP-15** In the desktop UI, the Word under the pointer MUST be highlighted (no hover tooltip), and the clicked Word MUST stay highlighted while the pop-up is open.
 - **POP-16** The desktop pop-up MUST be a panel anchored to the clicked Word, inside the video area, with a bounded size, a scrolling article and Tabs on top: above the line of its Cue for a Word of Track 1, below its line (towards the centre of the video) for a Word of Track 2. A click on another Word, also of the other track, MUST move it to that Word.
-
-OPEN QUESTION: No decision fixes the bounds of the panel's size.
-
+- **POP-22** The desktop panel MUST be as wide as min(400 px, 90% of the video area width). Its height MUST fit its content, but be at most 50% of the video area height and at most the space between the Cue's line and the area's edge on the side where the panel opens (POP-16). The article MUST scroll, and the panel MUST shift horizontally to stay inside the area.
 - **POP-17** The desktop pop-up MUST close on Esc (PLAY-16), a click outside it, and its close button.
 
 ### Mobile pop-up
@@ -308,7 +321,7 @@ OPEN QUESTION: No decision fixes the bounds of the panel's size.
 - **POP-18** In the mobile UI the pop-up MUST be a bottom sheet no taller than half the screen, with Tabs on top. While it is open, Track 1 MUST move above the sheet and stay clickable, with the clicked Word highlighted; Track 2 MUST stay at the top.
 - **POP-19** The bottom sheet MUST close on a tap outside it, a swipe down, and the system Back action.
 
-Rationale: [Clickable subtitle behavior in the MVP](../../.scratch/mvp/issues/05-clickable-subtitles-behavior.md), [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Dictionary key normalization](../../.scratch/mvp/issues/14-dictionary-key-normalization.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md).
+Rationale: [Clickable subtitle behavior in the MVP](../../.scratch/mvp/issues/05-clickable-subtitles-behavior.md), [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Dictionary key normalization](../../.scratch/mvp/issues/14-dictionary-key-normalization.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 
 ## 8. Dictionaries
 
@@ -323,19 +336,15 @@ Rationale: [Clickable subtitle behavior in the MVP](../../.scratch/mvp/issues/05
 ### Import
 
 - **DICT-4** The user MUST pick a dictionary's files once; the app imports them into its own SQLite file, after which the original files are not needed. A `DictionaryImporter` per format MUST recognize its files among the picked ones and stream metadata and articles (Headwords, synonyms, content type, body) to one shared writer, which normalizes keys (DICT-10) and calls the form-generation step (DICT-21). The MVP has the StarDict importer only.
-
-OPEN QUESTION: No decision fixes how the picked files are grouped into dictionaries when one pick holds several, nor whether a folder can be picked instead of files.
-
+- **DICT-26** Dictionaries MUST be picked as files only, never as a folder, in both UIs, through `FileAccess` (ARCH-18). One pick MAY hold several dictionaries: a group is one `.ifo` plus the picked files whose base name, after removing one of the extensions `.ifo`, `.idx`, `.idx.gz`, `.idx.dz`, `.dict`, `.dict.dz`, `.syn`, `.syn.gz` and `.syn.dz` (DICT-5), equals the `.ifo`'s base name, ignoring case; when several files of one extension match, the one equal in case wins, otherwise the first by name in code-point order, as in OPEN-15. Files with these extensions that match no `.ifo` form a group of their own by base name. A group without `.ifo`, `.idx` or `.dict` MUST give "dictionary import failed" (reason: incomplete set). Other picked files, except the Hunspell files of DICT-30, MUST be ignored with the warning "picked files ignored" (the same code as OPEN-4).
 - **DICT-5** The StarDict importer MUST read `.ifo` (UTF-8 `key=value`, with `version`, `bookname`, `wordcount` and `idxfilesize`), `.idx` with 32-bit offsets, or 64-bit offsets when `version=3.0.0` and `idxoffsetbits=64`, `.dict` or dictzip `.dict.dz`, and `.syn` when present. It MUST accept gzip or dictzip on `.idx` and `.syn`. It MUST read articles as typed fields or by a fixed `sametypesequence`, where lowercase types are `\0`-terminated and uppercase types are size-prefixed. Resources (`res/`, `res.rifo`/`.ridx`/`.rdic`) MUST NOT be imported in the MVP.
-
-OPEN QUESTION: No decision fixes which `.ifo` `version` values count as supported (DICT-8 rejects an "unsupported version").
-
+- **DICT-27** The supported `.ifo` `version` values MUST be exactly `2.4.2` and `3.0.0`, compared after trimming spaces; any other value, or a missing `version`, MUST give "unsupported version" under DICT-8.
 - **DICT-6** Each dictionary MUST be one SQLite file with a `meta` table (the `.ifo` and the `KeyNormalizer` version), an `article` table (decompressed body and original StarDict type) and a `term` table (key, secondary key, article id, kind: Headword, `.syn` synonym or generated form) as a `WITHOUT ROWID` table keyed by `(key, article_id)`.
 - **DICT-7** An import MUST write in one transaction with the journal off and `synchronous=OFF`, building indexes after the inserts. It MUST report progress and be cancellable (ARCH-23); a cancelled import MUST leave nothing behind and is not an error.
 - **DICT-8** Each dictionary MUST be imported in full or not at all: on failure the partial SQLite file MUST be deleted. One dictionary's failure MUST NOT stop the others picked with it. Failures (no complete `.ifo`/`.idx`/`.dict` set, a damaged file, an unsupported version, storage full during the import) MUST give the error "dictionary import failed": an error Notice, and a row "Import failed: <reason>" in the dictionary settings with "Pick files again" and "Dismiss".
 - **DICT-9** Before an import, `core` MUST check the free space through `StorageQuota.estimate()` (ARCH-19); when there is not enough space, the import MUST be refused before it starts with the error "not enough space".
-
-OPEN QUESTION: No decision fixes how much free space counts as "enough" for DICT-9, nor how the refusal is shown.
+- **DICT-28** For DICT-9, enough space MUST mean that the quota minus the usage from `StorageQuota.estimate()` is at least 4 times the sum of `PickedFile.size` of all dictionary and Hunspell files of the pick. The factor MUST be a `core` constant, to be checked against the QA-19 measurements. When there is not enough space, the whole pick MUST be refused before any import starts (ERR-20).
+- **DICT-31** Importing a dictionary that is already imported (the same `bookname`, `wordcount` and `idxfilesize` in `.ifo`) MUST import into a new file and, only after success, replace the old dictionary, keeping its enablement and Tab place; on failure the old dictionary MUST stay untouched. "Pick files again" of a damaged dictionary (DICT-20) MUST work the same way.
 
 ### Key normalization
 
@@ -349,15 +358,13 @@ OPEN QUESTION: No decision fixes how much free space counts as "enough" for DICT
 - **DICT-12** The same function MUST be used for Headwords, `.syn` synonyms, generated forms and their bases, and the clicked Word. It MUST NOT depend on a language.
 - **DICT-13** The `KeyNormalizer` version MUST be stored in the dictionary's `meta`. A dictionary whose version differs from the app's MUST be imported again before it is used.
 
-OPEN QUESTION: No decision fixes how the app shows a dictionary that needs importing again under DICT-13; with only version 1 in the MVP, the case cannot arise yet.
-
 ### Lookup order
 
 - **DICT-14** Each enabled dictionary (each Tab) MUST be searched with the steps DICT-15 to DICT-18 in order, stopping at the first step that finds anything.
 - **DICT-15** Step 1, primary key. Results within the Tab MUST be ordered: a Headword identical to the Word including case, then other Headwords, then `.syn` synonyms, then generated forms.
 - **DICT-16** Step 2, secondary key: when the primary key misses, the lookup MUST try the secondary key (DICT-11).
 - **DICT-17** Step 3, apostrophe split: when the Word has an apostrophe, it MUST be cut at apostrophes, and every part of 2 or more letters MUST be looked up as a Word in its own right through all steps; every part found is shown, last part first (POP-11). Headwords that contain an apostrophe (`o'clock`, `don't`) are found at step 1 and never split.
-- **DICT-18** Step 4, hyphen split: when the Word has a hyphen, the key with hyphens removed (`e-mail` to `email`) MUST be tried, then every part of 2 or more letters in text order.
+- **DICT-18** Step 4, hyphen split: when the Word has a hyphen, the key with hyphens removed (`e-mail` to `email`) MUST be tried; when it finds anything, the Tab MUST show only that and the step stops, otherwise every part of 2 or more letters MUST be looked up and every part found MUST be shown in text order (POP-11).
 - **DICT-19** The MVP MUST NOT add a lookup step for irregular forms or closed compounds: such a Word is found only when the dictionary has it as a Headword or `.syn` synonym, otherwise the Tab shows "not found" (POP-10). Case-variant lookup and per-language suffix stripping MUST NOT be added.
 - **DICT-20** When the Worker crashes during a lookup, `core` MUST restart it once before reporting the error of POP-13; when the pool owner is lost, `core` MUST choose a new owner (DICT-2) before reporting it. A damaged dictionary file found during lookup MUST also be marked on its row in the dictionary settings ("Damaged, import again").
 
@@ -365,20 +372,18 @@ OPEN QUESTION: No decision fixes how the app shows a dictionary that needs impor
 
 - **DICT-21** The form-generation step MUST expand a Hunspell `.aff`/`.dic` pair into form and base pairs in the dictionary Worker, with Quinoa's own TypeScript affix expander built from the rule engine of `hunspell-reader` without its Node imports. It MUST support `FLAG UTF-8`, `CIRCUMFIX`, `FULLSTRIP` and `COMPLEXPREFIXES`.
 - **DICT-22** A form row MUST be written only when the base's primary key equals the primary key of a Headword of the same dictionary; it MUST point to all of that Headword's articles and carry the secondary key too. The number of forms per entry MUST be capped, and expansion MUST be skipped for dictionaries where it explodes.
-
-OPEN QUESTION: No decision fixes the cap of forms per entry, nor how a dictionary "where expansion explodes" is detected.
-
+- **DICT-29** At most 500 forms MUST be kept per `.dic` entry; extra ones MUST be dropped in generation order. Expansion explodes when the number of generated pairs exceeds 100 times the number of `.dic` entries processed, checked continuously after the first 1,000 entries; then expansion MUST stop, the form rows already written MUST be removed, and the dictionary MUST be imported without generated forms with the warning "hunspell data unusable" (reason: too many forms). 500, 100 and 1,000 MUST be `core` constants.
+  Why: Hungarian measured about 1,060 forms per entry, Turkish about 81.
 - **DICT-23** Hunspell data MUST NOT be bundled with the app; the user supplies the `.aff`/`.dic` pair. Downloading it on demand from another origin is excluded by BUILD-6.
-
-OPEN QUESTION: No decision fixes how the user supplies a Hunspell pair and associates it with a dictionary (picked with the dictionary files or separately).
-
+- **DICT-30** Hunspell data MUST be supplied in the same pick as the dictionary files. `.aff` and `.dic` files MUST pair by base name, ignoring case, the one equal in case winning as in OPEN-15, and exactly one complete pair MUST apply to every dictionary of that pick. Several pairs or an incomplete pair MUST NOT be applied and MUST be listed in "picked files ignored", and the dictionaries MUST be imported without forms. Forms can be added later by importing the dictionary again (DICT-31).
 - **DICT-24** Hunspell data that cannot be parsed MUST NOT stop the import: the dictionary MUST be imported without generated forms, with the warning "hunspell data unusable".
 
 ### Enablement and Tab order
 
-- **DICT-25** The dictionary settings MUST list each imported dictionary, let the user enable or disable it and set its Tab order (STORE-2). Every enabled dictionary is searched; a disabled one is not.
+- **DICT-25** The dictionary settings MUST list each imported dictionary, let the user enable or disable it, set its Tab order (STORE-2) and remove it (DICT-32). Every enabled dictionary is searched; a disabled one is not.
+- **DICT-32** Each dictionary row in the dictionary settings MUST have a "Remove" action with its confirmation inside the row: the button turns into "Confirm remove", with no modal dialog (ERR-3). Removing MUST delete the dictionary's SQLite file and its App settings entry, cancel its running lookups, and make its Tab disappear.
 
-Rationale: [StarDict format, parsers, and a fast lookup representation](../../.scratch/mvp/issues/04-stardict-format.md), [SQLite engine for dictionaries in the browser](../../.scratch/mvp/issues/12-sqlite-wasm-engine.md), [Inflected forms and Hunspell data in the browser](../../.scratch/mvp/issues/13-inflected-forms-hunspell.md), [Dictionary key normalization](../../.scratch/mvp/issues/14-dictionary-key-normalization.md), [Irregular forms and compounds in the MVP](../../.scratch/mvp/issues/21-irregular-forms-compounds.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Clickable subtitle behavior in the MVP](../../.scratch/mvp/issues/05-clickable-subtitles-behavior.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md).
+Rationale: [StarDict format, parsers, and a fast lookup representation](../../.scratch/mvp/issues/04-stardict-format.md), [SQLite engine for dictionaries in the browser](../../.scratch/mvp/issues/12-sqlite-wasm-engine.md), [Inflected forms and Hunspell data in the browser](../../.scratch/mvp/issues/13-inflected-forms-hunspell.md), [Dictionary key normalization](../../.scratch/mvp/issues/14-dictionary-key-normalization.md), [Irregular forms and compounds in the MVP](../../.scratch/mvp/issues/21-irregular-forms-compounds.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Clickable subtitle behavior in the MVP](../../.scratch/mvp/issues/05-clickable-subtitles-behavior.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 
 ## 9. Persistence
 
@@ -428,15 +433,14 @@ Rationale: [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-
 
 - **ERR-1** Every error, warning and log-only event MUST be a typed code in `core` with a level: error (the action failed or its result is unusable), warning (the action was done but its result can be wrong), or log-only (never shown). The on-screen feedback of SUB-37 is a separate channel: it is not a Notice and has no level.
 - **ERR-2** `core` MUST keep a code catalog as data: for each code its level, whether it gives a Notice, its inline surface, and its actions as command ids of the command catalog (UI-8). Appendix A lists the MVP codes.
-
-OPEN QUESTION: No decision fixes the identifiers of the codes; Appendix A uses descriptive labels.
+- **ERR-18** A code identifier MUST be a string `<area>.<kebab-name>`, where the area is one of `open`, `play`, `sub`, `dict`, `store`, `app` and `build`. Identifiers MUST be stable and never reused. The quoted labels in this specification only name the codes; Appendix A gives both.
 
 ### Surfaces
 
 - **ERR-3** A code MUST be shown inline, a Notice, or both, as Appendix A states. There MUST be no modal dialogs.
 - **ERR-4** An inline code MUST be part of the observable state of its object (Subtitle track, dictionary, Tab, engine) and MUST be shown at that object for as long as the object is in that state: the track's row in the Subtitles menu, the dictionary's row in the dictionary settings, a Tab, or the video area. An inline mark MUST go away when its cause is removed.
 - **ERR-5** Notices MUST be an observable queue in `core`. A repeat of a shown code with the same parameters MUST NOT be added again. At most 3 Notices MUST be visible, the newest on top.
-- **ERR-6** A warning Notice MUST hide itself after 6 s; the timer MUST stop while the pointer is over it. An error Notice MUST stay until it is closed with its × button or one of its actions is used. A Notice whose cause is gone (for example, its track was unloaded) MUST hide itself. The hide timer and the layout MUST live in `ui/desktop` and `ui/mobile`.
+- **ERR-6** A warning Notice MUST hide itself after 6 s, except "close other windows" and "new version available", which are the only warnings that do not hide after 6 s (ERR-20); the timer MUST stop while the pointer is over it. An error Notice MUST stay until it is closed with its × button or one of its actions is used. A Notice whose cause is gone (for example, its track was unloaded) MUST hide itself. The hide timer and the layout MUST live in `ui/desktop` and `ui/mobile`.
 - **ERR-7** Notices MUST NOT pause the video; only an engine error does (PLAY-19).
 - **ERR-8** In the desktop UI Notices MUST be a stack in the top right corner of the video area. In the mobile UI they MUST be a full-width stack at the top, and a sideways swipe MUST close a Notice. While a Notice is shown, Track 2 MUST move below the stack, so Notices never cover clickable Words.
 - **ERR-9** For codes with the once-per-series rule ("state not saved", "unexpected error"), the queue MUST show a Notice for the first failure, only log further failures until the operation succeeds again, and then show a Notice for the next failure.
@@ -450,9 +454,7 @@ OPEN QUESTION: No decision fixes the identifiers of the codes; Appendix A uses d
 ### Start and unexpected failures
 
 - **ERR-13** At start, the browser MUST be checked by detecting the APIs Quinoa needs, not by the User-Agent. When one is missing, the app MUST NOT start and MUST show a static page listing the supported browsers.
-
-OPEN QUESTION: No decision lists the APIs that ERR-13 detects.
-
+- **ERR-19** At start the app MUST NOT start (static page of ERR-13) when any of these is missing: `WebAssembly`; `Worker`; OPFS (`navigator.storage.getDirectory`) with `createSyncAccessHandle` on file handles; `navigator.locks`; `indexedDB`; `crypto.subtle.digest` and `crypto.randomUUID`; `navigator.storage.estimate` and `navigator.storage.persist`; `TextDecoder` accepting a legacy label such as `windows-1251`; `navigator.serviceWorker`. A missing `showOpenFilePicker` (the `<input>` implementation of STORE-14 is used), a missing Fullscreen API (the fullscreen control is hidden) and a missing `beforeinstallprompt` (BUILD-19) MUST NOT block start. A test MUST check that every check passes in Chrome; the exact detection expressions are confirmed by that test.
 - **ERR-14** Global handlers MUST turn an exception without a typed code, an `unhandledrejection` and an error in a Worker outside its handlers into the code "unexpected error", with the full stack in the log. It MUST give one error Notice "Something went wrong" with "Reload" per series (ERR-9), and the app MUST keep running.
 - **ERR-15** "Reload" of ERR-14 MUST save the position before reloading.
 
@@ -460,29 +462,37 @@ OPEN QUESTION: No decision lists the APIs that ERR-13 detects.
 
 - **ERR-16** The text of a code MUST be one sentence about what happened, naming the object (the file, Track 1 or Track 2, the dictionary by its `bookname`), and, when useful, a second sentence about what to do; actions MUST be buttons. Browser error codes, stacks and internal names MUST go only to the log.
 - **ERR-17** Every code, shown or not, MUST be logged through `Logger` with its code, level, parameters and cause. The MVP `Logger` MUST write to the console only and MUST NOT send anything anywhere; there is no log view in the app.
+- **ERR-20** Five codes MUST have these levels and surfaces:
+  - "video state unavailable" (OPEN-12): warning; a Notice that hides after 6 s; no inline surface; no actions;
+  - "not enough space" (DICT-9, DICT-28): error; a Notice naming the needed and the free space in MB; no inline surface, because no row exists yet; no actions; the whole pick is refused;
+  - "hunspell data unusable" (DICT-24, DICT-29): warning; a Notice naming the dictionary and the reason; and an inline note "Imported without word forms" on the dictionary's row until the dictionary is imported again;
+  - "close other windows" (BUILD-16): warning without auto-hide; a Notice that hides itself once `opened` is reported;
+  - "new version available" (BUILD-12): warning without auto-hide; a Notice with Reload.
 
-OPEN QUESTION: No decision fixes the level and surface of "video state unavailable" (OPEN-12), "not enough space" (DICT-9), "hunspell data unusable" (DICT-24), "close other windows" (BUILD-16) and "new version available" (BUILD-12) beyond what those rules state.
-
-Rationale: [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [Subtitle text encodings in the MVP](../../.scratch/mvp/issues/15-subtitle-text-encodings.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md).
+Rationale: [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [Subtitle text encodings in the MVP](../../.scratch/mvp/issues/15-subtitle-text-encodings.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 
 ## 11. UI
 
 - **UI-1** The app MUST have two UIs, desktop (mouse and keyboard, `ui/desktop`) and mobile (touch, `ui/mobile`), with their own screens and input over the same `core` and `ui/shared`. Both MUST ship in one build on one origin, and each UI MUST be loaded by a dynamic import.
 - **UI-2** At startup the composition root MUST pick the mobile UI when the primary pointer is coarse (`pointer: coarse`) and the desktop UI otherwise, unless the UI choice of the App settings (STORE-2) is desktop or mobile.
 - **UI-3** The settings MUST offer the UI choice Auto, Desktop and Mobile.
-- **UI-4** The app menu MUST hold the Install button (BUILD-19) and an About view showing the build version (BUILD-23).
-
-OPEN QUESTION: No decision fixes where the Open command and the dictionary settings are reached in each UI.
+- **UI-4** The About view MUST show the build version (BUILD-23); the items of the app menu are those of UI-9.
+- **UI-9** In both UIs the control panel MUST have an Open button, and the empty video area an "Open file" button. In both UIs the control panel, and a corner of the empty video area, MUST have an app menu button; the app menu MUST have the items Open file, Dictionaries (the dictionary settings), Settings (the UI choice of UI-3), Install (BUILD-19) and About (UI-4). The dictionary settings MUST be a panel over the video in the desktop UI and a full-screen view with Back in the mobile UI; opening them MUST NOT pause the video or close the Playback session.
 - **UI-5** Both UIs MUST bind panel buttons and keys to commands by command id (UI-8); a click or tap on a Word is handled by the subtitle layer, not by a binding.
 - **UI-6** Bindings MUST be data: one table from input event to command id for the desktop UI and one for the mobile UI, resolved in `ui/desktop` and `ui/mobile`. In the MVP the tables are the fixed defaults of Appendix B and MUST NOT be editable or persisted.
 - **UI-7** Every UI string MUST come from a message catalog in `ui/shared`, by key with parameters, never from markup. The MVP MUST ship English only, with no language switch.
 - **UI-8** `core` MUST define a catalog of commands with ids (Appendix B); panel buttons, keys and the actions of codes MUST invoke commands by id.
+- **UI-10** Command ids MUST use the same format as code identifiers, `<area>.<kebab-name>`, with areas such as `play`, `cue`, `sub`, `pop`, `dict` and `app`. A command that acts on a track or takes a step MUST get its arguments from the binding table (for example Z calls `sub.offset-step` with `{track: 1, ms: -100}`). Appendix B lists the ids and arguments.
+- **UI-11** The visual design MUST be:
+  - a dark theme only;
+  - the manifest `theme_color` and `background_color` both `#000000` (these are not among the values frozen by BUILD-17);
+  - the UI font `system-ui, sans-serif`;
+  - UI text contrast at least WCAG 2.2 level AA;
+  - touch targets in the mobile UI at least 48×48 CSS px;
+  - icons bundled with the app (BUILD-6).
+  Everything else in the visual design SHOULD be chosen by the implementer.
 
-OPEN QUESTION: No decision fixes the command ids; Appendix B uses descriptive names.
-
-OPEN QUESTION: `theme_color`, `background_color` and the visual design of both UIs are left to a visual design that no decision fixes.
-
-Rationale: [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-model.md), [Build, hosting and installation of the PWA](../../.scratch/mvp/issues/18-build-hosting-installation.md).
+Rationale: [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-model.md), [Build, hosting and installation of the PWA](../../.scratch/mvp/issues/18-build-hosting-installation.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 
 ## 12. Build, hosting, offline, installation, updates
 
@@ -544,13 +554,13 @@ Rationale: [Build, hosting and installation of the PWA](../../.scratch/mvp/issue
 
 ### Tooling
 
-- **QA-7** The gate MUST use: Prettier 3 with `prettier-plugin-svelte` 4; ESLint 10 flat config with typescript-eslint as parser and `eslint-plugin-svelte`, syntactic rules only; `svelte-check` on the app project and `tsc --noEmit` on separate `core` and scripts projects; TypeScript 6.0.x; dependency-cruiser `forbidden` rules for: `core` imports no other layer and no `svelte`, the UI never imports `platform`, `platform` imports no UI, scripts import no application code; Node 24.12 or later. The scripts project MUST set `erasableSyntaxOnly`, `verbatimModuleSyntax` and `module: nodenext`; `erasableSyntaxOnly` MAY sit in the shared base config.
-
-OPEN QUESTION: No decision fixes which TypeScript project type-checks the Worker files (they need the WebWorker lib).
+- **QA-7** The gate MUST use: Prettier 3 with `prettier-plugin-svelte` 4; ESLint 10 flat config with typescript-eslint as parser and `eslint-plugin-svelte`, syntactic rules only; `svelte-check` on the app project and `tsc --noEmit` on separate `core`, `worker` (QA-29) and scripts projects; TypeScript 6.0.x; dependency-cruiser `forbidden` rules for: `core` imports no other layer and no `svelte`, the UI never imports `platform`, `platform` imports no UI, Worker code follows QA-29, scripts import no application code; Node 24.12 or later. The scripts project MUST set `erasableSyntaxOnly`, `verbatimModuleSyntax` and `module: nodenext`; `erasableSyntaxOnly` MAY sit in the shared base config.
+- **QA-29** Worker files MUST be type-checked by a separate `worker` TypeScript project with `lib: ["es2023", "webworker"]`, covering the Worker entry files and what they import, run with `tsc --noEmit`. The app project (DOM) MUST exclude these files. dependency-cruiser MUST forbid Worker code from importing the UI layers and the DOM-dependent parts of `platform`.
+  Why: lib `DOM` and lib `WebWorker` conflict in one project (`self`, `onerror`).
 
 ### CI gate
 
-- **QA-8** CI MUST run the gate on every push and before every production deploy of `main`: format check, linter, dependency-cruiser, the type checks, all four test levels, the production build, end-to-end tests on that build, and the Android emulator smoke suite (QA-15). Any failure MUST block the deploy.
+- **QA-8** CI MUST run the gate on every push and before every production deploy of `main`: format check, linter, dependency-cruiser, the type checks of QA-7, all four test levels, the production build, end-to-end tests on that build, and the Android emulator smoke suite (QA-15). Any failure MUST block the deploy.
 - **QA-9** `core` coverage MUST gate the deploy at 100% of functions and 90% of branches, with thresholds in configuration. `platform` coverage MUST be reported only; UI and end-to-end tests are not measured.
 
 ### End-to-end checks
@@ -587,7 +597,7 @@ OPEN QUESTION: No decision fixes which TypeScript project type-checks the Worker
 - **QA-27** Video fingerprint unit tests MUST check fixed expected v1 keys with a real SHA-256 `Hasher` on generated bytes: an empty file, exactly 128 KiB, 128 KiB plus 1 byte, and a large file, including one above 4 GiB through a fake `PickedFile`. The expected keys change only with a new rule version.
 - **QA-28** A subtitle timing test on the timecode clip MUST check that Cues follow the video time reported by PLAY-18, and a test MUST confirm that success of opening a video is detected by metadata (OPEN-5).
 
-Rationale: [Testing strategy for the MVP](../../.scratch/mvp/issues/20-mvp-testing-strategy.md), [Code quality tooling for the MVP](../../.scratch/mvp/issues/22-code-quality-tooling.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerprint-rule.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Build, hosting and installation of the PWA](../../.scratch/mvp/issues/18-build-hosting-installation.md).
+Rationale: [Testing strategy for the MVP](../../.scratch/mvp/issues/20-mvp-testing-strategy.md), [Code quality tooling for the MVP](../../.scratch/mvp/issues/22-code-quality-tooling.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerprint-rule.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Build, hosting and installation of the PWA](../../.scratch/mvp/issues/18-build-hosting-installation.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 
 ## 14. Constraints beyond the MVP
 
@@ -633,8 +643,9 @@ Known constraints for later features:
 - iOS Safari support needs a device check that `muted` works for the mute button, since `HTMLMediaElement.volume` is fixed at 1 there.
 - A WASM or JS pipeline is the only way to AC-3, E-AC-3 and DTS audio, embedded subtitle tracks and audio-track switching; browsers do not provide them.
 - Translator sites forbid framing and cannot be shown inside the app; they open in a browser tab. Apple Dictionary and DeepL are dropped; Lingvo is DSL only.
+- How a dictionary that needs importing again (DICT-13) is shown is decided together with `KeyNormalizer` version 2; the MVP has only the version check of DICT-13.
 
-Rationale: [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Can a PWA meet Quinoa's requirements on Linux and Android?](../../.scratch/mvp/issues/01-pwa-feasibility.md), [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Irregular forms and compounds in the MVP](../../.scratch/mvp/issues/21-irregular-forms-compounds.md), [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerprint-rule.md), [Shape and contents of the MVP specification](../../.scratch/mvp/issues/19-mvp-spec-shape.md), [ADR 0001](../adr/0001-pwa-stack.md).
+Rationale: [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Can a PWA meet Quinoa's requirements on Linux and Android?](../../.scratch/mvp/issues/01-pwa-feasibility.md), [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Irregular forms and compounds in the MVP](../../.scratch/mvp/issues/21-irregular-forms-compounds.md), [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerprint-rule.md), [Shape and contents of the MVP specification](../../.scratch/mvp/issues/19-mvp-spec-shape.md), [ADR 0001](../adr/0001-pwa-stack.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 
 ## 15. Out of scope
 
@@ -653,79 +664,90 @@ Rationale: [Map: Quinoa MVP specification](../../.scratch/mvp/map.md), [Download
 
 ## Appendix A: error code catalog
 
-Labels are descriptive (ERR-2). "Notice" names the Notice level; "Inline" names the surface of ERR-4.
+Each code has a quoted label that names it in this specification and a stable id (ERR-18). "Notice" names the Notice level; "Inline" names the surface of ERR-4.
 
-| Code | Level | Notice | Inline | Actions | Rule |
-|---|---|---|---|---|---|
-| "no single video picked" | error | yes | none | none | OPEN-2 |
-| "picked files ignored" (names) | warning | yes | none | none | OPEN-4 |
-| "video cannot be opened" (file, reason) | error | yes | video area, with no session open | Open file | OPEN-7 |
-| "video state unavailable" | warning | see the OPEN QUESTION of section 10 | none | none | OPEN-12 |
-| "playback failed" | error | no | video area | Retry, Open file | PLAY-19 |
-| "SRT file not readable" | error | yes | none | none | SUB-12 |
-| "subtitle format not recognized" | error | yes | none | none | SUB-12 |
-| "subtitles too large" | error | yes | none | none | SUB-10, SUB-12 |
-| "unparsable subtitles" | error | yes, except STORE-8 | track's row | Change encoding, Unload | SUB-14, ERR-10 |
-| "wrong encoding suspected" | warning | yes, except STORE-8 | track's row | Change encoding | SUB-7, ERR-11 |
-| "subtitles partly skipped" (count, first line) | warning | yes, except STORE-8 | track's row | Change encoding | SUB-18, ERR-11 |
-| "not enough space" | error | see the OPEN QUESTION of section 10 | see the OPEN QUESTION of section 10 | none | DICT-9 |
-| "dictionary import failed" (reason) | error | yes | dictionary row "Import failed: <reason>" | Pick files again, Dismiss | DICT-8 |
-| "hunspell data unusable" | warning | see the OPEN QUESTION of section 10 | see the OPEN QUESTION of section 10 | none | DICT-24 |
-| "dictionary could not be read" | error | no | Tab | Retry | POP-13, DICT-20 |
-| "dictionary damaged" | error | no | dictionary row "Damaged, import again" | none | DICT-20 |
-| "dictionaries unavailable" | error | no | dictionary settings, Translation pop-up | none | STORE-19 |
-| "storage not persisted" | warning | only when the request before an import is denied | dictionary settings | Install (when available) | STORE-18 |
-| "settings not saved" | error | yes, once | none | none | STORE-16 |
-| "state not saved" ("storage full" for QuotaExceeded) | error | once per series | none | none | STORE-15, ERR-9 |
-| "new version available" | see the OPEN QUESTION of section 10 | yes, no auto-hide | none | Reload | BUILD-12 |
-| "close other windows" | see the OPEN QUESTION of section 10 | yes | none | none | BUILD-16 |
-| "unexpected error" | error | once per series | none | Reload | ERR-14 |
+| Code | Id | Level | Notice | Inline | Actions | Rule |
+|---|---|---|---|---|---|---|
+| "no single video picked" | `open.no-single-video` | error | yes | none | none | OPEN-2 |
+| "picked files ignored" (names) | `open.files-ignored` | warning | yes | none | none | OPEN-4, DICT-26, DICT-30 |
+| "video cannot be opened" (file, reason) | `open.video-cannot-open` | error | yes | video area, with no session open | Open file | OPEN-7 |
+| "video state unavailable" | `open.state-unavailable` | warning | yes, hides after 6 s | none | none | OPEN-12, ERR-20 |
+| "playback failed" | `play.failed` | error | no | video area | Retry, Open file | PLAY-19 |
+| "SRT file not readable" | `sub.file-not-readable` | error | yes | none | none | SUB-12 |
+| "subtitle format not recognized" | `sub.format-not-recognized` | error | yes | none | none | SUB-12 |
+| "subtitles too large" | `sub.too-large` | error | yes | none | none | SUB-10, SUB-12 |
+| "unparsable subtitles" | `sub.unparsable` | error | yes, except STORE-8 | track's row | Change encoding, Unload | SUB-14, ERR-10 |
+| "wrong encoding suspected" | `sub.wrong-encoding` | warning | yes, except STORE-8 | track's row | Change encoding | SUB-7, ERR-11 |
+| "subtitles partly skipped" (count, first line) | `sub.partly-skipped` | warning | yes, except STORE-8 | track's row | Change encoding | SUB-18, ERR-11 |
+| "not enough space" (needed and free MB) | `dict.not-enough-space` | error | yes | none | none | DICT-9, DICT-28, ERR-20 |
+| "dictionary import failed" (reason) | `dict.import-failed` | error | yes | dictionary row "Import failed: <reason>" | Pick files again, Dismiss | DICT-8, DICT-26, DICT-27 |
+| "hunspell data unusable" (dictionary, reason) | `dict.hunspell-unusable` | warning | yes | dictionary row note "Imported without word forms" | none | DICT-24, DICT-29, ERR-20 |
+| "dictionary could not be read" | `dict.not-readable` | error | no | Tab | Retry | POP-13, DICT-20 |
+| "dictionary damaged" | `dict.damaged` | error | no | dictionary row "Damaged, import again" | none | DICT-20 |
+| "dictionaries unavailable" | `dict.unavailable` | error | no | dictionary settings, Translation pop-up | none | STORE-19 |
+| "storage not persisted" | `store.not-persisted` | warning | only when the request before an import is denied | dictionary settings | Install (when available) | STORE-18 |
+| "settings not saved" | `store.settings-not-saved` | error | yes, once | none | none | STORE-16 |
+| "state not saved" ("storage full" for QuotaExceeded) | `store.state-not-saved` | error | once per series | none | none | STORE-15, ERR-9 |
+| "new version available" | `build.new-version` | warning, no auto-hide | yes | none | Reload | BUILD-12, ERR-20 |
+| "close other windows" | `build.close-other-windows` | warning, no auto-hide | yes, hides itself once `opened` is reported | none | none | BUILD-16, ERR-20 |
+| "unexpected error" | `app.unexpected-error` | error | once per series | none | Reload | ERR-14 |
 
-Rationale: [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md).
+Rationale: [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 
 ## Appendix B: command catalog and key bindings
 
-Command names are descriptive (UI-8). Desktop keys are the fixed defaults of PLAY-15; "Panel" means a control panel or menu control in both UIs unless stated.
+Each command has a name that describes it, an id with arguments (UI-10) and, where used, a desktop key. Arguments in braces are fixed by the binding tables (UI-6), except those that name a value given by the control (the slider, a menu choice, the row of a dictionary or a Tab). Desktop keys are the fixed defaults of PLAY-15; "Panel" means a control panel or menu control in both UIs unless stated.
 
-| Command | Desktop key | Panel or menu |
-|---|---|---|
-| Play/pause | Space | Play/pause button |
-| Stop | S | Stop button |
-| Seek -5 s | Ctrl+Left | Seek -5 s button |
-| Seek +5 s | Ctrl+Right | Seek +5 s button |
-| Seek to position | none | Time slider |
-| Previous Cue | Left | Previous Cue button |
-| Next Cue | Right | Next Cue button |
-| Start of the current Cue | Backspace | Start of the current Cue button |
-| Volume up | Up | Volume control (desktop UI only) |
-| Volume down | Down | Volume control (desktop UI only) |
-| Mute | M | Mute button |
-| Fullscreen | F | Fullscreen button |
-| Close pop-up, otherwise leave fullscreen | Esc | none |
-| Show/hide Track 1 | 1 | Subtitles menu |
-| Show/hide Track 2 | 2 | Subtitles menu |
-| Speed down | `[` | Speed menu |
-| Speed up | `]` | Speed menu |
-| Set speed | none | Speed menu |
-| Track 1 offset -100 ms | Z | Subtitles menu |
-| Track 1 offset +100 ms | X | Subtitles menu |
-| Track 2 offset -100 ms | Shift+Z | Subtitles menu |
-| Track 2 offset +100 ms | Shift+X | Subtitles menu |
-| Reset Track 1 or Track 2 offset | none | Subtitles menu |
-| Set source or target frame rate of a track | none | Subtitles menu |
-| Set Subtitle encoding of a track (Change encoding) | none | Subtitles menu, Notice and inline actions |
-| Set font size of a track | none | Subtitles menu |
-| Pick a file for a track | none | Subtitles menu |
-| Unload a track | none | Subtitles menu, inline action |
-| Open file | none | Open control (placement: OPEN QUESTION of section 11), Notice and inline actions |
-| Retry playback | none | Inline action |
-| Retry lookup | none | Tab action |
-| Pick dictionary files again | none | Dictionary row action |
-| Dismiss failed import | none | Dictionary row action |
-| Connect a dictionary | none | Translation pop-up button |
-| Install | none | App menu, "storage not persisted" warning |
-| Reload | none | Notice action |
+| Command | Id and arguments | Desktop key | Panel or menu |
+|---|---|---|---|
+| Play/pause | `play.toggle` | Space | Play/pause button |
+| Stop | `play.stop` | S | Stop button |
+| Seek -5 s | `play.seek-step` `{ms: -5000}` | Ctrl+Left | Seek -5 s button |
+| Seek +5 s | `play.seek-step` `{ms: 5000}` | Ctrl+Right | Seek +5 s button |
+| Seek to position | `play.seek-to` `{ms}` from the slider | none | Time slider |
+| Previous Cue | `cue.previous` | Left | Previous Cue button |
+| Next Cue | `cue.next` | Right | Next Cue button |
+| Start of the current Cue | `cue.start-of-current` | Backspace | Start of the current Cue button |
+| Volume up | `play.volume-step` `{delta: 0.05}` | Up | Volume control (desktop UI only) |
+| Volume down | `play.volume-step` `{delta: -0.05}` | Down | Volume control (desktop UI only) |
+| Set volume | `play.set-volume` `{volume}` from the control | none | Volume control (desktop UI only) |
+| Mute | `play.toggle-mute` | M | Mute button |
+| Fullscreen | `play.toggle-fullscreen` | F | Fullscreen button |
+| Close pop-up, otherwise close the open panel, otherwise leave fullscreen (PLAY-16) | `app.escape` | Esc | none |
+| Close the Translation pop-up | `pop.close` | none | Close button, click outside (desktop UI); tap outside, swipe down, system Back (mobile UI) |
+| Show/hide Track 1 | `sub.toggle-visible` `{track: 1}` | 1 | Subtitles menu |
+| Show/hide Track 2 | `sub.toggle-visible` `{track: 2}` | 2 | Subtitles menu |
+| Speed down | `play.speed-step` `{steps: -1}` | `[` | Speed menu |
+| Speed up | `play.speed-step` `{steps: 1}` | `]` | Speed menu |
+| Set speed | `play.set-speed` `{speed}` from the menu | none | Speed menu |
+| Track 1 offset -100 ms | `sub.offset-step` `{track: 1, ms: -100}` | Z | Subtitles menu |
+| Track 1 offset +100 ms | `sub.offset-step` `{track: 1, ms: 100}` | X | Subtitles menu |
+| Track 2 offset -100 ms | `sub.offset-step` `{track: 2, ms: -100}` | Shift+Z | Subtitles menu |
+| Track 2 offset +100 ms | `sub.offset-step` `{track: 2, ms: 100}` | Shift+X | Subtitles menu |
+| Reset Track 1 or Track 2 offset | `sub.offset-reset` `{track}` | none | Subtitles menu |
+| Set source or target frame rate of a track | `sub.set-frame-rate` `{track, side, fps}` with `side` `source` or `target` | none | Subtitles menu |
+| Set Subtitle encoding of a track | `sub.set-encoding` `{track, encoding}` | none | Subtitles menu |
+| Change encoding (open the Encoding item of a track) | `sub.open-encoding` `{track}` | none | Notice and inline actions |
+| Set font size of a track | `sub.set-font-size` `{track, percent}` | none | Subtitles menu |
+| Pick a file for a track | `sub.pick-file` `{track}` | none | Subtitles menu |
+| Unload a track | `sub.unload` `{track}` | none | Subtitles menu, inline action |
+| Open file | `app.open-file` | none | Open button, "Open file" button in the empty video area, app menu item Open file (UI-9), Notice and inline actions |
+| Retry playback | `play.retry` | none | Inline action |
+| Retry lookup | `pop.retry-lookup` `{dictionary}` | none | Tab action |
+| Pick dictionary files again | `dict.pick-again` `{dictionary}` | none | Dictionary row action |
+| Dismiss failed import | `dict.dismiss-failed` `{dictionary}` | none | Dictionary row action |
+| Open the dictionary settings | `dict.open-settings` | none | Translation pop-up buttons "Connect a dictionary" and "Dictionary settings", app menu item Dictionaries |
+| Remove a dictionary | `dict.remove` `{dictionary}` | none | Dictionary row action "Confirm remove" (DICT-32) |
+| Enable or disable a dictionary | `dict.set-enabled` `{dictionary, enabled}` | none | Dictionary row control (DICT-25) |
+| Move a dictionary's Tab | `dict.move` `{dictionary, place}` | none | Dictionary row control (DICT-25) |
+| Open the app menu | `app.open-menu` | none | App menu button in the control panel and in a corner of the empty video area (UI-9) |
+| Open the settings | `app.open-settings` | none | App menu item Settings |
+| Open About | `app.open-about` | none | App menu item About |
+| Set the UI choice | `app.set-ui` `{ui}` with `ui` `auto`, `desktop` or `mobile` | none | Settings (UI-3) |
+| Close the dictionary settings or Settings | `app.close-panel` | none (Esc through `app.escape`) | Close button; system Back (mobile UI) |
+| Install | `app.install` | none | App menu, "storage not persisted" warning |
+| Reload | `app.reload` | none | Notice action |
 
-Closing the Translation pop-up is also bound to a click outside it and its close button (desktop UI), and to a tap outside the sheet, a swipe down and the system Back action (mobile UI). The mobile UI has no keys; volume is left to the device's hardware keys.
+The mobile UI has no keys; volume is left to the device's hardware keys.
 
-Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Semantics of subtitle fps and offset for SRT](../../.scratch/mvp/issues/07-subtitle-fps-offset.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Clickable subtitle behavior in the MVP](../../.scratch/mvp/issues/05-clickable-subtitles-behavior.md).
+Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Semantics of subtitle fps and offset for SRT](../../.scratch/mvp/issues/07-subtitle-fps-offset.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Clickable subtitle behavior in the MVP](../../.scratch/mvp/issues/05-clickable-subtitles-behavior.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
