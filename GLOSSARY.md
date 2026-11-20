@@ -36,6 +36,10 @@ _Avoid_: Subtitles, subtitle file, stream
 One timed entry of a subtitle track: a stretch of text shown from a start time to an end time.
 _Avoid_: Subtitle line, caption, entry
 
+**Active Cue**:
+A Cue that is shown at the current playback time, after its Subtitle track's Frame rate correction and Subtitle offset; several Cues of one track can be active at once.
+_Avoid_: Current subtitle, visible line
+
 **Word**:
 The smallest clickable unit of a Cue's text: a run of letters and digits, kept whole across an inner apostrophe or hyphen.
 _Avoid_: Token, term

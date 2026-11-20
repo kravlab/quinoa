@@ -14,7 +14,7 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - Skills: `grilling` and `domain-modeling` for grilling tickets, `research` for research tickets, `prototype` for prototype tickets.
 - Tracker: local markdown, this file plus one file per ticket in `issues/NN-<slug>.md`.
 - The map and its tickets are written in English.
-- Execution override: writing the specification itself is carried into this map as the task [Write the MVP specification](issues/26-write-mvp-spec.md); the map ends when that task is resolved.
+- Execution override: writing the specification itself is carried into this map as the task [Write the MVP specification](issues/26-write-mvp-spec.md), and answering its open questions as [Open questions of the MVP specification](issues/27-mvp-spec-open-questions.md); the map ends when that ticket is resolved.
 
 ## Decisions so far
 
@@ -43,6 +43,7 @@ A hand-off-ready specification of the Quinoa MVP (video playback, SRT, Linux and
 - [Video fingerprint rule](issues/24-video-fingerprint-rule.md): key `v1:<size>:<SHA-256 hex>` over the first and last 64 KiB (the whole file up to 128 KiB), versioned by prefix with lazy migration of older keys on a miss; a failed read or hash plays without Video state and warns; computed in parallel with the engine, the session waits for it; collisions accepted; the OpenSubtitles hash can reuse the same reads; fixed expected keys in tests.
 - [Shape and contents of the MVP specification](issues/19-mvp-spec-shape.md): one self-contained English document `docs/specs/mvp.md` for implementing agents, 15 sections plus error-code and command appendices; every rule is a testable acceptance criterion with a stable never-reused ID (`SUB-12`), RFC 2119 wording, a `Why:` only where needed and `Rationale:` links per section; glossary terms verbatim; no implementation order; the spec becomes the source of truth and the map is frozen; completeness proven by traceability, a replaced-decisions list and a fresh-agent review.
 - [Subtitle parsing and active Cue lookup](issues/25-subtitle-parsing-cue-lookup.md): own dependency-free SRT parser in `core` on the main thread, no cache (bytes re-parsed on every open and encoding change), `.srt` or a valid timing line recognizes SRT, 10 MiB limit; Cues sorted by start, active on `[mappedStart, mappedEnd)` through a start-sorted index with running max end, a per-track active-Cues store, time on every animation frame during playback; overlaps stacked from the edge, navigation by the latest-started active Cue, seeks to start + 1 ms; tolerant FFmpeg-like parsing (blocks split by timing lines, broken blocks skipped with a "subtitles partly skipped" warning), `<i> <b> <u> <font color>` runs, a fixed entity set.
+- [Write the MVP specification](issues/26-write-mvp-spec.md): `docs/specs/mvp.md` written (about 13,500 words, 15 sections and two appendices) with traceability and replaced-decisions tables in the ticket; a fresh-agent review found 16 mismatches, all fixed as the human decided (among them a new `StorageQuota` seam and user-supplied Hunspell data only); 23 open questions left for the next ticket.
 
 ## Not yet specified
 
