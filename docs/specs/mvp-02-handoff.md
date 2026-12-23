@@ -73,8 +73,12 @@ No other difference is known.
 
 ## Risks and what to check
 
-- **CI has not run with these changes.** New there: the step that installs WebKit
-  with its system packages. Its time counts against the 15-minute limit.
+- **CI depends on the speed of the Ubuntu package mirror.** The new step that
+  installs WebKit downloads 221 MB of system packages on every run. In the first run
+  of `34e7075` the mirror became very slow, and the job was cancelled at its 15-minute
+  limit before `pnpm gate` started. The second attempt, without changes, passed; the
+  step took 88 s. If it happens again: run the WebKit tests in a job of their own on
+  the official Playwright image, or cache the packages.
 - **The WebKit pins for HEVC, `.mov` and `.avi` depend on the GStreamer packages of
   the system**, not on the pinned Playwright version. They can change with the
   runner image.
@@ -127,10 +131,10 @@ the end-to-end tests, which are inputs of every check, so the whole `pnpm gate` 
 The 12 skipped tests are those of the player in the mobile project, which has none
 yet. The tickets and this file changed after that run.
 
-Left out:
+CI on GitHub passed for `34e7075` in its second attempt, with the whole `pnpm gate`.
+Only this file changed after it.
 
-- CI on GitHub, because these changes had not been pushed;
-- the Svelte autofixer, which was not run.
+Left out: the Svelte autofixer, which was not run.
 
 ## Suggested skills for the next session
 
