@@ -1,0 +1,67 @@
+// The queue of Notices of ERR-5. What a Notice looks like and when a warning one
+// hides itself belong to the UI (ERR-6).
+import type { CodeId, Report } from "./codes.ts";
+import { createValue, type Observable } from "./observable.ts";
+
+/** A report being shown; the id names this one Notice to close it. */
+export type Notice = Report & { readonly id: number };
+
+/** The Notices there are now. */
+export interface Notices {
+  /** The Notices to show, newest first. */
+  readonly visible: Observable<readonly Notice[]>;
+  add(report: Report): void;
+  close(id: number): void;
+  /** Closes every Notice of a code whose cause is gone (ERR-6). */
+  closeAll(code: CodeId): void;
+}
+
+/** How many Notices are visible at most (ERR-5). */
+const VISIBLE_LIMIT = 3;
+
+/**
+ * Whether two values of code parameters have the same content. Parameters are
+ * plain data: primitives, arrays and objects of them.
+ */
+function isSameData(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
+  const entries = Object.entries(a);
+  const other = new Map(Object.entries(b));
+  return (
+    entries.length === other.size &&
+    entries.every(([key, value]) => isSameData(value, other.get(key)))
+  );
+}
+
+/** An empty queue of Notices. */
+export function createNotices(): Notices {
+  const visible = createValue<readonly Notice[]>([]);
+  let queue: readonly Notice[] = [];
+  let nextId = 0;
+  /** Replaces the queue, newest first, and shows the top of it. */
+  const keep = (next: readonly Notice[]) => {
+    queue = next;
+    visible.set(queue.slice(0, VISIBLE_LIMIT));
+  };
+  return {
+    visible,
+    add(report) {
+      const repeats = queue.some(
+        (notice) =>
+          notice.code === report.code &&
+          isSameData(notice.params, report.params),
+      );
+      if (!repeats) keep([{ ...report, id: nextId++ }, ...queue]);
+    },
+    close(id) {
+      const rest = queue.filter((notice) => notice.id !== id);
+      // Each slice is a new array, which the store would report as a change.
+      if (rest.length < queue.length) keep(rest);
+    },
+    closeAll(code) {
+      const rest = queue.filter((notice) => notice.code !== code);
+      if (rest.length < queue.length) keep(rest);
+    },
+  };
+}

@@ -131,7 +131,7 @@ describe("headers.json of the repository", () => {
         path: "/*",
         headers: {
           "Content-Security-Policy":
-            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'",
+            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; media-src 'self' blob:",
         },
       },
       { path: "/", headers: { "Cache-Control": "no-cache" } },

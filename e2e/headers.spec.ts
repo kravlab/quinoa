@@ -11,6 +11,7 @@ const POLICY = [
   "script-src 'self' 'wasm-unsafe-eval'",
   "worker-src 'self'",
   "connect-src 'self'",
+  "media-src 'self' blob:",
 ];
 
 /** The directives of a policy header, so that none may be missing or added. */

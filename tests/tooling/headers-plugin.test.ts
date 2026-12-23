@@ -16,7 +16,7 @@ import {
 
 /** The policy of BUILD-4, as the specification words it. */
 const CSP =
-  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'";
+  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; media-src 'self' blob:";
 
 let fixture: ViteFixture;
 let server: PreviewServer;

@@ -1,0 +1,77 @@
+// Failures nobody foresaw and the series they form (ERR-9, ERR-14, ERR-21),
+// through the app.
+import { describe, expect, it } from "vitest";
+import { read } from "./observable.ts";
+import { AppHarness, settled } from "./testing/app-harness.ts";
+
+/** The Notice of ERR-14. */
+const SOMETHING_WENT_WRONG = { code: "app.unexpected-error", params: {} };
+
+/** Closes what is shown, as the user does with the button of a Notice. */
+function closeNotices({ app }: AppHarness): void {
+  for (const { id } of read(app.notices.visible)) app.notices.close(id);
+}
+
+describe("an unexpected error", () => {
+  it("is reported with its cause when nothing in core caused it", () => {
+    const harness = new AppHarness();
+    const cause = new TypeError("a bug");
+
+    harness.app.reportUnexpectedError(cause);
+
+    expect(harness.notices).toEqual([SOMETHING_WENT_WRONG]);
+    expect(harness.logger.entries).toEqual([
+      { ...SOMETHING_WENT_WRONG, level: "error", cause },
+    ]);
+  });
+
+  it("is reported when opening a video fails for no known reason", async () => {
+    const harness = new AppHarness();
+    await harness.open("current.mp4");
+    const cause = new TypeError("a bug");
+    harness.nextOpen({ rejectsWith: cause });
+
+    await harness.open("next.mp4");
+
+    expect(harness.notices).toEqual([SOMETHING_WENT_WRONG]);
+    expect(harness.logger.entries).toEqual([
+      { ...SOMETHING_WENT_WRONG, level: "error", cause },
+    ]);
+    expect(harness.engine.closed).toBe(true);
+    expect(harness.session?.fileName).toBe("current.mp4");
+  });
+
+  it("offers a reload, which reloads the page", () => {
+    const harness = new AppHarness();
+
+    harness.app.commands.run({ id: "app.reload" });
+
+    expect(harness.reloads).toBe(1);
+  });
+
+  it("gives a Notice again after a command completed since (ERR-21)", () => {
+    const harness = new AppHarness();
+    harness.app.reportUnexpectedError(new Error("first"));
+    closeNotices(harness);
+
+    harness.app.commands.run({ id: "play.toggle" });
+    harness.app.reportUnexpectedError(new Error("second"));
+
+    expect(harness.notices).toEqual([SOMETHING_WENT_WRONG]);
+  });
+
+  it("gives no other Notice when only a command begun before it completes", async () => {
+    const harness = new AppHarness();
+    const choose = harness.fileAccess.nextPickPending();
+    harness.app.commands.run({ id: "app.open-file" });
+    harness.app.reportUnexpectedError(new Error("first"));
+    closeNotices(harness);
+
+    choose("cancelled");
+    await settled();
+    harness.app.reportUnexpectedError(new Error("second"));
+
+    expect(harness.notices).toEqual([]);
+    expect(harness.logger.entries).toHaveLength(2);
+  });
+});

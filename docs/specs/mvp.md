@@ -1,7 +1,6 @@
 # Quinoa MVP specification
 
-Status: draft for review
-Last changed: 2026-11-19
+Status: draft for review. Last changed: 2026-12-23
 
 ## 1. Purpose and scope
 
@@ -101,6 +100,7 @@ Rationale: [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues
 - **OPEN-6** The current Playback session MUST close only after the new video has loaded (OPEN-5). Only one Playback session is open at a time.
 - **OPEN-7** When the new video cannot be opened (format not supported by the browser, file not readable), the current Playback session MUST stay open, the SRT files picked with the video MUST be dropped, a Video state MUST NOT be created, and an error Notice "video cannot be opened" naming the file and the reason MUST be shown with an "Open file" action. With no Playback session open, the empty video area MUST show the same text inline with the same action.
 - **OPEN-16** A video opened without a Video state MUST open paused at 0, as STORE-6 states for a video with a Video state.
+- **OPEN-17** A video whose metadata has no picture that the browser can decode (for example HEVC with AAC sound, of which only the sound would play) MUST be handled by OPEN-7 as a format that the browser does not support.
 
 ### Video fingerprint
 
@@ -457,6 +457,7 @@ Rationale: [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-
 - **ERR-19** At start the app MUST NOT start (static page of ERR-13) when any of these is missing: `WebAssembly`; `Worker`; OPFS (`navigator.storage.getDirectory`) with `createSyncAccessHandle` on file handles; `navigator.locks`; `indexedDB`; `crypto.subtle.digest` and `crypto.randomUUID`; `navigator.storage.estimate` and `navigator.storage.persist`; `TextDecoder` accepting a legacy label such as `windows-1251`; `navigator.serviceWorker`. A missing `showOpenFilePicker` (the `<input>` implementation of STORE-14 is used), a missing Fullscreen API (the fullscreen control is hidden) and a missing `beforeinstallprompt` (BUILD-19) MUST NOT block start. A test MUST check that every check passes in Chrome; the exact detection expressions are confirmed by that test.
 - **ERR-14** Global handlers MUST turn an exception without a typed code, an `unhandledrejection` and an error in a Worker outside its handlers into the code "unexpected error", with the full stack in the log. It MUST give one error Notice "Something went wrong" with "Reload" per series (ERR-9), and the app MUST keep running.
 - **ERR-15** "Reload" of ERR-14 MUST save the position before reloading.
+- **ERR-21** An "unexpected error" has no operation of its own, so its series (ERR-9) MUST end when a command of the command catalog (UI-8), run after the failure, completes without an exception.
 
 ### Text and log
 
@@ -502,8 +503,7 @@ Rationale: [Architecture seams for requirements beyond the MVP](../../.scratch/m
 - **BUILD-2** The app MUST be served from an origin on a domain the project owns (a subdomain such as `app.example.com`), never from a hosting provider's subdomain, and that origin MUST NOT change for the app's whole life. The concrete domain name is not part of this specification.
   Why: IndexedDB, OPFS, the precache and the `persist()` grant are bound to the origin and cannot move.
 - **BUILD-3** The hosting provider is not fixed: any static host MAY be used that serves HTTPS and custom response headers and meets BUILD-4 and BUILD-5.
-- **BUILD-4** HTML, Worker scripts and the service worker script MUST be served with the header `Content-Security-Policy` holding `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'` and `connect-src 'self'`, with the exact directive set confirmed by QA-13.
-  Why: a `<meta>` CSP does not cover Workers, and WebAssembly is blocked without `'wasm-unsafe-eval'`.
+- **BUILD-4** HTML, Worker scripts and the service worker script MUST be served with the header `Content-Security-Policy` holding `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, `connect-src 'self'` and `media-src 'self' blob:`, with the exact directive set confirmed by QA-13. Why: a `<meta>` CSP does not cover Workers, WebAssembly is blocked without `'wasm-unsafe-eval'`, and a picked video reaches `<video>` only as a `blob:` URL.
 - **BUILD-5** HTML, the service worker script and the manifest MUST be served with `Cache-Control: no-cache`, and `.wasm` with `Content-Type: application/wasm`. The app MUST NOT depend on COOP or COEP headers.
   Why: `opfs-sahpool` needs no cross-origin isolation.
 - **BUILD-6** The app MUST make requests only to its own origin: no analytics, no error reporting service, no CDN; fonts, icons and libraries MUST be bundled.

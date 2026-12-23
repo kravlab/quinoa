@@ -1,0 +1,93 @@
+// The command catalog of UI-8: what panel buttons, keys and the actions of codes
+// invoke, by id (UI-10, Appendix B).
+
+/** The arguments of each command; undefined for a command that takes none. */
+export interface CommandArgs {
+  "play.toggle": undefined;
+  "play.seek-to": { readonly ms: number };
+  "app.open-file": undefined;
+  "app.reload": undefined;
+}
+
+/** The id of a command, `<area>.<kebab-name>` (UI-10). */
+export type CommandId = keyof CommandArgs;
+
+// A record so that the type check rejects a forgotten or unknown id.
+const EVERY_ID: Record<CommandId, true> = {
+  "play.toggle": true,
+  "play.seek-to": true,
+  "app.open-file": true,
+  "app.reload": true,
+};
+
+/** Every command of the catalog (UI-8). */
+export const COMMAND_IDS = Object.keys(EVERY_ID) as readonly CommandId[];
+
+/** The id of a command without arguments, the only kind a code action names. */
+export type PlainCommandId = {
+  [Id in CommandId]: CommandArgs[Id] extends undefined ? Id : never;
+}[CommandId];
+
+/** A command with its arguments as data, so that a binding table holds it (UI-6). */
+export type CommandCall = {
+  [Id in CommandId]: CommandArgs[Id] extends undefined
+    ? { readonly id: Id }
+    : { readonly id: Id; readonly args: CommandArgs[Id] };
+}[CommandId];
+
+/** What does the work of each command. */
+export type CommandHandlers = {
+  readonly [Id in CommandId]: CommandArgs[Id] extends undefined
+    ? () => void | Promise<void>
+    : (args: CommandArgs[Id]) => void | Promise<void>;
+};
+
+/** Learns how one run of a command ended: one of the two is called, once. */
+export interface CommandRun {
+  completed(): void;
+  failed(cause: unknown): void;
+}
+
+/** Learns of each run of a command, before the command does anything. */
+export interface CommandObserver {
+  started(): CommandRun;
+}
+
+/** Runs commands by id. */
+export interface Commands {
+  run(call: CommandCall): void;
+}
+
+/** The commands that `handlers` carry out, each run watched by `observer`. */
+export function createCommands(
+  handlers: CommandHandlers,
+  observer: CommandObserver,
+): Commands {
+  return {
+    run(call) {
+      // TypeScript cannot tie the handler picked by id to the args of the same
+      // call, so the table is read as one of handlers of anything.
+      const byId = handlers as Readonly<
+        Record<CommandId, (args: unknown) => void | Promise<void>>
+      >;
+      const run = observer.started();
+      let result: void | Promise<void>;
+      try {
+        result = byId[call.id]("args" in call ? call.args : undefined);
+      } catch (cause) {
+        run.failed(cause);
+        return;
+      }
+      // A synchronous handler is reported synchronously, so that the observer
+      // learns of it before anything that happens next.
+      if (result instanceof Promise) {
+        void result.then(
+          () => run.completed(),
+          (cause: unknown) => run.failed(cause),
+        );
+      } else {
+        run.completed();
+      }
+    },
+  };
+}
