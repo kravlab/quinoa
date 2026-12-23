@@ -1,0 +1,11 @@
+[
+  {
+    "path": "/*",
+    "headers": {
+      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'"
+    }
+  },
+  { "path": "/", "headers": { "Cache-Control": "no-cache" } },
+  { "path": "/index.html", "headers": { "Cache-Control": "no-cache" } },
+  { "path": "/*.wasm", "headers": { "Content-Type": "application/wasm" } }
+]

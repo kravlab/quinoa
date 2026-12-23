@@ -1,0 +1,10 @@
+// End-to-end tests: Node code that also holds functions evaluated in the page.
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "lib": ["es2023", "dom"],
+    "types": ["node"]
+  },
+  "include": ["e2e/**/*.ts"]
+}

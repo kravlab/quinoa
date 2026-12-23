@@ -1,0 +1,15 @@
+# Written by hand or by other tools; the formatter leaves them as they are.
+*.md
+.agents/
+.claude/
+.scratch/
+docs/
+lefthook.yml
+skills-lock.json
+pnpm-lock.yaml
+
+# Build and test output.
+dist/
+coverage/
+test-results/
+playwright-report/

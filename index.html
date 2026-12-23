@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{app.name}}</title>
+    <!-- Not inlined: the CSP refuses a data: image. -->
+    <link rel="icon" href="/src/app/icon.svg?no-inline" />
+    <link rel="stylesheet" href="/src/app/unsupported.css" />
+    <script type="module" src="/src/app/main.ts"></script>
+  </head>
+  <body>
+    <!-- Static, so that it needs no script to appear (ERR-13). The build puts
+         the texts of the message catalog in place of the keys (UI-7). -->
+    <section id="unsupported">
+      <h1>{{unsupported.title}}</h1>
+      <p>{{unsupported.reason}}</p>
+      <p>{{unsupported.browsers-lead}}</p>
+      <ul>
+        <li>{{unsupported.chrome}}</li>
+        <li>{{unsupported.edge}}</li>
+      </ul>
+    </section>
+  </body>
+</html>

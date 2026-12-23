@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // The language only: no DOM and no ambient types, so core cannot reach the
+    // environment except through its seams (ARCH-20).
+    "lib": ["es2023"],
+    "types": []
+  },
+  // Test files and contract suites import vitest, whose types would bring Node
+  // globals into core. The app project checks them.
+  "include": ["src/core/**/*.ts"],
+  "exclude": ["src/core/**/*.test.ts", "src/core/**/*.contract.ts"]
+}

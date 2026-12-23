@@ -1,0 +1,16 @@
+// Settings every TypeScript project of the repository shares.
+{
+  "compilerOptions": {
+    "strict": true,
+    // Node runs the scripts by stripping types and Svelte accepts type-only
+    // syntax, so nothing that needs compiling may appear (QA-7, QA-21).
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    // Type checking only: Vite, Vitest and Node do the transpiling.
+    "noEmit": true,
+    "target": "es2023",
+    "module": "preserve",
+    // Node type stripping needs the real extension in an import specifier.
+    "allowImportingTsExtensions": true
+  }
+}

@@ -1,0 +1,37 @@
+// The message catalog every UI string comes from (UI-7).
+import { describe, expect, it } from "vitest";
+
+import { t } from "./messages.ts";
+
+describe("t", () => {
+  it("returns the app name", () => {
+    expect(t("app.name")).toBe("Quinoa");
+  });
+
+  it("returns the title of the unsupported-browser page", () => {
+    expect(t("unsupported.title")).toBe("Browser not supported");
+  });
+
+  it("says why the app does not start", () => {
+    expect(t("unsupported.reason")).toBe(
+      "This browser lacks features that Quinoa needs.",
+    );
+  });
+
+  it("introduces the list of supported browsers", () => {
+    expect(t("unsupported.browsers-lead")).toBe("Use one of these browsers:");
+  });
+
+  // Chromium on Linux desktop and on Android is what the MVP supports (ARCH-2).
+  it("names Google Chrome as a supported browser", () => {
+    expect(t("unsupported.chrome")).toBe(
+      "Google Chrome on Linux desktop and Android",
+    );
+  });
+
+  it("names Microsoft Edge as a supported browser", () => {
+    expect(t("unsupported.edge")).toBe(
+      "Microsoft Edge on Linux desktop and Android",
+    );
+  });
+});
