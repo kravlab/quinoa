@@ -52,6 +52,12 @@ export function createNotices(): Notices {
     queue = next;
     visible.set(queue.slice(0, VISIBLE_LIMIT));
   };
+  /** Removes the Notices that `isGone` picks. */
+  const remove = (isGone: (notice: Notice) => boolean) => {
+    const rest = queue.filter((notice) => !isGone(notice));
+    // Each slice is a new array, which the store would report as a change.
+    if (rest.length < queue.length) keep(rest);
+  };
   return {
     visible,
     add(report) {
@@ -63,13 +69,10 @@ export function createNotices(): Notices {
       if (!repeats) keep([{ ...report, id: nextId++ }, ...queue]);
     },
     close(id) {
-      const rest = queue.filter((notice) => notice.id !== id);
-      // Each slice is a new array, which the store would report as a change.
-      if (rest.length < queue.length) keep(rest);
+      remove((notice) => notice.id === id);
     },
     closeAll(code) {
-      const rest = queue.filter((notice) => notice.code !== code);
-      if (rest.length < queue.length) keep(rest);
+      remove((notice) => notice.code === code);
     },
   };
 }

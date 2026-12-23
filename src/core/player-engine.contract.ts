@@ -165,7 +165,9 @@ export function describePlayerEngineContract(
     it("plays when told to", async () => {
       const harness = await startOpened();
 
-      harness.engine.play();
+      await harness.engine.play();
+      // It has started by the time the promise resolves.
+      expect(read(harness.engine.playback).paused).toBe(false);
 
       const playing = await reach(harness, ({ timeMs }) => timeMs > 200);
       expect(playing).toMatchObject({ paused: false, ended: false });
@@ -270,6 +272,14 @@ export function describePlayerEngineContract(
       harness.engine.close();
 
       expect(harness.surfaceCount()).toBe(0);
+    });
+
+    it("has nothing to play once closed", async () => {
+      const { engine } = await startOpened();
+      engine.close();
+
+      await expect(engine.play()).resolves.toBeUndefined();
+      expect(read(engine.playback).paused).toBe(true);
     });
   });
 }

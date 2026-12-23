@@ -34,7 +34,9 @@ for (const { api, remove } of REQUIRED_APIS) {
     await page.waitForLoadState("networkidle");
     expect(requested).not.toContain(uiChunk("desktop"));
     expect(requested).not.toContain(uiChunk("mobile"));
-    await expect(page.locator("main")).toHaveCount(0);
+    await expect(page.getByRole("main", { includeHidden: true })).toHaveCount(
+      0,
+    );
   });
 }
 
@@ -108,7 +110,7 @@ for (const { api, remove } of OPTIONAL_APIS) {
 
     await page.goto("/");
 
-    await expect(page.locator("main")).toBeVisible();
+    await expect(page.getByRole("main")).toBeVisible();
     await expect(page.locator("#unsupported")).toHaveCount(0);
   });
 }

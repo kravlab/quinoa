@@ -245,7 +245,7 @@ test("shows one Notice for a series of uncaught errors and keeps working", async
   });
   const dialog = await replaceFileDialog(page);
   await page.goto("/");
-  await expect(page.locator("main")).toBeVisible();
+  await expect(page.getByRole("main")).toBeVisible();
 
   await plantUncaughtError(page, "planted first");
   await plantUncaughtError(page, "planted second");

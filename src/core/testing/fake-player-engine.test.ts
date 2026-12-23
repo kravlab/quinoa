@@ -78,6 +78,15 @@ describe("FakePlayerEngine", () => {
     await expect(opening).rejects.toBe(cause);
   });
 
+  it("refuses to play once told to, and stays paused", async () => {
+    const engine = new FakePlayerEngine();
+    const cause = new Error("not allowed");
+    engine.refusePlay(cause);
+
+    await expect(engine.play()).rejects.toBe(cause);
+    expect(read(engine.playback).paused).toBe(true);
+  });
+
   it("gives up a pending opening when the signal fires", async () => {
     const engine = new FakePlayerEngine("pending");
     const controller = new AbortController();

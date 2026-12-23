@@ -2,6 +2,7 @@
 import type { PickedFile } from "../core/file-access.ts";
 import { createValue, type Observable } from "../core/observable.ts";
 import {
+  INITIAL_PLAYBACK,
   VideoOpenError,
   type EmbeddedTextTrack,
   type EngineContainer,
@@ -15,13 +16,7 @@ import { UnreadableFile } from "./unreadable-file.ts";
 /** Plays one file that a FileAccess of platform gave (ARCH-11). */
 export class VideoElementEngine implements PlayerEngine {
   readonly #video = document.createElement("video");
-  readonly #playback = createValue<Playback>({
-    timeMs: 0,
-    durationMs: null,
-    paused: true,
-    ended: false,
-    error: null,
-  });
+  readonly #playback = createValue<Playback>(INITIAL_PLAYBACK);
   /** The frame asked for last; asking stops while the video is paused. */
   #frame = 0;
   /** Fires when the engine is closed, which removes its listeners. */
@@ -116,15 +111,17 @@ export class VideoElementEngine implements PlayerEngine {
 
   /**
    * The element goes back to the start by itself after the end. After an error
-   * nothing happens: the element would say that it plays, but never move.
+   * nothing happens: the element would say that it plays, but never move. After
+   * `close` neither: without a file its promise would never settle.
    */
-  play(): void {
-    if (this.#video.error) return;
-    void this.#video.play().catch((cause: DOMException) => {
+  play(): Promise<void> {
+    if (this.#closing.signal.aborted || this.#video.error) {
+      return Promise.resolve();
+    }
+    return this.#video.play().catch((cause: DOMException) => {
       // A pause or a close came first, which is no failure.
       if (cause.name === "AbortError") return;
-      // Anything else ends in the global handlers, which log it and tell the
-      // user (ERR-14). It is no engine error: the next `play` may work.
+      // It is no engine error: the next `play` may work.
       throw cause;
     });
   }

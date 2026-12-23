@@ -4,16 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
-import type { AppHarness } from "../../core/testing/app-harness.ts";
-import { renderDesktop } from "./testing/render-desktop.ts";
-
-/** The desktop UI with a video of `durationMs` open. */
-async function renderPlayer(durationMs: number | null): Promise<AppHarness> {
-  const harness = await renderDesktop();
-  harness.nextOpen({ durationMs });
-  await harness.open("a.mp4");
-  return harness;
-}
+import { renderPlayer } from "./testing/render-desktop.ts";
 
 const slider = page.getByRole("slider", { name: "Playback position" });
 

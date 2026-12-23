@@ -4,14 +4,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
 import type { AppHarness } from "../../core/testing/app-harness.ts";
-import { renderDesktop } from "./testing/render-desktop.ts";
-
-/** The desktop UI with a video of 10 s open. */
-async function renderPlayer(): Promise<AppHarness> {
-  const harness = await renderDesktop();
-  await harness.open("a.mp4");
-  return harness;
-}
+import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
 
 /** Where the engine of the open video shows its picture. */
 function pictureOf({ engine }: AppHarness): HTMLElement {

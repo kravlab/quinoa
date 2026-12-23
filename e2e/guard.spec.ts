@@ -34,7 +34,7 @@ async function expectWorkerViolationRecorded(
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("main")).toBeVisible();
+  await expect(page.getByRole("main")).toBeVisible();
 });
 
 // The test.fail() cases show the failing itself: nothing in their bodies can

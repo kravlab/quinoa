@@ -42,13 +42,9 @@ export function createApp(dependencies: AppDependencies): App {
     notices,
   });
 
-  /** How many unexpected errors have been reported. */
-  let unexpectedErrors = 0;
   /** Reports a failure without a typed code (ERR-14). */
-  const reportUnexpectedError = (cause: unknown) => {
-    unexpectedErrors += 1;
+  const reportUnexpectedError = (cause: unknown) =>
     reporter.report({ code: "app.unexpected-error", params: {} }, cause);
-  };
 
   let dialogOpen = false;
   /** Lets the user pick files and opens the video among them. */
@@ -74,15 +70,11 @@ export function createApp(dependencies: AppDependencies): App {
     },
     {
       started: () => {
-        const errorsBefore = unexpectedErrors;
+        // An unexpected error has no operation of its own, so any command that
+        // completes ends its series (ERR-21).
+        const attempt = reporter.attempt("app.unexpected-error");
         return {
-          completed() {
-            // Only a command run after the latest unexpected error ends its
-            // series (ERR-21), not one that was already running then.
-            if (unexpectedErrors === errorsBefore) {
-              reporter.succeeded("app.unexpected-error");
-            }
-          },
+          completed: () => attempt.succeeded(),
           failed: reportUnexpectedError,
         };
       },

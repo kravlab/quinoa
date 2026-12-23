@@ -12,7 +12,7 @@ test("loads the UI of the primary pointer", async ({ page, isMobile }) => {
   expect(
     await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
   ).toBe(isMobile);
-  await expect(page.locator("main")).toHaveAttribute(
+  await expect(page.getByRole("main")).toHaveAttribute(
     "data-ui",
     isMobile ? "mobile" : "desktop",
   );
@@ -29,7 +29,7 @@ test("downloads only the UI it picks, of the two in the build", async ({
 
   await page.goto("/");
 
-  await expect(page.locator("main")).toBeVisible();
+  await expect(page.getByRole("main")).toBeVisible();
   // A second UI requested by mistake would be on its way by now.
   await page.waitForLoadState("networkidle");
   expect(requested).toContain(isMobile ? mobile : desktop);
@@ -73,7 +73,7 @@ test("reports a UI that cannot be downloaded as an uncaught error", async ({
 test("leaves nothing of the unsupported page behind", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.locator("main")).toBeVisible();
+  await expect(page.getByRole("main")).toBeVisible();
   await expect(page.locator("#unsupported")).toHaveCount(0);
 });
 

@@ -74,4 +74,23 @@ describe("an unexpected error", () => {
     expect(harness.notices).toEqual([]);
     expect(harness.logger.entries).toHaveLength(2);
   });
+
+  // The command fails only when the refusal arrives, so it ends no series.
+  it("gives one Notice for a browser that refuses to play again and again", async () => {
+    const harness = new AppHarness();
+    await harness.open("a.mp4");
+    const cause = new Error("not allowed");
+    harness.engine.refusePlay(cause);
+
+    harness.app.commands.run({ id: "play.toggle" });
+    await settled();
+    expect(harness.notices).toEqual([SOMETHING_WENT_WRONG]);
+    closeNotices(harness);
+    harness.app.commands.run({ id: "play.toggle" });
+    await settled();
+
+    expect(harness.notices).toEqual([]);
+    const failure = { ...SOMETHING_WENT_WRONG, level: "error", cause };
+    expect(harness.logger.entries).toEqual([failure, failure]);
+  });
 });

@@ -20,6 +20,15 @@ export interface Playback {
   readonly error: EngineError | null;
 }
 
+/** What an engine reports before it has opened its video. */
+export const INITIAL_PLAYBACK: Playback = {
+  timeMs: 0,
+  durationMs: null,
+  paused: true,
+  ended: false,
+  error: null,
+};
+
 /**
  * Where an engine shows its picture. Opaque to core: the UI passes its element
  * and the engine of platform knows what it is (ARCH-10).
@@ -58,8 +67,13 @@ export interface PlayerEngine {
   open(file: PickedFile, signal: AbortSignal): Promise<void>;
   /** Creates the engine's own surface in `container`, or moves it there. */
   showIn(container: EngineContainer): void;
-  /** Starts again from the beginning when the video has ended. */
-  play(): void;
+  /**
+   * Starts again from the beginning when the video has ended. Resolves once
+   * playback has started, and also when there is nothing to do or a `pause` or
+   * `close` came first. Rejects with the platform's reason when it refuses to
+   * play, so that whoever asked learns of it and not only a global handler.
+   */
+  play(): Promise<void>;
   /** Stops the time where it is, until `play`. */
   pause(): void;
   /**

@@ -11,11 +11,18 @@ export interface Reporter {
    * if the code catalog gives it one now (ERR-2, ERR-9).
    */
   report(report: Report, cause?: unknown): void;
+  /** Call it when an operation that may end the series of `code` begins. */
+  attempt(code: CodeId): Attempt;
+}
+
+/** One run of an operation whose success ends the series of a code. */
+export interface Attempt {
   /**
-   * The operation behind `code` has succeeded, which ends its series: the next
-   * failure gives a Notice again (ERR-9, ERR-21).
+   * The operation has succeeded, which ends the series: the next failure gives a
+   * Notice again (ERR-9). Unless the code was reported since the attempt began:
+   * this success says nothing about that failure (ERR-21).
    */
-  succeeded(code: CodeId): void;
+  succeeded(): void;
 }
 
 /** A reporter that writes to `logger` and `notices`. */
@@ -28,17 +35,25 @@ export function createReporter({
 }): Reporter {
   /** The once-per-series codes that have had their Notice (ERR-9). */
   const openSeries = new Set<CodeId>();
+  /** How many times each code has been reported. */
+  const reports = new Map<CodeId, number>();
   return {
     report(report, cause) {
       const { code, params } = report;
+      reports.set(code, (reports.get(code) ?? 0) + 1);
       const { level, notice } = CODES[code];
       logger.log({ code, level, params, cause });
       if (notice === "never" || openSeries.has(code)) return;
       if (notice === "once-per-series") openSeries.add(code);
       notices.add(report);
     },
-    succeeded(code) {
-      openSeries.delete(code);
+    attempt(code) {
+      const reportsBefore = reports.get(code);
+      return {
+        succeeded() {
+          if (reports.get(code) === reportsBefore) openSeries.delete(code);
+        },
+      };
     },
   };
 }

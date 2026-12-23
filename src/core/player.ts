@@ -39,8 +39,12 @@ export interface PlayerController {
   readonly player: Player;
   /** Opens the video among the files of one pick. */
   open(files: readonly PickedFile[]): Promise<void>;
-  /** Plays a paused video and pauses a playing one, if one is open. */
-  toggle(): void;
+  /**
+   * Plays a paused video and pauses a playing one, if one is open. When it plays,
+   * it gives the engine's promise, so that the command waits and a refusal fails
+   * it; a pause is done at once.
+   */
+  toggle(): void | Promise<void>;
   /** Moves the open video, if there is one, to the nearest time it has. */
   seekTo(ms: number): void;
 }
@@ -69,8 +73,8 @@ export function createPlayer({
     player: { playbackSession, openFailure },
     toggle() {
       if (!current) return;
-      if (read(current.playback).paused) current.play();
-      else current.pause();
+      if (read(current.playback).paused) return current.play();
+      current.pause();
     },
     seekTo(ms) {
       if (!current) return;

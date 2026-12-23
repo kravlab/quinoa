@@ -2,7 +2,7 @@
 
 - Branch: `feat/mvp` (one branch for all tickets of the MVP specification)
 - Fixed point: `4dc1a3c`
-- Specification: `docs/specs/mvp.md` (normative)
+- Specification: `docs/specs/mvp.md`, `mvp-part-2.md` and `mvp-part-3.md` (normative)
 - Ticket: `.scratch/mvp-impl/issues/02-open-and-play-video-with-notices.md`
 - Earlier handoff: `docs/specs/mvp-01-handoff.md`
 
@@ -74,7 +74,9 @@ Made during the implementation:
 
 OPEN-17, ERR-21 and the change of BUILD-4 were added to the specification with the
 approval of the user. The full stack of ERR-14 for Workers is open until ticket 09.
-No other difference is known.
+The reviews of this ticket added, also with the approval of the user, that closing a
+Notice is not a command: ERR-6 states it with the reason, and ARCH-7 names it as its
+one exception. No other difference is known.
 
 ## Risks and what to check
 
@@ -101,19 +103,20 @@ No other difference is known.
   implementation of ticket 12.
 - **The arrow keys on the time slider** move by 1 % of the video and will meet the
   keys of Appendix B in ticket 03 and later.
-- **A warning that newer Notices push out of the visible three** starts its 6 s
-  again when it comes back.
-- **Closing a Notice** is a call of `core` without a command id, because Appendix B
-  lists none.
+- **A warning that newer Notices push out of the visible three** keeps the rest of
+  its 6 s for when it comes back; the time out of sight does not count.
+- **Closing a Notice** is a call of `core` without a command id, because a completed
+  command would end the series of ERR-21 (ERR-6).
 - The message `command.play.toggle` is in the catalog but never shown.
 - Whether the browser's "ResizeObserver loop" message can appear as an "unexpected
   error" was not checked.
 - The bytes of the fixtures are the same only with the same ffmpeg and fonts.
-- `docs/specs/mvp.md` is over the length limit for files (753 lines). It did not
-  grow; splitting it is a task of its own.
+- The specification is three files now, each under 300 lines: `docs/specs/mvp.md`,
+  `mvp-part-2.md` and `mvp-part-3.md`. The tickets name only the first one.
 - **Tests not seen failing first:** parts of the `platform` tests (frame loop, moving
   the surface, a video broken before its start, a failed image, the pins), some UI
-  guards (Space without a video and on the slider, at most three Notices) and most of
+  guards (Space without a video and on the slider, at most three Notices), the pause
+  while a play is still pending (`app.playback.test.ts`) and most of
   `e2e/open-video.spec.ts`. The drag tests of the slider use synthetic events.
 - **`vite preview` keeps its lock for a few seconds** after Playwright kills it, so
   an end-to-end run started right after another one can fail to start its server.

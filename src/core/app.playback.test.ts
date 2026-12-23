@@ -1,8 +1,8 @@
 // The open Playback session and the commands that change it, through the app.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { read } from "./observable.ts";
 import type { Playback } from "./player-engine.ts";
-import { AppHarness } from "./testing/app-harness.ts";
+import { AppHarness, settled } from "./testing/app-harness.ts";
 
 /** The app with a video of this length open, 10 s unless it matters. */
 async function withVideo(durationMs: number | null = 10_000) {
@@ -51,6 +51,22 @@ describe("play.toggle", () => {
     expect(playbackOf(harness).paused).toBe(false);
 
     harness.app.commands.run({ id: "play.toggle" });
+    expect(playbackOf(harness).paused).toBe(true);
+  });
+
+  it("pauses a playing video while the play is still pending", async () => {
+    const harness = await withVideo();
+    const play = harness.engine.play.bind(harness.engine);
+    // A browser reports that it plays before the promise of `play` settles.
+    vi.spyOn(harness.engine, "play").mockImplementation(async () => {
+      await play();
+      return new Promise<void>(() => {});
+    });
+    harness.app.commands.run({ id: "play.toggle" });
+    await settled();
+
+    harness.app.commands.run({ id: "play.toggle" });
+
     expect(playbackOf(harness).paused).toBe(true);
   });
 });

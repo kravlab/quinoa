@@ -2,6 +2,7 @@ import type { OpenFailureReason } from "../codes.ts";
 import type { PickedFile } from "../file-access.ts";
 import { createValue, type Observable } from "../observable.ts";
 import {
+  INITIAL_PLAYBACK,
   VideoOpenError,
   type EmbeddedTextTrack,
   type EngineContainer,
@@ -38,19 +39,15 @@ export class FakePlayerEngine implements PlayerEngine {
   readonly #settled = new Promise<OpenEnd>((resolve) => {
     this.#settle = resolve;
   });
-  readonly #playback = createValue<Playback>({
-    timeMs: 0,
-    durationMs: null,
-    paused: true,
-    ended: false,
-    error: null,
-  });
+  readonly #playback = createValue<Playback>(INITIAL_PLAYBACK);
   #file: PickedFile | null = null;
   #container: EngineContainer | null = null;
   #speed = 1;
   #volume = 1;
   #muted = false;
   #closed = false;
+  /** Why `play` is refused; null while it is not. */
+  #refusal: { readonly cause: unknown } | null = null;
 
   /** Opens any file with `outcome`, or with what it gives for the file. */
   constructor(
@@ -90,10 +87,18 @@ export class FakePlayerEngine implements PlayerEngine {
     this.#settle(end);
   }
 
-  /** Lets `advance` move the time. */
-  play(): void {
+  /** Makes every later `play` reject with `cause`, as a browser may refuse. */
+  refusePlay(cause: unknown): void {
+    this.#refusal = { cause };
+  }
+
+  /** Lets `advance` move the time, unless `play` is refused or after `close`. */
+  play(): Promise<void> {
+    if (this.#closed) return Promise.resolve();
+    if (this.#refusal) return Promise.reject(this.#refusal.cause);
     const restart = this.#playback.get().ended ? { timeMs: 0 } : {};
     this.#report({ ...restart, paused: false, ended: false });
+    return Promise.resolve();
   }
 
   /** Makes `advance` do nothing. */

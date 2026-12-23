@@ -22,6 +22,7 @@ export class AppHarness {
   #reloads = 0;
   readonly #outcomes: OpenOutcome[] = [];
 
+  /** Wires the app to the fakes; each engine takes the outcome queued next. */
   constructor() {
     this.app = createApp({
       fileAccess: this.fileAccess,

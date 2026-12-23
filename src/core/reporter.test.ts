@@ -73,10 +73,23 @@ describe("createReporter", () => {
     reporter.report({ code: "app.unexpected-error", params: {} });
     notices.closeAll("app.unexpected-error");
 
-    reporter.succeeded("app.unexpected-error");
+    reporter.attempt("app.unexpected-error").succeeded();
     reporter.report({ code: "app.unexpected-error", params: {} });
 
     expect(codesShown(notices)).toEqual(["app.unexpected-error"]);
+  });
+
+  it("keeps a series open when its code was reported during the attempt", () => {
+    const { notices, reporter } = setUp();
+    reporter.report({ code: "app.unexpected-error", params: {} });
+    notices.closeAll("app.unexpected-error");
+
+    const attempt = reporter.attempt("app.unexpected-error");
+    reporter.report({ code: "app.unexpected-error", params: {} });
+    attempt.succeeded();
+    reporter.report({ code: "app.unexpected-error", params: {} });
+
+    expect(codesShown(notices)).toEqual([]);
   });
 
   it("keeps a series open when another code succeeds", () => {
@@ -84,7 +97,7 @@ describe("createReporter", () => {
     reporter.report({ code: "app.unexpected-error", params: {} });
     notices.closeAll("app.unexpected-error");
 
-    reporter.succeeded("open.files-ignored");
+    reporter.attempt("open.files-ignored").succeeded();
     reporter.report({ code: "app.unexpected-error", params: {} });
 
     expect(codesShown(notices)).toEqual([]);
