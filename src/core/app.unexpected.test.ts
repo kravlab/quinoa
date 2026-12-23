@@ -38,7 +38,7 @@ describe("an unexpected error", () => {
       { ...SOMETHING_WENT_WRONG, level: "error", cause },
     ]);
     expect(harness.engine.closed).toBe(true);
-    expect(harness.session?.fileName).toBe("current.mp4");
+    expect(harness.playbackSession?.fileName).toBe("current.mp4");
   });
 
   it("offers a reload, which reloads the page", () => {

@@ -22,7 +22,8 @@ export interface FileAccess {
   /**
    * Shows one dialog that takes several files at once (OPEN-1). Resolves to them
    * in the order the dialog gives, or to none when the user closes it without a
-   * choice.
+   * choice. A file that can no longer be read is given all the same, with its
+   * name, size 0 and a `read` that rejects.
    */
   pick(): Promise<readonly PickedFile[]>;
 }

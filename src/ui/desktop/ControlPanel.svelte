@@ -11,9 +11,11 @@ a command by its id (UI-5).
   import Icon from "./Icon.svelte";
   import TimeSlider from "./TimeSlider.svelte";
 
-  let { session, commands }: { session: PlaybackSession; commands: Commands } =
-    $props();
-  const playback = $derived(session.playback);
+  let {
+    playbackSession,
+    commands,
+  }: { playbackSession: PlaybackSession; commands: Commands } = $props();
+  const playback = $derived(playbackSession.playback);
 </script>
 
 <div class="panel">

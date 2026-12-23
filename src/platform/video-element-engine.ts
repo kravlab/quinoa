@@ -1,14 +1,16 @@
 // The `<video>` engine of ARCH-9: plays what the browser itself can play.
 import type { PickedFile } from "../core/file-access.ts";
 import { createValue, type Observable } from "../core/observable.ts";
-import type {
-  EmbeddedTextTrack,
-  EngineContainer,
-  Playback,
-  PlayerEngine,
+import {
+  VideoOpenError,
+  type EmbeddedTextTrack,
+  type EngineContainer,
+  type Playback,
+  type PlayerEngine,
 } from "../core/player-engine.ts";
 import { loadMetadata, unload } from "./load-metadata.ts";
 import { LocalFile } from "./local-file.ts";
+import { UnreadableFile } from "./unreadable-file.ts";
 
 /** Plays one file that a FileAccess of platform gave (ARCH-11). */
 export class VideoElementEngine implements PlayerEngine {
@@ -81,6 +83,11 @@ export class VideoElementEngine implements PlayerEngine {
 
   /** Loads the file until its metadata is there. */
   async open(file: PickedFile, signal: AbortSignal): Promise<void> {
+    // There is no File the element could load.
+    if (file instanceof UnreadableFile) {
+      signal.throwIfAborted();
+      throw new VideoOpenError("unreadable", { cause: file.cause });
+    }
     // Only a mistake in wiring the app brings any other PickedFile here.
     if (!(file instanceof LocalFile)) {
       throw new TypeError("The <video> engine plays only a LocalFile.");

@@ -1,5 +1,6 @@
 // What a start in a supported browser does, on the production build.
 import { uiChunk } from "./fixtures/build.ts";
+import { loggedError } from "./fixtures/logged.ts";
 import { recordRequests } from "./fixtures/pages.ts";
 import { expect, test } from "./fixtures/test.ts";
 
@@ -51,8 +52,10 @@ test("reports a UI that cannot be downloaded as an uncaught error", async ({
   const failedImport =
     /^uncaught error: Failed to fetch dynamically imported module: \S+$/;
   // The app's own handlers already listen, and its Logger takes it (ERR-14).
-  const loggedImport =
-    /^console error: app\.unexpected-error \{level: error, params: Object\} TypeError: Failed to fetch dynamically imported module: /;
+  const loggedImport = loggedError(
+    "app.unexpected-error",
+    /TypeError: Failed to fetch dynamically imported module: /,
+  );
   await expect
     .poll(() => guard.problems())
     .toEqual(

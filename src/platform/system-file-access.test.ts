@@ -42,6 +42,29 @@ describe("createSystemFileAccess()", () => {
     expect(asked).toEqual({ multiple: true });
   });
 
+  // A file can be deleted or moved between the dialog and the reading of its
+  // handle. It must not fail the pick of the others (OPEN-7).
+  it("gives a file that is gone as one that rejects in read", async () => {
+    const directory = await temporaryDirectory();
+    const handles = [
+      await writeFile(directory, "gone.mp4", new Uint8Array([1])),
+      await writeFile(directory, "here.srt", new Uint8Array([2])),
+    ];
+    await directory.removeEntry("gone.mp4");
+    const access = createSystemFileAccess(() => Promise.resolve(handles));
+
+    const files = await access.pick();
+
+    expect(files.map(({ name, size }) => ({ name, size }))).toEqual([
+      { name: "gone.mp4", size: 0 },
+      { name: "here.srt", size: 1 },
+    ]);
+    await expect(files[1]?.read(0, 1)).resolves.toEqual(new Uint8Array([2]));
+    await expect(files[0]?.read(0, 1)).rejects.toMatchObject({
+      name: "NotFoundError",
+    });
+  });
+
   // Headless Chrome closes the dialog at once, or refuses to show it when it
   // counts no user gesture before the call, which depends on how long the page
   // has been open. A wrong call gives neither, but a TypeError.

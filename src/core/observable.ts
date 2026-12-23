@@ -16,7 +16,12 @@ export function read<T>(observable: Observable<T>): T {
 
 /** An observable value as its owner sees it. */
 export interface Value<T> extends Observable<T> {
+  /** The value held now, without subscribing. */
   get(): T;
+  /**
+   * Replaces the value and tells the subscribers before returning; a value that
+   * is the same by `Object.is` tells nobody.
+   */
   set(value: T): void;
 }
 

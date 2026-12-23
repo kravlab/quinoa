@@ -16,7 +16,7 @@ why the last video did not open (ERR-4), and the way to open one.
   }: { failure: OpenFailure | null; commands: Commands } = $props();
 </script>
 
-<div class="empty">
+<div class="empty" data-testid="empty-area">
   <h1>{t("app.name")}</h1>
   <!-- Its action, "Open file", is the button that is here anyway (OPEN-7). -->
   {#if failure}<p>{reportText(failure)}</p>{/if}

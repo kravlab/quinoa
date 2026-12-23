@@ -45,11 +45,6 @@ screen; `label` names a button that holds only an icon.
     background: var(--line);
   }
 
-  button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
   .icon {
     padding: 0.375rem;
     border-color: transparent;

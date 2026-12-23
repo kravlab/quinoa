@@ -60,13 +60,23 @@ export interface PlayerEngine {
   showIn(container: EngineContainer): void;
   /** Starts again from the beginning when the video has ended. */
   play(): void;
+  /** Stops the time where it is, until `play`. */
   pause(): void;
+  /**
+   * Moves to `ms` from the start and stays paused or playing. The caller keeps
+   * `ms` between 0 and the duration.
+   */
   seekTo(ms: number): void;
   /** 1 is the normal speed. */
   setSpeed(speed: number): void;
   /** From 0 to 1. */
   setVolume(volume: number): void;
+  /** Turns the sound off or on again; the volume set before is kept. */
   setMuted(muted: boolean): void;
+  /**
+   * The text tracks this engine can read from the open video; empty if it cannot
+   * read any (ARCH-9).
+   */
   embeddedTextTracks(): readonly EmbeddedTextTrack[];
   /** Stops, removes the surface and frees the file. May be called again. */
   close(): void;

@@ -7,6 +7,7 @@ import {
   textFile,
   videoFixture,
 } from "./fixtures/file-dialog.ts";
+import { loggedError } from "./fixtures/logged.ts";
 import { expect, test } from "./fixtures/test.ts";
 
 test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
@@ -48,7 +49,7 @@ test("shows the picture over the whole video area", async ({ page }) => {
 
   const video = page.locator("video");
   await expect(video).toHaveJSProperty("videoWidth", 160);
-  const area = await page.locator(".video-area").boundingBox();
+  const area = await page.getByTestId("video-area").boundingBox();
   expect(area?.height).toBeGreaterThan(90);
   expect(await video.boundingBox()).toEqual(area);
 });
@@ -114,8 +115,7 @@ const badPicks = {
 };
 
 /** How the app logs a pick without a single video, which it does as an error. */
-const LOGGED_NO_SINGLE_VIDEO =
-  /^console error: open\.no-single-video \{level: error, params: Object\} \(/;
+const LOGGED_NO_SINGLE_VIDEO = loggedError("open.no-single-video", /\(/);
 
 for (const [what, files] of Object.entries(badPicks)) {
   test(`keeps the open video where it was on a pick of ${what}`, async ({
@@ -151,8 +151,10 @@ const CANNOT_OPEN =
   "“not-a-video.mp4” cannot be opened: the browser does not support its format.";
 
 /** How the app logs that failure, with its cause. */
-const LOGGED_CANNOT_OPEN =
-  /^console error: open\.video-cannot-open \{level: error, params: Object\} VideoOpenError: The video cannot be opened: unsupported\n/;
+const LOGGED_CANNOT_OPEN = loggedError(
+  "open.video-cannot-open",
+  /VideoOpenError: The video cannot be opened: unsupported\n/,
+);
 
 test("says inline and in a Notice why a file did not open, until a video does", async ({
   page,
@@ -163,7 +165,7 @@ test("says inline and in a Notice why a file did not open, until a video does", 
   await page.goto("/");
   await dialog.willPick(videoFixture("not-a-video.mp4"));
   const openFile = page
-    .locator(".empty")
+    .getByTestId("empty-area")
     .getByRole("button", { name: "Open file" });
 
   await openFile.click();
@@ -227,7 +229,7 @@ function plantUncaughtError(page: Page, message: string) {
 /** The browser's report of an error planted above, and the app's own log. */
 const PLANTED = [
   /^uncaught error: planted \w+$/,
-  /^console error: app\.unexpected-error \{level: error, params: Object\} Error: planted \w+\n/,
+  loggedError("app.unexpected-error", /Error: planted \w+\n/),
 ];
 
 test("shows one Notice for a series of uncaught errors and keeps working", async ({

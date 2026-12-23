@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  COMMAND_IDS,
   createCommands,
   type CommandHandlers,
   type CommandObserver,
@@ -50,18 +49,6 @@ function deferred() {
 
 /** Lets every already settled promise run its reactions. */
 const settled = () => new Promise((done) => setTimeout(done));
-
-describe("COMMAND_IDS", () => {
-  // Compared with a literal: ids are those of Appendix B (UI-8, UI-10).
-  it("lists the commands of the catalog", () => {
-    expect(COMMAND_IDS).toEqual([
-      "play.toggle",
-      "play.seek-to",
-      "app.open-file",
-      "app.reload",
-    ]);
-  });
-});
 
 describe("PlainCommandId", () => {
   // Checked by the type check: a code action passes no arguments, so it must

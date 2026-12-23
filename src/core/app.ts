@@ -14,6 +14,7 @@ export interface AppDependencies {
   /** Picks the engine for a file (ARCH-11). Every call gives a new engine. */
   createEngine(file: PickedFile): PlayerEngine;
   readonly logger: Logger;
+  /** Loads the app anew, which drops all of its state. */
   reloadPage(): void;
 }
 
@@ -23,6 +24,7 @@ export interface App {
   readonly player: Player;
   readonly notices: {
     readonly visible: Observable<readonly Notice[]>;
+    /** Removes the Notice the user closed; an unknown id changes nothing. */
     close(id: number): void;
   };
   /** For the global handlers of failures that no command caused (ERR-14). */

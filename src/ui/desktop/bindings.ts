@@ -9,7 +9,7 @@ export const BUTTONS = {
 } as const satisfies Readonly<Record<string, CommandCall>>;
 
 /** The command of the time slider, which gives the time it is set to. */
-export const seekTo = (ms: number): CommandCall => ({
+export const seekCommand = (ms: number): CommandCall => ({
   id: "play.seek-to",
   args: { ms },
 });

@@ -12,10 +12,10 @@ async function withVideo(durationMs: number | null = 10_000) {
   return harness;
 }
 
-/** What the open session reports now. */
-function playbackOf({ session }: AppHarness): Playback {
-  if (!session) throw new Error("No session is open.");
-  return read(session.playback);
+/** What the open Playback session reports now. */
+function playbackOf({ playbackSession }: AppHarness): Playback {
+  if (!playbackSession) throw new Error("No Playback session is open.");
+  return read(playbackSession.playback);
 }
 
 describe("the Playback session", () => {
@@ -23,7 +23,7 @@ describe("the Playback session", () => {
     const harness = await withVideo();
     const container = {};
 
-    harness.session?.showIn(container);
+    harness.playbackSession?.showIn(container);
 
     expect(harness.engine.container).toBe(container);
   });
@@ -38,7 +38,7 @@ describe("without a Playback session", () => {
 
     harness.app.commands.run(call);
 
-    expect(harness.session).toBeNull();
+    expect(harness.playbackSession).toBeNull();
     expect(harness.logger.entries).toEqual([]);
   });
 });

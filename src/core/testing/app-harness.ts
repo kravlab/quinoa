@@ -41,8 +41,8 @@ export class AppHarness {
   }
 
   /** The open Playback session. */
-  get session(): PlaybackSession | null {
-    return read(this.app.player.session);
+  get playbackSession(): PlaybackSession | null {
+    return read(this.app.player.playbackSession);
   }
 
   /** What the empty video area shows. */

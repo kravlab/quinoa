@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CodeId } from "./codes.ts";
 import { createNotices, type Notices } from "./notices.ts";
+import { read } from "./observable.ts";
 import { createReporter } from "./reporter.ts";
 import { RecordingLogger } from "./testing/recording-logger.ts";
 
@@ -13,11 +14,7 @@ function setUp() {
 
 /** The codes of the visible Notices, top first. */
 function codesShown(notices: Notices): CodeId[] {
-  let codes: CodeId[] = [];
-  notices.visible.subscribe(
-    (shown) => (codes = shown.map((notice) => notice.code)),
-  )();
-  return codes;
+  return read(notices.visible).map((notice) => notice.code);
 }
 
 describe("createReporter", () => {

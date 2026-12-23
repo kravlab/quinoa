@@ -8,7 +8,7 @@
   import Picture from "./Picture.svelte";
 
   let { app }: { app: App } = $props();
-  const session = $derived(app.player.session);
+  const playbackSession = $derived(app.player.playbackSession);
   const openFailure = $derived(app.player.openFailure);
   const notices = $derived(app.notices.visible);
 
@@ -17,7 +17,7 @@
    * browser then does nothing with the key: Space would also press a button.
    */
   function onkeydown(event: KeyboardEvent) {
-    const command = $session && commandOfKey(event);
+    const command = $playbackSession && commandOfKey(event);
     if (!command) return;
     // Also for the repeats of a held key, or the last one presses the button.
     event.preventDefault();
@@ -28,9 +28,9 @@
 <svelte:window {onkeydown} />
 
 <main data-ui="desktop">
-  <div class="video-area">
-    {#if $session}
-      <Picture session={$session} />
+  <div class="video-area" data-testid="video-area">
+    {#if $playbackSession}
+      <Picture playbackSession={$playbackSession} />
     {:else}
       <EmptyArea failure={$openFailure} commands={app.commands} />
     {/if}
@@ -46,8 +46,8 @@
       {/each}
     </div>
   </div>
-  {#if $session}
-    <ControlPanel session={$session} commands={app.commands} />
+  {#if $playbackSession}
+    <ControlPanel playbackSession={$playbackSession} commands={app.commands} />
   {/if}
 </main>
 
@@ -80,6 +80,12 @@
     font:
       1rem/1.45 system-ui,
       sans-serif;
+  }
+
+  /* The one mark of the keyboard focus, for every control of every component. */
+  main :global(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .video-area {

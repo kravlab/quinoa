@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 
 import { removeSyncAccessHandle } from "./fixtures/api-removal.ts";
 import type { Guard } from "./fixtures/guard.ts";
+import { loggedError } from "./fixtures/logged.ts";
 import { startWorker } from "./fixtures/pages.ts";
 import { expect, test } from "./fixtures/test.ts";
 
@@ -59,7 +60,7 @@ test("records an uncaught error and an unhandled rejection", async ({
 }) => {
   // The app catches both too and logs them (ERR-14).
   guard.allow(
-    /^console error: app\.unexpected-error \{level: error, params: Object\} Error: planted (throw|rejection)\n/,
+    loggedError("app.unexpected-error", /Error: planted (throw|rejection)\n/),
   );
 
   // From timers: thrown in evaluate() itself, they would fail the call instead.
@@ -120,7 +121,10 @@ test("records a console error and an uncaught error of a Worker", async ({
 }) => {
   // The error also reaches the app's handlers, which log it (ERR-14).
   guard.allow(
-    /^console error: app\.unexpected-error \{level: error, params: Object\} Error: Uncaught Error: planted throw in a Worker /,
+    loggedError(
+      "app.unexpected-error",
+      /Error: Uncaught Error: planted throw in a Worker /,
+    ),
   );
   const worker = await startWorker(page);
 

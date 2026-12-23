@@ -16,6 +16,8 @@ const messages = {
   "panel.position": "Playback position",
   "panel.times": "{time} / {duration}",
   "notice.close": "Close",
+  // What stands between the items of a list inside a text.
+  "list.separator": ", ",
   // The times of the panel, as assistive technology reads them.
   "time.position": "{time} of {duration}",
   "time.position-only": "{time}, duration unknown",

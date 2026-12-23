@@ -29,7 +29,7 @@ export type OpenFailure = Extract<Report, { code: "open.video-cannot-open" }>;
 /** What the UI can follow about playing videos. */
 export interface Player {
   /** null while no video is open. */
-  readonly session: Observable<PlaybackSession | null>;
+  readonly playbackSession: Observable<PlaybackSession | null>;
   /** What the empty video area shows (ERR-4): null once a video has opened. */
   readonly openFailure: Observable<OpenFailure | null>;
 }
@@ -45,7 +45,7 @@ export interface PlayerController {
   seekTo(ms: number): void;
 }
 
-/** Why an opening is cancelled: another video was picked meanwhile (ARCH-23). */
+/** Why an opening is cancelled: other files were picked meanwhile (ARCH-23). */
 class Superseded extends Error {}
 
 /** A player without a Playback session. */
@@ -58,15 +58,15 @@ export function createPlayer({
   reporter: Reporter;
   notices: Notices;
 }): PlayerController {
-  const session = createValue<PlaybackSession | null>(null);
+  const playbackSession = createValue<PlaybackSession | null>(null);
   const openFailure = createValue<OpenFailure | null>(null);
-  /** The engine of the open session. */
+  /** The engine of the open Playback session. */
   let current: PlayerEngine | null = null;
   /** Cancels the opening begun last; does nothing once that one has ended. */
   let opening: AbortController | null = null;
 
   return {
-    player: { session, openFailure },
+    player: { playbackSession, openFailure },
     toggle() {
       if (!current) return;
       if (read(current.playback).paused) current.play();
@@ -80,6 +80,9 @@ export function createPlayer({
     async open(files) {
       // The user closed the dialog.
       if (files.length === 0) return;
+      // Every pick gives up a video still loading, also one that opens nothing:
+      // that video would take away the Notice about this pick unread (ERR-6).
+      opening?.abort(new Superseded());
       const [video, ...moreVideos] = files.filter(({ name }) =>
         isVideoFile(name),
       );
@@ -93,7 +96,6 @@ export function createPlayer({
       if (names.length > 0) {
         reporter.report({ code: "open.files-ignored", params: { names } });
       }
-      opening?.abort(new Superseded());
       opening = new AbortController();
       const { signal } = opening;
       const engine = createEngine(video);
@@ -116,7 +118,7 @@ export function createPlayer({
       }
       const previous = current;
       current = engine;
-      session.set({
+      playbackSession.set({
         fileName: video.name,
         playback: engine.playback,
         showIn: (container) => engine.showIn(container),

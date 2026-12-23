@@ -6,11 +6,11 @@ import { AppHarness, settled } from "./testing/app-harness.ts";
 describe("app.open-file", () => {
   it("opens the picked video in an engine of its own", async () => {
     const harness = new AppHarness();
-    expect(harness.session).toBeNull();
+    expect(harness.playbackSession).toBeNull();
 
     await harness.open("Episode 1.mp4");
 
-    expect(harness.session?.fileName).toBe("Episode 1.mp4");
+    expect(harness.playbackSession?.fileName).toBe("Episode 1.mp4");
     expect(harness.engine.file?.name).toBe("Episode 1.mp4");
   });
 
@@ -27,7 +27,7 @@ describe("app.open-file", () => {
     choose("cancelled");
     await settled();
     await harness.open("Episode 1.mp4");
-    expect(harness.session?.fileName).toBe("Episode 1.mp4");
+    expect(harness.playbackSession?.fileName).toBe("Episode 1.mp4");
   });
 
   it("shows a dialog again after one that failed", async () => {
@@ -38,7 +38,7 @@ describe("app.open-file", () => {
 
     await harness.open("Episode 1.mp4");
 
-    expect(harness.session?.fileName).toBe("Episode 1.mp4");
+    expect(harness.playbackSession?.fileName).toBe("Episode 1.mp4");
     expect(harness.logger.entries).toMatchObject([
       { code: "app.unexpected-error" },
     ]);
@@ -47,13 +47,13 @@ describe("app.open-file", () => {
   it("changes nothing when the user closes the dialog", async () => {
     const harness = new AppHarness();
     await harness.open("current.mp4");
-    const { session } = harness;
+    const { playbackSession } = harness;
 
     harness.fileAccess.nextPick("cancelled");
     harness.app.commands.run({ id: "app.open-file" });
     await settled();
 
-    expect(harness.session).toBe(session);
+    expect(harness.playbackSession).toBe(playbackSession);
     expect(harness.engines).toHaveLength(1);
     expect(harness.logger.entries).toEqual([]);
   });
@@ -63,7 +63,7 @@ describe("app.open-file", () => {
 
     await harness.open("b.txt", "Episode 1.mp4", "a.srt");
 
-    expect(harness.session?.fileName).toBe("Episode 1.mp4");
+    expect(harness.playbackSession?.fileName).toBe("Episode 1.mp4");
     expect(harness.notices).toEqual([
       { code: "open.files-ignored", params: { names: ["b.txt", "a.srt"] } },
     ]);
@@ -77,7 +77,7 @@ describe("app.open-file", () => {
     expect(harness.logger.entries).toEqual([]);
   });
 
-  it("replaces the current session only once the new video has loaded (OPEN-6)", async () => {
+  it("replaces the current Playback session only once the new video has loaded (OPEN-6)", async () => {
     const harness = new AppHarness();
     await harness.open("current.mp4");
     const [current] = harness.engines;
@@ -85,14 +85,14 @@ describe("app.open-file", () => {
 
     harness.nextOpen("pending");
     await harness.open("next.mp4");
-    expect(harness.session?.fileName).toBe("current.mp4");
+    expect(harness.playbackSession?.fileName).toBe("current.mp4");
     expect(current?.closed).toBe(false);
-    expect(read(harness.session!.playback).paused).toBe(false);
+    expect(read(harness.playbackSession!.playback).paused).toBe(false);
 
     harness.engine.settleOpen({ durationMs: 5000 });
     await settled();
-    expect(harness.session?.fileName).toBe("next.mp4");
-    expect(read(harness.session!.playback).durationMs).toBe(5000);
+    expect(harness.playbackSession?.fileName).toBe("next.mp4");
+    expect(read(harness.playbackSession!.playback).durationMs).toBe(5000);
     expect(current?.closed).toBe(true);
     expect(harness.engine.closed).toBe(false);
   });
@@ -103,11 +103,11 @@ describe("app.open-file", () => {
   ])("opens nothing for a pick with $kind (OPEN-2)", async ({ names }) => {
     const harness = new AppHarness();
     await harness.open("current.mp4");
-    const { session } = harness;
+    const { playbackSession } = harness;
 
     await harness.open(...names);
 
-    expect(harness.session).toBe(session);
+    expect(harness.playbackSession).toBe(playbackSession);
     expect(harness.engines).toHaveLength(1);
     // Only this one: the other files are not reported as ignored.
     expect(harness.notices).toEqual([

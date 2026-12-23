@@ -10,7 +10,15 @@ export type Notice = Report & { readonly id: number };
 export interface Notices {
   /** The Notices to show, newest first. */
   readonly visible: Observable<readonly Notice[]>;
+  /**
+   * Puts a Notice on top, unless one with the same code and parameters is
+   * already shown or waiting.
+   */
   add(report: Report): void;
+  /**
+   * Removes the Notice with this id, so that a waiting one can show; an unknown
+   * id changes nothing.
+   */
   close(id: number): void;
   /** Closes every Notice of a code whose cause is gone (ERR-6). */
   closeAll(code: CodeId): void;

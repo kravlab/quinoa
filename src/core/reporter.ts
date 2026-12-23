@@ -6,6 +6,10 @@ import type { Notices } from "./notices.ts";
 
 /** Takes the codes core raises. */
 export interface Reporter {
+  /**
+   * Logs the code, with `cause` if it comes from a failure, and adds its Notice
+   * if the code catalog gives it one now (ERR-2, ERR-9).
+   */
   report(report: Report, cause?: unknown): void;
   /**
    * The operation behind `code` has succeeded, which ends its series: the next

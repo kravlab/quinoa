@@ -6,7 +6,7 @@
   import type { Playback } from "../../core/player-engine.ts";
   import { t } from "../shared/messages.ts";
   import { formatTime } from "../shared/time.ts";
-  import { seekTo } from "./bindings.ts";
+  import { seekCommand } from "./bindings.ts";
 
   let { playback, commands }: { playback: Playback; commands: Commands } =
     $props();
@@ -26,10 +26,11 @@
   const time = $derived(formatTime(timeMs));
   const duration = $derived(formatTime(playback.durationMs));
 
+  /** Holds the slider where the user drags or steps it, and seeks there. */
   function oninput({ currentTarget }: { currentTarget: HTMLInputElement }) {
     const ms = Math.round(currentTarget.valueAsNumber);
     held = { ms, releasedAt: null };
-    commands.run(seekTo(ms));
+    commands.run(seekCommand(ms));
   }
 
   /** The browser sends this when the slider is released, or a key has moved it. */
@@ -71,8 +72,6 @@
   }
 
   input:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
     border-radius: 0.375rem;
   }
 

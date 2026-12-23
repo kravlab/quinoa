@@ -1,6 +1,7 @@
 // FileAccess of desktop Chromium, on File System Access (STORE-14).
-import type { FileAccess } from "../core/file-access.ts";
+import type { FileAccess, PickedFile } from "../core/file-access.ts";
 import { LocalFile } from "./local-file.ts";
+import { UnreadableFile } from "./unreadable-file.ts";
 
 /** Shows the system file dialog and gives the handles of what was chosen. */
 export type ShowFileDialog = (options: {
@@ -11,6 +12,18 @@ declare global {
   interface Window {
     /** Missing from lib.dom, which has only what every browser engine has. */
     showOpenFilePicker: ShowFileDialog;
+  }
+}
+
+/**
+ * The file of `handle`. One deleted or moved since the dialog has none, and is
+ * given as a file that cannot be read.
+ */
+async function pickedFile(handle: FileSystemFileHandle): Promise<PickedFile> {
+  try {
+    return new LocalFile(await handle.getFile());
+  } catch (cause) {
+    return new UnreadableFile(handle.name, cause);
   }
 }
 
@@ -35,10 +48,7 @@ export function createSystemFileAccess(
         }
         throw cause;
       }
-      const files = await Promise.all(
-        handles.map((handle) => handle.getFile()),
-      );
-      return files.map((file) => new LocalFile(file));
+      return Promise.all(handles.map(pickedFile));
     },
   };
 }

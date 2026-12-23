@@ -1,8 +1,21 @@
 <!-- @component One Notice of the stack (ERR-6, ERR-16). -->
+<script module lang="ts">
+  import type { Notice } from "../../core/notices.ts";
+
+  /** How long a warning is shown in all (ERR-6). */
+  const WARNING_MS = 6_000;
+
+  /**
+   * How much of that time each warning has left once it has been shown. It is
+   * the Notice's own, not the component's: a warning that newer Notices push out
+   * loses its component and comes back with another one.
+   */
+  const timeLeftMs = new WeakMap<Notice, number>();
+</script>
+
 <script lang="ts">
   import { CODES } from "../../core/codes.ts";
   import type { Commands, PlainCommandId } from "../../core/commands.ts";
-  import type { Notice } from "../../core/notices.ts";
   import { t } from "../shared/messages.ts";
   import { reportText } from "../shared/report-text.ts";
   import Button from "./Button.svelte";
@@ -16,21 +29,19 @@
   const { level, actions } = $derived(CODES[notice.code]);
   const isError = $derived(level === "error");
 
-  /**
-   * How much longer a warning is shown: 6 s at first, without the time the
-   * pointer is over it. It goes down when a timer stops, so it is not state.
-   */
-  let remainingMs = 6_000;
   let hovered = $state(false);
 
-  // An error stays until it is closed (ERR-6).
+  // An error stays until it is closed (ERR-6). The time of a warning runs while
+  // it is on the screen and the pointer is not over it.
   $effect(() => {
     if (isError || hovered) return;
+    const shown = notice;
+    const leftMs = timeLeftMs.get(shown) ?? WARNING_MS;
     const startedAt = performance.now();
-    const timer = setTimeout(() => onclose(), remainingMs);
+    const timer = setTimeout(() => onclose(), leftMs);
     return () => {
       clearTimeout(timer);
-      remainingMs -= performance.now() - startedAt;
+      timeLeftMs.set(shown, leftMs - (performance.now() - startedAt));
     };
   });
 

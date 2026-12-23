@@ -12,17 +12,6 @@ export interface CommandArgs {
 /** The id of a command, `<area>.<kebab-name>` (UI-10). */
 export type CommandId = keyof CommandArgs;
 
-// A record so that the type check rejects a forgotten or unknown id.
-const EVERY_ID: Record<CommandId, true> = {
-  "play.toggle": true,
-  "play.seek-to": true,
-  "app.open-file": true,
-  "app.reload": true,
-};
-
-/** Every command of the catalog (UI-8). */
-export const COMMAND_IDS = Object.keys(EVERY_ID) as readonly CommandId[];
-
 /** The id of a command without arguments, the only kind a code action names. */
 export type PlainCommandId = {
   [Id in CommandId]: CommandArgs[Id] extends undefined ? Id : never;
@@ -44,17 +33,24 @@ export type CommandHandlers = {
 
 /** Learns how one run of a command ended: one of the two is called, once. */
 export interface CommandRun {
+  /** The command has done its work; for an asynchronous one, it has resolved. */
   completed(): void;
+  /** The command threw or rejected with `cause`, which goes no further. */
   failed(cause: unknown): void;
 }
 
 /** Learns of each run of a command, before the command does anything. */
 export interface CommandObserver {
+  /** Called once per run; what it returns is told how that run ends. */
   started(): CommandRun;
 }
 
 /** Runs commands by id. */
 export interface Commands {
+  /**
+   * Starts the command and returns without waiting for it. Never throws for a
+   * failing command: the observer gets the failure.
+   */
   run(call: CommandCall): void;
 }
 

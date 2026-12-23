@@ -13,7 +13,7 @@ export function reportText({ code, params }: Report): string {
     case "open.files-ignored": {
       const { names } = params;
       return t(`code.${code}.${names.length === 1 ? "one" : "several"}`, {
-        names: names.join(", "),
+        names: names.join(t("list.separator")),
       });
     }
     case "open.video-cannot-open":

@@ -17,6 +17,7 @@ import {
   startEngine,
   startShownEngine,
 } from "./testing/video-harness.ts";
+import { UnreadableFile } from "./unreadable-file.ts";
 
 describe("errors of VideoElementEngine", () => {
   // The browser would play the sound of this file all the same (OPEN-17).
@@ -79,6 +80,29 @@ describe("errors of VideoElementEngine", () => {
     }
 
     expect(reasons).toEqual(Array(20).fill("unreadable"));
+  });
+
+  // Such a file has no File the element could load (OPEN-7).
+  it("tells that a file without content cannot be read", async () => {
+    const { engine } = startEngine();
+    const cause = new DOMException("The file is gone.", "NotFoundError");
+
+    const opening = engine.open(new UnreadableFile("gone.mp4", cause), never());
+
+    const error = await opening.catch((cause: Error) => cause);
+    expect(error).toBeInstanceOf(VideoOpenError);
+    expect(error).toMatchObject({ reason: "unreadable" });
+    expect(error?.cause).toBe(cause);
+  });
+
+  it("does not open such a file with a signal that has already fired", async () => {
+    const { engine } = startEngine();
+    const reason = { because: "another file" };
+    const file = new UnreadableFile("gone.mp4", new Error("gone"));
+
+    const opening = engine.open(file, AbortSignal.abort(reason));
+
+    await expect(opening).rejects.toBe(reason);
   });
 
   it("stops with an error when the video turns out broken", async () => {

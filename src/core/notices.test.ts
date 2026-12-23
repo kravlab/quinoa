@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Report } from "./codes.ts";
 import { createNotices, type Notice, type Notices } from "./notices.ts";
+import { read } from "./observable.ts";
 
 /** What the UI would read from the store now. */
 function shown(notices: Notices): readonly Notice[] {
-  let current: readonly Notice[] = [];
-  notices.visible.subscribe((value) => (current = value))();
-  return current;
+  return read(notices.visible);
 }
 
 /** A report told apart from the others by the one file name it carries. */

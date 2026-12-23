@@ -110,4 +110,24 @@ describe("the look", () => {
     expect(outlineStyle).toBe("solid");
     expect(contrast(outlineColor, "rgb(0, 0, 0)")).toBeGreaterThanOrEqual(3);
   });
+
+  it("shows the keyboard focus on the time slider too", async () => {
+    const harness = await renderDesktop();
+    await harness.open("a.mp4");
+    const slider = page.getByRole("slider");
+    await expect.element(slider).toBeVisible();
+
+    // The play button comes first, then the slider.
+    await userEvent.keyboard("{Tab}{Tab}");
+
+    expect(document.activeElement).toBe(slider.element());
+    const { outlineStyle, outlineColor, outlineWidth, outlineOffset } =
+      getComputedStyle(slider.element());
+    expect({ outlineStyle, outlineWidth, outlineOffset }).toEqual({
+      outlineStyle: "solid",
+      outlineWidth: "2px",
+      outlineOffset: "2px",
+    });
+    expect(contrast(outlineColor, "rgb(0, 0, 0)")).toBeGreaterThanOrEqual(3);
+  });
 });

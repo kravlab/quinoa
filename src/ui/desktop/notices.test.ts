@@ -186,4 +186,24 @@ describe("the time a Notice is shown", () => {
     await pass(1_000);
     expect(ignoredFiles()).toEqual([]);
   });
+
+  it("stands still while newer Notices push a warning out", async () => {
+    const harness = await renderDesktop();
+    await harness.open("a.mp4", "notes.txt");
+    await pass(4_000);
+    for (const name of ["1.txt", "2.txt", "3.txt"]) {
+      await harness.open("a.mp4", name);
+    }
+    expect(ignoredFiles()).toEqual(["3.txt", "2.txt", "1.txt"]);
+    await pass(3_000);
+
+    // Its button, which the fake time does not have to wait for.
+    status.elements()[0]?.querySelector("button")?.click();
+    await tick();
+
+    await pass(1_999);
+    expect(ignoredFiles()).toEqual(["2.txt", "1.txt", "notes.txt"]);
+    await pass(1);
+    expect(ignoredFiles()).toEqual(["2.txt", "1.txt"]);
+  });
 });

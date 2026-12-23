@@ -13,5 +13,6 @@ export interface LogEntry {
 
 /** The seam through which core keeps a record of what happened. */
 export interface Logger {
+  /** Records one occurrence; called for every report, shown to the user or not. */
   log(entry: LogEntry): void;
 }
