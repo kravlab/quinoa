@@ -2,10 +2,13 @@
    hidden: by visibility, which also keeps it from assistive technology and from
    the pointer. The script reveals it when the start check fails, and removes it
    when the app starts. Where neither happens, as in a browser that cannot parse
-   the script, the delayed animation reveals it without any. */
+   the script, the delayed animation reveals it without any. The stylesheet
+   cannot tell that from a script that is slow to load, so the delay is long:
+   it makes a wrong page in a supported browser rarer, but does not rule it
+   out. */
 #unsupported {
   visibility: hidden;
-  animation: unsupported-appear 0s 3s forwards;
+  animation: unsupported-appear 0s 10s forwards;
 }
 
 #unsupported[data-shown] {

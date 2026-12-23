@@ -1,6 +1,8 @@
 // Turns the browser under test into one that lacks an API.
 import type { BrowserContext } from "@playwright/test";
 
+import { withWorkerReporter } from "./guard.ts";
+
 /** Takes one API away from a context, before its first page opens. */
 export type Removal = (context: BrowserContext) => Promise<unknown>;
 
@@ -14,7 +16,9 @@ export const removeSyncAccessHandle: Removal = (context) =>
     const script = await response.text();
     await route.fulfill({
       response,
-      body: `delete FileSystemFileHandle.prototype.createSyncAccessHandle;\n${script}`,
+      body: withWorkerReporter(
+        `delete FileSystemFileHandle.prototype.createSyncAccessHandle;\n${script}`,
+      ),
     });
   });
 

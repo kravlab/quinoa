@@ -3,9 +3,9 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
-// Branded Chrome by default, as in CI; a developer without it can set
-// QUINOA_BROWSER_CHANNEL=chromium to use the bundled browser (QA-5).
-const channel = process.env["QUINOA_BROWSER_CHANNEL"] || "chrome";
+import { browserChannel } from "./scripts/browser-channel.ts";
+
+const channel = browserChannel();
 
 /**
  * Browser Mode settings of a project that needs real Web APIs. A new object for

@@ -45,11 +45,29 @@ describe("core", () => {
     ).toEqual(["no-restricted-syntax"]);
   });
 
-  it("may still build a Date from a known time", async () => {
+  it.each([
+    "globalThis.Math.random()",
+    "new globalThis.Date()",
+    "globalThis.Date()",
+    'Date["now"]()',
+    'Math["random"]()',
+    'globalThis.Date["now"]()',
+    'globalThis.Math["random"]()',
+    'globalThis["Date"].now()',
+  ])("cannot reach the clock or randomness with %s", async (expression) => {
     expect(
-      await lint("src/core/a.ts", "export const at = new Date(0);\n"),
-    ).toEqual([]);
+      await lint("src/core/a.ts", `export const x = ${expression};\n`),
+    ).toEqual(["no-restricted-syntax"]);
   });
+
+  it.each(["new Date(0)", "new globalThis.Date(0)"])(
+    "may still build a Date from a known time with %s",
+    async (expression) => {
+      expect(
+        await lint("src/core/a.ts", `export const at = ${expression};\n`),
+      ).toEqual([]);
+    },
+  );
 });
 
 // dependency-cruiser compiles a component before it reads the imports, which
@@ -66,6 +84,10 @@ describe("a type-only import in a component", () => {
     ["desktop", "../../app/b.ts"],
     ["desktop", "../mobile/b.ts"],
     ["mobile", "../desktop/b.ts"],
+    // A directory index is named without a trailing slash.
+    ["desktop", "../mobile"],
+    ["shared", "../../platform"],
+    ["mobile", "../../app"],
   ])("of ui/%s cannot name %s", async (ui, specifier) => {
     expect(await lint(`src/ui/${ui}/A.svelte`, component(specifier))).toEqual([
       "no-restricted-imports",
@@ -76,6 +98,11 @@ describe("a type-only import in a component", () => {
     ["shared", "../../core/b.ts"],
     ["desktop", "../shared/b.ts"],
     ["mobile", "./b.ts"],
+    // A sibling whose name only starts with a layer name is no layer.
+    ["shared", "./platforms.ts"],
+    ["shared", "./app.ts"],
+    ["desktop", "../shared/mobile-first.ts"],
+    ["mobile", "./desktop-hint"],
   ])("of ui/%s may name %s", async (ui, specifier) => {
     expect(await lint(`src/ui/${ui}/A.svelte`, component(specifier))).toEqual(
       [],
@@ -87,8 +114,11 @@ describe("outside core", () => {
   it.each(["src/platform/a.ts", "src/ui/shared/a.ts", "src/app/a.ts"])(
     "%s may read the time and draw randomness",
     async (path) => {
-      const source =
-        "export const all = [Date.now(), new Date(), Date(), Math.random(), globalThis.Date.now()];\n";
+      const source = `export const all = [
+        Date.now(), new Date(), Date(), Math.random(), Date["now"](), Math["random"](),
+        globalThis.Date.now(), new globalThis.Date(), globalThis.Date(), globalThis.Math.random(),
+        globalThis.Date["now"](), globalThis.Math["random"](), globalThis["Date"].now(),
+      ];\n`;
 
       expect(await lint(path, source)).toEqual([]);
     },

@@ -21,6 +21,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Validates one rule; `at` tells the author which one to fix. */
 function parseRule(rule: unknown, at: string): HeaderRule {
+  /** One place puts `at` in front, so that no message can omit the rule. */
   const fail = (reason: string): never => {
     throw new Error(`${at}: ${reason}`);
   };

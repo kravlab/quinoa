@@ -22,6 +22,17 @@ export interface ToolRun {
 }
 
 /**
+ * Writes `files` (path to content) under `root`, creating their directories.
+ * Shared by every fixture, so that each lays out its tree the same way.
+ */
+export function writeTree(root: string, files: Record<string, string>): void {
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+}
+
+/**
  * Writes `files` (path to source) into a temporary directory and runs the Node
  * CLI `bin`, a path inside node_modules, with that directory as its root.
  */
@@ -34,10 +45,7 @@ export function runInFixtureTree(
   try {
     // Package imports must resolve as they do in the real tree.
     symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
-    for (const [path, source] of Object.entries(files)) {
-      mkdirSync(dirname(join(tree, path)), { recursive: true });
-      writeFileSync(join(tree, path), source);
-    }
+    writeTree(tree, files);
     const run = spawnSync(
       process.execPath,
       [join(root, "node_modules", bin), ...args],

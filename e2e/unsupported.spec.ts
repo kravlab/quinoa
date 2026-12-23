@@ -6,7 +6,10 @@ import { recordRequests, shownAfter } from "./fixtures/pages.ts";
 import { expect, test } from "./fixtures/test.ts";
 
 /** When the stylesheet shows the page without help from the script. */
-const CSS_DELAY_MS = 3000;
+const CSS_DELAY_MS = 10_000;
+
+/** How long a slow network holds the entry script back: a few seconds. */
+const SCRIPT_HOLD_MS = 5000;
 
 for (const { api, remove } of REQUIRED_APIS) {
   test(`is shown at once, and no UI is loaded, without ${api}`, async ({
@@ -56,6 +59,43 @@ test("is shown by the stylesheet alone when the script cannot run", async ({
     t("unsupported.chrome"),
     t("unsupported.edge"),
   ]);
+});
+
+test("is not shown while the script of a supported browser is slow to load", async ({
+  context,
+  page,
+}) => {
+  await context.route("**/assets/index-*.js", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, SCRIPT_HOLD_MS));
+    // Not continue(): the guard's route must still serve the script.
+    await route.fallback();
+  });
+
+  // Any later state of the navigation would wait for the held script.
+  await page.goto("/", { waitUntil: "commit" });
+
+  // Looks at every frame until the app is there, so also while the script is
+  // held back.
+  const first = await page.waitForFunction(() => {
+    const section = document.querySelector("#unsupported");
+    if (section && getComputedStyle(section).visibility === "visible") {
+      return { seen: "unsupported page", after: performance.now() };
+    }
+    return (
+      document.querySelector("main") !== null && {
+        seen: "app",
+        after: performance.now(),
+      }
+    );
+  });
+
+  const { seen, after } = (await first.jsonValue()) as {
+    seen: string;
+    after: number;
+  };
+  expect(seen).toBe("app");
+  // Without the hold the test would prove nothing.
+  expect(after).toBeGreaterThanOrEqual(SCRIPT_HOLD_MS);
 });
 
 for (const { api, remove } of OPTIONAL_APIS) {

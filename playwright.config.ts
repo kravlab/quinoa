@@ -3,9 +3,9 @@
 // the gate's earlier step.
 import { defineConfig, devices } from "@playwright/test";
 
-// Branded Chrome by default, as in CI; a developer without it can set
-// QUINOA_BROWSER_CHANNEL=chromium to use the bundled browser (QA-5).
-const channel = process.env["QUINOA_BROWSER_CHANNEL"] || "chrome";
+import { browserChannel } from "./scripts/browser-channel.ts";
+
+const channel = browserChannel();
 
 /** Fixed, so that the tests know where to go; a taken port stops the run. */
 const port = 4173;

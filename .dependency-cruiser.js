@@ -1,4 +1,5 @@
 // Layer boundaries of the app (ARCH-4, ARCH-5, ARCH-6, QA-7, QA-29).
+// eslint.config.js repeats the UI ones for .svelte files: change both together.
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 export default {

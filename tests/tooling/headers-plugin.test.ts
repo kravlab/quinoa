@@ -74,7 +74,7 @@ describe("the build", () => {
 
     expect(written).toBe(
       `/*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'
+  Content-Security-Policy: ${CSP}
 
 /
   Cache-Control: no-cache

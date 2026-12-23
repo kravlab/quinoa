@@ -17,6 +17,7 @@ function probeSyncAccessHandle(): Promise<boolean> {
       new URL("./worker/sync-access-probe.ts", import.meta.url),
       { type: "module" },
     );
+    /** Every outcome goes through here, so that none leaves the Worker alive. */
     const answer = (available: boolean) => {
       worker.terminate();
       resolve(available);

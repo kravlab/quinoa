@@ -35,6 +35,14 @@ const WORKER_REPORTER = `
 }
 `;
 
+/**
+ * `script` with the guard's Worker reporter at its end. Every route that
+ * fulfills a script must send this, or a Worker running it goes unwatched.
+ */
+export function withWorkerReporter(script: string): string {
+  return script + WORKER_REPORTER;
+}
+
 /** Listens to every page of `context`, from before the first one opens. */
 export async function watchForProblems(
   context: BrowserContext,
@@ -67,11 +75,13 @@ export async function watchForProblems(
     });
   }, REPORT);
   // The response keeps its status and headers, so the Worker runs under the
-  // policy the server gave it. A test that routes a script itself goes first.
+  // policy the server gave it. A route that a test adds for a script runs
+  // instead of this one, so it must fall back to it, or fulfill the script
+  // through withWorkerReporter().
   await context.route("**/*.js", async (route) => {
     const response = await route.fetch();
     const script = await response.text();
-    await route.fulfill({ response, body: script + WORKER_REPORTER });
+    await route.fulfill({ response, body: withWorkerReporter(script) });
   });
 
   return {

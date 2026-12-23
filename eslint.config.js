@@ -6,6 +6,47 @@ import { defineConfig } from "eslint/config";
 import globals from "globals";
 import ts from "typescript-eslint";
 
+/**
+ * Selector part: the key at `path` is `name`, written plain or in brackets.
+ * @param {string} path
+ * @param {string} name
+ */
+const isNamed = (path, name) =>
+  `:matches([${path}.name='${name}'], [${path}.value='${name}'])`;
+
+/**
+ * Selector part: the node at `path` is the global `name`, bare or read through
+ * globalThis, which would otherwise slip past the ban.
+ * @param {string} path
+ * @param {string} name
+ */
+const isGlobal = (path, name) =>
+  `:matches([${path}.name='${name}'], [${path}.object.name='globalThis']${isNamed(`${path}.property`, name)})`;
+
+const USE_CLOCK = "Read the time through Clock.now().";
+
+/**
+ * The boundary of the components in one UI directory: no relative import of
+ * `layers`, whether it names a file in a layer or the layer's directory index.
+ * @param {string} ui
+ * @param {string[]} layers
+ * @param {string} message
+ * @returns {import("eslint").Linter.Config}
+ */
+const uiBoundary = (ui, layers, message) => ({
+  files: [`src/ui/${ui}/**/*.svelte`],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          { regex: `^\\.\\.?/(.*/)?(${layers.join("|")})(/|$)`, message },
+        ],
+      },
+    ],
+  },
+});
+
 export default defineConfig(
   // Not application code: vendored skills, notes and generated output.
   {
@@ -39,28 +80,21 @@ export default defineConfig(
       "no-restricted-syntax": [
         "error",
         {
-          selector:
-            "CallExpression[callee.object.name='Date'][callee.property.name='now']",
-          message: "Read the time through Clock.now().",
-        },
-        {
-          selector:
-            "CallExpression[callee.object.object.name='globalThis'][callee.object.property.name='Date'][callee.property.name='now']",
-          message: "Read the time through Clock.now().",
+          selector: `CallExpression${isGlobal("callee.object", "Date")}${isNamed("callee.property", "now")}`,
+          message: USE_CLOCK,
         },
         {
           // new Date(ms) formats a known time and stays allowed.
-          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-          message: "Read the time through Clock.now().",
+          selector: `NewExpression${isGlobal("callee", "Date")}[arguments.length=0]`,
+          message: USE_CLOCK,
         },
         {
           // Without new, Date ignores its arguments and returns the time now.
-          selector: "CallExpression[callee.name='Date']",
-          message: "Read the time through Clock.now().",
+          selector: `CallExpression${isGlobal("callee", "Date")}`,
+          message: USE_CLOCK,
         },
         {
-          selector:
-            "CallExpression[callee.object.name='Math'][callee.property.name='random']",
+          selector: `CallExpression${isGlobal("callee.object", "Math")}${isNamed("callee.property", "random")}`,
           message: "Take identifiers from IdGenerator.",
         },
       ],
@@ -68,54 +102,21 @@ export default defineConfig(
   },
   // The layer boundaries of .dependency-cruiser.js once more, for components:
   // it reads them compiled, without their type-only imports (ARCH-6).
-  {
-    files: ["src/ui/shared/**/*.svelte"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              regex: "^\\.\\.?/(.*/)?(platform|app)/",
-              message: "The UI reaches platform only through core.",
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ["src/ui/desktop/**/*.svelte"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              regex: "^\\.\\.?/(.*/)?(platform|app|mobile)/",
-              message: "The desktop UI uses only core and ui/shared.",
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ["src/ui/mobile/**/*.svelte"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              regex: "^\\.\\.?/(.*/)?(platform|app|desktop)/",
-              message: "The mobile UI uses only core and ui/shared.",
-            },
-          ],
-        },
-      ],
-    },
-  },
+  uiBoundary(
+    "shared",
+    ["platform", "app"],
+    "The UI reaches platform only through core.",
+  ),
+  uiBoundary(
+    "desktop",
+    ["platform", "app", "mobile"],
+    "The desktop UI uses only core and ui/shared.",
+  ),
+  uiBoundary(
+    "mobile",
+    ["platform", "app", "desktop"],
+    "The mobile UI uses only core and ui/shared.",
+  ),
   // Last, so that no rule argues with the formatter.
   prettier,
 );

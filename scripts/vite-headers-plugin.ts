@@ -69,6 +69,10 @@ export function headersPlugin(): Plugin {
         next();
       });
     },
+    /**
+     * Emitted as an asset, so that the file reaches dist with the build the
+     * host deploys and cannot lag behind headers.json.
+     */
     generateBundle() {
       this.emitFile({
         type: "asset",
