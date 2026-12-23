@@ -8,23 +8,23 @@ Source: the MVP specification (docs/specs/mvp.md); the rules cited below are nor
 
 **Status:** resolved
 
-- [ ] The Open command shows one system file dialog that accepts several files at once; the command is `app.open-file` (OPEN-1).
-- [ ] `FileAccess` lets the user pick several files at once and returns each as a `PickedFile` with name, size and a `read` of an offset and a length; video bytes are read through it (ARCH-18).
-- [ ] The desktop implementation of `FileAccess` uses File System Access and stores no file handles; the Android `<input>` implementation comes in 12 and the Video state lookup by fingerprint in 07 (STORE-14, desktop File System Access part).
+- [x] The Open command shows one system file dialog that accepts several files at once; the command is `app.open-file` (OPEN-1).
+- [x] `FileAccess` lets the user pick several files at once and returns each as a `PickedFile` with name, size and a `read` of an offset and a length; video bytes are read through it (ARCH-18).
+- [x] The desktop implementation of `FileAccess` uses File System Access and stores no file handles; the Android `<input>` implementation comes in 12 and the Video state lookup by fingerprint in 07 (STORE-14, desktop File System Access part).
 - [x] `FileAccess` stays extendable with reopening a remembered file, answering with the file, "permission needed" or "pick again", without changing how files are picked (SEAM-9).
 - [x] A picked file is a video exactly when its name ends, in any case, with a dot and one of the fifteen listed extensions; the list is a `core` constant; a listed file the browser cannot play is handled as in the "video cannot be opened" criterion below (OPEN-14).
 - [x] When the picked files contain no video or more than one, nothing opens, the current Playback session stays as it is, and an error Notice "no single video picked" (`open.no-single-video`) is shown (OPEN-2).
 - [x] In this ticket every non-video picked file is ignored with one warning Notice "picked files ignored" (`open.files-ignored`) listing their names; the same-name SRT becoming Track 1 comes in 04 and Track 2 only through the Subtitles menu in 05 (OPEN-4, partial).
-- [ ] Opening succeeds only when the engine has reported the video's metadata; an answer of `canPlayType` alone does not count as success (OPEN-5).
+- [x] Opening succeeds only when the engine has reported the video's metadata; an answer of `canPlayType` alone does not count as success (OPEN-5).
 - [x] The current Playback session closes only after the new video has loaded, and only one Playback session is open at a time (OPEN-6).
 - [ ] When the new video cannot be opened (format not supported, file not readable), the current Playback session stays open and an error Notice "video cannot be opened" (`open.video-cannot-open`) names the file and the reason, with an "Open file" action; with no Playback session open, the empty video area shows the same text inline with the same action. Dropping the SRT files picked with the video comes in 04 and not creating a Video state in 07 (OPEN-7).
-- [ ] A video opens paused at 0; restoring a remembered position for a video with a Video state comes in 07 (OPEN-16).
-- [ ] `PlayerEngine` lives in `core` and can open a source, play, pause, seek, set speed, volume and mute, report time, duration, paused, ended and errors, list embedded text tracks and say whether it can play a file; the `<video>` implementation always returns an empty list of embedded text tracks (ARCH-9).
+- [x] A video opens paused at 0; restoring a remembered position for a video with a Video state comes in 07 (OPEN-16).
+- [x] `PlayerEngine` lives in `core` and can open a source, play, pause, seek, set speed, volume and mute, report time, duration, paused, ended and errors, list embedded text tracks and say whether it can play a file; the `<video>` implementation always returns an empty list of embedded text tracks (ARCH-9).
 - [ ] The UI hands the engine a container element and the engine creates its own surface in it; the subtitle layer and the rule that Cue timing reads time only from the engine come in 04 (ARCH-10, engine surface part).
 - [ ] The composition root picks the engine per file, the `<video>` engine being the only one; `core` hands the engine only a `PickedFile`, and the `<video>` engine takes the underlying `File` from its own `PickedFile` wrapper (ARCH-11).
 - [ ] The Playback session, the engine and the video area use only `PlayerEngine` and do not assume the engine is `<video>` (SEAM-1).
 - [ ] The player has play/pause and a time slider showing the current time and the duration; the slider seeks through `play.seek-to` and play/pause is `play.toggle`; Stop, seek steps, volume, fullscreen and the Speed menu come in 03 (PLAY-1, play/pause and time slider part).
-- [ ] The `<video>` engine reports time on every animation frame during playback by reading the current time, and on seek, pause, play, rate change and end; the frame loop stops while paused (PLAY-18).
+- [x] The `<video>` engine reports time on every animation frame during playback by reading the current time, and on seek, pause, play, rate change and end; the frame loop stops while paused (PLAY-18).
 - [x] `core` exposes observable values through the Svelte store contract without importing Svelte; the UI reads them as stores and changes state only by calling `core` commands (ARCH-7).
 - [x] `core` returns no human-readable text; errors, warnings and on-screen feedback are typed codes with parameters that the UI turns into text (ARCH-8, SEAM-12).
 - [ ] Every UI string comes from a message catalog in `ui/shared`, by key with parameters, never from markup; English only, no language switch (UI-7, SEAM-12).
@@ -46,10 +46,10 @@ Source: the MVP specification (docs/specs/mvp.md); the rules cited below are nor
 - [x] Codes with the once-per-series rule show a Notice for the first failure, only log further failures until the operation succeeds again, and then show a Notice for the next failure; "unexpected error" (`app.unexpected-error`) uses it here and "state not saved" in 07 (ERR-9).
 - [ ] Global handlers turn an exception without a typed code, an unhandled rejection and an error in a Worker outside its handlers into "unexpected error" (`app.unexpected-error`) with the full stack in the log; one error Notice "Something went wrong" with a "Reload" action (`app.reload`) is shown per series, and the app keeps running. Saving the position before reload comes in 07 (ERR-14).
 - [ ] The text of a code is one sentence about what happened, naming the object, and when useful a second sentence about what to do; actions are buttons; browser error codes, stacks and internal names go only to the log (ERR-16).
-- [ ] Every code, shown or not, is logged through `Logger` with its code, level, parameters and cause; the `Logger` seam takes those four and the console implementation writes to the console only and sends nothing anywhere; the app has no log view (ERR-17, ARCH-19 Logger part).
-- [ ] Video fixtures are tiny synthetic files generated with ffmpeg, with the script and its output committed: H.264/AAC mp4, VP9/Opus webm, HEVC, a truncated file, a non-video file named `.mp4`, and a clip of a few seconds with a visible timecode (QA-24).
-- [ ] A test pins the expected `canPlayType` answers and the playback of every video fixture (QA-5, `canPlayType` pins part).
-- [ ] The WebKit project runs the `canPlayType` and `<video>` error tests; the SRT decoding and encoding tests join it in 05 (QA-6, `canPlayType` and `<video>` error part).
-- [ ] A test confirms that the success of opening a video is detected by metadata; the subtitle timing test on the timecode clip comes in 04 (QA-28, OPEN-5 metadata test part).
+- [x] Every code, shown or not, is logged through `Logger` with its code, level, parameters and cause; the `Logger` seam takes those four and the console implementation writes to the console only and sends nothing anywhere; the app has no log view (ERR-17, ARCH-19 Logger part).
+- [x] Video fixtures are tiny synthetic files generated with ffmpeg, with the script and its output committed: H.264/AAC mp4, VP9/Opus webm, HEVC, a truncated file, a non-video file named `.mp4`, and a clip of a few seconds with a visible timecode (QA-24).
+- [x] A test pins the expected `canPlayType` answers and the playback of every video fixture (QA-5, `canPlayType` pins part).
+- [x] The WebKit project runs the `canPlayType` and `<video>` error tests; the SRT decoding and encoding tests join it in 05 (QA-6, `canPlayType` and `<video>` error part).
+- [x] A test confirms that the success of opening a video is detected by metadata; the subtitle timing test on the timecode clip comes in 04 (QA-28, OPEN-5 metadata test part).
 - [ ] Tests at the levels QA-1 requires cover this ticket's rules, every new `platform` implementation passes a contract suite that also checks its fake (QA-2), and test data follows QA-20 and QA-21 (QA-1, QA-2, QA-20, QA-21).
 - [ ] The gate as it exists at this point passes (QA-8).

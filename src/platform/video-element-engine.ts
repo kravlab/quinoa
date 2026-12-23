@@ -1,0 +1,168 @@
+// The `<video>` engine of ARCH-9: plays what the browser itself can play.
+import type { PickedFile } from "../core/file-access.ts";
+import { createValue, type Observable } from "../core/observable.ts";
+import type {
+  EmbeddedTextTrack,
+  EngineContainer,
+  Playback,
+  PlayerEngine,
+} from "../core/player-engine.ts";
+import { loadMetadata, unload } from "./load-metadata.ts";
+import { LocalFile } from "./local-file.ts";
+
+/** Plays one file that a FileAccess of platform gave (ARCH-11). */
+export class VideoElementEngine implements PlayerEngine {
+  readonly #video = document.createElement("video");
+  readonly #playback = createValue<Playback>({
+    timeMs: 0,
+    durationMs: null,
+    paused: true,
+    ended: false,
+    error: null,
+  });
+  /** The frame asked for last; asking stops while the video is paused. */
+  #frame = 0;
+  /** Fires when the engine is closed, which removes its listeners. */
+  readonly #closing = new AbortController();
+
+  /** Nothing is loaded before `open`. */
+  constructor() {
+    // Set one by one, because the CSP of the app forbids a style attribute.
+    this.#video.style.display = "block";
+    this.#video.style.width = "100%";
+    this.#video.style.height = "100%";
+    for (const type of ["seeked", "pause", "ratechange", "ended"]) {
+      this.#on(type, () => this.#report());
+    }
+    this.#on("play", () => this.#followFrames());
+  }
+
+  /** Listens to an event of the element until the engine is closed. */
+  #on(type: string, listener: () => void): void {
+    const { signal } = this.#closing;
+    this.#video.addEventListener(type, listener, { signal });
+  }
+
+  /** What the element says about itself, as of the last report. */
+  get playback(): Observable<Playback> {
+    return this.#playback;
+  }
+
+  /** Reads the state of the element and tells it to the subscribers. */
+  #report(): void {
+    const { currentTime, duration, paused, ended, error } = this.#video;
+    this.#playback.set({
+      timeMs: currentTime * 1000,
+      // NaN without a file, Infinity when the file does not tell its duration.
+      durationMs: Number.isFinite(duration) ? duration * 1000 : null,
+      paused,
+      ended,
+      error: error && { cause: error },
+    });
+  }
+
+  /** Reports now and on every animation frame until the video pauses (PLAY-18). */
+  #followFrames(): void {
+    // A pause and a play between two frames must not leave two loops running.
+    cancelAnimationFrame(this.#frame);
+    this.#report();
+    if (this.#video.paused) return;
+    this.#frame = requestAnimationFrame(() => this.#followFrames());
+  }
+
+  /**
+   * True for every file. `canPlayType` cannot rule one out: its "" means "I do
+   * not know this type" as well as "I cannot play it", and Chrome gives it for
+   * a .mov that it plays. So its "", too, counts as a "maybe" (OPEN-5).
+   */
+  canPlay(): boolean {
+    return true;
+  }
+
+  /** Loads the file until its metadata is there. */
+  async open(file: PickedFile, signal: AbortSignal): Promise<void> {
+    // Only a mistake in wiring the app brings any other PickedFile here.
+    if (!(file instanceof LocalFile)) {
+      throw new TypeError("The <video> engine plays only a LocalFile.");
+    }
+    // Closing the engine gives up as well: the element would never answer.
+    const until = AbortSignal.any([signal, this.#closing.signal]);
+    await loadMetadata(this.#video, file, until);
+    // Only from now on: an error before this rejects the opening instead.
+    this.#on("error", () => {
+      // The element itself keeps claiming to play (PLAY-19).
+      this.#video.pause();
+      this.#report();
+    });
+    this.#report();
+  }
+
+  /** The surface is the `<video>` element itself. */
+  showIn(container: EngineContainer): void {
+    if (!(container instanceof HTMLElement)) {
+      throw new TypeError(
+        "The <video> engine is shown only in an HTMLElement.",
+      );
+    }
+    container.append(this.#video);
+  }
+
+  /**
+   * The element goes back to the start by itself after the end. After an error
+   * nothing happens: the element would say that it plays, but never move.
+   */
+  play(): void {
+    if (this.#video.error) return;
+    void this.#video.play().catch((cause: DOMException) => {
+      // A pause or a close came first, which is no failure.
+      if (cause.name === "AbortError") return;
+      // Anything else ends in the global handlers, which log it and tell the
+      // user (ERR-14). It is no engine error: the next `play` may work.
+      throw cause;
+    });
+  }
+
+  /** The element reports it when it has paused. */
+  pause(): void {
+    this.#video.pause();
+  }
+
+  /** The element reports the new time when it has got there. */
+  seekTo(ms: number): void {
+    this.#video.currentTime = ms / 1000;
+  }
+
+  /** Changes how fast the video plays, also one that is opened later. */
+  setSpeed(speed: number): void {
+    // The speed that loading a file sets the element back to.
+    this.#video.defaultPlaybackRate = speed;
+    this.#video.playbackRate = speed;
+  }
+
+  /** Changes how loud the video is, also while the sound is off. */
+  setVolume(volume: number): void {
+    this.#video.volume = volume;
+  }
+
+  /** Turns the sound off or on; the volume stays. */
+  setMuted(muted: boolean): void {
+    this.#video.muted = muted;
+  }
+
+  /** None: the element does not tell what is in the file (ARCH-9). */
+  embeddedTextTracks(): readonly EmbeddedTextTrack[] {
+    return [];
+  }
+
+  /** Stops and leaves the container. */
+  close(): void {
+    if (this.#closing.signal.aborted) return;
+    this.#video.pause();
+    // The last report: an element without a file is back at 0.
+    this.#report();
+    this.#closing.abort();
+    cancelAnimationFrame(this.#frame);
+    this.#video.remove();
+    unload(this.#video);
+  }
+}

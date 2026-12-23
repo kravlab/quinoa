@@ -8,15 +8,22 @@ import { browserChannel } from "./scripts/browser-channel.ts";
 const channel = browserChannel();
 
 /**
- * Browser Mode settings of a project that needs real Web APIs. A new object for
- * each project: Vitest writes the project's name into its browser instance.
+ * Browser Mode settings of a project that needs real Web APIs, in Chrome unless
+ * it names WebKit. A new object for each project: Vitest writes the project's
+ * name into its browser instance.
  */
-function browser() {
+function browser(engine: "chromium" | "webkit" = "chromium") {
   return {
     enabled: true,
     headless: true,
-    provider: playwright({ launchOptions: { channel } }),
-    instances: [{ browser: "chromium" as const }],
+    // A channel names a build of Chrome, so WebKit gets none. Its default
+    // context has no origin private file system, a persistent one has.
+    provider: playwright(
+      engine === "chromium"
+        ? { launchOptions: { channel } }
+        : { persistentContext: true },
+    ),
+    instances: [{ browser: engine }],
   };
 }
 
@@ -35,6 +42,21 @@ export default defineConfig({
           name: "platform",
           include: ["src/platform/**/*.test.ts"],
           browser: browser(),
+        },
+      },
+      {
+        test: {
+          name: "platform-webkit",
+          // Only these tests run in WebKit besides Chrome (QA-6). Those of SRT
+          // decoding and automatic encoding join them.
+          include: [
+            "src/platform/can-play-type.test.ts",
+            "src/platform/video-errors.test.ts",
+          ],
+          browser: browser("webkit"),
+          // A persistent context is one page: Vitest ignores the option when
+          // files run in parallel.
+          fileParallelism: false,
         },
       },
       {

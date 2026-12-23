@@ -1,0 +1,184 @@
+// The `<video>` engine in Chrome, on real files. What a browser answers for each
+// format is in files of its own, which WebKit runs too (QA-6).
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { read } from "../core/observable.ts";
+import { describePlayerEngineContract } from "../core/player-engine.contract.ts";
+import type { PlayerEngine } from "../core/player-engine.ts";
+import { FakePickedFile } from "../core/testing/fake-picked-file.ts";
+import {
+  deletedVideo,
+  endlessVideo,
+  videoFixture,
+} from "./testing/video-files.ts";
+import {
+  never,
+  nextFrames,
+  reach,
+  startEngine,
+} from "./testing/video-harness.ts";
+
+/** Really waits. */
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+describePlayerEngineContract("VideoElementEngine", async () => {
+  const { engine, container } = startEngine();
+  return {
+    engine,
+    container,
+    playable: await videoFixture("h264-aac.mp4"),
+    unplayable: await videoFixture("not-a-video.mp4"),
+    unreadable: await deletedVideo(),
+    surfaceCount: () => container.querySelectorAll("video").length,
+    letTimePass: wait,
+    // startEngine cleans up by itself.
+    dispose: () => {},
+  };
+});
+
+/** The surface of an engine that is shown in `container`. */
+const surfaceIn = (container: HTMLElement) =>
+  container.querySelector("video") as HTMLVideoElement;
+
+/** Gives how many times the Playback of `engine` was reported since the call. */
+function countReports(engine: PlayerEngine): () => number {
+  // subscribe reports once by itself, at once.
+  let count = -1;
+  onTestFinished(engine.playback.subscribe(() => (count += 1)));
+  return () => count;
+}
+
+/** Whether an object URL still leads to its file. */
+const isAlive = (url: string) =>
+  fetch(url).then(
+    () => true,
+    () => false,
+  );
+
+describe("the Playback of VideoElementEngine", () => {
+  it("ends paused where it was when the engine is closed", async () => {
+    const { engine } = startEngine();
+    await engine.open(await videoFixture("h264-aac.mp4"), never());
+    engine.play();
+    await reach(engine, ({ timeMs }) => timeMs > 200);
+    const { durationMs } = read(engine.playback);
+
+    engine.close();
+
+    const closed = read(engine.playback);
+    expect(closed).toMatchObject({ durationMs, paused: true, error: null });
+    expect(closed.timeMs).toBeGreaterThan(200);
+    const reports = countReports(engine);
+    await nextFrames(5);
+    expect(reports()).toBe(0);
+  });
+
+  it("is reported on every frame while playing and not while paused", async () => {
+    const { engine } = startEngine();
+    await engine.open(await videoFixture("h264-aac.mp4"), never());
+    engine.play();
+    await reach(engine, ({ timeMs }) => timeMs > 0);
+
+    const playing = countReports(engine);
+    await nextFrames(20);
+    expect(playing()).toBeGreaterThanOrEqual(20);
+
+    engine.pause();
+    await reach(engine, (playback) => playback.paused);
+    // A frame may report the pause before the event of the pause does.
+    await nextFrames(3);
+    const paused = countReports(engine);
+    await nextFrames(10);
+    expect(paused()).toBe(0);
+  });
+
+  it("is reported when the speed changes while paused", async () => {
+    const { engine } = startEngine();
+    await engine.open(await videoFixture("h264-aac.mp4"), never());
+    const reports = countReports(engine);
+
+    engine.setSpeed(1.5);
+
+    await vi.waitUntil(() => reports() > 0);
+  });
+
+  // Loading a file sets the speed of the element back.
+  it("moves at a speed that was set before the video was opened", async () => {
+    const { engine, container } = startEngine();
+    engine.showIn(container);
+    engine.setSpeed(2);
+
+    await engine.open(await videoFixture("h264-aac.mp4"), never());
+
+    expect(surfaceIn(container).playbackRate).toBe(2);
+  });
+
+  it("has no duration while the browser knows none", async () => {
+    const { engine } = startEngine();
+
+    await engine.open(await endlessVideo(), never());
+
+    expect(read(engine.playback).durationMs).toBeNull();
+  });
+});
+
+describe("the file of VideoElementEngine", () => {
+  it("is not waited for any more once the engine is closed", async () => {
+    const { engine } = startEngine();
+
+    const opening = engine.open(await videoFixture("h264-aac.mp4"), never());
+    engine.close();
+
+    await expect(opening).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("has to come from a FileAccess of platform", async () => {
+    const { engine } = startEngine();
+
+    const opening = engine.open(new FakePickedFile("a.mp4"), never());
+
+    await expect(opening).rejects.toThrow(
+      new TypeError("The <video> engine plays only a LocalFile."),
+    );
+  });
+
+  it("is let go when the engine is closed", async () => {
+    const { engine, container } = startEngine();
+    engine.showIn(container);
+    await engine.open(await videoFixture("h264-aac.mp4"), never());
+    const { src } = surfaceIn(container);
+    expect(await isAlive(src)).toBe(true);
+
+    engine.close();
+
+    expect(await isAlive(src)).toBe(false);
+  });
+
+  it("is let go when opening fails", async () => {
+    const { engine, container } = startEngine();
+    engine.showIn(container);
+    const file = await videoFixture("not-a-video.mp4");
+
+    const opening = engine.open(file, never());
+    const { src } = surfaceIn(container);
+    await expect(opening).rejects.toThrow();
+
+    expect(src).toMatch(/^blob:/);
+    expect(await isAlive(src)).toBe(false);
+  });
+
+  it("is let go when opening is given up", async () => {
+    const { engine, container } = startEngine();
+    engine.showIn(container);
+    const controller = new AbortController();
+    const file = await videoFixture("h264-aac.mp4");
+
+    const opening = engine.open(file, controller.signal);
+    const { src } = surfaceIn(container);
+    controller.abort();
+    await expect(opening).rejects.toThrow();
+
+    expect(src).toMatch(/^blob:/);
+    expect(await isAlive(src)).toBe(false);
+  });
+});
