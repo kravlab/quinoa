@@ -1,0 +1,22 @@
+// Turns the codes of core into text (ARCH-8), the same in every place that shows
+// one.
+import type { Report } from "../../core/codes.ts";
+import { t } from "./messages.ts";
+
+/** What the user reads about `report` (ERR-16). */
+export function reportText({ code, params }: Report): string {
+  // No default, so that the type check rejects a code without a text.
+  switch (code) {
+    case "open.no-single-video":
+    case "app.unexpected-error":
+      return t(`code.${code}`);
+    case "open.files-ignored": {
+      const { names } = params;
+      return t(`code.${code}.${names.length === 1 ? "one" : "several"}`, {
+        names: names.join(", "),
+      });
+    }
+    case "open.video-cannot-open":
+      return t(`code.${code}.${params.reason}`, { file: params.file });
+  }
+}

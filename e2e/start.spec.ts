@@ -50,10 +50,19 @@ test("reports a UI that cannot be downloaded as an uncaught error", async ({
 
   const failedImport =
     /^uncaught error: Failed to fetch dynamically imported module: \S+$/;
+  // The app's own handlers already listen, and its Logger takes it (ERR-14).
+  const loggedImport =
+    /^console error: app\.unexpected-error \{level: error, params: Object\} TypeError: Failed to fetch dynamically imported module: /;
   await expect
     .poll(() => guard.problems())
-    .toContainEqual(expect.stringMatching(failedImport));
+    .toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(failedImport),
+        expect.stringMatching(loggedImport),
+      ]),
+    );
   guard.allow(failedImport);
+  guard.allow(loggedImport);
   guard.allow(/^console error: Failed to load resource: net::ERR_FAILED /);
 });
 

@@ -46,9 +46,10 @@ test("is shown by the stylesheet alone when the script cannot run", async ({
   guard,
 }) => {
   await context.route("**/assets/*.js", (route) => route.abort());
-  // Chrome reports the aborted load; no other failure is let through.
+  // Chrome reports each aborted load, of the entry script and of the chunks it
+  // preloads; no other failure is let through.
   guard.allow(
-    /^console error: Failed to load resource: net::ERR_FAILED \([^ ]*\/assets\/index-[\w-]+\.js\)$/,
+    /^console error: Failed to load resource: net::ERR_FAILED \([^ ]*\/assets\/[\w-]+\.js\)$/,
   );
 
   await page.goto("/");

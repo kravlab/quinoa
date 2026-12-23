@@ -34,4 +34,17 @@ describe("t", () => {
       "Microsoft Edge on Linux desktop and Android",
     );
   });
+
+  it("puts the parameters into a text that has some", () => {
+    expect(t("time.position", { time: "0:05", duration: "1:23" })).toBe(
+      "0:05 of 1:23",
+    );
+  });
+
+  // A file may be called anything, also like a parameter.
+  it("leaves a parameter alone that looks like another one", () => {
+    expect(t("time.position", { time: "{duration}", duration: "$&" })).toBe(
+      "{duration} of $&",
+    );
+  });
 });

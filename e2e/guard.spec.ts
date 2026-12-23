@@ -57,6 +57,11 @@ test("records an uncaught error and an unhandled rejection", async ({
   page,
   guard,
 }) => {
+  // The app catches both too and logs them (ERR-14).
+  guard.allow(
+    /^console error: app\.unexpected-error \{level: error, params: Object\} Error: planted (throw|rejection)\n/,
+  );
+
   // From timers: thrown in evaluate() itself, they would fail the call instead.
   await page.evaluate(() => {
     setTimeout(() => {
@@ -113,6 +118,10 @@ test("records a console error and an uncaught error of a Worker", async ({
   page,
   guard,
 }) => {
+  // The error also reaches the app's handlers, which log it (ERR-14).
+  guard.allow(
+    /^console error: app\.unexpected-error \{level: error, params: Object\} Error: Uncaught Error: planted throw in a Worker /,
+  );
   const worker = await startWorker(page);
 
   await worker.evaluate(() => {

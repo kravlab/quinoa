@@ -2,21 +2,76 @@
 // markup (UI-7). The build also imports this module in Node to write static
 // text into index.html, so it imports nothing and keeps to erasable syntax.
 
-/** English texts by key. */
+/** English texts by key; `{name}` stands for a parameter. */
 const messages = {
   "app.name": "Quinoa",
+  // The commands an action of a code can run, under their ids.
+  "command.app.open-file": "Open file",
+  "command.app.reload": "Reload",
+  "command.play.toggle": "Play or pause",
+  // The control panel.
+  "panel.play": "Play",
+  "panel.pause": "Pause",
+  "panel.open": "Open",
+  "panel.position": "Playback position",
+  "panel.times": "{time} / {duration}",
+  "notice.close": "Close",
+  // The times of the panel, as assistive technology reads them.
+  "time.position": "{time} of {duration}",
+  "time.position-only": "{time}, duration unknown",
+  "time.unknown": "--:--",
+  // One sentence about what happened and, where it helps, one about what to do
+  // (ERR-16), under the ids of the code catalog of core.
+  "code.open.no-single-video":
+    "The picked files contain no video or more than one. Pick exactly one video.",
+  "code.open.files-ignored.one": "This picked file was ignored: {names}",
+  "code.open.files-ignored.several": "These picked files were ignored: {names}",
+  "code.open.video-cannot-open.unsupported":
+    "“{file}” cannot be opened: the browser does not support its format.",
+  "code.open.video-cannot-open.unreadable":
+    "“{file}” cannot be opened: the file cannot be read. Check that it was not moved or deleted.",
+  "code.app.unexpected-error": "Something went wrong.",
   // The static page shown instead of the app (ERR-13).
   "unsupported.title": "Browser not supported",
   "unsupported.reason": "This browser lacks features that Quinoa needs.",
   "unsupported.browsers-lead": "Use one of these browsers:",
   "unsupported.chrome": "Google Chrome on Linux desktop and Android",
   "unsupported.edge": "Microsoft Edge on Linux desktop and Android",
-};
+} as const;
 
-/** A key of the catalog; a mistyped one fails the type check. */
-export type MessageKey = keyof typeof messages;
+type Messages = typeof messages;
 
-/** Looks a text up, so that no caller holds the catalog itself. */
-export function t(key: MessageKey): string {
-  return messages[key];
+/** The names of the parameters in a text; never when it has none. */
+type ParamsIn<Text extends string> =
+  Text extends `${string}{${infer Name}}${infer Rest}`
+    ? Name | ParamsIn<Rest>
+    : never;
+
+/** The key of a text without parameters; a mistyped one fails the type check. */
+export type MessageKey = {
+  [Key in keyof Messages]: ParamsIn<Messages[Key]> extends never ? Key : never;
+}[keyof Messages];
+
+/** The key of a text that is only whole with its parameters. */
+type ParametricKey = Exclude<keyof Messages, MessageKey>;
+
+/**
+ * Looks a text up and puts its parameters in, so that no caller holds the
+ * catalog itself. The type check demands exactly the parameters of the text.
+ */
+export function t(key: MessageKey): string;
+export function t<Key extends ParametricKey>(
+  key: Key,
+  params: Readonly<Record<ParamsIn<Messages[Key]>, string>>,
+): string;
+export function t(
+  key: keyof Messages,
+  params?: Readonly<Record<string, string>>,
+): string {
+  const text = messages[key];
+  // One pass with a replacer function: a value may itself look like a parameter
+  // or like a pattern of `replace`.
+  return params
+    ? text.replace(/\{(\w+)\}/g, (_token, name: string) => params[name])
+    : text;
 }
