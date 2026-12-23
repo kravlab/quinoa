@@ -122,3 +122,10 @@ Left out:
 
 `code-review`, `review-feedback`, `code-quality`, `playwright-best-practices`,
 `vitest`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `0ef4f28`
+- Reviewed commit: `9e45fdf`
+- Fix decision: Fix confirmed except S6 and P5 (a shared mount helper for both UIs is not wanted; parameters of `t()` come with ticket 02)
+- Fix commits: `bd86290`
