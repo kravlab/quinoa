@@ -148,3 +148,10 @@ Left out: the Svelte autofixer, which was not run.
 
 `code-review`, `review-feedback`, `code-quality`, `svelte-core-bestpractices`,
 `playwright-best-practices`, `vitest`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `4dc1a3c`
+- Reviewed commit: `53edfcf`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `d4b0b74`
