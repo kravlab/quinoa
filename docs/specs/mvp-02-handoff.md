@@ -158,3 +158,10 @@ Left out: the Svelte autofixer, which was not run.
 - Reviewed commit: `53edfcf`
 - Fix decision: Fix all confirmed findings
 - Fix commits: `d4b0b74`
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `4dc1a3c`
+- Reviewed commit: `05fb466`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `a4b553e`
