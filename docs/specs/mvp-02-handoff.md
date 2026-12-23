@@ -41,6 +41,11 @@
 6. **An error in a Worker reaches the page only as text and place**, and an
    unhandled rejection in a Worker not at all. Decision of the user: this part of
    ERR-14 moved to ticket 09, which has a new criterion for it.
+7. **"has no duration while the browser knows none" failed once in CI.**
+   `endlessVideo` took the first piece of a recording for the whole file, but on a
+   slow machine that piece can end within the header. It now joins all pieces. With
+   the CPU slowed down 20 times, the old helper gave a file that does not open in 27
+   of 100 runs, the new one in none.
 
 ## Decisions made on the way
 
@@ -132,7 +137,10 @@ The 12 skipped tests are those of the player in the mobile project, which has no
 yet. The tickets and this file changed after that run.
 
 CI on GitHub passed for `34e7075` in its second attempt, with the whole `pnpm gate`.
-Only this file changed after it.
+For `fa527b9`, which changed only this file, it failed in the test of problem 7. After
+the fix in `src/platform/testing/video-files.ts` these checks ran locally: Prettier and
+ESLint on that file, the type check of the app, the `platform` tests that use it (54 of
+54) and platform-webkit (21 of 21). For the CI run of the fix, see GitHub.
 
 Left out: the Svelte autofixer, which was not run.
 

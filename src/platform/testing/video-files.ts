@@ -70,18 +70,28 @@ export async function endlessVideo(): Promise<LocalFile> {
   const recorder = new MediaRecorder(canvas.captureStream(), {
     mimeType: "video/webm",
   });
-  const recorded = new Promise<Blob>((resolve) =>
+  // Only all pieces together are a file: the recorder cuts them by time, and on a
+  // slow machine the first one can end within the header.
+  const pieces: Blob[] = [];
+  const recording = new Promise<void>((resolve) =>
     recorder.addEventListener("dataavailable", ({ data }) => {
+      pieces.push(data);
       // Empty when nothing has been recorded yet.
-      if (data.size > 0) resolve(data);
+      if (data.size > 0) resolve();
     }),
+  );
+  // Comes after the last piece.
+  const stopped = new Promise((resolve) =>
+    recorder.addEventListener("stop", resolve),
   );
   recorder.start(50);
   const drawing = setInterval(() => context?.fillRect(0, 0, 9, 9), 20);
-  const video = await recorded;
+  await recording;
   clearInterval(drawing);
   recorder.stop();
-  return new LocalFile(new File([video], "endless.webm", { type: video.type }));
+  await stopped;
+  const type = recorder.mimeType;
+  return new LocalFile(new File(pieces, "endless.webm", { type }));
 }
 
 /** A video that was there when it was picked and is deleted since. */
