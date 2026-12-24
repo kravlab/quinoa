@@ -1,0 +1,23 @@
+// What the tests of the player do to reach an open video.
+import type { Page } from "@playwright/test";
+
+import { replaceFileDialog, videoFixture } from "./file-dialog.ts";
+import { expect } from "./test.ts";
+
+/** The time slider, whose value text is what the panel says about the time. */
+export const slider = (page: Page) =>
+  page.getByRole("slider", { name: "Playback position" });
+
+/** Where the <video> element of the open video is, in seconds. */
+export const videoTime = (page: Page) =>
+  page.locator("video").evaluate((v: HTMLVideoElement) => v.currentTime);
+
+/** Loads the app and opens a fixture through the button of the empty area. */
+export async function openVideo(page: Page, name: string) {
+  const dialog = await replaceFileDialog(page);
+  await page.goto("/");
+  await dialog.willPick(videoFixture(name));
+  await page.getByRole("button", { name: "Open file" }).click();
+  await expect(slider(page)).toBeVisible();
+  return dialog;
+}

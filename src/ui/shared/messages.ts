@@ -8,11 +8,24 @@ const messages = {
   // The commands an action of a code can run, under their ids.
   "command.app.open-file": "Open file",
   "command.app.reload": "Reload",
-  "command.play.toggle": "Play or pause",
+  "command.play.retry": "Retry",
   // The control panel.
   "panel.play": "Play",
   "panel.pause": "Pause",
+  "panel.stop": "Stop",
+  "panel.seek-back": "Seek back 5 s",
+  "panel.seek-forward": "Seek forward 5 s",
+  "panel.mute": "Mute",
+  "panel.unmute": "Unmute",
+  "panel.volume": "Volume",
+  "volume.percent": "{percent} %",
+  // The button of the Speed menu and the items of the menu.
+  "panel.speed": "Speed: {speed}",
+  "panel.speed-menu": "Speed",
+  "speed.value": "{speed}×",
   "panel.open": "Open",
+  "panel.enter-fullscreen": "Enter fullscreen",
+  "panel.leave-fullscreen": "Leave fullscreen",
   "panel.position": "Playback position",
   "panel.times": "{time} / {duration}",
   "notice.close": "Close",
@@ -33,6 +46,8 @@ const messages = {
   "code.open.video-cannot-open.unreadable":
     "“{file}” cannot be opened: the file cannot be read. Check that it was not moved or deleted.",
   "code.app.unexpected-error": "Something went wrong.",
+  "code.play.failed":
+    "Playback of this video failed. Its file may be damaged or no longer readable.",
   // The static page shown instead of the app (ERR-13).
   "unsupported.title": "Browser not supported",
   "unsupported.reason": "This browser lacks features that Quinoa needs.",

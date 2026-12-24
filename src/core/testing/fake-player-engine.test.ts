@@ -87,6 +87,20 @@ describe("FakePlayerEngine", () => {
     expect(read(engine.playback).paused).toBe(true);
   });
 
+  it("fails during playback: paused, with the cause as the error", async () => {
+    const engine = new FakePlayerEngine();
+    await engine.open(file, new AbortController().signal);
+    await engine.play();
+    const cause = new Error("decode");
+
+    engine.fail(cause);
+
+    expect(read(engine.playback)).toMatchObject({
+      paused: true,
+      error: { cause },
+    });
+  });
+
   it("gives up a pending opening when the signal fires", async () => {
     const engine = new FakePlayerEngine("pending");
     const controller = new AbortController();

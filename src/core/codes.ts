@@ -20,6 +20,7 @@ export interface CodeParams {
     readonly reason: OpenFailureReason;
   };
   "app.unexpected-error": Record<string, never>;
+  "play.failed": Record<string, never>;
 }
 
 /** The id of one code. */
@@ -30,6 +31,15 @@ export type Report = {
   [Code in CodeId]: { readonly code: Code; readonly params: CodeParams[Code] };
 }[CodeId];
 
+/**
+ * The commands an action of a code may name (Appendix A): the UI has a button
+ * text `command.<id>` for each, and runs it without arguments.
+ */
+export type CodeActionId = Extract<
+  PlainCommandId,
+  "app.open-file" | "app.reload" | "play.retry"
+>;
+
 /** What core does with a code. */
 export interface CodeEntry {
   readonly level: Level;
@@ -37,7 +47,7 @@ export interface CodeEntry {
   readonly notice: "never" | "always" | "once-per-series";
   /** Where the code is also shown, at the object it is about (ERR-4). */
   readonly inline: "none" | "video-area";
-  readonly actions: readonly PlainCommandId[];
+  readonly actions: readonly CodeActionId[];
 }
 
 /** The catalog, as data (ERR-2). */
@@ -65,5 +75,11 @@ export const CODES: Readonly<Record<CodeId, CodeEntry>> = {
     notice: "once-per-series",
     inline: "none",
     actions: ["app.reload"],
+  },
+  "play.failed": {
+    level: "error",
+    notice: "never",
+    inline: "video-area",
+    actions: ["play.retry", "app.open-file"],
   },
 };

@@ -102,6 +102,36 @@ describe("the Playback of VideoElementEngine", () => {
     await vi.waitUntil(() => reports() > 0);
   });
 
+  // Events and frames that were due before a move must not undo its report.
+  it.each(["paused", "playing"])(
+    "never goes back to an older time after two quick moves while %s",
+    async (state) => {
+      const { engine, container } = startEngine();
+      engine.showIn(container);
+      await engine.open(await videoFixture("h264-aac.mp4"), never());
+      if (state === "playing") {
+        await engine.play();
+        await reach(engine, ({ timeMs }) => timeMs > 100);
+      }
+      const seeked = new Promise((resolve) =>
+        surfaceIn(container).addEventListener("seeked", resolve, {
+          once: true,
+        }),
+      );
+      engine.seekTo(1000);
+      engine.seekTo(1500);
+      const times: number[] = [];
+      onTestFinished(
+        engine.playback.subscribe(({ timeMs }) => times.push(timeMs)),
+      );
+
+      await seeked;
+      await nextFrames(5);
+
+      expect(Math.min(...times)).toBeGreaterThanOrEqual(1400);
+    },
+  );
+
   // Loading a file sets the speed of the element back.
   it("moves at a speed that was set before the video was opened", async () => {
     const { engine, container } = startEngine();
@@ -111,6 +141,17 @@ describe("the Playback of VideoElementEngine", () => {
     await engine.open(await videoFixture("h264-aac.mp4"), never());
 
     expect(surfaceIn(container).playbackRate).toBe(2);
+  });
+
+  // PLAY-4: the browser does this by itself, so this pins that nothing turns it off.
+  it("keeps the pitch of the sound at another speed", async () => {
+    const { engine, container } = startEngine();
+    engine.showIn(container);
+    await engine.open(await videoFixture("h264-aac.mp4"), never());
+
+    engine.setSpeed(1.5);
+
+    expect(surfaceIn(container).preservesPitch).toBe(true);
   });
 
   it("has no duration while the browser knows none", async () => {

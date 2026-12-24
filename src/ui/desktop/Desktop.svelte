@@ -1,16 +1,27 @@
 <!-- @component The desktop UI, for mouse and keyboard (UI-1). -->
 <script lang="ts">
   import type { App } from "../../core/app.ts";
-  import { commandOfKey } from "./bindings.ts";
+  import { commandOfKey, repeatsWhileHeld } from "./bindings.ts";
   import ControlPanel from "./ControlPanel.svelte";
   import EmptyArea from "./EmptyArea.svelte";
   import Notice from "./Notice.svelte";
+  import { PanelVisibility } from "./panel-visibility.svelte.ts";
   import Picture from "./Picture.svelte";
+  import PlaybackFailure from "./PlaybackFailure.svelte";
 
   let { app }: { app: App } = $props();
   const playbackSession = $derived(app.player.playbackSession);
   const openFailure = $derived(app.player.openFailure);
+  const sound = $derived(app.player.sound);
   const notices = $derived(app.notices.visible);
+  const playback = $derived($playbackSession?.playback);
+  const playing = $derived($playback?.paused === false);
+
+  const panel = new PanelVisibility();
+  // A video that is paused, ended or failed keeps its panel (PLAY-10).
+  $effect(() => {
+    if (playing) return panel.whilePlaying();
+  });
 
   /**
    * Runs the command of a key while a video is open, whatever is focused. The
@@ -21,21 +32,35 @@
     if (!command) return;
     // Also for the repeats of a held key, or the last one presses the button.
     event.preventDefault();
-    if (!event.repeat) app.commands.run(command);
+    if (!event.repeat || repeatsWhileHeld(command.id)) {
+      app.commands.run(command);
+    }
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window
+  {onkeydown}
+  onkeydowncapture={panel.onkey}
+  onpointermovecapture={panel.onpointer}
+  onpointerdowncapture={panel.onpointer}
+  onpointerupcapture={panel.onpointer}
+  onpointercancelcapture={panel.onpointer}
+  onwheelcapture={panel.onwheel}
+/>
 
-<main data-ui="desktop">
+<main data-ui="desktop" class={{ idle: !panel.shown }}>
   <div class="video-area" data-testid="video-area">
     {#if $playbackSession}
       <Picture playbackSession={$playbackSession} />
     {:else}
       <EmptyArea failure={$openFailure} commands={app.commands} />
     {/if}
-    <!-- After the picture, to lie over it. The list is a new one each time, so
-         the key keeps every Notice and its timer. -->
+  </div>
+  <!-- What the app has to say, after the picture to lie over it, and above the
+       panel, which never covers it. -->
+  <div class="messages">
+    <!-- The list is a new one each time, so the key keeps every Notice and its
+         timer. -->
     <div class="notices">
       {#each $notices as notice (notice.id)}
         <Notice
@@ -45,9 +70,22 @@
         />
       {/each}
     </div>
+    {#if $playbackSession}
+      <PlaybackFailure
+        playbackSession={$playbackSession}
+        commands={app.commands}
+      />
+    {/if}
   </div>
-  {#if $playbackSession}
-    <ControlPanel playbackSession={$playbackSession} commands={app.commands} />
+  {#if $playbackSession && panel.shown}
+    <div class="controls">
+      <ControlPanel
+        playbackSession={$playbackSession}
+        sound={$sound}
+        fullscreen={app.fullscreen}
+        commands={app.commands}
+      />
+    </div>
   {/if}
 </main>
 
@@ -74,6 +112,7 @@
     color-scheme: dark;
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     height: 100dvh;
     background: var(--screen);
     color: var(--text);
@@ -82,29 +121,52 @@
       sans-serif;
   }
 
+  /* The pointer goes with the panel, also off what has a cursor of its own. */
+  .idle,
+  .idle :global(*) {
+    cursor: none;
+  }
+
   /* The one mark of the keyboard focus, for every control of every component. */
   main :global(:focus-visible) {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
+  /* The whole window, under the panel too: it lies over the video (PLAY-10), so
+     the picture does not move when the panel goes. */
   .video-area {
     position: relative;
+    grid-area: 1 / 1 / -1 / -1;
     min-width: 0;
   }
 
+  /* Positioned as well, or the video area would be painted over it. */
+  .controls {
+    position: relative;
+    grid-area: 2 / 1;
+  }
+
+  /* The first row, which ends where the panel begins. A window too low for all
+     of it scrolls. */
+  .messages {
+    position: relative;
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    /* Only the messages themselves take the pointer from the picture. */
+    pointer-events: none;
+  }
+
   .notices {
-    position: absolute;
-    top: 0;
-    right: 0;
     display: grid;
+    flex: none;
+    align-self: flex-end;
     gap: 0.5rem;
     box-sizing: border-box;
     width: min(27rem, 100%);
-    max-height: 100%;
     padding: 1rem;
-    overflow-y: auto;
-    /* Only the Notices themselves take the pointer from the picture. */
-    pointer-events: none;
   }
 </style>

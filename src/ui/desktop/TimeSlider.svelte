@@ -12,30 +12,26 @@
     $props();
 
   /**
-   * Where the user has put the slider. It stays there while it is dragged, and
-   * after its release until the video reports again: a paused video tells its
-   * new time only once it has found the picture, and until then the old one.
+   * Where the user drags the slider, which the playing video must not take away
+   * from under the pointer; null while the slider follows the video.
    */
-  let held = $state.raw<{ ms: number; releasedAt: Playback | null } | null>(
-    null,
-  );
+  let draggedMs = $state.raw<number | null>(null);
 
   const known = $derived(playback.durationMs !== null);
-  const isHeld = $derived(!held?.releasedAt || held.releasedAt === playback);
-  const timeMs = $derived(held && isHeld ? held.ms : playback.timeMs);
+  const timeMs = $derived(draggedMs ?? playback.timeMs);
   const time = $derived(formatTime(timeMs));
   const duration = $derived(formatTime(playback.durationMs));
 
   /** Holds the slider where the user drags or steps it, and seeks there. */
   function oninput({ currentTarget }: { currentTarget: HTMLInputElement }) {
-    const ms = Math.round(currentTarget.valueAsNumber);
-    held = { ms, releasedAt: null };
-    commands.run(seekCommand(ms));
+    draggedMs = Math.round(currentTarget.valueAsNumber);
+    commands.run(seekCommand(draggedMs));
   }
 
   /** The browser sends this when the slider is released, or a key has moved it. */
   function onchange() {
-    if (held) held = { ms: held.ms, releasedAt: playback };
+    // The video is at the new time already (PlayerEngine.seekTo).
+    draggedMs = null;
   }
 </script>
 
@@ -59,7 +55,9 @@
 
 <style>
   input {
-    flex: 1;
+    /* Takes what the row has left, and moves to the next one rather than
+       shrinking below a length that can be dragged along. */
+    flex: 1 1 8rem;
     min-width: 0;
     height: 1.5rem;
     margin: 0;

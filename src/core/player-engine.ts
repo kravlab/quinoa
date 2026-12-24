@@ -78,7 +78,9 @@ export interface PlayerEngine {
   pause(): void;
   /**
    * Moves to `ms` from the start and stays paused or playing. The caller keeps
-   * `ms` between 0 and the duration.
+   * `ms` between 0 and the duration. `playback` holds the new time, and `ended`
+   * accordingly, as soon as this returns, before the picture is there: a next
+   * step counts from it.
    */
   seekTo(ms: number): void;
   /** 1 is the normal speed. */

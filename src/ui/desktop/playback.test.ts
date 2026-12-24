@@ -120,7 +120,7 @@ describe("Space", () => {
 
   it("plays and pauses also from the focused time slider", async () => {
     const { engine } = await renderPlayer();
-    page.getByRole("slider").element().focus();
+    page.getByRole("slider", { name: "Playback position" }).element().focus();
 
     await userEvent.keyboard("[Space]");
 

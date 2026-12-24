@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { CODES } from "./codes.ts";
+import { CODES, type CodeActionId } from "./codes.ts";
+
+describe("CodeActionId", () => {
+  // Checked by the type check: the UI has a button text for these only.
+  it("names only the commands that Appendix A gives a code", () => {
+    const actions: CodeActionId[] = [
+      "app.open-file",
+      "app.reload",
+      "play.retry",
+      // @ts-expect-error play.toggle-mute is no action of a code.
+      "play.toggle-mute",
+      // @ts-expect-error play.seek-to needs a position.
+      "play.seek-to",
+    ];
+
+    expect(actions).toHaveLength(5);
+  });
+});
 
 describe("CODES", () => {
   // Compared with a literal copied from Appendix A, whose "yes" is "always".
@@ -28,6 +45,12 @@ describe("CODES", () => {
         notice: "once-per-series",
         inline: "none",
         actions: ["app.reload"],
+      },
+      "play.failed": {
+        level: "error",
+        notice: "never",
+        inline: "video-area",
+        actions: ["play.retry", "app.open-file"],
       },
     });
   });

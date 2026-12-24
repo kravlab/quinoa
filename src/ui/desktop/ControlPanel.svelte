@@ -3,19 +3,32 @@
 a command by its id (UI-5).
 -->
 <script lang="ts">
+  import type { App } from "../../core/app.ts";
   import type { Commands } from "../../core/commands.ts";
   import type { PlaybackSession } from "../../core/player.ts";
+  import type { Sound } from "../../core/sound.ts";
   import { t } from "../shared/messages.ts";
   import { BUTTONS } from "./bindings.ts";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
+  import SpeedMenu from "./SpeedMenu.svelte";
   import TimeSlider from "./TimeSlider.svelte";
+  import Volume from "./Volume.svelte";
 
   let {
     playbackSession,
+    sound,
+    fullscreen,
     commands,
-  }: { playbackSession: PlaybackSession; commands: Commands } = $props();
+  }: {
+    playbackSession: PlaybackSession;
+    sound: Sound;
+    fullscreen: App["fullscreen"];
+    commands: Commands;
+  } = $props();
   const playback = $derived(playbackSession.playback);
+  const active = $derived(fullscreen.active);
+  const speed = $derived(playbackSession.speed);
 </script>
 
 <div class="panel">
@@ -25,7 +38,34 @@ a command by its id (UI-5).
   >
     <Icon name={$playback.paused ? "play" : "pause"} />
   </Button>
+  <Button label={t("panel.stop")} onclick={() => commands.run(BUTTONS.stop)}>
+    <Icon name="stop" />
+  </Button>
+  <Button
+    label={t("panel.seek-back")}
+    onclick={() => commands.run(BUTTONS.seekBack)}
+  >
+    <Icon name="back" />
+  </Button>
+  <Button
+    label={t("panel.seek-forward")}
+    onclick={() => commands.run(BUTTONS.seekForward)}
+  >
+    <Icon name="forward" />
+  </Button>
   <TimeSlider playback={$playback} {commands} />
+  <Volume {sound} {commands} />
+  <SpeedMenu speed={$speed} {commands} />
+  {#if fullscreen.available}
+    <Button
+      label={$active
+        ? t("panel.leave-fullscreen")
+        : t("panel.enter-fullscreen")}
+      onclick={() => commands.run(BUTTONS.fullscreen)}
+    >
+      <Icon name={$active ? "leave-fullscreen" : "fullscreen"} />
+    </Button>
+  {/if}
   <Button onclick={() => commands.run(BUTTONS.openFile)}>
     {t("panel.open")}
   </Button>
@@ -34,6 +74,8 @@ a command by its id (UI-5).
 <style>
   .panel {
     display: flex;
+    /* A narrow window gets more rows, not controls beyond its edge. */
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
     padding: 0.5rem 0.75rem;

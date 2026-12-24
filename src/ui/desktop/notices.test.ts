@@ -100,7 +100,10 @@ describe("the stack of Notices", () => {
     await expect.element(status).toBeVisible();
 
     const notice = status.element().getBoundingClientRect();
-    const slider = page.getByRole("slider").element().getBoundingClientRect();
+    const slider = page
+      .getByRole("slider", { name: "Playback position" })
+      .element()
+      .getBoundingClientRect();
 
     expect(notice.top).toBeLessThan(30);
     expect(notice.left).toBeGreaterThan(500);

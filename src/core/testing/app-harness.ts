@@ -3,6 +3,7 @@ import type { Report } from "../codes.ts";
 import { read } from "../observable.ts";
 import type { OpenFailure, PlaybackSession } from "../player.ts";
 import { FakeFileAccess } from "./fake-file-access.ts";
+import { FakeFullscreen } from "./fake-fullscreen.ts";
 import { FakePickedFile } from "./fake-picked-file.ts";
 import { FakePlayerEngine, type OpenOutcome } from "./fake-player-engine.ts";
 import { RecordingLogger } from "./recording-logger.ts";
@@ -19,12 +20,18 @@ export class AppHarness {
   /** Every engine the app has asked for, oldest first. */
   readonly engines: FakePlayerEngine[] = [];
   readonly app: App;
+  readonly fullscreen: FakeFullscreen;
   #reloads = 0;
   readonly #outcomes: OpenOutcome[] = [];
 
-  /** Wires the app to the fakes; each engine takes the outcome queued next. */
-  constructor() {
+  /**
+   * Wires the app to the fakes; each engine takes the outcome queued next. A
+   * test about a browser without fullscreen gives its own `fullscreen`.
+   */
+  constructor({ fullscreen = new FakeFullscreen() } = {}) {
+    this.fullscreen = fullscreen;
     this.app = createApp({
+      fullscreen,
       fileAccess: this.fileAccess,
       createEngine: () => {
         const engine = new FakePlayerEngine(this.#outcomes.shift());

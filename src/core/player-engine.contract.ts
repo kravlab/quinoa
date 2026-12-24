@@ -213,6 +213,19 @@ export function describePlayerEngineContract(
       }
     });
 
+    // A next step counts from it, long before the picture is there.
+    it("holds the new time as soon as it is told to move", async () => {
+      const { engine } = await startOpened();
+
+      for (const target of [1500, 500]) {
+        engine.seekTo(target);
+
+        const { timeMs, paused } = read(engine.playback);
+        expect(Math.abs(timeMs - target)).toBeLessThan(TOLERANCE_MS);
+        expect(paused).toBe(true);
+      }
+    });
+
     it("stops at the end", async () => {
       const harness = await startOpened();
 
@@ -242,6 +255,7 @@ export function describePlayerEngineContract(
       await playToEnd(harness);
 
       harness.engine.seekTo(1000);
+      expect(read(harness.engine.playback).ended).toBe(false);
 
       const moved = await reach(harness, ({ ended }) => !ended);
       expect(Math.abs(moved.timeMs - 1000)).toBeLessThan(TOLERANCE_MS);

@@ -8,23 +8,10 @@ import {
   videoFixture,
 } from "./fixtures/file-dialog.ts";
 import { loggedError } from "./fixtures/logged.ts";
+import { openVideo, slider } from "./fixtures/player.ts";
 import { expect, test } from "./fixtures/test.ts";
 
 test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
-
-/** The time slider, whose value text is what the panel says about the time. */
-const slider = (page: Page) =>
-  page.getByRole("slider", { name: "Playback position" });
-
-/** Loads the app and opens a fixture through the button of the empty area. */
-async function openVideo(page: Page, name: string) {
-  const dialog = await replaceFileDialog(page);
-  await page.goto("/");
-  await dialog.willPick(videoFixture(name));
-  await page.getByRole("button", { name: "Open file" }).click();
-  await expect(slider(page)).toBeVisible();
-  return dialog;
-}
 
 test("opens a picked video paused at 0 and plays it to the end", async ({
   page,

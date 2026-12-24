@@ -1,27 +1,22 @@
-// The one Playback session and the policy of opening a video (OPEN-1 to OPEN-7).
+// The one Playback session, the sound of the app, and the policy of opening a
+// video (OPEN-1 to OPEN-7).
 import type { Report } from "./codes.ts";
 import type { PickedFile } from "./file-access.ts";
 import type { Notices } from "./notices.ts";
-import { createValue, read, type Observable } from "./observable.ts";
+import { createValue, type Observable } from "./observable.ts";
+import { openWithNewEngine, Superseded } from "./open-engine.ts";
 import {
-  VideoOpenError,
-  type EngineContainer,
-  type Playback,
-  type PlayerEngine,
-} from "./player-engine.ts";
+  createPlaybackSession,
+  type PlaybackSession,
+  type SessionControls,
+  type SessionController,
+} from "./playback-session.ts";
+import { VideoOpenError, type PlayerEngine } from "./player-engine.ts";
 import type { Reporter } from "./reporter.ts";
+import { DEFAULT_SOUND, type Sound } from "./sound.ts";
 import { isVideoFile } from "./video-files.ts";
 
-/**
- * The Playback session as the UI sees it. What changes playback is missing here:
- * that goes through the commands (ARCH-7).
- */
-export interface PlaybackSession {
-  readonly fileName: string;
-  readonly playback: Observable<Playback>;
-  /** Shows the picture in `container`, or moves it there (ARCH-10). */
-  showIn(container: EngineContainer): void;
-}
+export type { PlaybackSession };
 
 /** Why the last video did not open. */
 export type OpenFailure = Extract<Report, { code: "open.video-cannot-open" }>;
@@ -32,6 +27,8 @@ export interface Player {
   readonly playbackSession: Observable<PlaybackSession | null>;
   /** What the empty video area shows (ERR-4): null once a video has opened. */
   readonly openFailure: Observable<OpenFailure | null>;
+  /** The volume and mute that every video is played with (PLAY-26). */
+  readonly sound: Observable<Sound>;
 }
 
 /** The player together with what only the commands may do. */
@@ -39,18 +36,14 @@ export interface PlayerController {
   readonly player: Player;
   /** Opens the video among the files of one pick. */
   open(files: readonly PickedFile[]): Promise<void>;
+  /** The open Playback session for the commands; null while no video is open. */
+  current(): SessionControls | null;
   /**
-   * Plays a paused video and pauses a playing one, if one is open. When it plays,
-   * it gives the engine's promise, so that the command waits and a refusal fails
-   * it; a pause is done at once.
+   * Replaces the sound with what `change` makes of it, also while no video is
+   * open; the engine of the open one gets it at once.
    */
-  toggle(): void | Promise<void>;
-  /** Moves the open video, if there is one, to the nearest time it has. */
-  seekTo(ms: number): void;
+  changeSound(change: (sound: Sound) => Sound): void;
 }
-
-/** Why an opening is cancelled: other files were picked meanwhile (ARCH-23). */
-class Superseded extends Error {}
 
 /** A player without a Playback session. */
 export function createPlayer({
@@ -64,22 +57,18 @@ export function createPlayer({
 }): PlayerController {
   const playbackSession = createValue<PlaybackSession | null>(null);
   const openFailure = createValue<OpenFailure | null>(null);
-  /** The engine of the open Playback session. */
-  let current: PlayerEngine | null = null;
+  const sound = createValue(DEFAULT_SOUND);
+  /** The open Playback session. */
+  let current: SessionController | null = null;
   /** Cancels the opening begun last; does nothing once that one has ended. */
   let opening: AbortController | null = null;
 
   return {
-    player: { playbackSession, openFailure },
-    toggle() {
-      if (!current) return;
-      if (read(current.playback).paused) return current.play();
-      current.pause();
-    },
-    seekTo(ms) {
-      if (!current) return;
-      const { durationMs } = read(current.playback);
-      current.seekTo(Math.max(0, Math.min(ms, durationMs ?? Infinity)));
+    player: { playbackSession, openFailure, sound },
+    current: () => current,
+    changeSound(change) {
+      sound.set(change(sound.get()));
+      current?.setSound(sound.get());
     },
     async open(files) {
       // The user closed the dialog.
@@ -102,13 +91,27 @@ export function createPlayer({
       }
       opening = new AbortController();
       const { signal } = opening;
-      const engine = createEngine(video);
+      /** Makes the video that `engine` has opened the Playback session. */
+      const adopt = (engine: PlayerEngine) => {
+        const previous = current;
+        current = createPlaybackSession({
+          file: video,
+          engine,
+          createEngine,
+          reporter,
+        });
+        // What the sound is now, which may have changed while the video loaded.
+        current.setSound(sound.get());
+        playbackSession.set(current.session);
+        previous?.close();
+        // A video is open now, so what kept one from opening is gone (ERR-6).
+        openFailure.set(null);
+        notices.closeAll("open.no-single-video");
+        notices.closeAll("open.video-cannot-open");
+      };
       try {
-        await engine.open(video, signal);
-        // It may have fired after the engine was done but before this line.
-        signal.throwIfAborted();
+        await openWithNewEngine({ createEngine, file: video, signal }, adopt);
       } catch (cause) {
-        engine.close();
         if (signal.aborted) return;
         if (!(cause instanceof VideoOpenError)) throw cause;
         const failure: OpenFailure = {
@@ -118,20 +121,7 @@ export function createPlayer({
         reporter.report(failure, cause);
         // The video area is empty, so it says why (ERR-4).
         if (!current) openFailure.set(failure);
-        return;
       }
-      const previous = current;
-      current = engine;
-      playbackSession.set({
-        fileName: video.name,
-        playback: engine.playback,
-        showIn: (container) => engine.showIn(container),
-      });
-      previous?.close();
-      // A video is open now, so what kept one from opening is gone (ERR-6).
-      openFailure.set(null);
-      notices.closeAll("open.no-single-video");
-      notices.closeAll("open.video-cannot-open");
     },
   };
 }

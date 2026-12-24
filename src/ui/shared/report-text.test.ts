@@ -47,6 +47,12 @@ describe("reportText", () => {
     );
   });
 
+  it("says that playback failed and what may be wrong with the file", () => {
+    expect(reportText({ code: "play.failed", params: {} })).toBe(
+      "Playback of this video failed. Its file may be damaged or no longer readable.",
+    );
+  });
+
   it("says no more about an unexpected error than that there was one", () => {
     expect(reportText({ code: "app.unexpected-error", params: {} })).toBe(
       "Something went wrong.",

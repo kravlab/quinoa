@@ -9,6 +9,7 @@ export function reportText({ code, params }: Report): string {
   switch (code) {
     case "open.no-single-video":
     case "app.unexpected-error":
+    case "play.failed":
       return t(`code.${code}`);
     case "open.files-ignored": {
       const { names } = params;

@@ -1,10 +1,21 @@
 // The command catalog of UI-8: what panel buttons, keys and the actions of codes
 // invoke, by id (UI-10, Appendix B).
+import type { Speed } from "./speed.ts";
 
 /** The arguments of each command; undefined for a command that takes none. */
 export interface CommandArgs {
   "play.toggle": undefined;
+  "play.stop": undefined;
   "play.seek-to": { readonly ms: number };
+  "play.seek-step": { readonly ms: number };
+  "play.set-speed": { readonly speed: Speed };
+  "play.speed-step": { readonly steps: number };
+  "play.set-volume": { readonly volume: number };
+  "play.volume-step": { readonly delta: number };
+  "play.toggle-mute": undefined;
+  "play.toggle-fullscreen": undefined;
+  "play.retry": undefined;
+  "app.escape": undefined;
   "app.open-file": undefined;
   "app.reload": undefined;
 }

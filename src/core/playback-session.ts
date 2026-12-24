@@ -1,0 +1,203 @@
+// One open Playback session: the engine that plays its video and what can be
+// done with it. Which video becomes the session is the player's business.
+import type { Report } from "./codes.ts";
+import type { PickedFile } from "./file-access.ts";
+import { createValue, read, type Observable } from "./observable.ts";
+import { openWithNewEngine, Superseded } from "./open-engine.ts";
+import {
+  VideoOpenError,
+  type EngineContainer,
+  type Playback,
+  type PlayerEngine,
+} from "./player-engine.ts";
+import type { Reporter } from "./reporter.ts";
+import { DEFAULT_SOUND, type Sound } from "./sound.ts";
+import { stepSpeed, type Speed } from "./speed.ts";
+
+/** Why the video of a Playback session stopped working (PLAY-19). */
+export type PlaybackFailure = Extract<Report, { code: "play.failed" }>;
+
+const PLAY_FAILED: PlaybackFailure = { code: "play.failed", params: {} };
+
+/**
+ * The Playback session as the UI sees it. What changes playback is missing here:
+ * that goes through the commands (ARCH-7).
+ */
+export interface PlaybackSession {
+  readonly fileName: string;
+  /** After a failure it holds the position that Retry reopens at (PLAY-24). */
+  readonly playback: Observable<Playback>;
+  /** Every newly opened video starts at 1 (PLAY-20). */
+  readonly speed: Observable<Speed>;
+  /** What the video area shows inline (ERR-4); null while the video works. */
+  readonly failure: Observable<PlaybackFailure | null>;
+  /** Shows the picture in `container`, or moves it there (ARCH-10). */
+  showIn(container: EngineContainer): void;
+}
+
+/** What the commands may do with the open Playback session. */
+export interface SessionControls {
+  /**
+   * Plays a paused video and pauses a playing one. When it plays, it gives the
+   * engine's promise, so that the command waits and a refusal fails it; a pause
+   * is done at once. It does nothing while the video has failed (PLAY-24).
+   */
+  toggle(): void | Promise<void>;
+  /** Pauses and returns to the start; the session stays open (PLAY-2). */
+  stop(): void;
+  /** Moves the video to the nearest time it has. */
+  seekTo(ms: number): void;
+  /** Moves `ms` on from where the video is, or back for a negative number. */
+  seekStep(ms: number): void;
+  /** Plays the video at `speed` from now on. */
+  setSpeed(speed: Speed): void;
+  /** Goes `steps` speeds faster, or slower for a negative number (PLAY-22). */
+  stepSpeed(steps: number): void;
+  /**
+   * Opens the file of a failed video again with a new engine, at the position
+   * the session reports and paused (PLAY-24); does nothing while the video
+   * works. A newer Retry or `close` gives it up (ARCH-23). It rejects only for a
+   * bug: a file that cannot be reopened leaves the failure shown.
+   */
+  retry(): Promise<void>;
+}
+
+/** A Playback session as the player, which owns it, sees it. */
+export interface SessionController extends SessionControls {
+  readonly session: PlaybackSession;
+  /** Plays the video with this volume and mute, which belong to the app. */
+  setSound(sound: Sound): void;
+  /** Ends the session and frees its file. */
+  close(): void;
+}
+
+/**
+ * The session of the video that `engine` has opened from `file`; it owns the
+ * engine, and gets another from `createEngine` to open the file again.
+ */
+export function createPlaybackSession({
+  file,
+  engine: openedEngine,
+  createEngine,
+  reporter,
+}: {
+  file: PickedFile;
+  engine: PlayerEngine;
+  createEngine: (file: PickedFile) => PlayerEngine;
+  reporter: Reporter;
+}): SessionController {
+  let engine = openedEngine;
+  /** What the session shows of its engine; a broken one changes it no more. */
+  const playback = createValue<Playback>(read(engine.playback));
+  const failure = createValue<PlaybackFailure | null>(null);
+  /** Passes the engine's reports on until it reports an error. */
+  const follow = () =>
+    engine.playback.subscribe((reported) => {
+      if (failure.get()) return;
+      if (!reported.error) {
+        playback.set(reported);
+        return;
+      }
+      failure.set(PLAY_FAILED);
+      playback.set({ ...reported, paused: true });
+      // The video MUST pause (PLAY-19), whatever the engine says it does.
+      engine.pause();
+      reporter.report(PLAY_FAILED, reported.error.cause);
+    });
+  let unfollow = follow();
+
+  /**
+   * Seeks within the video, whose end may not be known. A broken engine is left
+   * alone: only the position the session reports moves, for Retry (PLAY-24).
+   */
+  const seekTo = (ms: number) => {
+    const { durationMs } = playback.get();
+    const timeMs = Math.max(0, Math.min(ms, durationMs ?? Infinity));
+    if (!failure.get()) return engine.seekTo(timeMs);
+    playback.set({ ...playback.get(), timeMs, ended: false });
+  };
+
+  /** The volume and mute of the app, which each engine of the session gets. */
+  let sound = DEFAULT_SOUND;
+  /** Gives the current engine that sound, also one that has just come. */
+  const applySound = () => {
+    engine.setVolume(sound.volume);
+    engine.setMuted(sound.muted);
+  };
+  /** Where the UI last showed the picture; null before it did. */
+  let container: EngineContainer | null = null;
+
+  const speed = createValue<Speed>(1);
+  /** Changes the speed the UI sees and the one the engine plays at. */
+  const setSpeed = (next: Speed) => {
+    speed.set(next);
+    engine.setSpeed(next);
+  };
+
+  /** Puts `next`, which has opened the file, in the place of the engine. */
+  const swapIn = (next: PlayerEngine) => {
+    const { timeMs } = playback.get();
+    unfollow();
+    engine.close();
+    engine = next;
+    applySound();
+    engine.setSpeed(speed.get());
+    if (container) engine.showIn(container);
+    // Before following it, so that the session never reports another time.
+    engine.seekTo(timeMs);
+    failure.set(null);
+    unfollow = follow();
+  };
+
+  /** Cancels the Retry begun last; does nothing once that one has ended. */
+  let retrying: AbortController | null = null;
+
+  return {
+    session: {
+      fileName: file.name,
+      playback,
+      speed,
+      failure,
+      showIn(next) {
+        container = next;
+        engine.showIn(next);
+      },
+    },
+    toggle() {
+      // A broken engine cannot play; Retry comes first (PLAY-24).
+      if (failure.get()) return;
+      if (playback.get().paused) return engine.play();
+      engine.pause();
+    },
+    stop() {
+      if (!failure.get()) engine.pause();
+      seekTo(0);
+    },
+    seekTo,
+    seekStep: (ms) => seekTo(playback.get().timeMs + ms),
+    setSpeed,
+    stepSpeed: (steps) => setSpeed(stepSpeed(speed.get(), steps)),
+    setSound(next) {
+      sound = next;
+      applySound();
+    },
+    async retry() {
+      if (!failure.get()) return;
+      retrying?.abort(new Superseded());
+      retrying = new AbortController();
+      const { signal } = retrying;
+      try {
+        await openWithNewEngine({ createEngine, file, signal }, swapIn);
+      } catch (cause) {
+        if (signal.aborted) return;
+        if (!(cause instanceof VideoOpenError)) throw cause;
+        reporter.report(PLAY_FAILED, cause);
+      }
+    },
+    close() {
+      retrying?.abort(new Superseded());
+      unfollow();
+      engine.close();
+    },
+  };
+}

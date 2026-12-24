@@ -99,6 +99,19 @@ describe("the look", () => {
     ]);
   });
 
+  it("keeps the playback failure readable", async () => {
+    const harness = await renderDesktop();
+    await harness.open("a.mp4");
+    harness.engine.fail(new Error("decode"));
+    await expect.element(page.getByRole("alert")).toBeVisible();
+
+    expectReadable([
+      "Playback of this video failed. Its file may be damaged or no longer readable.",
+      "Retry",
+      "Open file",
+    ]);
+  });
+
   it("shows which control has the keyboard focus", async () => {
     await renderDesktop();
 
@@ -111,14 +124,56 @@ describe("the look", () => {
     expect(contrast(outlineColor, "rgb(0, 0, 0)")).toBeGreaterThanOrEqual(3);
   });
 
+  it("steps through the panel in the order of its controls", async () => {
+    const harness = await renderDesktop();
+    await harness.open("a.mp4");
+    await expect
+      .element(page.getByRole("button", { name: "Play" }))
+      .toBeVisible();
+    const names: string[] = [];
+
+    for (let step = 0; step < 10; step++) {
+      await userEvent.keyboard("{Tab}");
+      const focused = document.activeElement;
+      names.push(
+        focused?.getAttribute("aria-label") ??
+          focused?.textContent.trim() ??
+          "",
+      );
+    }
+
+    expect(names).toEqual([
+      "Play",
+      "Stop",
+      "Seek back 5 s",
+      "Seek forward 5 s",
+      "Playback position",
+      "Mute",
+      "Volume",
+      "Speed: 1×",
+      "Enter fullscreen",
+      "Open",
+    ]);
+  });
+
+  it("keeps the Speed menu readable", async () => {
+    const harness = await renderDesktop();
+    await harness.open("a.mp4");
+
+    await page.getByRole("button", { name: /Speed/ }).click();
+    await expect.element(page.getByRole("menu")).toBeVisible();
+
+    expectReadable(["1×", "0.5×", "2×", "0:00 / 0:10", "Open"]);
+  });
+
   it("shows the keyboard focus on the time slider too", async () => {
     const harness = await renderDesktop();
     await harness.open("a.mp4");
-    const slider = page.getByRole("slider");
+    const slider = page.getByRole("slider", { name: "Playback position" });
     await expect.element(slider).toBeVisible();
 
-    // The play button comes first, then the slider.
-    await userEvent.keyboard("{Tab}{Tab}");
+    // The play button, Stop and the two seek buttons come first.
+    await userEvent.keyboard("{Tab}{Tab}{Tab}{Tab}{Tab}");
 
     expect(document.activeElement).toBe(slider.element());
     const { outlineStyle, outlineColor, outlineWidth, outlineOffset } =

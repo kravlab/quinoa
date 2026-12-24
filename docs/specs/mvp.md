@@ -132,6 +132,7 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 - **PLAY-21** Until the App settings hold a volume, the volume MUST be 1.0 and mute MUST be off.
 - **PLAY-22** Speed down at 0.5 and speed up at 2.0 MUST do nothing; the speed MUST NOT wrap around.
 - **PLAY-23** The volume keys MUST step the volume by 0.05, clamped to 0..1, with the result rounded to the step. Volume up while muted MUST unmute.
+- **PLAY-26** Setting the volume with the volume control (`play.set-volume`) MUST unmute. The volume and mute MUST stay as they are when another video is opened.
 - **PLAY-5** Fullscreen MUST be available in both UIs through the Fullscreen API when the browser provides it; otherwise the fullscreen control and the F key do nothing visible (ERR-19). Subtitle tracks, the Translation pop-up and Notices MUST stay usable in fullscreen.
 - **PLAY-6** On Android, orientation MUST follow the device and the system rotation lock; entering or leaving fullscreen MUST NOT change it.
 
@@ -162,6 +163,7 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 
 - **PLAY-15** The desktop UI MUST bind the fixed keys of Appendix B; the key table MUST NOT be editable in the MVP.
 - **PLAY-16** Esc MUST close the Translation pop-up when it is open, otherwise close the open panel (the dictionary settings, Settings or the app menu), and otherwise leave fullscreen. Esc MUST NOT close Notices.
+- **PLAY-25** While the Speed menu is open, Up and Down MUST move between its items, Enter MUST choose the item and Esc MUST close only the menu. Space MUST stay play/pause.
 - **PLAY-17** The mobile UI MUST have no gestures on the video; a tap on a Word is a click (POP-9).
 
 ### Engine errors
@@ -169,6 +171,7 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 - **PLAY-18** Time updates of the `<video>` engine MUST be reported on every animation frame during playback, by reading `currentTime`, and on `seeked`, `pause`, `play`, `ratechange` and `ended`; the frame loop MUST stop while paused.
   Why: `timeupdate` alone comes about every 250 ms, which is too coarse for subtitle timing.
 - **PLAY-19** When the engine reports an error during playback (decode error, file no longer readable), the video MUST pause, the Playback session MUST stay open with its position kept, and the video area MUST show an inline error "playback failed" with "Retry" (reopen the same file at the current position) and "Open file". Subtitle tracks and menus MUST keep working. The error MUST go away after a successful Retry or when another video is opened.
+- **PLAY-24** After a successful Retry the video MUST be paused, with the position, speed, volume and mute it had. While the error is shown, seeking and Stop MUST change the position that Retry reopens at, and play/pause MUST do nothing. A Retry that cannot reopen the file MUST leave the error shown.
 
 Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Build, hosting and installation of the PWA](../../.scratch/mvp/issues/18-build-hosting-installation.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 

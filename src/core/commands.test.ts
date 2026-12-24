@@ -11,7 +11,17 @@ import {
 function handlers(own: Partial<CommandHandlers> = {}): CommandHandlers {
   return {
     "play.toggle": () => {},
+    "play.stop": () => {},
     "play.seek-to": () => {},
+    "play.seek-step": () => {},
+    "play.set-speed": () => {},
+    "play.speed-step": () => {},
+    "play.set-volume": () => {},
+    "play.volume-step": () => {},
+    "play.toggle-mute": () => {},
+    "play.toggle-fullscreen": () => {},
+    "play.retry": () => {},
+    "app.escape": () => {},
     "app.open-file": () => {},
     "app.reload": () => {},
     ...own,
@@ -56,13 +66,28 @@ describe("PlainCommandId", () => {
   it("names only the commands without arguments", () => {
     const plain: PlainCommandId[] = [
       "play.toggle",
+      "play.stop",
+      "play.toggle-mute",
+      "play.toggle-fullscreen",
+      "play.retry",
+      "app.escape",
       "app.open-file",
       "app.reload",
       // @ts-expect-error play.seek-to needs a position.
       "play.seek-to",
+      // @ts-expect-error play.seek-step needs a distance.
+      "play.seek-step",
+      // @ts-expect-error play.set-speed needs a speed.
+      "play.set-speed",
+      // @ts-expect-error play.speed-step needs a number of steps.
+      "play.speed-step",
+      // @ts-expect-error play.set-volume needs a volume.
+      "play.set-volume",
+      // @ts-expect-error play.volume-step needs a change.
+      "play.volume-step",
     ];
 
-    expect(plain).toHaveLength(4);
+    expect(plain).toHaveLength(14);
   });
 });
 

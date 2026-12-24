@@ -1,6 +1,6 @@
 // The time slider of the desktop UI (PLAY-1).
 import { tick } from "svelte";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
@@ -72,17 +72,17 @@ describe("the time slider", () => {
     await expect.element(slider).toHaveValue("63000");
   });
 
-  it("does not jump back when it is released before the video has moved", async () => {
+  it("stays where it is released, also over a paused video", async () => {
     const { engine } = await renderPlayer(100_000);
-    // An engine that reports the new time only later, as a browser does.
-    vi.spyOn(engine, "seekTo").mockImplementation(() => {});
 
     dragTo(60_000);
-    await tick();
     release();
     await tick();
 
+    // The engine holds the new time at once, so nothing has to be held back.
     await expect.element(slider).toHaveValue("60000");
+    await expect.element(page.getByText("1:00 / 1:40")).toBeVisible();
+    expect(read(engine.playback).timeMs).toBe(60_000);
   });
 
   it("cannot be used while the duration is not known", async () => {

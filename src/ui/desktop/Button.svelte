@@ -1,16 +1,19 @@
 <!--
 @component A button of the desktop UI. `primary` marks the one thing to do on the
-screen; `label` names a button that holds only an icon.
+screen; `label` names a button whose content does not: an icon, or a bare value.
+Other attributes and attachments go to the button.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import type { HTMLButtonAttributes } from "svelte/elements";
 
   let {
     label,
     primary = false,
     onclick,
     children,
-  }: {
+    ...rest
+  }: Omit<HTMLButtonAttributes, "onclick"> & {
     label?: string;
     primary?: boolean;
     onclick: () => void;
@@ -24,6 +27,7 @@ screen; `label` names a button that holds only an icon.
   aria-label={label}
   title={label}
   {onclick}
+  {...rest}
 >
   {@render children()}
 </button>

@@ -14,8 +14,8 @@
 </script>
 
 <script lang="ts">
-  import { CODES } from "../../core/codes.ts";
-  import type { Commands, PlainCommandId } from "../../core/commands.ts";
+  import { CODES, type CodeActionId } from "../../core/codes.ts";
+  import type { Commands } from "../../core/commands.ts";
   import { t } from "../shared/messages.ts";
   import { reportText } from "../shared/report-text.ts";
   import Button from "./Button.svelte";
@@ -46,7 +46,7 @@
   });
 
   /** Runs one of the actions, which also closes the Notice (ERR-6). */
-  function act(id: PlainCommandId) {
+  function act(id: CodeActionId) {
     commands.run({ id });
     onclose();
   }

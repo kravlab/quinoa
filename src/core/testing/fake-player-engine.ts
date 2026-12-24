@@ -92,6 +92,14 @@ export class FakePlayerEngine implements PlayerEngine {
     this.#refusal = { cause };
   }
 
+  /**
+   * Stops with an error, as an engine does whose video breaks while open;
+   * `paused: false` stands for one that still claims to play.
+   */
+  fail(cause: unknown, { paused = true } = {}): void {
+    this.#report({ paused, error: { cause } });
+  }
+
   /** Lets `advance` move the time, unless `play` is refused or after `close`. */
   play(): Promise<void> {
     if (this.#closed) return Promise.resolve();

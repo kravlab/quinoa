@@ -131,9 +131,13 @@ export class VideoElementEngine implements PlayerEngine {
     this.#video.pause();
   }
 
-  /** The element reports the new time when it has got there. */
+  /**
+   * The element takes the new time at once but gets there later. It is reported
+   * now, so that a next step counts from it; `seeked` reports it again (PLAY-18).
+   */
   seekTo(ms: number): void {
     this.#video.currentTime = ms / 1000;
+    this.#report();
   }
 
   /** Changes how fast the video plays, also one that is opened later. */

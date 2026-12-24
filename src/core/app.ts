@@ -1,18 +1,21 @@
 // Wires core together behind the seams it is given; the composition root calls it.
 import { createCommands, type Commands } from "./commands.ts";
 import type { FileAccess, PickedFile } from "./file-access.ts";
+import type { Fullscreen } from "./fullscreen.ts";
 import type { Logger } from "./logger.ts";
 import { createNotices, type Notice } from "./notices.ts";
-import type { Observable } from "./observable.ts";
+import { read, type Observable } from "./observable.ts";
 import type { PlayerEngine } from "./player-engine.ts";
 import { createPlayer, type Player } from "./player.ts";
 import { createReporter } from "./reporter.ts";
+import { setVolume, stepVolume, toggleMute } from "./sound.ts";
 
 /** What core needs from outside. */
 export interface AppDependencies {
   readonly fileAccess: FileAccess;
   /** Picks the engine for a file (ARCH-11). Every call gives a new engine. */
   createEngine(file: PickedFile): PlayerEngine;
+  readonly fullscreen: Fullscreen;
   readonly logger: Logger;
   /** Loads the app anew, which drops all of its state. */
   reloadPage(): void;
@@ -22,6 +25,8 @@ export interface AppDependencies {
 export interface App {
   readonly commands: Commands;
   readonly player: Player;
+  /** What the UI may read of it: entering and leaving go through commands. */
+  readonly fullscreen: Pick<Fullscreen, "available" | "active">;
   readonly notices: {
     readonly visible: Observable<readonly Notice[]>;
     /** Removes the Notice the user closed; an unknown id changes nothing. */
@@ -33,10 +38,10 @@ export interface App {
 
 /** An app with no video open. */
 export function createApp(dependencies: AppDependencies): App {
-  const { fileAccess, logger } = dependencies;
+  const { fileAccess, fullscreen, logger } = dependencies;
   const notices = createNotices();
   const reporter = createReporter({ logger, notices });
-  const { player, open, toggle, seekTo } = createPlayer({
+  const { player, open, current, changeSound } = createPlayer({
     createEngine: (file) => dependencies.createEngine(file),
     reporter,
     notices,
@@ -63,8 +68,27 @@ export function createApp(dependencies: AppDependencies): App {
 
   const commands = createCommands(
     {
-      "play.toggle": toggle,
-      "play.seek-to": ({ ms }) => seekTo(ms),
+      "play.toggle": () => current()?.toggle(),
+      "play.stop": () => current()?.stop(),
+      "play.seek-to": ({ ms }) => current()?.seekTo(ms),
+      "play.seek-step": ({ ms }) => current()?.seekStep(ms),
+      "play.set-speed": ({ speed }) => current()?.setSpeed(speed),
+      "play.speed-step": ({ steps }) => current()?.stepSpeed(steps),
+      "play.set-volume": ({ volume }) => changeSound(() => setVolume(volume)),
+      "play.volume-step": ({ delta }) =>
+        changeSound((sound) => stepVolume(sound, delta)),
+      "play.toggle-mute": () => changeSound(toggleMute),
+      "play.retry": () => current()?.retry(),
+      // No await before `enter`: a browser allows it only during a user gesture.
+      "play.toggle-fullscreen": () => {
+        if (!fullscreen.available) return;
+        return read(fullscreen.active)
+          ? fullscreen.leave()
+          : fullscreen.enter();
+      },
+      // Closing what lies over the video will come before this (PLAY-16).
+      "app.escape": () =>
+        read(fullscreen.active) ? fullscreen.leave() : undefined,
       "app.open-file": openFile,
       "app.reload": () => dependencies.reloadPage(),
     },
@@ -84,6 +108,10 @@ export function createApp(dependencies: AppDependencies): App {
   return {
     commands,
     player,
+    fullscreen: {
+      available: fullscreen.available,
+      active: fullscreen.active,
+    },
     notices,
     reportUnexpectedError,
   };
