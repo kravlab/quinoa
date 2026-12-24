@@ -14,6 +14,7 @@ export class SubtitlesMenuState {
    */
   #encodingOf = $state<TrackNumber | null>(null);
 
+  /** Whether the menu is open. */
   get open(): boolean {
     return this.#open;
   }
@@ -24,6 +25,7 @@ export class SubtitlesMenuState {
     if (!open) this.#encodingOf = null;
   }
 
+  /** The track whose Encoding list is open; null when none is. */
   get encodingOf(): TrackNumber | null {
     return this.#encodingOf;
   }

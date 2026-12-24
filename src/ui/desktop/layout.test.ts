@@ -5,6 +5,7 @@ import { page } from "vitest/browser";
 
 import { srtFile } from "../../core/testing/srt-file.ts";
 import { panelElement } from "./testing/locators.ts";
+import { reachable } from "./testing/looks.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 import {
   rowButton,
@@ -41,15 +42,6 @@ describe("the video area", () => {
     expect(coveringThePanel()).toEqual([]);
   });
 });
-
-/** Whether the pointer would hit `element` where it is, once scrolled to. */
-function reachable(element: Element): boolean {
-  element.scrollIntoView({ block: "nearest" });
-  const { x, y, width, height } = element.getBoundingClientRect();
-  return element.contains(
-    document.elementFromPoint(x + width / 2, y + height / 2),
-  );
-}
 
 describe("the Subtitles menu", () => {
   it.each([

@@ -10,6 +10,7 @@ import type { PlayerEngine } from "./player-engine.ts";
 import { createPlayer, type Player } from "./player.ts";
 import { createReporter } from "./reporter.ts";
 import { setVolume, stepVolume, toggleMute } from "./sound.ts";
+import type { TrackNumber } from "./subtitles/track-number.ts";
 import type { TextDecoding } from "./text-decoding.ts";
 
 /** What core needs from outside. */
@@ -82,6 +83,8 @@ export function createApp(dependencies: AppDependencies): App {
   };
   /** Lets the user pick files and opens the video among them. */
   const openFile = () => inOneDialog(() => fileAccess.pick(), open);
+  /** The place of this track in the session open now; none without a session. */
+  const placeOf = (track: TrackNumber) => current()?.trackPlaces[track];
 
   const commands = createCommands(
     {
@@ -111,22 +114,20 @@ export function createApp(dependencies: AppDependencies): App {
       "sub.pick-file": ({ track }) => {
         // The place of the session open now: once that one is replaced, its
         // places load nothing.
-        const place = current()?.trackPlaces[track];
+        const place = placeOf(track);
         if (!place) return;
         return inOneDialog(
           () => fileAccess.pickOne(),
           (file) => (file ? place.load(file) : undefined),
         );
       },
-      "sub.unload": ({ track }) => current()?.trackPlaces[track].unload(),
-      "sub.toggle-visible": ({ track }) =>
-        current()?.trackPlaces[track].toggleVisible(),
+      "sub.unload": ({ track }) => placeOf(track)?.unload(),
+      "sub.toggle-visible": ({ track }) => placeOf(track)?.toggleVisible(),
       "sub.set-font-size": ({ track, percent }) =>
-        current()?.trackPlaces[track].setFontSize(percent),
+        placeOf(track)?.setFontSize(percent),
       "sub.set-encoding": ({ track, encoding }) =>
-        current()?.trackPlaces[track].setEncoding(encoding),
-      "sub.open-encoding": ({ track }) =>
-        current()?.trackPlaces[track].openEncoding(),
+        placeOf(track)?.setEncoding(encoding),
+      "sub.open-encoding": ({ track }) => placeOf(track)?.openEncoding(),
     },
     {
       started: () => {

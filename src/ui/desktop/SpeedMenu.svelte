@@ -8,6 +8,9 @@ it opens (PLAY-4, PLAY-12, PLAY-25).
   import { t } from "../shared/messages.ts";
   import { speedCommand } from "./bindings.ts";
   import Button from "./Button.svelte";
+  import { takeListKey } from "./radio-list.ts";
+  import RadioItem from "./RadioItem.svelte";
+  import RadioList from "./RadioList.svelte";
 
   let { speed, commands }: { speed: Speed; commands: Commands } = $props();
   let open = $state(false);
@@ -16,32 +19,8 @@ it opens (PLAY-4, PLAY-12, PLAY-25).
   /** The button, which gets the focus back from the menu. */
   let button: HTMLElement;
 
-  /** How far down the list each key of the open menu moves the focus. */
-  const MOVES: Readonly<Record<string, number>> = {
-    ArrowUp: -1,
-    ArrowDown: 1,
-  };
-
   /** A speed as the menu and its button write it. */
   const textOf = (value: Speed) => t("speed.value", { speed: String(value) });
-
-  /** Puts the focus on the current speed within `element`. */
-  function focusCurrent(element: HTMLElement) {
-    element.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-  }
-
-  /**
-   * Moves the focus `steps` items down, or up for a negative number, and stays
-   * at the ends. From the button or the menu itself it goes to the current item.
-   */
-  function move(steps: number) {
-    const items = [
-      ...root.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
-    ];
-    const at = items.findIndex((item) => item === document.activeElement);
-    if (at === -1) return focusCurrent(root);
-    items[Math.max(0, Math.min(at + steps, items.length - 1))]?.focus();
-  }
 
   /** Closes the menu, with the focus where it came from. */
   function close() {
@@ -55,17 +34,9 @@ it opens (PLAY-4, PLAY-12, PLAY-25).
     close();
   }
 
-  /**
-   * Takes the keys that the open menu has a use for (PLAY-25). The window must
-   * not get them: there Up and Down change the volume. All others go on to it.
-   */
+  /** Hands the keys of the open menu to it (PLAY-25). */
   function onkeydown(event: KeyboardEvent) {
-    const steps = MOVES[event.code];
-    if (!open || (steps === undefined && event.code !== "Escape")) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (steps === undefined) close();
-    else move(steps);
+    if (open) takeListKey(event, root, close);
   }
 
   /**
@@ -99,24 +70,13 @@ it opens (PLAY-4, PLAY-12, PLAY-25).
     {textOf(speed)}
   </Button>
   {#if open}
-    <div
-      role="menu"
-      tabindex="-1"
-      aria-label={t("panel.speed-menu")}
-      {@attach focusCurrent}
-    >
+    <RadioList label={t("panel.speed-menu")}>
       {#each SPEEDS as value (value)}
-        <button
-          type="button"
-          role="menuitemradio"
-          tabindex="-1"
-          aria-checked={value === speed}
-          onclick={() => choose(value)}
-        >
+        <RadioItem checked={value === speed} onclick={() => choose(value)}>
           {textOf(value)}
-        </button>
+        </RadioItem>
       {/each}
-    </div>
+    </RadioList>
   {/if}
 </div>
 
@@ -133,45 +93,17 @@ it opens (PLAY-4, PLAY-12, PLAY-25).
   }
 
   /* Lies over the video, above its button, and takes no room in the panel. */
-  [role="menu"] {
+  .speed > :global([role="menu"]) {
     position: absolute;
     bottom: calc(100% + 0.5rem);
     left: 50%;
     z-index: 1;
-    display: grid;
-    gap: 0.125rem;
-    box-sizing: border-box;
     min-width: 100%;
     /* A low window scrolls the list instead of cutting it off. */
     max-height: calc(100dvh - 5rem);
-    /* Room for the focus ring of an item, which the scrolling would cut off. */
-    padding: 0.375rem;
-    overflow-y: auto;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
     background: var(--panel);
-    transform: translateX(-50%);
-  }
-
-  [role="menuitemradio"] {
-    padding: 0.25rem 0.75rem;
-    border: 0;
-    border-radius: 0.25rem;
-    background: var(--panel);
-    color: var(--text);
-    font: inherit;
     font-variant-numeric: tabular-nums;
-    cursor: pointer;
-  }
-
-  [role="menuitemradio"]:hover {
-    background: var(--line);
-  }
-
-  /* The current speed, marked for sight. */
-  [role="menuitemradio"][aria-checked="true"] {
-    background: var(--accent);
-    color: var(--screen);
-    font-weight: 600;
+    text-align: center;
+    transform: translateX(-50%);
   }
 </style>

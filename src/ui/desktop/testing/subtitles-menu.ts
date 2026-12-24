@@ -1,7 +1,10 @@
-// How the tests of the desktop UI find the Subtitles menu and what is in it.
+// How the tests of the desktop UI open the Subtitles menu, and find it and what
+// is in it.
+import { expect } from "vitest";
 import { page } from "vitest/browser";
 
 import type { TrackNumber } from "../../../core/subtitles/track-number.ts";
+import { renderPlayer } from "./render-desktop.ts";
 
 /** The button of the control panel that opens the menu. */
 export const subtitlesButton = page.getByRole("button", {
@@ -11,6 +14,14 @@ export const subtitlesButton = page.getByRole("button", {
 
 /** The open menu. */
 export const subtitlesMenu = page.getByRole("dialog", { name: "Subtitles" });
+
+/** The desktop UI with a video open and the Subtitles menu on the screen. */
+export async function renderMenu() {
+  const harness = await renderPlayer();
+  await subtitlesButton.click();
+  await expect.element(subtitlesMenu).toBeVisible();
+  return harness;
+}
 
 /** The row of one track in the open menu. */
 export const trackRow = (track: TrackNumber) =>

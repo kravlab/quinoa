@@ -3,15 +3,15 @@ import { analyse } from "chardet";
 import type { CharsetDetector } from "../core/charset-detector.ts";
 
 /**
- * How much of a file is examined (SUB-2): chardet takes seconds for the largest
- * files, and the page does not respond meanwhile.
+ * Guesses by the statistics of the bytes; it knows UTF-16 only by its mark.
+ * chardet lists ASCII with confidence 0 for bytes it knows nothing of, so what
+ * has that confidence is no candidate.
  */
-const EXAMINED_BYTES = 256 * 1024;
-
-/** Guesses by the statistics of the bytes; it knows UTF-16 only by its mark. */
 export function createCharsetDetector(): CharsetDetector {
   return {
     detect: (bytes) =>
-      analyse(bytes.subarray(0, EXAMINED_BYTES)).map(({ name }) => name),
+      analyse(bytes)
+        .filter(({ confidence }) => confidence > 0)
+        .map(({ name }) => name),
   };
 }

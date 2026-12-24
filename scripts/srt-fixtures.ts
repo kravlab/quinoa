@@ -1,7 +1,7 @@
 // Writes the SRT fixtures of QA-22 from the source texts, which were written
 // for the project, so that no third party's data is committed (QA-20).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import iconv from "iconv-lite";
@@ -122,8 +122,8 @@ export function writeSrtFixtures(
 }
 
 // Only a direct run writes into the repository; an import, as by the test, must
-// not. Node 22 has no `import.meta.main` yet.
-if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+// not.
+if (import.meta.main) {
   const directory = fileURLToPath(
     new URL("../tests/fixtures/srt/", import.meta.url),
   );

@@ -93,6 +93,42 @@ describe("the Encoding list closes", () => {
     await expect.element(subtitlesMenu).toBeVisible();
   });
 
+  // The native context menu may take the release, so the press alone counts.
+  it("on a right click on another control, and leaves the keys to the menu", async () => {
+    const { app, engine } = await renderLoaded(1);
+    app.commands.run({ id: "play.set-volume", args: { volume: 0.5 } });
+    await openList(1);
+
+    await rowButton(2, "Pick file").click({ button: "right" });
+
+    await expect.element(encodingList(1)).not.toBeInTheDocument();
+    await expect.element(rowButton(2, "Pick file")).toHaveFocus();
+    await userEvent.keyboard("[ArrowDown]");
+    expect(engine.volume).toBe(0.45);
+    await userEvent.keyboard("[Escape]");
+    await expect.element(subtitlesMenu).not.toBeInTheDocument();
+  });
+
+  // As when the press turns into a drag, or the release is lost to something
+  // else: no click follows that could close the list.
+  it.each(["pointercancel", "pointerup"])(
+    "on a press that takes the focus and ends in %s without a click",
+    async (end) => {
+      await renderLoaded(1);
+      await openList(1);
+      const pick = rowButton(2, "Pick file").element() as HTMLElement;
+
+      pick.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      pick.focus();
+      await tick();
+      await expect.element(encodingList(1)).toBeVisible();
+      pick.dispatchEvent(new PointerEvent(end, { bubbles: true }));
+
+      await expect.element(encodingList(1)).not.toBeInTheDocument();
+      await expect.element(subtitlesMenu).toBeVisible();
+    },
+  );
+
   it("with the menu, and does not come back with it", async () => {
     await renderLoaded(1);
     await openList(1);

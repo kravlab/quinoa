@@ -26,7 +26,7 @@ function luminance(color: string): number {
 }
 
 /** The contrast ratio of WCAG 2.2, from 1 to 21. */
-function contrast(one: string, other: string): number {
+export function contrast(one: string, other: string): number {
   const a = luminance(one);
   const b = luminance(other);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);

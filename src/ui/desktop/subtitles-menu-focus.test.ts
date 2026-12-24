@@ -8,18 +8,11 @@ import { read } from "../../core/observable.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 import {
+  renderMenu,
   rowButton,
   subtitlesButton,
   subtitlesMenu,
 } from "./testing/subtitles-menu.ts";
-
-/** The desktop UI with a video open and the Subtitles menu on the screen. */
-async function renderMenu() {
-  const harness = await renderPlayer();
-  await subtitlesButton.click();
-  await expect.element(subtitlesMenu).toBeVisible();
-  return harness;
-}
 
 describe("the Subtitles menu that opens", () => {
   it("has the focus, on its first control", async () => {

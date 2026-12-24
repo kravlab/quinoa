@@ -32,6 +32,13 @@ export function describeCharsetDetectorContract(
       expect(detector.detect(sample())[0]).toBe("windows-1251");
     });
 
+    // "1", a line end, the byte 0x81 and a line end.
+    it("has no idea about bytes of which nothing is known", () => {
+      const bytes = new Uint8Array([0x31, 0x0a, 0x81, 0x0a]);
+
+      expect(create([]).detect(bytes)).toEqual([]);
+    });
+
     it("leaves the bytes as they are", () => {
       const bytes = sample();
 

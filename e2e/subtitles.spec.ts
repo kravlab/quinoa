@@ -1,28 +1,15 @@
 // Track 1 from an SRT file picked with a video, on the production build with the
 // real engine under the production headers: its sync, style and place, and what
 // the user is told about the files.
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-import { srtText } from "../src/core/testing/srt-text.ts";
 import { textFile } from "./fixtures/file-dialog.ts";
 import { loggedError } from "./fixtures/logged.ts";
 import { openVideo, slider, videoTime } from "./fixtures/player.ts";
+import { boxOf, srt, type TestCue } from "./fixtures/subtitle-text.ts";
 import { expect, test } from "./fixtures/test.ts";
 
 test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
-
-/** A Cue of a test: its start and end in seconds, and its text. */
-type TestCue = readonly [start: number, end: number, text: string];
-
-/** An SRT text of these Cues. */
-const srt = (...cues: readonly TestCue[]) =>
-  srtText(
-    cues.map(([start, end, text]) => ({
-      startMs: Math.round(start * 1000),
-      endMs: Math.round(end * 1000),
-      text,
-    })),
-  );
 
 /** The Cues on the screen, one element for each. */
 const cuesOnScreen = (page: Page) => page.getByTestId("subtitles").locator("p");
@@ -155,13 +142,6 @@ test("shows italic, bold, underline and colour, white by default", async ({
   }
 });
 
-/** Where an element is in the window. */
-async function boxOf(element: Locator) {
-  const box = await element.boundingBox();
-  if (!box) throw new Error("The element is not on the page.");
-  return { ...box, right: box.x + box.width, bottom: box.y + box.height };
-}
-
 test("keeps the text in the picture, above the panel while that is shown", async ({
   page,
 }) => {
@@ -225,7 +205,7 @@ test("opens and plays the video of an SRT file without a single Cue, and says so
   await openVideo(page, "timecode.mp4", textFile("timecode.srt", broken));
 
   await expect(page.getByRole("alert")).toContainText(
-    "No subtitles could be read from “timecode.srt”. Check that it is an SRT file and is not damaged.",
+    "No subtitles could be read from “timecode.srt” in Track 1. Check that it is an SRT file and is not damaged.",
   );
   await page.keyboard.press("Space");
   await expect.poll(() => videoTime(page)).toBeGreaterThan(0.5);
@@ -246,7 +226,7 @@ test("shows the good Cues of a partly broken SRT file and warns about the rest",
   await openVideo(page, "timecode.mp4", textFile("timecode.srt", partly));
 
   await expect(page.getByRole("status")).toContainText(
-    "2 broken blocks of “timecode.srt” were skipped, the first at line 6.",
+    "2 broken blocks of “timecode.srt” in Track 1 were skipped, the first at line 6.",
   );
   await expect(cuesOnScreen(page)).toHaveText(["Good", "Good too"]);
 });

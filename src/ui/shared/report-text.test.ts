@@ -73,11 +73,11 @@ describe("reportText", () => {
   it.each([
     {
       code: "sub.unparsable",
-      text: "No subtitles could be read from “a.srt”. Check that it is an SRT file and is not damaged.",
+      text: "No subtitles could be read from “a.srt” in Track 1. Check that it is an SRT file and is not damaged.",
     },
     {
       code: "sub.wrong-encoding",
-      text: "“a.srt” may have been read in the wrong encoding. If its text looks wrong, choose another one.",
+      text: "“a.srt” in Track 1 may have been read in the wrong encoding. If its text looks wrong, choose another one.",
     },
   ] as const)("says what is wrong with a track: $code", ({ code, text }) => {
     expect(reportText({ code, params: { track: 1, file: "a.srt" } })).toBe(
@@ -91,7 +91,7 @@ describe("reportText", () => {
         code: "sub.partly-skipped",
         params: { track: 1, file: "a.srt", count: 1, firstLine: 7 },
       }),
-    ).toBe("One broken block of “a.srt” was skipped, at line 7.");
+    ).toBe("One broken block of “a.srt” in Track 1 was skipped, at line 7.");
   });
 
   it("says how many broken blocks were skipped and where the first is", () => {
@@ -100,7 +100,9 @@ describe("reportText", () => {
         code: "sub.partly-skipped",
         params: { track: 2, file: "a.srt", count: 3, firstLine: 7 },
       }),
-    ).toBe("3 broken blocks of “a.srt” were skipped, the first at line 7.");
+    ).toBe(
+      "3 broken blocks of “a.srt” in Track 2 were skipped, the first at line 7.",
+    );
   });
 
   it("says no more about an unexpected error than that there was one", () => {

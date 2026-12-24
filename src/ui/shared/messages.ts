@@ -91,13 +91,13 @@ const messages = {
   "code.sub.too-large":
     "“{file}” cannot be loaded: it is too large for a subtitle file. Check that it is the right file.",
   "code.sub.unparsable":
-    "No subtitles could be read from “{file}”. Check that it is an SRT file and is not damaged.",
+    "No subtitles could be read from “{file}” in Track {track}. Check that it is an SRT file and is not damaged.",
   "code.sub.wrong-encoding":
-    "“{file}” may have been read in the wrong encoding. If its text looks wrong, choose another one.",
+    "“{file}” in Track {track} may have been read in the wrong encoding. If its text looks wrong, choose another one.",
   "code.sub.partly-skipped.one":
-    "One broken block of “{file}” was skipped, at line {line}.",
+    "One broken block of “{file}” in Track {track} was skipped, at line {line}.",
   "code.sub.partly-skipped.several":
-    "{count} broken blocks of “{file}” were skipped, the first at line {line}.",
+    "{count} broken blocks of “{file}” in Track {track} were skipped, the first at line {line}.",
   // The static page shown instead of the app (ERR-13).
   "unsupported.title": "Browser not supported",
   "unsupported.reason": "This browser lacks features that Quinoa needs.",

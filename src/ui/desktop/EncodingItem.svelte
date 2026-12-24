@@ -15,6 +15,10 @@ Subtitles menu (SUB-5, SUB-39).
   import { t } from "../shared/messages.ts";
   import { encodingCommand } from "./bindings.ts";
   import Button from "./Button.svelte";
+  import { handFocusOn } from "./focus.ts";
+  import { takeListKey } from "./radio-list.ts";
+  import RadioItem from "./RadioItem.svelte";
+  import RadioList from "./RadioList.svelte";
   import type { SubtitlesMenuState } from "./subtitles-menu.svelte.ts";
 
   let {
@@ -33,11 +37,6 @@ Subtitles menu (SUB-5, SUB-39).
   /** The button of the item, which gets the focus back from the list. */
   let button: HTMLElement;
 
-  /** How far down the list each key of the open list moves the focus. */
-  const MOVES: Readonly<Record<string, number>> = {
-    ArrowUp: -1,
-    ArrowDown: 1,
-  };
   const id = $props.id();
   const open = $derived(menu.encodingOf === number);
   const encoding = $derived(track.encoding);
@@ -47,50 +46,39 @@ Subtitles menu (SUB-5, SUB-39).
     t("subtitles.auto-chosen", { encoding: $encoding.encoding }),
   );
 
-  /** Puts the focus on the checked item within `element`, scrolled into view. */
-  function focusChecked(element: HTMLElement) {
-    element.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-  }
-
-  /**
-   * Moves the focus `steps` items down, or up for a negative number, and stays
-   * at the ends. From the button or the list itself it goes to the checked item.
-   */
-  function move(steps: number) {
-    const items = [
-      ...root.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
-    ];
-    const at = items.findIndex((each) => each === document.activeElement);
-    if (at === -1) return focusChecked(root);
-    items[Math.max(0, Math.min(at + steps, items.length - 1))]?.focus();
-  }
-
-  /**
-   * Takes the keys that the open list has a use for (PLAY-27). The window must
-   * not get them: there Up and Down change the volume. All others go on.
-   */
+  /** Hands the keys of the open list to it (PLAY-27). */
   function onkeydown(event: KeyboardEvent) {
-    const steps = MOVES[event.code];
-    if (!open || (steps === undefined && event.code !== "Escape")) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (steps === undefined) close();
-    else move(steps);
+    if (open) takeListKey(event, root, close);
   }
 
-  /** Whether a button of the pointer is down. */
+  /** Whether the primary button of the pointer is down. */
   let pressed = false;
 
   /**
    * Closes the list once the focus has left both it and its button. When only
    * the window loses the focus, the element stays the active one and the list
-   * stays open. A press of the pointer leaves the list to its click: closing it
-   * at once would move what is pressed away from under the pointer.
+   * stays open. A press of the primary button leaves the list to its click, or
+   * to its release when none follows: closing it at once would move what is
+   * pressed away from under the pointer. No other button makes a click.
    */
   function onfocusout({ target, relatedTarget }: FocusEvent) {
     if (relatedTarget instanceof Node && root.contains(relatedTarget)) return;
     if (pressed || document.activeElement === target) return;
     menu.closeEncodingOf(number);
+  }
+
+  /**
+   * Closes a list that a press took the focus from, when no click does: after a
+   * drag, or once the browser has taken the pointer. A click comes in the same
+   * task as the release, so the next task knows. A list that this click opened
+   * has the focus by then and stays.
+   */
+  function onrelease() {
+    pressed = false;
+    setTimeout(() => {
+      if (root?.contains(document.activeElement)) return;
+      menu.closeEncodingOf(number);
+    });
   }
 
   /** Closes the list for a click beside it, before the click does its own. */
@@ -99,11 +87,9 @@ Subtitles menu (SUB-5, SUB-39).
     menu.closeEncodingOf(number);
   }
 
-  // A list that a request for another one takes away has the focus with it: the
-  // focus would drop to the page, which closes the menu. It must move before the
-  // list goes.
+  // A list that a request for another one takes away has the focus with it.
   $effect.pre(() => {
-    if (!open && root?.contains(document.activeElement)) button.focus();
+    if (!open) handFocusOn(root, () => button.focus());
   });
 
   // The list goes with its track, and does not come back with the next one.
@@ -129,24 +115,21 @@ Subtitles menu (SUB-5, SUB-39).
 </script>
 
 <svelte:window
-  onpointerdowncapture={() => (pressed = true)}
-  onpointerupcapture={() => (pressed = false)}
-  onpointercancelcapture={() => (pressed = false)}
+  onpointerdowncapture={(event) => (pressed = event.button === 0)}
+  onpointerupcapture={onrelease}
+  onpointercancelcapture={onrelease}
   onclickcapture={onclickoutside}
 />
 
 <!-- The current encoding is marked also while the checked item is "Auto". -->
 {#snippet item(value: Encoding | "auto", text: string)}
-  <button
-    type="button"
-    role="menuitemradio"
-    tabindex="-1"
-    aria-checked={value === (automatic ? "auto" : $encoding.encoding)}
+  <RadioItem
+    checked={value === (automatic ? "auto" : $encoding.encoding)}
     aria-current={value === $encoding.encoding ? "true" : undefined}
     onclick={() => choose(value)}
   >
     {text}
-  </button>
+  </RadioItem>
 {/snippet}
 
 <!-- Only catches what happens on the button and the list inside it. -->
@@ -170,12 +153,7 @@ Subtitles menu (SUB-5, SUB-39).
     })}
   </Button>
   {#if open}
-    <div
-      role="menu"
-      tabindex="-1"
-      aria-label={t("subtitles.encoding-list")}
-      {@attach focusChecked}
-    >
+    <RadioList label={t("subtitles.encoding-list")}>
       {@render item("auto", automatic ? autoChosen : t("subtitles.auto"))}
       {#each ENCODING_GROUPS as { script, encodings } (script)}
         <div role="group" aria-labelledby="{id}-{script}">
@@ -187,7 +165,7 @@ Subtitles menu (SUB-5, SUB-39).
           {/each}
         </div>
       {/each}
-    </div>
+    </RadioList>
   {/if}
 </div>
 
@@ -202,18 +180,11 @@ Subtitles menu (SUB-5, SUB-39).
   }
 
   /* In the flow of the menu, which keeps its width. */
-  [role="menu"] {
-    display: grid;
+  .encoding > :global([role="menu"]) {
     justify-self: stretch;
-    gap: 0.125rem;
-    box-sizing: border-box;
     /* Scrolls inside: the rest of the menu stays within reach. */
     max-height: min(16rem, 40dvh);
-    /* Room for the focus ring of an item, which the scrolling would cut off. */
-    padding: 0.375rem;
-    overflow-y: auto;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
+    text-align: start;
   }
 
   [role="group"] {
@@ -227,32 +198,11 @@ Subtitles menu (SUB-5, SUB-39).
     font-weight: 600;
   }
 
-  [role="menuitemradio"] {
-    padding: 0.25rem 0.75rem;
-    border: 0;
-    border-radius: 0.25rem;
-    background: var(--panel);
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  [role="menuitemradio"]:hover {
-    background: var(--line);
-  }
-
-  /* The encoding the file is read in, which Auto may have chosen. */
-  [role="menuitemradio"][aria-current="true"] {
+  /* The encoding the file is read in, which Auto may have chosen. The look of
+     the checked item wins. */
+  .encoding :global([aria-current="true"]:not([aria-checked="true"])) {
     box-shadow: inset 0.25rem 0 0 var(--accent);
     color: var(--accent);
-    font-weight: 600;
-  }
-
-  /* The choice. */
-  [role="menuitemradio"][aria-checked="true"] {
-    background: var(--accent);
-    color: var(--screen);
     font-weight: 600;
   }
 </style>

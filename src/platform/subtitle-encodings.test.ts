@@ -63,3 +63,46 @@ describe("a text that the detector takes for another encoding", () => {
     });
   });
 });
+
+describe("the automatic choice over the real seams", () => {
+  // Not UTF-8, without a 0x00, and nothing chardet knows an encoding by.
+  it("falls back to windows-1252 (SUB-2)", () => {
+    const bytes = new Uint8Array([0x31, 0x0a, 0x81, 0x0a]);
+
+    expect(decodeSubtitles(bytes, decoding)).toMatchObject({
+      encoding: "windows-1252",
+      chosenBy: "fallback",
+    });
+  });
+
+  // "e" and a combining acute accent become the one character U+00E9.
+  it("normalizes the text to NFC (SUB-3)", () => {
+    const bytes = new Uint8Array([0x65, 0xcc, 0x81]);
+
+    expect(decodeSubtitles(bytes, decoding).text).toBe("\u00e9");
+  });
+
+  // The sentence starts after the first 256 KiB, in which every byte is ASCII.
+  it("reads windows-1251 text that follows 256 KiB of ASCII (SUB-2)", () => {
+    const sentence =
+      "Мы шли вдоль реки, пока не стемнело, и говорили обо всём.";
+    const cue = "1\n00:00:01,000 --> 00:00:02,000\nWe walked along.\n\n";
+    const ascii = cue.repeat(Math.ceil((256 * 1024) / cue.length) + 1);
+    const bytes = new Uint8Array([
+      ...new TextEncoder().encode(ascii),
+      // windows-1251 puts U+0410 to U+044F at 0xC0 to 0xFF, "ё" at 0xB8.
+      ...Array.from(sentence, (character) => {
+        if (character === "ё") return 0xb8;
+        const code = character.charCodeAt(0);
+        return code < 0x410 ? code : code - 0x350;
+      }),
+    ]);
+
+    expect(decodeSubtitles(bytes, decoding)).toEqual({
+      text: ascii + sentence,
+      encoding: "windows-1251",
+      chosenBy: "detector",
+      hasReplacement: false,
+    });
+  });
+});

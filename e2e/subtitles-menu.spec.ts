@@ -166,7 +166,8 @@ test("opens a track's Encoding list from the Notice of a wrong encoding", async 
   await expect(cuesOf(page, 2)).toHaveText([
     "\ufffda va tr\ufffds bien, se\ufffdor",
   ]);
-  const warning = "“second.srt” may have been read in the wrong encoding.";
+  const warning =
+    "“second.srt” in Track 2 may have been read in the wrong encoding.";
   const mark = trackRow(page, 2).getByRole("listitem");
   await expect(mark).toContainText(warning);
   const notice = page.getByRole("status");

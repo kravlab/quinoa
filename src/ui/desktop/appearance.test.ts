@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { srtFile } from "../../core/testing/srt-file.ts";
+import { contrast, textContrasts } from "./testing/looks.ts";
 import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
 import {
   rowButton,
@@ -10,57 +11,9 @@ import {
   subtitlesMenu,
 } from "./testing/subtitles-menu.ts";
 
-/** The red, green, blue and alpha of a computed colour, each from 0 to 1. */
-function channels(color: string): number[] {
-  const [red = 0, green = 0, blue = 0, alpha = 1] = (
-    color.match(/[\d.]+/g) ?? []
-  ).map(Number);
-  return [red / 255, green / 255, blue / 255, alpha];
-}
-
-/** The relative luminance of WCAG 2.2. */
-function luminance(color: string): number {
-  const [red = 0, green = 0, blue = 0] = channels(color).map((value) =>
-    value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
-  );
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-/** The contrast ratio of WCAG 2.2, from 1 to 21. */
-function contrast(one: string, other: string): number {
-  const a = luminance(one);
-  const b = luminance(other);
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-}
-
-/** The colour behind an element: its own, or that of what it lies on. */
-function backgroundOf(element: Element): string {
-  const { backgroundColor } = getComputedStyle(element);
-  const alpha = channels(backgroundColor)[3];
-  if (alpha === 1) return backgroundColor;
-  if (alpha !== 0) throw new Error("A translucent background is not handled.");
-  if (!element.parentElement) throw new Error("The page has no background.");
-  return backgroundOf(element.parentElement);
-}
-
-/** The contrast of everything that holds text of its own, by that text. */
-function textContrasts(): Record<string, number> {
-  const elements = [...document.querySelectorAll("main *")].filter((element) =>
-    [...element.childNodes].some(
-      (node) => node instanceof Text && node.data.trim() !== "",
-    ),
-  );
-  return Object.fromEntries(
-    elements.map((element) => [
-      element.textContent.trim(),
-      contrast(getComputedStyle(element).color, backgroundOf(element)),
-    ]),
-  );
-}
-
 /** Demands the 4.5 of level AA for the text on the screen. */
 function expectReadable(texts: string[]): void {
-  const contrasts = textContrasts();
+  const contrasts = textContrasts(document.querySelector("main")!);
   expect(Object.keys(contrasts)).toEqual(expect.arrayContaining(texts));
   for (const [text, ratio] of Object.entries(contrasts)) {
     expect(ratio, text).toBeGreaterThanOrEqual(4.5);

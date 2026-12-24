@@ -14,12 +14,12 @@
 </script>
 
 <script lang="ts">
-  import { actionsOf, CODES, type ActionCall } from "../../core/codes.ts";
+  import { CODES, type ActionCall } from "../../core/codes.ts";
   import type { Commands } from "../../core/commands.ts";
   import { t } from "../shared/messages.ts";
-  import { reportText } from "../shared/report-text.ts";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
+  import ReportContent from "./ReportContent.svelte";
 
   let {
     notice,
@@ -58,15 +58,7 @@
   onpointerenter={() => (hovered = true)}
   onpointerleave={() => (hovered = false)}
 >
-  <span class={["sign", { error: isError }]}>
-    <Icon name={isError ? "error" : "warning"} />
-  </span>
-  <div class="content">
-    <span>{reportText(notice)}</span>
-    {#each actionsOf(notice) as call (call.id)}
-      <Button onclick={() => act(call)}>{t(`command.${call.id}`)}</Button>
-    {/each}
-  </div>
+  <ReportContent report={notice} onaction={act} />
   <Button label={t("notice.close")} onclick={onclose}>
     <Icon name="close" />
   </Button>
@@ -83,24 +75,5 @@
     border-radius: 0.5rem;
     background: var(--panel);
     pointer-events: auto;
-  }
-
-  .sign {
-    padding-top: 0.4375rem;
-    color: var(--accent);
-  }
-
-  .error {
-    color: var(--error);
-  }
-
-  .content {
-    display: grid;
-    flex: 1;
-    justify-items: start;
-    gap: 0.625rem;
-    padding: 0.5rem 0;
-    /* A file name may be one long word. */
-    overflow-wrap: anywhere;
   }
 </style>

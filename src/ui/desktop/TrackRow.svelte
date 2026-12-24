@@ -9,6 +9,7 @@
   import { t } from "../shared/messages.ts";
   import { trackCommand } from "./bindings.ts";
   import Button from "./Button.svelte";
+  import { handFocusOn } from "./focus.ts";
   import type { SubtitlesMenuState } from "./subtitles-menu.svelte.ts";
   import TrackControls from "./TrackControls.svelte";
   import TrackMarks from "./TrackMarks.svelte";
@@ -30,11 +31,9 @@
   /** The Pick file button, which every row has. */
   let pick: HTMLElement;
 
-  // An unloaded track takes its items away, maybe the one with the focus: the
-  // focus would drop to the page, which closes the menu. It must move before
-  // the items go.
+  // An unloaded track takes its items away, maybe the one with the focus.
   $effect.pre(() => {
-    if (!$track && row?.contains(document.activeElement)) pick.focus();
+    if (!$track) handFocusOn(row, () => pick.focus());
   });
 </script>
 

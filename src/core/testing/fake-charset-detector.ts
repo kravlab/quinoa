@@ -8,10 +8,12 @@ export class FakeCharsetDetector implements CharsetDetector {
   /** What it answers from now on. */
   labels: readonly string[];
 
+  /** A detector that answers `labels`, none of them unless told. */
   constructor(labels: readonly string[] = []) {
     this.labels = labels;
   }
 
+  /** The labels it holds, without a look at the bytes. */
   detect(): readonly string[] {
     return this.labels;
   }

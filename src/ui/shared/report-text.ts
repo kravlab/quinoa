@@ -22,15 +22,26 @@ export function reportText({ code, params }: Report): string {
     case "sub.file-not-readable":
     case "sub.format-not-recognized":
     case "sub.too-large":
+      return t(`code.${code}`, { file: params.file });
+    // The same file can be in both tracks, so these name the track too.
     case "sub.unparsable":
     case "sub.wrong-encoding":
-      return t(`code.${code}`, { file: params.file });
+      return t(`code.${code}`, {
+        file: params.file,
+        track: String(params.track),
+      });
     case "sub.partly-skipped": {
       const { file, count, firstLine } = params;
+      const track = String(params.track);
       const line = String(firstLine);
       return count === 1
-        ? t(`code.${code}.one`, { file, line })
-        : t(`code.${code}.several`, { file, line, count: String(count) });
+        ? t(`code.${code}.one`, { file, track, line })
+        : t(`code.${code}.several`, {
+            file,
+            track,
+            line,
+            count: String(count),
+          });
     }
   }
 }

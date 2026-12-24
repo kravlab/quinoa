@@ -2,7 +2,7 @@
 // by ffmpeg itself, so that no third party's data is committed (QA-20).
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Stops ffmpeg from stamping its version, which would change the bytes. */
@@ -130,8 +130,8 @@ export function writeVideoFixtures(directory: string): void {
 }
 
 // Only a direct run writes into the repository; an import, as by the test, must
-// not. Node 22 has no `import.meta.main` yet.
-if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+// not.
+if (import.meta.main) {
   writeVideoFixtures(
     fileURLToPath(new URL("../tests/fixtures/video/", import.meta.url)),
   );

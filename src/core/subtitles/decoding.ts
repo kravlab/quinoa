@@ -35,6 +35,12 @@ const MARKS = [
 ] as const;
 
 /**
+ * How much of a file the detector examines (SUB-2): chardet takes seconds for
+ * the largest files, and the page does not respond meanwhile.
+ */
+const EXAMINED_BYTES = 256 * 1024;
+
+/**
  * Decodes with `manual`, the encoding the user chose, or without one with the
  * encoding chosen automatically. Never fails for the bytes.
  */
@@ -75,12 +81,23 @@ function chooseEncoding(
   }
   const utf16 = utf16ByZeros(bytes);
   if (utf16) return { encoding: utf16, chosenBy: "utf-16" };
-  for (const label of charsetDetector.detect(bytes)) {
+  for (const label of charsetDetector.detect(examinedPart(bytes))) {
     const name = textDecoding.nameOf(label);
     const encoding = name === null ? null : findEncoding(name);
     if (encoding) return { encoding, chosenBy: "detector" };
   }
   return { encoding: "windows-1252", chosenBy: "fallback" };
+}
+
+/**
+ * The part of the file that the detector examines (SUB-2), as a view: its start,
+ * or, when all of that is ASCII and so tells no encoding from another, as much
+ * from the first byte of 0x80 or more on.
+ */
+function examinedPart(bytes: Uint8Array): Uint8Array {
+  const first = bytes.findIndex((byte) => byte >= 0x80);
+  const start = first < EXAMINED_BYTES ? 0 : first;
+  return bytes.subarray(start, start + EXAMINED_BYTES);
 }
 
 /**

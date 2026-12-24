@@ -185,7 +185,7 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
   1. a UTF-8, UTF-16LE or UTF-16BE byte order mark selects that encoding, checked by Quinoa itself;
   2. strict UTF-8 (`fatal: true`), tried only when the bytes contain no `0x00`;
   3. UTF-16 without a byte order mark: UTF-16LE when at least a tenth of the bytes at odd offsets are `0x00` and fewer of those at even offsets are, UTF-16BE when it is the other way round;
-  4. the best-ranked candidate of `CharsetDetector` that `TextDecoding` supports; the detector examines at most the first 256 KiB of the file;
+  4. the best-ranked candidate of `CharsetDetector` that `TextDecoding` supports; the detector examines at most 256 KiB of the file: the first ones, or, when these hold only bytes below `0x80`, those from the first byte of `0x80` or more on;
   5. `windows-1252`.
   Why: `TextDecoder` does not sniff a byte order mark, BOM-less UTF-16LE text passes strict UTF-8 as text full of NUL characters, `chardet` recognizes UTF-16 only by its byte order mark, and it takes seconds for a whole file of 10 MiB, in which the page does not respond.
 - **SUB-3** The chosen encoding MUST be decoded without `fatal`, so decoding never fails and invalid bytes become U+FFFD. The output MUST have no byte order mark and MUST be normalized to NFC; line endings MUST be left to the parser.

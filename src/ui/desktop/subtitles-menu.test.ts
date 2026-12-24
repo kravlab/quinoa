@@ -10,6 +10,7 @@ import { srtFile } from "../../core/testing/srt-file.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 import {
+  renderMenu,
   rowButton,
   rowButtons,
   subtitlesButton,
@@ -21,14 +22,6 @@ const TRACKS = [
   { track: 1, other: 2 },
   { track: 2, other: 1 },
 ] as const;
-
-/** The desktop UI with a video open and the Subtitles menu on the screen. */
-async function renderMenu() {
-  const harness = await renderPlayer();
-  await subtitlesButton.click();
-  await expect.element(subtitlesMenu).toBeVisible();
-  return harness;
-}
 
 describe("the Subtitles button", () => {
   it("opens and closes the menu, and says which it is", async () => {

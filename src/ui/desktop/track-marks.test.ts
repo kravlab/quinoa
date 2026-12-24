@@ -8,8 +8,8 @@ import { srtFile } from "../../core/testing/srt-file.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
 import { openList } from "./testing/encoding-menu.ts";
 import { encodingItem, encodingList } from "./testing/encoding.ts";
-import { renderPlayer } from "./testing/render-desktop.ts";
 import {
+  renderMenu,
   rowButton,
   subtitlesButton,
   subtitlesMenu,
@@ -21,38 +21,30 @@ const TRACKS = [
   { track: 2, other: 1 },
 ] as const;
 
-/** The desktop UI with a video open and the Subtitles menu on the screen. */
-async function renderMenu() {
-  const harness = await renderPlayer();
-  await subtitlesButton.click();
-  await expect.element(subtitlesMenu).toBeVisible();
-  return harness;
-}
-
 /** Each code a track can have, with what its mark shows (Appendix A). */
 const CASES = [
   {
     code: "sub.unparsable",
     role: "alert",
     colour: "rgb(255, 143, 128)",
-    text: (file: string) =>
-      `No subtitles could be read from “${file}”. Check that it is an SRT file and is not damaged.`,
+    text: (file: string, track: TrackNumber) =>
+      `No subtitles could be read from “${file}” in Track ${track}. Check that it is an SRT file and is not damaged.`,
     actions: ["Change encoding", "Unload"],
   },
   {
     code: "sub.wrong-encoding",
     role: "status",
     colour: "rgb(255, 216, 61)",
-    text: (file: string) =>
-      `“${file}” may have been read in the wrong encoding. If its text looks wrong, choose another one.`,
+    text: (file: string, track: TrackNumber) =>
+      `“${file}” in Track ${track} may have been read in the wrong encoding. If its text looks wrong, choose another one.`,
     actions: ["Change encoding"],
   },
   {
     code: "sub.partly-skipped",
     role: "status",
     colour: "rgb(255, 216, 61)",
-    text: (file: string) =>
-      `One broken block of “${file}” was skipped, at line 1.`,
+    text: (file: string, track: TrackNumber) =>
+      `One broken block of “${file}” in Track ${track} was skipped, at line 1.`,
     actions: ["Change encoding"],
   },
 ] as const;
@@ -74,7 +66,9 @@ describe.each(CASES)(
         await expect.element(mark).toBeVisible();
         expect(marks(other).elements()).toHaveLength(0);
         await expect
-          .element(mark.getByText(text(`track-${track}.srt`), { exact: true }))
+          .element(
+            mark.getByText(text(`track-${track}.srt`, track), { exact: true }),
+          )
           .toBeVisible();
         expect(
           mark

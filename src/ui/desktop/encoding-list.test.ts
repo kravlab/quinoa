@@ -2,9 +2,9 @@
 // list offers, marks and does (SUB-5, SUB-6, SUB-39).
 import { describe, expect, it } from "vitest";
 
-import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
+import { renderLoaded } from "./testing/encoding-menu.ts";
 import {
   encodingButton,
   encodingItem,
@@ -47,15 +47,6 @@ const GROUPS = [
   ["Turkish", "windows-1254"],
   ["Vietnamese", "windows-1258"],
 ];
-
-/** The desktop UI with the menu open and a UTF-8 file loaded as `track`. */
-async function renderLoaded(track: TrackNumber) {
-  const harness = await renderPlayer();
-  await harness.pickFile(track, srtFile("a.srt"));
-  await subtitlesButton.click();
-  await expect.element(subtitlesMenu).toBeVisible();
-  return harness;
-}
 
 describe("the Encoding button of a loaded row", () => {
   it.each([1, 2] as const)(

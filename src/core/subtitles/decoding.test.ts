@@ -78,6 +78,47 @@ describe("decodeSubtitles()", () => {
     },
   );
 
+  /** What the detector is given of a file of `length` ASCII and these letters. */
+  const examined = (length: number, ...letters: number[]) => {
+    const bytes = new Uint8Array(length).fill(0x61);
+    for (const offset of letters) bytes[offset] = 0xe9;
+    const given: Uint8Array[] = [];
+    decodeSubtitles(bytes, {
+      ...fakes(),
+      charsetDetector: { detect: (part) => (given.push(part), []) },
+    });
+    return given.map((part) => ({
+      offset: part.byteOffset,
+      length: part.length,
+      isView: part.buffer === bytes.buffer,
+    }));
+  };
+
+  it("gives the detector at most 256 KiB of a large file (SUB-2)", () => {
+    expect(examined(300 * 1024, 0)).toEqual([
+      { offset: 0, length: 262_144, isView: true },
+    ]);
+  });
+
+  // Up to 256 KiB from that letter on: the first of these files ends before.
+  it.each([
+    { length: 300 * 1024, letter: 262_144, part: 44 * 1024 },
+    { length: 600 * 1024, letter: 300 * 1024, part: 262_144 },
+  ])(
+    "gives the detector $part bytes from a first letter at $letter (SUB-2)",
+    ({ length, letter, part }) => {
+      expect(examined(length, letter)).toEqual([
+        { offset: letter, length: part, isView: true },
+      ]);
+    },
+  );
+
+  it("gives the detector the whole of a small file", () => {
+    expect(examined(100, 99)).toEqual([
+      { offset: 0, length: 100, isView: true },
+    ]);
+  });
+
   it("falls back to windows-1252 for bytes that are not UTF-8", () => {
     expect(decode(...CAFE)).toEqual({
       text: "caf\u00e9",
