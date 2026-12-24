@@ -3,8 +3,14 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
+import { srtFile } from "../../core/testing/srt-file.ts";
 import { panelElement } from "./testing/locators.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
+import {
+  rowButton,
+  subtitlesButton,
+  subtitlesMenu,
+} from "./testing/subtitles-menu.ts";
 
 /** What the pointer would hit at points all over the panel that are not in it. */
 function coveringThePanel(): (Element | null)[] {
@@ -44,6 +50,42 @@ function reachable(element: Element): boolean {
     document.elementFromPoint(x + width / 2, y + height / 2),
   );
 }
+
+describe("the Subtitles menu", () => {
+  it.each([
+    ["a wide", 900, 700],
+    ["a narrow and low", 320, 360],
+  ])(
+    "lies above the panel, within %s window, with every control reachable",
+    async (_window, width, height) => {
+      await page.viewport(width, height);
+      const harness = await renderPlayer();
+      await subtitlesButton.click();
+      const menu = subtitlesMenu.element();
+      const narrow = menu.getBoundingClientRect().width;
+      // A name that is one long word, in both rows.
+      const name = `${"a".repeat(150)}.srt`;
+      await harness.pickFile(1, srtFile(name));
+      await harness.pickFile(2, srtFile(name));
+      await expect.element(rowButton(2, "Unload")).toBeInTheDocument();
+
+      const box = menu.getBoundingClientRect();
+      expect(box.width).toBe(narrow);
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      // At the right end of the panel.
+      expect(width - box.right).toBeLessThanOrEqual(8);
+      expect(box.top).toBeGreaterThanOrEqual(0);
+      expect(box.bottom).toBeLessThanOrEqual(
+        panelElement().getBoundingClientRect().top,
+      );
+      const buttons = subtitlesMenu.getByRole("button").elements();
+      expect(buttons).toHaveLength(12);
+      expect(buttons.map(reachable)).toEqual(buttons.map(() => true));
+      expect(menu.scrollWidth).toBe(menu.clientWidth);
+    },
+  );
+});
 
 describe("the Notices", () => {
   it("are never covered by the panel, also when the window has no room for all", async () => {

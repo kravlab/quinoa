@@ -19,6 +19,8 @@ own: what it stands on or beside says what it means.
     "leave-fullscreen":
       "M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z",
     close: "M5.6 7 7 5.6l5 5 5-5L18.4 7l-5 5 5 5-1.4 1.4-5-5-5 5L5.6 17l5-5z",
+    minus: "M5 11h14v2H5z",
+    plus: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z",
     error:
       "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM11 6.5h2v7h-2zM11 15.5h2v2h-2z",
     warning: "M12 2.5 1 21.5h22zM11 9.5h2v6h-2zM11 17h2v2h-2z",

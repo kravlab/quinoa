@@ -15,6 +15,7 @@ import {
   renderPlaying,
   useFakeTime,
 } from "./testing/hiding-panel.ts";
+import { subtitlesButton, subtitlesMenu } from "./testing/subtitles-menu.ts";
 
 useFakeTime();
 
@@ -56,6 +57,37 @@ describe("the open Speed menu", () => {
     const speed = page.getByRole("button", { name: /Speed/ }).element();
     expect(speed.getAttribute("aria-expanded")).toBe("false");
   });
+});
+
+describe("the open Subtitles menu", () => {
+  // It is opened without a pointer, which would be input. Its open state lives
+  // longer than the panel, unlike that of the Speed menu. A browser whose window
+  // is not focused, as behind the file dialog, sends no event when the panel
+  // takes the focused element with it.
+  it.each([
+    ["is told", false],
+    ["is not told", true],
+  ])(
+    "goes with the panel for good when it %s of the lost focus (PLAY-27)",
+    async (_how, silent) => {
+      await renderPlaying();
+      (subtitlesButton.element() as HTMLElement).click();
+      await tick();
+      expect(subtitlesMenu.elements()).toHaveLength(1);
+      const swallow = (event: Event) => event.stopImmediatePropagation();
+      if (silent) addEventListener("focusout", swallow, { capture: true });
+
+      await pass(3_000);
+      removeEventListener("focusout", swallow, { capture: true });
+      expect(subtitlesMenu.elements()).toHaveLength(0);
+      await pointer("pointermove", { x: 100 });
+
+      expect(panelShown()).toBe(true);
+      expect(subtitlesMenu.elements()).toHaveLength(0);
+      const button = subtitlesButton.element();
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+    },
+  );
 });
 
 describe("a Notice while the panel is away", () => {

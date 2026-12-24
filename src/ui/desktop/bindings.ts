@@ -1,8 +1,14 @@
 // The binding table of the desktop UI: which input runs which command, as data
 // with fixed defaults (UI-5, UI-6, Appendix B).
-import type { CommandCall, CommandId } from "../../core/commands.ts";
+import type {
+  CommandCall,
+  CommandId,
+  TrackCommandId,
+} from "../../core/commands.ts";
 import { VOLUME_STEP } from "../../core/sound.ts";
 import type { Speed } from "../../core/speed.ts";
+import type { Encoding } from "../../core/subtitles/encodings.ts";
+import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 
 /** The commands of the buttons that always run the same one. */
 export const BUTTONS = {
@@ -34,6 +40,27 @@ export const speedCommand = (speed: Speed): CommandCall => ({
 });
 
 /**
+ * The command of an item of a track in the Subtitles menu, or of a key, that
+ * needs no more than the track it acts on.
+ */
+export const trackCommand = (
+  id: TrackCommandId,
+  track: TrackNumber,
+): CommandCall => ({ id, args: { track } });
+
+/** The command of a font size button of a track, which gives the size it sets. */
+export const fontSizeCommand = (
+  track: TrackNumber,
+  percent: number,
+): CommandCall => ({ id: "sub.set-font-size", args: { track, percent } });
+
+/** The command of an item of the Encoding list of a track. */
+export const encodingCommand = (
+  track: TrackNumber,
+  encoding: Encoding | "auto",
+): CommandCall => ({ id: "sub.set-encoding", args: { track, encoding } });
+
+/**
  * The commands of the keys, by modifiers and the `code` of the key ("Ctrl+KeyA"),
  * so that a key keeps its place in every keyboard layout.
  */
@@ -49,6 +76,8 @@ const KEYS: Readonly<Record<string, CommandCall>> = {
   BracketLeft: { id: "play.speed-step", args: { steps: -1 } },
   BracketRight: { id: "play.speed-step", args: { steps: 1 } },
   Escape: { id: "app.escape" },
+  Digit1: trackCommand("sub.toggle-visible", 1),
+  Digit2: trackCommand("sub.toggle-visible", 2),
 };
 
 /**

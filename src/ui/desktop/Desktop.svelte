@@ -1,6 +1,7 @@
 <!-- @component The desktop UI, for mouse and keyboard (UI-1). -->
 <script lang="ts">
   import type { App } from "../../core/app.ts";
+  import { read } from "../../core/observable.ts";
   import SubtitleLayer from "../shared/SubtitleLayer.svelte";
   import { commandOfKey, repeatsWhileHeld } from "./bindings.ts";
   import ControlPanel from "./ControlPanel.svelte";
@@ -9,6 +10,7 @@
   import { PanelVisibility } from "./panel-visibility.svelte.ts";
   import Picture from "./Picture.svelte";
   import PlaybackFailure from "./PlaybackFailure.svelte";
+  import { SubtitlesMenuState } from "./subtitles-menu.svelte.ts";
 
   let { app }: { app: App } = $props();
   const playbackSession = $derived(app.player.playbackSession);
@@ -19,15 +21,35 @@
   const playing = $derived($playback?.paused === false);
 
   const panel = new PanelVisibility();
+  const subtitlesMenu = new SubtitlesMenuState();
   /** The size of what holds the panel, whose height follows the window's width. */
   let panelSize = $state.raw<ResizeObserverSize[]>();
   // The subtitles stay above the panel while it is shown (PLAY-11).
   const coveredBottom = $derived(
     panel.shown ? (panelSize?.[0]?.blockSize ?? 0) : 0,
   );
+  /** The size of the stack of Notices, which has its padding also when empty. */
+  let noticesSize = $state.raw<ResizeObserverSize[]>();
+  // Track 2 stays below the stack while a Notice is shown (ERR-8). The inline
+  // playback failure is no Notice.
+  const coveredTop = $derived(
+    $notices.length > 0 ? (noticesSize?.[0]?.blockSize ?? 0) : 0,
+  );
   // A video that is paused, ended or failed keeps its panel (PLAY-10).
   $effect(() => {
     if (playing) return panel.whilePlaying();
+  });
+  // Opens the Encoding item that core was asked for (ERR-12). What is there
+  // when the UI begins to follow a session was asked for before: it is old.
+  $effect(() => {
+    const requests = $playbackSession?.encodingRequest;
+    if (!requests) return;
+    const old = read(requests);
+    return requests.subscribe((request) => {
+      if (!request || request === old) return;
+      panel.show();
+      subtitlesMenu.openEncodingOf(request.track);
+    });
   });
 
   /**
@@ -59,7 +81,11 @@
   <div class="video-area" data-testid="video-area">
     {#if $playbackSession}
       <Picture playbackSession={$playbackSession} />
-      <SubtitleLayer playbackSession={$playbackSession} {coveredBottom} />
+      <SubtitleLayer
+        playbackSession={$playbackSession}
+        {coveredBottom}
+        {coveredTop}
+      />
     {:else}
       <EmptyArea failure={$openFailure} commands={app.commands} />
     {/if}
@@ -69,7 +95,7 @@
   <div class="messages">
     <!-- The list is a new one each time, so the key keeps every Notice and its
          timer. -->
-    <div class="notices">
+    <div class="notices" bind:borderBoxSize={noticesSize}>
       {#each $notices as notice (notice.id)}
         <Notice
           {notice}
@@ -92,6 +118,7 @@
         sound={$sound}
         fullscreen={app.fullscreen}
         commands={app.commands}
+        {subtitlesMenu}
       />
     </div>
   {/if}
@@ -116,6 +143,8 @@
     /* The yellow of film subtitles. */
     --accent: #ffd83d;
     --error: #ff8f80;
+    /* The text of what cannot be used just now. */
+    --muted: #8b8f99;
 
     color-scheme: dark;
     display: grid;

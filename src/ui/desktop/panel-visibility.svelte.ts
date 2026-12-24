@@ -27,7 +27,7 @@ export class PanelVisibility {
     this.#restart();
     return () => {
       this.#playing = false;
-      this.#show();
+      this.show();
     };
   }
 
@@ -47,7 +47,7 @@ export class PanelVisibility {
       at === this.#pointerAt &&
       this.#held === wasHeld;
     this.#pointerAt = at;
-    if (!resting) this.#show();
+    if (!resting) this.show();
   };
 
   /**
@@ -56,15 +56,18 @@ export class PanelVisibility {
    * the panel is there. Any other key gives a shown panel its full time again.
    */
   onkey = ({ key }: KeyboardEvent) => {
-    if (key === "Tab") this.#show();
+    if (key === "Tab") this.show();
     else this.#restart();
   };
 
   /** Takes a turn of the wheel, which is input but brings nothing back. */
   onwheel = () => this.#restart();
 
-  /** Puts the panel on the screen, with its full time ahead. */
-  #show() {
+  /**
+   * Puts the panel on the screen, with its full time ahead, as input does; also
+   * for what the UI has to show in it.
+   */
+  show() {
     this.shown = true;
     this.#restart();
   }

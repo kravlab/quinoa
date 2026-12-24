@@ -28,6 +28,8 @@ describe("commandOfKey", () => {
     ["KeyM", {}, { id: "play.toggle-mute" }],
     ["KeyF", {}, { id: "play.toggle-fullscreen" }],
     ["Escape", {}, { id: "app.escape" }],
+    ["Digit1", {}, { id: "sub.toggle-visible", args: { track: 1 } }],
+    ["Digit2", {}, { id: "sub.toggle-visible", args: { track: 2 } }],
     ["BracketLeft", {}, { id: "play.speed-step", args: { steps: -1 } }],
     ["BracketRight", {}, { id: "play.speed-step", args: { steps: 1 } }],
   ])("binds %s %o (PLAY-15)", (code, modifiers, command) => {
@@ -38,6 +40,15 @@ describe("commandOfKey", () => {
     "leaves Space with %s to the browser",
     (modifier) => {
       expect(commandOf({ code: "Space", [modifier]: true })).toBeUndefined();
+    },
+  );
+
+  it.each(["ctrlKey", "altKey", "metaKey", "shiftKey"])(
+    "leaves 1 and 2 with %s to the browser",
+    (modifier) => {
+      for (const code of ["Digit1", "Digit2"]) {
+        expect(commandOf({ code, [modifier]: true })).toBeUndefined();
+      }
     },
   );
 
@@ -60,6 +71,7 @@ describe("repeatsWhileHeld", () => {
     ["play.toggle-mute", false],
     ["play.toggle-fullscreen", false],
     ["app.escape", false],
+    ["sub.toggle-visible", false],
   ])("says of %s: %s", (id, repeats) => {
     expect(repeatsWhileHeld(id)).toBe(repeats);
   });

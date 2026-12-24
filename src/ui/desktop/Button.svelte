@@ -65,4 +65,18 @@ Other attributes and attachments go to the button.
   .primary:hover {
     background: var(--text);
   }
+
+  /* A toggle that is on, marked for sight. */
+  button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--screen);
+  }
+
+  /* One that can do no more. It is not `disabled`, so it keeps the focus. */
+  button[aria-disabled="true"] {
+    background: var(--panel);
+    color: var(--muted);
+    cursor: default;
+  }
 </style>

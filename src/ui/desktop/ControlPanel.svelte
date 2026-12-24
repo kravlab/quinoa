@@ -12,6 +12,8 @@ a command by its id (UI-5).
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
   import SpeedMenu from "./SpeedMenu.svelte";
+  import type { SubtitlesMenuState } from "./subtitles-menu.svelte.ts";
+  import SubtitlesMenu from "./SubtitlesMenu.svelte";
   import TimeSlider from "./TimeSlider.svelte";
   import Volume from "./Volume.svelte";
 
@@ -20,11 +22,13 @@ a command by its id (UI-5).
     sound,
     fullscreen,
     commands,
+    subtitlesMenu,
   }: {
     playbackSession: PlaybackSession;
     sound: Sound;
     fullscreen: App["fullscreen"];
     commands: Commands;
+    subtitlesMenu: SubtitlesMenuState;
   } = $props();
   const playback = $derived(playbackSession.playback);
   const active = $derived(fullscreen.active);
@@ -56,6 +60,7 @@ a command by its id (UI-5).
   <TimeSlider playback={$playback} {commands} />
   <Volume {sound} {commands} />
   <SpeedMenu speed={$speed} {commands} />
+  <SubtitlesMenu menu={subtitlesMenu} {playbackSession} {commands} />
   {#if fullscreen.available}
     <Button
       label={$active

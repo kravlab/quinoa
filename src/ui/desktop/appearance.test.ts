@@ -2,7 +2,13 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { srtFile } from "../../core/testing/srt-file.ts";
 import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
+import {
+  rowButton,
+  subtitlesButton,
+  subtitlesMenu,
+} from "./testing/subtitles-menu.ts";
 
 /** The red, green, blue and alpha of a computed colour, each from 0 to 1. */
 function channels(color: string): number[] {
@@ -132,7 +138,7 @@ describe("the look", () => {
       .toBeVisible();
     const names: string[] = [];
 
-    for (let step = 0; step < 10; step++) {
+    for (let step = 0; step < 11; step++) {
       await userEvent.keyboard("{Tab}");
       const focused = document.activeElement;
       names.push(
@@ -151,6 +157,7 @@ describe("the look", () => {
       "Mute",
       "Volume",
       "Speed: 1×",
+      "Subtitles",
       "Enter fullscreen",
       "Open",
     ]);
@@ -164,6 +171,43 @@ describe("the look", () => {
     await expect.element(page.getByRole("menu")).toBeVisible();
 
     expectReadable(["1×", "0.5×", "2×", "0:00 / 0:10", "Open"]);
+  });
+
+  it("keeps the Subtitles menu readable, and marks its states", async () => {
+    const harness = await renderPlayer();
+    await harness.pickFile(1, srtFile("a.srt"));
+    harness.app.commands.run({
+      id: "sub.set-font-size",
+      args: { track: 1, percent: 2 },
+    });
+    harness.app.commands.run({
+      id: "sub.toggle-visible",
+      args: { track: 1 },
+    });
+    await harness.pickFile(2, srtFile("b.srt"));
+
+    await subtitlesButton.click();
+    await expect.element(subtitlesMenu).toBeVisible();
+
+    expectReadable(["Track 1", "a.srt", "Show", "2.0 %", "Unload"]);
+    /** How the button with this name of a row looks. */
+    const look = (track: 1 | 2, name: string) => {
+      const element = rowButton(track, name).element();
+      const { color, backgroundColor, cursor } = getComputedStyle(element);
+      return { color, backgroundColor, cursor };
+    };
+    // Pressed, for a track that is shown, stands out from not pressed.
+    expect(look(2, "Show").backgroundColor).toBe("rgb(255, 216, 61)");
+    expect(look(1, "Show").backgroundColor).not.toBe("rgb(255, 216, 61)");
+    // At the end of the range it looks unusable, and is still to be seen.
+    const unusable = look(1, "Decrease font size");
+    const usable = look(2, "Decrease font size");
+    expect(unusable.color).not.toBe(usable.color);
+    expect(unusable.cursor).toBe("default");
+    expect(usable.cursor).toBe("pointer");
+    expect(
+      contrast(unusable.color, unusable.backgroundColor),
+    ).toBeGreaterThanOrEqual(3);
   });
 
   it("shows the keyboard focus on the time slider too", async () => {

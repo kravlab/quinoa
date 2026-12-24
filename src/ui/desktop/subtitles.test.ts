@@ -1,11 +1,18 @@
-// Track 1 in the desktop UI: over the picture, above the panel and under what the
-// app has to say (ARCH-10, SUB-35, PLAY-11, ERR-4, ERR-8).
+// The subtitles of the desktop UI: over the picture, Track 1 above the panel and
+// under what the app has to say, Track 2 below the Notices (ARCH-10, SUB-35,
+// PLAY-11, ERR-4, ERR-8).
 import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
+import { FakePickedFile } from "../../core/testing/fake-picked-file.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
-import { bottomOfText, cueBlocks, cueTexts } from "../shared/testing/cues.ts";
+import {
+  bottomOfText,
+  cueBlocks,
+  cuesOf,
+  cueTexts,
+} from "../shared/testing/cues.ts";
 import { panelShown, pass, useFakeTime } from "./testing/hiding-panel.ts";
 import { panelElement } from "./testing/locators.ts";
 import { renderDesktop } from "./testing/render-desktop.ts";
@@ -99,6 +106,78 @@ function centreOf(element: Element): [number, number] {
   const { x, y, width, height } = element.getBoundingClientRect();
   return [x + width / 2, y + height / 2];
 }
+
+describe("Track 2 and the Notices (ERR-8)", () => {
+  const track2 = cuesOf(2);
+
+  /** The desktop UI with a video open whose two tracks have a Cue at 1.5 s. */
+  async function renderTwoTracks() {
+    const harness = await renderWithTrack();
+    await harness.pickFile(2, srtFile("b.srt"));
+    await expect.poll(track2.texts).toEqual(["Hello"]);
+    await measured();
+    return harness;
+  }
+
+  /** Where the lowest Notice ends, from the top of the window. */
+  const bottomOfNotices = () =>
+    Math.max(
+      ...page
+        .getByRole("alert")
+        .elements()
+        .map((notice) => notice.getBoundingClientRect().bottom),
+    );
+
+  // A 16:9 picture fills 800 by 450 px; 5 % of it is 22.5 px. Under a Notice
+  // lie the 1rem of the stack and the outline: 8 % of the 22.5 px font.
+  it("is below them while one is shown, further for a second, and goes back", async () => {
+    await page.viewport(800, 450);
+    const harness = await renderTwoTracks();
+    expect(track2.top()).toBeCloseTo(22.5, 0);
+
+    await harness.pickFile(2, new FakePickedFile("first.txt"));
+    await measured();
+    const first = bottomOfNotices();
+    expect(track2.top() - first).toBeCloseTo(17.8, 0);
+
+    await harness.pickFile(2, new FakePickedFile("second.txt"));
+    await measured();
+    expect(bottomOfNotices()).toBeGreaterThan(first);
+    expect(track2.top() - bottomOfNotices()).toBeCloseTo(17.8, 0);
+
+    const closes = page.getByRole("button", { name: "Close" }).elements();
+    for (const close of closes) (close as HTMLElement).click();
+    await measured();
+    expect(page.getByRole("alert").elements()).toEqual([]);
+    expect(track2.top()).toBeCloseTo(22.5, 0);
+  });
+
+  // A long file name takes more lines, so more height, in a narrower window.
+  it("follows a Notice that grows as the window gets narrower", async () => {
+    await page.viewport(800, 450);
+    const harness = await renderTwoTracks();
+    await harness.pickFile(2, new FakePickedFile(`${"a".repeat(150)}.txt`));
+    await measured();
+    const wide = bottomOfNotices();
+
+    await page.viewport(400, 450);
+    await measured();
+
+    expect(bottomOfNotices()).toBeGreaterThan(wide);
+    expect(track2.top()).toBeGreaterThan(bottomOfNotices());
+  });
+
+  it("stays where it is under the inline playback failure, which is no Notice", async () => {
+    await page.viewport(800, 450);
+    const harness = await renderTwoTracks();
+
+    harness.engine.fail(new Error("decode"));
+    await expect.element(page.getByRole("alert")).toBeVisible();
+    await measured();
+
+    expect(track2.top()).toBeCloseTo(22.5, 0);
+  });
+});
 
 /** Enough lines of subtitles to reach over the whole of a small window. */
 const WALL_OF_TEXT = `1\n00:00:01,000 --> 00:00:02,000\n${"word ".repeat(400)}\n`;
