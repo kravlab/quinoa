@@ -231,7 +231,7 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
   - `->`, missing hours, missing milliseconds and a minus sign make the line broken.
 - **SUB-16** Blocks MUST be split by timing lines:
   - line ends are CR, LF or CRLF; a line of only whitespace is blank; text lines are trimmed;
-  - a Cue is a valid timing line and every line up to the next timing line; blank lines are dropped, and text after a blank line continues the same Cue;
+  - a Cue is a valid timing line and every line up to the next timing line; blank lines are dropped, and text after a blank line continues the same Cue; a line that is empty after removing its tags is dropped like a blank one;
   - a line of only digits before the next timing line (blank lines between allowed) is the next block's number, not text, unless it is the Cue's only text line;
   - a line that contains `-->`, or `->` between two times, and fails SUB-15 starts a broken block, which is skipped up to the next valid timing line and counted;
   - non-blank lines before the first timing line, other than a block number, count as one skipped block.
