@@ -85,3 +85,104 @@ describe("createSubtitleTrack", () => {
     expect(read(track.activeCues)).toEqual([]);
   });
 });
+
+describe("the Frame rate correction and offset of a Subtitle track", () => {
+  it("are off at first (SUB-30)", () => {
+    const { track } = openTrack();
+
+    expect(read(track.frameRates)).toEqual({ source: null, target: null });
+    expect(read(track.offsetMs)).toBe(0);
+  });
+
+  // The playback of the test is paused, and stays where it is.
+  it("has the Active Cues of a new offset at once (SUB-27)", () => {
+    const { controller, track } = openTrack({ timeMs: 1500 });
+
+    controller.setOffset(1000);
+    expect(read(track.offsetMs)).toBe(1000);
+    expect(read(track.activeCues)).toEqual([]);
+
+    controller.setOffset(-2000);
+    expect(read(track.activeCues)).toEqual([second]);
+  });
+
+  // From 50 to 25 frames a second the Cue of 1000 to 2000 runs from 2000 to 4000.
+  it("has the Active Cues of a new correction once both rates are set (SUB-28)", () => {
+    const { controller, track } = openTrack({ timeMs: 2500 });
+
+    controller.setFrameRate("source", "50");
+    expect(read(track.activeCues)).toEqual([]);
+    controller.setFrameRate("target", "25");
+
+    expect(read(track.frameRates)).toEqual({ source: "50", target: "25" });
+    expect(read(track.activeCues)).toEqual([first]);
+  });
+
+  it("tells nobody when the frame rate set already is picked again", () => {
+    const { controller, track } = openTrack();
+    controller.setFrameRate("source", "25");
+    const told: unknown[] = [];
+    track.frameRates.subscribe((frameRates) => told.push(frameRates));
+
+    controller.setFrameRate("source", "25");
+    controller.setFrameRate("target", null);
+
+    // Only what is told on subscribing.
+    expect(told).toEqual([{ source: "25", target: null }]);
+  });
+
+  it("moves the Cues of a hidden track too (SUB-27)", () => {
+    const { controller, track } = openTrack({ timeMs: 1500 });
+    controller.toggleVisible();
+
+    controller.setOffset(-2000);
+
+    expect(read(track.activeCues)).toEqual([second]);
+  });
+
+  it("is kept by another reading of the file, which it applies to", () => {
+    const { controller, track } = openTrack({ timeMs: 2500 });
+    controller.setFrameRate("source", "50");
+    controller.setFrameRate("target", "25");
+    controller.setOffset(100);
+    const reread = cue(1000, 2000);
+
+    controller.setReading({
+      encoding: { encoding: "windows-1252", chosenBy: "manual" },
+      cues: [reread],
+      problems: [],
+    });
+
+    expect(read(track.frameRates)).toEqual({ source: "50", target: "25" });
+    expect(read(track.offsetMs)).toBe(100);
+    expect(read(track.activeCues)).toEqual([reread]);
+  });
+});
+
+describe("the Cue moves of a Subtitle track (PLAY-7)", () => {
+  it("go among its Cues from the time of the video", () => {
+    const { playback, controller } = openTrack({ timeMs: 1500 });
+
+    expect(controller.cueTarget("next")).toBe(3001);
+    playback.set({ ...playback.get(), timeMs: 3500 });
+    expect(controller.cueTarget("previous")).toBe(1001);
+  });
+
+  // From 50 to 25 frames a second, then 100 ms later, the Cues start at 2100 and
+  // 6100, and the one of the other reading at 4100.
+  it("follow its correction, its offset and another reading", () => {
+    const { controller } = openTrack({ timeMs: 2500 });
+    controller.setFrameRate("source", "50");
+    controller.setFrameRate("target", "25");
+    controller.setOffset(100);
+    expect(controller.cueTarget("next")).toBe(6101);
+
+    controller.setReading({
+      encoding: { encoding: "windows-1252", chosenBy: "manual" },
+      cues: [cue(2000, 2500)],
+      problems: [],
+    });
+
+    expect(controller.cueTarget("next")).toBe(4101);
+  });
+});

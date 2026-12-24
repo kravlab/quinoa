@@ -91,7 +91,7 @@ describe("the look", () => {
       .toBeVisible();
     const names: string[] = [];
 
-    for (let step = 0; step < 11; step++) {
+    for (let step = 0; step < 14; step++) {
       await userEvent.keyboard("{Tab}");
       const focused = document.activeElement;
       names.push(
@@ -105,6 +105,9 @@ describe("the look", () => {
       "Play",
       "Stop",
       "Seek back 5 s",
+      "Previous cue",
+      "Start of current cue",
+      "Next cue",
       "Seek forward 5 s",
       "Playback position",
       "Mute",
@@ -169,8 +172,9 @@ describe("the look", () => {
     const slider = page.getByRole("slider", { name: "Playback position" });
     await expect.element(slider).toBeVisible();
 
-    // The play button, Stop and the two seek buttons come first.
-    await userEvent.keyboard("{Tab}{Tab}{Tab}{Tab}{Tab}");
+    // The play button, Stop, the two seek buttons and the three Cue buttons come
+    // first.
+    await userEvent.keyboard("{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}");
 
     expect(document.activeElement).toBe(slider.element());
     const { outlineStyle, outlineColor, outlineWidth, outlineOffset } =

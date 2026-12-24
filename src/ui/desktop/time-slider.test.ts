@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
+import { srtFile } from "../../core/testing/srt-file.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 
 const slider = page.getByRole("slider", { name: "Playback position" });
@@ -48,13 +49,34 @@ describe("the time slider", () => {
     expect(read(engine.playback).timeMs).toBeLessThan(51_000);
   });
 
-  it("moves the video by a useful step with the arrow keys", async () => {
-    const { engine } = await renderPlayer(100_000);
+  it("leaves Left and Right to Cue navigation while focused (PLAY-15)", async () => {
+    const harness = await renderPlayer(100_000);
+    await harness.pickFile(1, srtFile("a.srt"));
     slider.element().focus();
 
     await userEvent.keyboard("[ArrowRight]");
+    expect(read(harness.engine.playback).timeMs).toBe(1_001);
+    harness.engine.seekTo(50_000);
+    await userEvent.keyboard("[ArrowLeft]");
 
-    expect(read(engine.playback).timeMs).toBe(1_000);
+    expect(read(harness.engine.playback).timeMs).toBe(1_001);
+  });
+
+  it.each([
+    ["Home", 0],
+    ["End", 100_000],
+    // A tenth of the video.
+    ["PageUp", 60_000],
+    ["PageDown", 40_000],
+  ])("moves the video with %s while focused", async (key, expected) => {
+    const { engine } = await renderPlayer(100_000);
+    engine.seekTo(50_000);
+    await expect.element(slider).toHaveValue("50000");
+    slider.element().focus();
+
+    await userEvent.keyboard(`[${key}]`);
+
+    expect(read(engine.playback).timeMs).toBe(expected);
   });
 
   it("stays where the user drags it while the video plays on", async () => {

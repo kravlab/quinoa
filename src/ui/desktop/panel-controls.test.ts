@@ -36,6 +36,16 @@ describe("the panel in a narrow window", () => {
     expect(
       middleOf(page.getByRole("slider", { name: "Volume" }).element()),
     ).toBeCloseTo(middleOf(button("Mute").element()), 0);
+    // The buttons that move through the video stay together in one row.
+    const row = middleOf(button("Seek back 5 s").element());
+    for (const name of [
+      "Previous cue",
+      "Start of current cue",
+      "Next cue",
+      "Seek forward 5 s",
+    ]) {
+      expect(middleOf(button(name).element()), name).toBeCloseTo(row, 0);
+    }
   });
 });
 

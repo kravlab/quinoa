@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { App } from "../../core/app.ts";
   import { read } from "../../core/observable.ts";
+  import FeedbackMessage from "../shared/FeedbackMessage.svelte";
   import SubtitleLayer from "../shared/SubtitleLayer.svelte";
   import { commandOfKey, repeatsWhileHeld } from "./bindings.ts";
   import ControlPanel from "./ControlPanel.svelte";
@@ -30,8 +31,8 @@
   );
   /** The size of the stack of Notices, which has its padding also when empty. */
   let noticesSize = $state.raw<ResizeObserverSize[]>();
-  // Track 2 stays below the stack while a Notice is shown (ERR-8). The inline
-  // playback failure is no Notice.
+  // Track 2 and the Subtitles menu stay below the stack while a Notice is shown
+  // (ERR-8). The inline playback failure is no Notice.
   const coveredTop = $derived(
     $notices.length > 0 ? (noticesSize?.[0]?.blockSize ?? 0) : 0,
   );
@@ -48,7 +49,7 @@
     return requests.subscribe((request) => {
       if (!request || request === old) return;
       panel.show();
-      subtitlesMenu.openEncodingOf(request.track);
+      subtitlesMenu.openList(request.track, "encoding");
     });
   });
 
@@ -86,6 +87,7 @@
         {coveredBottom}
         {coveredTop}
       />
+      <FeedbackMessage playbackSession={$playbackSession} />
     {:else}
       <EmptyArea failure={$openFailure} commands={app.commands} />
     {/if}
@@ -119,6 +121,7 @@
         fullscreen={app.fullscreen}
         commands={app.commands}
         {subtitlesMenu}
+        {coveredTop}
       />
     </div>
   {/if}

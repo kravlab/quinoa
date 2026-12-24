@@ -1,7 +1,7 @@
 // How the time slider writes times (PLAY-1).
 import { describe, expect, it } from "vitest";
 
-import { formatTime } from "./time.ts";
+import { formatOffset, formatTime } from "./time.ts";
 
 describe("formatTime", () => {
   it.each([
@@ -21,5 +21,22 @@ describe("formatTime", () => {
 
   it("has a text for a time that is not known", () => {
     expect(formatTime(null)).toBe("--:--");
+  });
+});
+
+describe("formatOffset", () => {
+  it.each([
+    [1_300, "+1.3 s"],
+    [-200, "-0.2 s"],
+    [0, "+0.0 s"],
+    [-0, "+0.0 s"],
+    [100_000, "+100.0 s"],
+    [-61_000, "-61.0 s"],
+  ])("writes %i ms as %s (SUB-31)", (ms, text) => {
+    expect(formatOffset(ms)).toBe(text);
+  });
+
+  it("writes no sign of minus for what rounds to zero", () => {
+    expect(formatOffset(-40)).toBe("+0.0 s");
   });
 });

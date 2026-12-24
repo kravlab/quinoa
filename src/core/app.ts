@@ -128,6 +128,13 @@ export function createApp(dependencies: AppDependencies): App {
       "sub.set-encoding": ({ track, encoding }) =>
         placeOf(track)?.setEncoding(encoding),
       "sub.open-encoding": ({ track }) => placeOf(track)?.openEncoding(),
+      "sub.set-frame-rate": ({ track, side, fps }) =>
+        placeOf(track)?.setFrameRate(side, fps),
+      "sub.offset-step": ({ track, ms }) => placeOf(track)?.stepOffset(ms),
+      "sub.offset-reset": ({ track }) => placeOf(track)?.resetOffset(),
+      "cue.previous": () => current()?.moveToCue("previous"),
+      "cue.next": () => current()?.moveToCue("next"),
+      "cue.start-of-current": () => current()?.moveToCue("start-of-current"),
     },
     {
       started: () => {

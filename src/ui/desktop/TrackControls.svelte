@@ -15,7 +15,9 @@ picking another file (PLAY-13). Its items stand in the row of the track.
   import { fontSizeCommand, trackCommand } from "./bindings.ts";
   import Button from "./Button.svelte";
   import EncodingItem from "./EncodingItem.svelte";
+  import FrameRateItem from "./FrameRateItem.svelte";
   import Icon from "./Icon.svelte";
+  import OffsetItem from "./OffsetItem.svelte";
   import type { SubtitlesMenuState } from "./subtitles-menu.svelte.ts";
 
   let {
@@ -70,6 +72,9 @@ picking another file (PLAY-13). Its items stand in the row of the track.
 <Button onclick={() => commands.run(trackCommand("sub.unload", number))}>
   {t("command.sub.unload")}
 </Button>
+<FrameRateItem {number} side="source" {track} {menu} {commands} />
+<FrameRateItem {number} side="target" {track} {menu} {commands} />
+<OffsetItem {number} {track} {commands} />
 <EncodingItem {number} {track} {menu} {commands} />
 
 <style>

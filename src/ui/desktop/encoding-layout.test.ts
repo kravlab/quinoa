@@ -54,7 +54,7 @@ describe("the open Encoding list", () => {
       );
       const controls = [...menu.querySelectorAll("button")];
       // Auto and the 38 encodings of SUB-39 besides the buttons of the two rows.
-      expect(controls).toHaveLength(12 + 39);
+      expect(controls).toHaveLength(22 + 39);
       expect(controls.filter((each) => !reachable(each))).toEqual([]);
     },
   );

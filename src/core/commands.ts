@@ -2,6 +2,7 @@
 // invoke, by id (UI-10, Appendix B).
 import type { Speed } from "./speed.ts";
 import type { Encoding } from "./subtitles/encodings.ts";
+import type { FrameRate, FrameRateSide } from "./subtitles/frame-rate.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 
 /** The arguments of each command; undefined for a command that takes none. */
@@ -32,6 +33,16 @@ export interface CommandArgs {
     readonly encoding: Encoding | "auto";
   };
   "sub.open-encoding": { readonly track: TrackNumber };
+  "sub.set-frame-rate": {
+    readonly track: TrackNumber;
+    readonly side: FrameRateSide;
+    readonly fps: FrameRate | null;
+  };
+  "sub.offset-step": { readonly track: TrackNumber; readonly ms: number };
+  "sub.offset-reset": { readonly track: TrackNumber };
+  "cue.previous": undefined;
+  "cue.next": undefined;
+  "cue.start-of-current": undefined;
 }
 
 /** The id of a command, `<area>.<kebab-name>` (UI-10). */

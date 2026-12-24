@@ -247,6 +247,11 @@ describe("Unload of a loaded row", () => {
         "Decrease font size",
         "Increase font size",
         "Unload",
+        "Source frame rate: Not set",
+        "Target frame rate: Not set",
+        "Decrease subtitle offset",
+        "Increase subtitle offset",
+        "Reset offset",
         "Encoding: Auto (UTF-8)",
       ]);
       const stays = harness.track(other);

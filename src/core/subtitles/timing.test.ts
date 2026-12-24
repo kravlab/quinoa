@@ -1,6 +1,7 @@
 // How a time of the subtitle file becomes a time of the video (SUB-24, SUB-29, SUB-30).
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TIMING, toVideoTime } from "./timing.ts";
+import { DEFAULT_FRAME_RATES } from "./frame-rate.ts";
+import { DEFAULT_TIMING, toTrackTiming, toVideoTime } from "./timing.ts";
 
 describe("toVideoTime", () => {
   it("leaves a time as it is with the default timing (SUB-30)", () => {
@@ -39,4 +40,32 @@ describe("toVideoTime", () => {
 
     expect(toVideoTime(1000, timing)).toBe(2100);
   });
+});
+
+describe("toTrackTiming", () => {
+  it("gives the default timing for the default corrections (SUB-30)", () => {
+    expect(toTrackTiming(DEFAULT_FRAME_RATES, 0)).toEqual(DEFAULT_TIMING);
+  });
+
+  it("has the exact frames per second of both frame rates (SUB-24, SUB-28)", () => {
+    const frameRates = { source: "25", target: "23.976" } as const;
+
+    expect(toTrackTiming(frameRates, 1300)).toEqual({
+      frameRate: { source: 25, target: 24_000 / 1001 },
+      offsetMs: 1300,
+    });
+  });
+
+  it.each([
+    { source: "25", target: null },
+    { source: null, target: "25" },
+  ] as const)(
+    "has no correction with source $source and target $target (SUB-28)",
+    (frameRates) => {
+      expect(toTrackTiming(frameRates, 100)).toEqual({
+        frameRate: null,
+        offsetMs: 100,
+      });
+    },
+  );
 });

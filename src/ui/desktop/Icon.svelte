@@ -10,6 +10,10 @@ own: what it stands on or beside says what it means.
     stop: "M6 6h12v12H6z",
     back: "M11 6v12l-8.5-6zM21 6v12l-8.5-6z",
     forward: "M3 6l8.5 6L3 18zM13 6l8.5 6-8.5 6z",
+    "previous-cue": "M5 6h2.5v12H5zM19 6v12l-9.5-6z",
+    "next-cue": "M16.5 6H19v12h-2.5zM5 6l9.5 6L5 18z",
+    "cue-start":
+      "M9 4 3 9l6 5v-3.5h6a3.25 3.25 0 0 1 0 6.5H8v3h7a6.25 6.25 0 0 0 0-12.5H9z",
     volume:
       "M3 9h4l5-4.5v15L7 15H3zM14.5 8.5a5 5 0 0 1 0 7l-1.2-1.4a3.1 3.1 0 0 0 0-4.2zM17.2 5.5a9 9 0 0 1 0 13l-1.2-1.4a7.1 7.1 0 0 0 0-10.2z",
     muted:

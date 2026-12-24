@@ -30,6 +30,12 @@ function handlers(own: Partial<CommandHandlers> = {}): CommandHandlers {
     "sub.set-font-size": () => {},
     "sub.set-encoding": () => {},
     "sub.open-encoding": () => {},
+    "sub.set-frame-rate": () => {},
+    "sub.offset-step": () => {},
+    "sub.offset-reset": () => {},
+    "cue.previous": () => {},
+    "cue.next": () => {},
+    "cue.start-of-current": () => {},
     ...own,
   };
 }
@@ -79,6 +85,9 @@ describe("PlainCommandId", () => {
       "app.escape",
       "app.open-file",
       "app.reload",
+      "cue.previous",
+      "cue.next",
+      "cue.start-of-current",
       // @ts-expect-error play.seek-to needs a position.
       "play.seek-to",
       // @ts-expect-error play.seek-step needs a distance.
@@ -93,7 +102,7 @@ describe("PlainCommandId", () => {
       "play.volume-step",
     ];
 
-    expect(plain).toHaveLength(14);
+    expect(plain).toHaveLength(17);
   });
 });
 
