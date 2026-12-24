@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
 import { srtFile } from "../../core/testing/srt-file.ts";
+import { bottomOfText, cueBlocks, cueTexts } from "../shared/testing/cues.ts";
 import { panelShown, pass, useFakeTime } from "./testing/hiding-panel.ts";
 import { panelElement } from "./testing/locators.ts";
 import { renderDesktop } from "./testing/render-desktop.ts";
@@ -16,14 +17,6 @@ async function renderWithTrack(srt?: string) {
   harness.engine.seekTo(1_500);
   return harness;
 }
-
-/** The blocks of the Cues on the screen, in the order of the document. */
-const cueBlocks = () => [
-  ...(page.getByTestId("subtitles").query()?.querySelectorAll("p") ?? []),
-];
-
-/** The texts of the Cues on the screen. */
-const cueTexts = () => cueBlocks().map((block) => block.textContent);
 
 describe("the subtitles of the desktop UI", () => {
   it("are those of the open video's own Track 1, never of an earlier one's", async () => {
@@ -51,9 +44,6 @@ async function measured(): Promise<void> {
   );
   await tick();
 }
-
-/** Where the lowest Cue ends on the screen, from the top of the window. */
-const bottomOfText = () => cueBlocks()[0]!.getBoundingClientRect().bottom;
 
 /** Where the panel begins, from the top of the window. */
 const topOfPanel = () => panelElement().getBoundingClientRect().top;

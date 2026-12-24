@@ -6,7 +6,7 @@ import { createReporter } from "../reporter.ts";
 import { FakePickedFile } from "../testing/fake-picked-file.ts";
 import { FakeTextDecoding } from "../testing/fake-text-decoding.ts";
 import { RecordingLogger } from "../testing/recording-logger.ts";
-import { loadSubtitles } from "./load.ts";
+import { loadTrackSource } from "./load.ts";
 
 const SRT = "1\n00:00:01,000 --> 00:00:02,000\nHello\n";
 
@@ -20,7 +20,7 @@ function setUp() {
   const reporter = createReporter({ logger, notices: createNotices() });
   const cancel = new AbortController();
   const load = (file: PickedFile) =>
-    loadSubtitles(file, {
+    loadTrackSource(file, {
       textDecoding: new FakeTextDecoding(),
       reporter,
       signal: cancel.signal,
@@ -28,7 +28,7 @@ function setUp() {
   return { load, logger, cancel };
 }
 
-describe("loadSubtitles()", () => {
+describe("loadTrackSource()", () => {
   it("gives the bytes, how they were decoded and the Cues (SUB-6)", async () => {
     const { load, logger } = setUp();
 

@@ -3,6 +3,7 @@
 // the user is told about the files.
 import type { Locator, Page } from "@playwright/test";
 
+import { srtText } from "../src/core/testing/srt-text.ts";
 import { textFile } from "./fixtures/file-dialog.ts";
 import { loggedError } from "./fixtures/logged.ts";
 import { openVideo, slider, videoTime } from "./fixtures/player.ts";
@@ -10,21 +11,18 @@ import { expect, test } from "./fixtures/test.ts";
 
 test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
 
-/** A Cue of a test: its start and end in seconds, under ten, and its text. */
+/** A Cue of a test: its start and end in seconds, and its text. */
 type TestCue = readonly [start: number, end: number, text: string];
-
-/** A time under ten seconds as SRT writes it. */
-const timestamp = (seconds: number) =>
-  `00:00:0${seconds.toFixed(3).replace(".", ",")}`;
 
 /** An SRT text of these Cues. */
 const srt = (...cues: readonly TestCue[]) =>
-  cues
-    .map(
-      ([start, end, text], at) =>
-        `${at + 1}\n${timestamp(start)} --> ${timestamp(end)}\n${text}\n`,
-    )
-    .join("\n");
+  srtText(
+    cues.map(([start, end, text]) => ({
+      startMs: Math.round(start * 1000),
+      endMs: Math.round(end * 1000),
+      text,
+    })),
+  );
 
 /** The Cues on the screen, one element for each. */
 const cuesOnScreen = (page: Page) => page.getByTestId("subtitles").locator("p");

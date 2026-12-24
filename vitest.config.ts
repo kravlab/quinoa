@@ -47,10 +47,11 @@ export default defineConfig({
       {
         test: {
           name: "platform-webkit",
-          // Only these tests run in WebKit besides Chrome (QA-6). Those of SRT
-          // decoding and automatic encoding join them.
+          // Only these tests run in WebKit besides Chrome (QA-6), those of SRT
+          // decoding among them. Those of automatic encoding join later.
           include: [
             "src/platform/can-play-type.test.ts",
+            "src/platform/text-decoding.test.ts",
             "src/platform/video-errors.test.ts",
           ],
           browser: browser("webkit"),

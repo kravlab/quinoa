@@ -149,4 +149,31 @@ describe("Track 1 of a Playback session that has been replaced", () => {
 
     expect(read(track.activeCues)).toEqual([]);
   });
+
+  it.each([
+    { code: "sub.unparsable", text: "" },
+    {
+      code: "sub.partly-skipped",
+      text: "junk\n00:00:01,000 --> 00:00:02,000\nHello",
+    },
+  ])("takes its $code Notice away with it (ERR-6)", async ({ code, text }) => {
+    const harness = new AppHarness();
+    await harness.open("first.mp4", srtFile("first.srt", text));
+    expect(harness.notices).toMatchObject([{ code }]);
+
+    await harness.open("second.mp4");
+
+    expect(harness.notices).toEqual([]);
+  });
+
+  it("leaves the Notice about the new video's own SRT file", async () => {
+    const harness = new AppHarness();
+    await harness.open("first.mp4", srtFile("first.srt", ""));
+
+    await harness.open("second.mp4", srtFile("second.srt", ""));
+
+    expect(harness.notices).toEqual([
+      { code: "sub.unparsable", params: { file: "second.srt" } },
+    ]);
+  });
 });

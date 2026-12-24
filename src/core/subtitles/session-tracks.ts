@@ -5,7 +5,7 @@ import { Superseded } from "../open-engine.ts";
 import type { Playback } from "../player-engine.ts";
 import type { Reporter } from "../reporter.ts";
 import type { TextDecoding } from "../text-decoding.ts";
-import { loadSubtitles, type LoadedSubtitles } from "./load.ts";
+import { loadTrackSource, type TrackSource } from "./load.ts";
 import {
   createSubtitleTrack,
   type SubtitleTrack,
@@ -41,7 +41,7 @@ export function createSessionTracks({
   const track1 = createValue<SubtitleTrack | null>(null);
   /** Track 1 with what it was made of, which the UI does not see (SUB-6). */
   let loaded1: {
-    readonly source: LoadedSubtitles;
+    readonly source: TrackSource;
     readonly controller: SubtitleTrackController;
   } | null = null;
   /** Cancels the loads. */
@@ -49,7 +49,7 @@ export function createSessionTracks({
   return {
     track1,
     async loadTrack1(file) {
-      const source = await loadSubtitles(file, {
+      const source = await loadTrackSource(file, {
         textDecoding,
         reporter,
         signal: closing.signal,

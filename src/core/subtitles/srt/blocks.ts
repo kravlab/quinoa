@@ -22,6 +22,11 @@ export function splitBlocks(text: string): Block[] {
   let lines: string[] = [];
   let preambleLine = 0;
 
+  /**
+   * Adds the block of the lines gathered so far, if there is one.
+   * `followedByTiming` says that a block starts right after them, so their last
+   * line with text may be its number and is then left out.
+   */
   function close(followedByTiming: boolean): void {
     // The number of the next block is the last line that shows anything,
     // unless it is the only such line of a Cue.
@@ -42,6 +47,9 @@ export function splitBlocks(text: string): Block[] {
     const timing = parseTimingLine(line);
     if (timing === null && !hasArrow(line)) {
       if (line.trim() === "") return;
+      // Before the first timing line a line of only tags counts as blank; in a
+      // Cue it is kept, for its tags apply there.
+      if (open === null && !hasText(line)) return;
       if (open === null && lines.length === 0) preambleLine = index + 1;
       lines.push(line.trim());
       return;

@@ -5,7 +5,9 @@ import { srt } from "./srt/srt.ts";
 /** A subtitle format: how its files are recognized and read. */
 export interface SubtitleFormat {
   readonly id: string;
+  /** Whether a file of this name is one of this format (SUB-9). */
   matchesName(name: string): boolean;
+  /** Whether decoded text reads as this format, whatever its name (SUB-9). */
   matchesContent(text: string): boolean;
   /** Turns decoded text, without a byte order mark, into the model. */
   parse(text: string): ParsedSubtitles;

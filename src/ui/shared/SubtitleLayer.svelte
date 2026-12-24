@@ -31,7 +31,7 @@ never as markup.
     >
       {#each $activeCues as cue (cue)}
         <p>
-          {#each cue.runs as run, at (at)}<span
+          {#each cue.runs as run (run)}<span
               class={{
                 italic: run.italic,
                 bold: run.bold,

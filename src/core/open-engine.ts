@@ -11,11 +11,11 @@ export class Superseded extends Error {}
 
 /**
  * Makes an engine, opens `file` with it and hands it to `adopt` at once: nothing
- * can cancel between the last look at `signal` and `adopt`. When opening fails
- * or is cancelled, the engine is closed, `adopt` is not called and the rejection
- * is thrown on.
+ * can cancel between the last look at `signal` and `adopt`. Resolves to what
+ * `adopt` returns. When opening fails or is cancelled, the engine is closed,
+ * `adopt` is not called and the rejection is thrown on.
  */
-export async function openWithNewEngine(
+export async function openWithNewEngine<T>(
   {
     createEngine,
     file,
@@ -25,8 +25,8 @@ export async function openWithNewEngine(
     file: PickedFile;
     signal: AbortSignal;
   },
-  adopt: (engine: PlayerEngine) => void,
-): Promise<void> {
+  adopt: (engine: PlayerEngine) => T,
+): Promise<T> {
   const engine = createEngine(file);
   try {
     await engine.open(file, signal);
@@ -36,5 +36,5 @@ export async function openWithNewEngine(
     engine.close();
     throw cause;
   }
-  adopt(engine);
+  return adopt(engine);
 }

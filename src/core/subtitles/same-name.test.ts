@@ -1,16 +1,16 @@
 // Which picked file becomes Track 1 with a video (OPEN-3, OPEN-15).
 import { describe, expect, it } from "vitest";
 import { FakePickedFile } from "../testing/fake-picked-file.ts";
-import { findSameNameSubtitles } from "./same-name.ts";
+import { findSameNameSrt } from "./same-name.ts";
 
 /** The name of the file chosen for `video` among files of these names. */
 const chosen = (video: string, ...names: string[]) =>
-  findSameNameSubtitles(
+  findSameNameSrt(
     video,
     names.map((name) => new FakePickedFile(name)),
   )?.name ?? null;
 
-describe("findSameNameSubtitles()", () => {
+describe("findSameNameSrt()", () => {
   it("gives the SRT file that has the base name of the video", () => {
     expect(chosen("film.mp4", "other.srt", "film.srt")).toBe("film.srt");
   });

@@ -14,7 +14,7 @@ import {
 import { VideoOpenError, type PlayerEngine } from "./player-engine.ts";
 import type { Reporter } from "./reporter.ts";
 import { DEFAULT_SOUND, type Sound } from "./sound.ts";
-import { findSameNameSubtitles } from "./subtitles/same-name.ts";
+import { findSameNameSrt } from "./subtitles/same-name.ts";
 import type { TextDecoding } from "./text-decoding.ts";
 import { isVideoFile } from "./video-files.ts";
 
@@ -89,7 +89,7 @@ export function createPlayer({
         reporter.report({ code: "open.no-single-video", params: {} });
         return;
       }
-      const subtitles = findSameNameSubtitles(video.name, files);
+      const subtitles = findSameNameSrt(video.name, files);
       const names = files
         .filter((file) => file !== video && file !== subtitles)
         .map(({ name }) => name);
@@ -98,8 +98,6 @@ export function createPlayer({
       }
       opening = new AbortController();
       const { signal } = opening;
-      /** Loads the SRT file into the session this pick makes, once there is one. */
-      let loadTrack1 = async () => {};
       /** Makes the video that `engine` has opened the Playback session. */
       const adopt = (engine: PlayerEngine) => {
         const previous = current;
@@ -114,16 +112,25 @@ export function createPlayer({
           reporter,
         });
         current = next;
-        if (subtitles) loadTrack1 = () => next.loadTrack1(subtitles);
         playbackSession.set(next.session);
         previous?.close();
-        // A video is open now, so what kept one from opening is gone (ERR-6).
+        // A video is open now, so what kept one from opening is gone, and so is
+        // the track of the replaced session with what was wrong with its file
+        // (ERR-6). The new SRT file is not read yet, so its Notice stays.
         openFailure.set(null);
         notices.closeAll("open.no-single-video");
         notices.closeAll("open.video-cannot-open");
+        notices.closeAll("sub.unparsable");
+        notices.closeAll("sub.partly-skipped");
+        return next;
       };
+      /** The session of this pick; null when its video does not open. */
+      let opened: PlaybackSessionController | null = null;
       try {
-        await openWithNewEngine({ createEngine, file: video, signal }, adopt);
+        opened = await openWithNewEngine(
+          { createEngine, file: video, signal },
+          adopt,
+        );
       } catch (cause) {
         if (signal.aborted) return;
         if (!(cause instanceof VideoOpenError)) throw cause;
@@ -137,7 +144,7 @@ export function createPlayer({
       }
       // Only for a video that has opened (OPEN-7); it is playable by now. Out of
       // the `try`, so that a bug here is not taken for a cancelled opening.
-      await loadTrack1();
+      if (subtitles) await opened?.loadTrack1(subtitles);
     },
   };
 }

@@ -26,7 +26,8 @@ export interface Playback {
   readonly error: EngineError | null;
   /**
    * The size the picture of the video is meant to be shown at (SUB-36); null
-   * before a video has opened. The same object while the size stays the same.
+   * before a video has opened, and later while the video has no known picture
+   * size. The same object while the size stays the same.
    */
   readonly pictureSize: PictureSize | null;
 }

@@ -6,6 +6,7 @@ import { createApp } from "../core/app.ts";
 import { read } from "../core/observable.ts";
 import { FakeFullscreen } from "../core/testing/fake-fullscreen.ts";
 import { RecordingLogger } from "../core/testing/recording-logger.ts";
+import { srtText } from "../core/testing/srt-text.ts";
 import { LocalFile } from "./local-file.ts";
 import { videoFixture } from "./testing/video-files.ts";
 import { reach, startEngine } from "./testing/video-harness.ts";
@@ -24,14 +25,9 @@ const CUES = [
   ["fifth", 3200, 3800],
 ] as const;
 
-/** A time under ten seconds as SRT writes it. */
-const timestamp = (ms: number) =>
-  `00:00:0${(ms / 1000).toFixed(3).replace(".", ",")}`;
-
-const SRT = CUES.map(
-  ([text, start, end], at) =>
-    `${at + 1}\n${timestamp(start)} --> ${timestamp(end)}\n${text}\n`,
-).join("\n");
+const SRT = srtText(
+  CUES.map(([text, startMs, endMs]) => ({ startMs, endMs, text })),
+);
 
 /** What SUB-25 makes active at `timeMs`, read off the list itself. */
 const expectedAt = (timeMs: number): string[] =>

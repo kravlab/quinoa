@@ -65,6 +65,8 @@ describe("SRT lines before the first timing line", () => {
     ["a block number", ["1"]],
     ["a block number among blank lines", ["", "7", " ", ""]],
     ["blank lines", ["", "\t"]],
+    ["a line of only tags before a block number", ["<i></i>", "1"]],
+    ["an override block before a block number", ["{\\an8}", "1"]],
   ])("counts nothing for %s", (_name, preamble) => {
     expect(read(...preamble, AT_1, "One")).toEqual({
       texts: ["One"],
@@ -74,6 +76,13 @@ describe("SRT lines before the first timing line", () => {
 
   it("counts other lines as one block, at the first of them", () => {
     expect(read("", "Title", "", "by someone", "1", AT_1, "One")).toEqual({
+      texts: ["One"],
+      skipped: { count: 1, firstLine: 2 },
+    });
+  });
+
+  it("gives the line of the first line with text, after a line of only tags", () => {
+    expect(read("<i></i>", "junk", AT_1, "One")).toEqual({
       texts: ["One"],
       skipped: { count: 1, firstLine: 2 },
     });

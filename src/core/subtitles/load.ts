@@ -7,7 +7,7 @@ import { findFormat } from "./formats.ts";
 import type { Cue } from "./model.ts";
 
 /** What a Subtitle track is made of. */
-export interface LoadedSubtitles {
+export interface TrackSource {
   /** The content of the file, kept to be decoded again (SUB-6). */
   readonly bytes: Uint8Array;
   readonly decoded: DecodedSubtitles;
@@ -23,14 +23,14 @@ export const MAX_SUBTITLE_BYTES = 10 * 1024 * 1024;
  * there is nothing to make a track of (SUB-12), and also when `signal` fired
  * during the read: then nobody waits for the file, and nothing is reported.
  */
-export async function loadSubtitles(
+export async function loadTrackSource(
   file: PickedFile,
   {
     textDecoding,
     reporter,
     signal,
   }: { textDecoding: TextDecoding; reporter: Reporter; signal: AbortSignal },
-): Promise<LoadedSubtitles | null> {
+): Promise<TrackSource | null> {
   const params = { file: file.name };
   if (file.size > MAX_SUBTITLE_BYTES) {
     reporter.report({ code: "sub.too-large", params });

@@ -10,6 +10,7 @@ import { NAMED_COLOURS } from "../../core/subtitles/srt/named-colours.ts";
 import { AppHarness } from "../../core/testing/app-harness.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import SubtitleLayer from "./SubtitleLayer.svelte";
+import { bottomOfText, cueBlocks, cueTexts } from "./testing/cues.ts";
 
 /**
  * The layer over a video whose Track 1 holds `srt`, at 1.5 s of it; its picture
@@ -26,14 +27,6 @@ async function renderLayer(srt: string, pictureSize?: PictureSize | null) {
   harness.engine.seekTo(1_500);
   return { harness, screen };
 }
-
-/** The blocks of the Cues on the screen, in the order of the document. */
-const cueBlocks = () => [
-  ...page.getByTestId("subtitles").element().querySelectorAll("p"),
-];
-
-/** The texts of the Cues on the screen, in the order of the document. */
-const cueTexts = () => cueBlocks().map((block) => block.textContent);
 
 /** An SRT block from `start` to `end`, in whole seconds. */
 const block = (start: number, end: number, text: string) =>
@@ -80,9 +73,6 @@ function textBoxes(): DOMRect[] {
 /** The font size of the first run on the screen, in CSS px. */
 const fontSize = () =>
   parseFloat(getComputedStyle(cueBlocks()[0]!.querySelector("span")!).fontSize);
-
-/** Where the lowest Cue ends on the screen, from the top of the window. */
-const bottomOfText = () => cueBlocks()[0]!.getBoundingClientRect().bottom;
 
 /** The sides of the widest of the lines of the first Cue. */
 function sidesOfText(): { left: number; right: number } {
