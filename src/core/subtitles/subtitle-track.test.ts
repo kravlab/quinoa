@@ -20,18 +20,23 @@ function openTrack({ timeMs = 0 } = {}) {
   const playback = createValue({ ...INITIAL_PLAYBACK, timeMs });
   const controller = createSubtitleTrack({
     fileName: "film.srt",
-    cues: [first, second],
+    reading: {
+      encoding: { encoding: "UTF-8", chosenBy: "utf-8" },
+      cues: [first, second],
+      problems: [],
+    },
+    fontSizePercent: 6.5,
     playback,
   });
   return { playback, controller, track: controller.track };
 }
 
 describe("createSubtitleTrack", () => {
-  it("has the file name and the default font size (SUB-40)", () => {
+  it("has the file name and the font size it is given", () => {
     const { track } = openTrack();
 
     expect(track.fileName).toBe("film.srt");
-    expect(track.fontSizePercent).toBe(5);
+    expect(read(track.fontSizePercent)).toBe(6.5);
   });
 
   it("has the Active Cues of the time it starts at", () => {

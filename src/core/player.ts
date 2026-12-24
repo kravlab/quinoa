@@ -14,8 +14,8 @@ import {
 import { VideoOpenError, type PlayerEngine } from "./player-engine.ts";
 import type { Reporter } from "./reporter.ts";
 import { DEFAULT_SOUND, type Sound } from "./sound.ts";
+import type { SubtitleDecoding } from "./subtitles/decoding.ts";
 import { findSameNameSrt } from "./subtitles/same-name.ts";
-import type { TextDecoding } from "./text-decoding.ts";
 import { isVideoFile } from "./video-files.ts";
 
 export type { PlaybackSession };
@@ -53,12 +53,12 @@ export interface PlayerController {
 /** A player without a Playback session. */
 export function createPlayer({
   createEngine,
-  textDecoding,
+  subtitleDecoding,
   reporter,
   notices,
 }: {
   createEngine: (file: PickedFile) => PlayerEngine;
-  textDecoding: TextDecoding;
+  subtitleDecoding: SubtitleDecoding;
   reporter: Reporter;
   notices: Notices;
 }): PlayerController {
@@ -108,20 +108,19 @@ export function createPlayer({
           // The session starts with what the sound is now, which may have
           // changed while the video loaded.
           sound,
-          textDecoding,
+          subtitleDecoding,
           reporter,
+          notices,
         });
         current = next;
         playbackSession.set(next.session);
+        // Its tracks take away the Notices about them. The new SRT file is not
+        // read yet, so the Notices about it are still to come.
         previous?.close();
-        // A video is open now, so what kept one from opening is gone, and so is
-        // the track of the replaced session with what was wrong with its file
-        // (ERR-6). The new SRT file is not read yet, so its Notice stays.
+        // A video is open now, so what kept one from opening is gone (ERR-6).
         openFailure.set(null);
         notices.closeAll("open.no-single-video");
         notices.closeAll("open.video-cannot-open");
-        notices.closeAll("sub.unparsable");
-        notices.closeAll("sub.partly-skipped");
         return next;
       };
       /** The session of this pick; null when its video does not open. */
@@ -144,7 +143,7 @@ export function createPlayer({
       }
       // Only for a video that has opened (OPEN-7); it is playable by now. Out of
       // the `try`, so that a bug here is not taken for a cancelled opening.
-      if (subtitles) await opened?.loadTrack1(subtitles);
+      if (subtitles) await opened?.trackPlaces[1].load(subtitles);
     },
   };
 }

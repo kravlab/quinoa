@@ -1,0 +1,885 @@
+1
+00:00:01,000 --> 00:00:03,500
+Cet été-là, la vieille boulangerie a fermé ses volets.
+
+2
+00:00:04,000 --> 00:00:06,500
+Hélène était déjà réveillée, bien avant le lever du soleil.
+
+3
+00:00:07,000 --> 00:00:09,500
+Elle chercha ses lunettes sur la table de nuit.
+
+4
+00:00:10,000 --> 00:00:12,500
+Dehors, les mouettes se disputaient un morceau de pain.
+
+5
+00:00:13,000 --> 00:00:15,500
+« Tu es encore debout à cette heure ? »
+
+6
+00:00:16,000 --> 00:00:18,500
+Je n'arrive pas à dormir,
+avoua-t-elle.
+
+7
+00:00:19,000 --> 00:00:21,500
+Son frère préparait du café en bâillant.
+
+8
+00:00:22,000 --> 00:00:24,500
+La cuisine sentait la cannelle et le beurre fondu.
+
+9
+00:00:25,000 --> 00:00:27,500
+Qu'est-ce que tu comptes faire aujourd'hui ?
+
+10
+00:00:28,000 --> 00:00:30,500
+Aller à la mairie, répondit-elle, et demander des explications.
+
+11
+00:00:31,000 --> 00:00:33,500
+Ils ne vont pas te recevoir sans rendez-vous.
+
+12
+00:00:34,000 --> 00:00:36,500
+Alors j'attendrai sur les marches jusqu'à ce soir.
+
+13
+00:00:37,000 --> 00:00:39,500
+Marcel haussa les épaules et lui tendit une tasse.
+
+14
+00:00:40,000 --> 00:00:42,500
+Tu es plus têtue que grand-mère,
+tu sais ?
+
+15
+00:00:43,000 --> 00:00:45,500
+C'est le plus beau compliment
+que tu m'aies jamais fait.
+
+16
+00:00:46,000 --> 00:00:48,500
+La radio annonçait de la pluie pour l'après-midi.
+
+17
+00:00:49,000 --> 00:00:51,500
+Elle enfila son manteau vert et sortit sans parapluie.
+
+18
+00:00:52,000 --> 00:00:54,500
+Au coin de la rue, le facteur la salua.
+
+19
+00:00:55,000 --> 00:00:57,500
+Vous avez une lettre,
+mademoiselle. Elle vient de loin.
+
+20
+00:00:58,000 --> 00:01:00,500
+Donnez-la-moi, je la lirai en chemin.
+
+21
+00:01:01,000 --> 00:01:03,500
+L'enveloppe était froissée,
+l'écriture presque effacée.
+
+22
+00:01:04,000 --> 00:01:06,500
+« Chère Hélène, je rentre au début de l'automne. »
+
+23
+00:01:07,000 --> 00:01:09,500
+Elle relut la phrase trois fois de suite.
+
+24
+00:01:10,000 --> 00:01:12,500
+Son cœur battait beaucoup trop vite.
+
+25
+00:01:13,000 --> 00:01:15,500
+Pourquoi maintenant,
+après tant d'années de silence ?
+
+26
+00:01:16,000 --> 00:01:18,500
+La mairie ouvrait ses portes à neuf heures précises.
+
+27
+00:01:19,000 --> 00:01:21,500
+Un employé rangeait des dossiers derrière le guichet.
+
+28
+00:01:22,000 --> 00:01:24,500
+Bonjour, je voudrais parler à quelqu'un du cadastre.
+
+29
+00:01:25,000 --> 00:01:27,500
+Le bureau est fermé pour cause de travaux.
+
+30
+00:01:28,000 --> 00:01:30,500
+Des travaux ?
+Je ne vois ni échelle ni peinture.
+
+31
+00:01:31,000 --> 00:01:33,500
+Revenez la semaine prochaine, s'il vous plaît.
+
+32
+00:01:34,000 --> 00:01:36,500
+Non, monsieur. La semaine prochaine,
+il sera trop tard.
+
+33
+00:01:37,000 --> 00:01:39,500
+Il soupira, puis décrocha le téléphone.
+
+34
+00:01:40,000 --> 00:01:42,500
+Asseyez-vous là, près de la fenêtre.
+
+35
+00:01:43,000 --> 00:01:45,500
+L'horloge du couloir avançait de sept minutes.
+
+36
+00:01:46,000 --> 00:01:48,500
+Une femme âgée tricotait sur le banc d'à côté.
+
+37
+00:01:49,000 --> 00:01:51,500
+Vous attendez depuis longtemps ?
+Depuis lundi, ma petite.
+
+38
+00:01:52,000 --> 00:01:54,500
+Hélène crut d'abord à une plaisanterie.
+
+39
+00:01:55,000 --> 00:01:57,500
+On finit par connaître toutes les fissures du plafond.
+
+40
+00:01:58,000 --> 00:02:00,500
+Elle lui offrit la moitié de son croissant.
+
+41
+00:02:01,000 --> 00:02:03,500
+Vers midi,
+une porte s'ouvrit enfin.
+
+42
+00:02:04,000 --> 00:02:06,500
+Le maire avait les yeux fatigués et la cravate de travers.
+
+43
+00:02:07,000 --> 00:02:09,500
+Entrez, mais soyez brève, je vous en prie.
+
+44
+00:02:10,000 --> 00:02:12,500
+La boulangerie appartient à notre famille depuis quatre générations.
+
+45
+00:02:13,000 --> 00:02:15,500
+Personne ne conteste cela.
+Le problème, c'est la toiture.
+
+46
+00:02:16,000 --> 00:02:18,500
+Elle menace de s'écrouler sur le trottoir.
+
+47
+00:02:19,000 --> 00:02:21,500
+Combien de temps avons-nous pour la réparer ?
+
+48
+00:02:22,000 --> 00:02:24,500
+Six semaines,
+pas un jour de plus.
+
+49
+00:02:25,000 --> 00:02:27,500
+Six semaines ! C'est presque impossible.
+
+50
+00:02:28,000 --> 00:02:30,500
+Je regrette sincèrement,
+croyez-moi.
+
+51
+00:02:31,000 --> 00:02:33,500
+En sortant, elle donna un coup de pied dans un caillou.
+
+52
+00:02:34,000 --> 00:02:36,500
+La pluie commença exactement au milieu de la place.
+
+53
+00:02:37,000 --> 00:02:39,500
+Elle se réfugia sous l'auvent du fleuriste.
+
+54
+00:02:40,000 --> 00:02:42,500
+Tu vas attraper froid,
+ma pauvre !
+
+55
+00:02:43,000 --> 00:02:45,500
+C'était Noémie, les bras chargés de tulipes.
+
+56
+00:02:46,000 --> 00:02:48,500
+Viens te sécher,
+j'ai du thé dans l'arrière-boutique.
+
+57
+00:02:49,000 --> 00:02:51,500
+Les deux amies s'installèrent entre les seaux d'eau.
+
+58
+00:02:52,000 --> 00:02:54,500
+Raconte-moi tout depuis le début.
+
+59
+00:02:55,000 --> 00:02:57,500
+Le toit, l'argent, le délai,
+et maintenant cette lettre.
+
+60
+00:02:58,000 --> 00:03:00,500
+Quelle lettre ? Ne me dis pas que c'est lui.
+
+61
+00:03:01,000 --> 00:03:03,500
+Si. Il revient.
+
+62
+00:03:04,000 --> 00:03:06,500
+Noémie faillit renverser la théière.
+
+63
+00:03:07,000 --> 00:03:09,500
+Après ce qu'il t'a fait,
+il ose écrire ?
+
+64
+00:03:10,000 --> 00:03:12,500
+Il n'a rien fait, justement. Il est parti.
+
+65
+00:03:13,000 --> 00:03:15,500
+Et toi, tu as gardé la clé de son atelier.
+
+66
+00:03:16,000 --> 00:03:18,500
+Il fallait bien que quelqu'un arrose les plantes.
+
+67
+00:03:19,000 --> 00:03:21,500
+Pendant huit ans ?
+Voyons, Hélène.
+
+68
+00:03:22,000 --> 00:03:24,500
+Elle regarda ses chaussures détrempées sans répondre.
+
+69
+00:03:25,000 --> 00:03:27,500
+L'important, c'est de sauver la boulangerie.
+
+70
+00:03:28,000 --> 00:03:30,500
+Mon cousin est couvreur, je peux l'appeler.
+
+71
+00:03:31,000 --> 00:03:33,500
+Il demandera une fortune.
+
+72
+00:03:34,000 --> 00:03:36,500
+Il adore les brioches à la fleur d'oranger.
+
+73
+00:03:37,000 --> 00:03:39,500
+Alors nous le paierons en brioches,
+dit-elle en souriant.
+
+74
+00:03:40,000 --> 00:03:42,500
+Le soir même, toute la famille se réunit.
+
+75
+00:03:43,000 --> 00:03:45,500
+Oncle Gaston avait apporté sa calculatrice et son accordéon.
+
+76
+00:03:46,000 --> 00:03:48,500
+La calculatrice d'abord,
+l'accordéon ensuite, ordonna Marcel.
+
+77
+00:03:49,000 --> 00:03:51,500
+Il nous manque environ douze mille euros.
+
+78
+00:03:52,000 --> 00:03:54,500
+Je peux vendre ma moto.
+Elle ne démarre même pas.
+
+79
+00:03:55,000 --> 00:03:57,500
+Les collectionneurs aiment les choses qui ne démarrent pas.
+
+80
+00:03:58,000 --> 00:04:00,500
+Maman ne disait rien ; elle pliait des serviettes.
+
+81
+00:04:01,000 --> 00:04:03,500
+Votre père aurait organisé une fête,
+murmura-t-elle.
+
+82
+00:04:04,000 --> 00:04:06,500
+Une fête ? Avec quel argent ?
+
+83
+00:04:07,000 --> 00:04:09,500
+Une fête où les gens paient leur part.
+
+84
+00:04:10,000 --> 00:04:12,500
+Le silence dura quelques secondes.
+
+85
+00:04:13,000 --> 00:04:15,500
+Puis tout le monde se mit à parler à la fois.
+
+86
+00:04:16,000 --> 00:04:18,500
+Des tartes, une tombola,
+un bal sur la place !
+
+87
+00:04:19,000 --> 00:04:21,500
+Et de la musique, naturellement.
+
+88
+00:04:22,000 --> 00:04:24,500
+Gaston saisit son accordéon sans demander la permission.
+
+89
+00:04:25,000 --> 00:04:27,500
+Les voisins frappèrent au mur,
+puis finirent par venir.
+
+90
+00:04:28,000 --> 00:04:30,500
+Le lendemain, des affiches couvraient tout le quartier.
+
+91
+00:04:31,000 --> 00:04:33,500
+La couleur bavait un peu à cause de l'humidité.
+
+92
+00:04:34,000 --> 00:04:36,500
+On lisait quand même « Grande fête de la farine ».
+
+93
+00:04:37,000 --> 00:04:39,500
+Le pharmacien promit trois bouteilles de sirop de fraise.
+
+94
+00:04:40,000 --> 00:04:42,500
+La coiffeuse proposa des coupes à moitié prix.
+
+95
+00:04:43,000 --> 00:04:45,500
+Même le vieux Baptiste offrit un jambon entier.
+
+96
+00:04:46,000 --> 00:04:48,500
+D'habitude,
+il ne donne pas l'heure.
+
+97
+00:04:49,000 --> 00:04:51,500
+Les gens sont étonnants quand on leur demande gentiment.
+
+98
+00:04:52,000 --> 00:04:54,500
+Hélène pétrissait la pâte jusqu'à minuit passé.
+
+99
+00:04:55,000 --> 00:04:57,500
+Ses poignets lui faisaient mal, mais elle continuait.
+
+100
+00:04:58,000 --> 00:05:00,500
+Tu devrais te reposer un peu, ma chérie.
+
+101
+00:05:01,000 --> 00:05:03,500
+Encore une fournée et je monte.
+
+102
+00:05:04,000 --> 00:05:06,500
+Tu as dit la même chose il y a deux heures.
+
+103
+00:05:07,000 --> 00:05:09,500
+Sa mère éteignit la lumière du magasin.
+
+104
+00:05:10,000 --> 00:05:12,500
+Dans l'obscurité,
+quelqu'un frappa doucement à la vitre.
+
+105
+00:05:13,000 --> 00:05:15,500
+Une silhouette se tenait sous le réverbère, une valise à la main.
+
+106
+00:05:16,000 --> 00:05:18,500
+Elle reconnut immédiatement sa façon de pencher la tête.
+
+107
+00:05:19,000 --> 00:05:21,500
+La boutique est fermée,
+lança-t-elle à travers la porte.
+
+108
+00:05:22,000 --> 00:05:24,500
+Je ne viens pas chercher du pain.
+
+109
+00:05:25,000 --> 00:05:27,500
+Que viens-tu chercher,
+alors ?
+
+110
+00:05:28,000 --> 00:05:30,500
+La permission de t'aider, si tu veux bien.
+
+111
+00:05:31,000 --> 00:05:33,500
+Théo avait les cheveux plus courts et le visage amaigri.
+
+112
+00:05:34,000 --> 00:05:36,500
+Tu avais dit à l'automne.
+Nous sommes en juillet.
+
+113
+00:05:37,000 --> 00:05:39,500
+J'ai pris un train plus tôt.
+J'avais peur de changer d'avis.
+
+114
+00:05:40,000 --> 00:05:42,500
+La clé est toujours sous le pot de géraniums.
+
+115
+00:05:43,000 --> 00:05:45,500
+Tu n'as rien déplacé ?
+
+116
+00:05:46,000 --> 00:05:48,500
+Ne te fais pas d'idées. J'arrose, c'est tout.
+
+117
+00:05:49,000 --> 00:05:51,500
+Le matin,
+Marcel le découvrit endormi sur les sacs de farine.
+
+118
+00:05:52,000 --> 00:05:54,500
+Qui a laissé entrer ce vagabond ?
+
+119
+00:05:55,000 --> 00:05:57,500
+Un charpentier, corrigea sa sœur. Gratuit, en plus.
+
+120
+00:05:58,000 --> 00:06:00,500
+Gratuit ? Dans ce cas,
+qu'il reste.
+
+121
+00:06:01,000 --> 00:06:03,500
+Théo grimpa sur le toit avec une prudence exagérée.
+
+122
+00:06:04,000 --> 00:06:06,500
+Les poutres sont pourries du côté nord.
+
+123
+00:06:07,000 --> 00:06:09,500
+On peut les remplacer ?
+Oui, mais il faudra du chêne.
+
+124
+00:06:10,000 --> 00:06:12,500
+Et le chêne, ça coûte les yeux de la tête.
+
+125
+00:06:13,000 --> 00:06:15,500
+Il y en a dans la grange de mon père.
+
+126
+00:06:16,000 --> 00:06:18,500
+Ton père ne t'adresse plus la parole.
+
+127
+00:06:19,000 --> 00:06:21,500
+Il ouvrira peut-être la porte,
+à défaut de la bouche.
+
+128
+00:06:22,000 --> 00:06:24,500
+Ils partirent ensemble dans la camionnette du fleuriste.
+
+129
+00:06:25,000 --> 00:06:27,500
+La route serpentait entre les champs de tournesols.
+
+130
+00:06:28,000 --> 00:06:30,500
+Aucun des deux n'osait rompre le silence.
+
+131
+00:06:31,000 --> 00:06:33,500
+Pourquoi n'as-tu jamais répondu à ma dernière lettre ?
+
+132
+00:06:34,000 --> 00:06:36,500
+Quelle lettre ? Je n'ai rien reçu depuis Noël.
+
+133
+00:06:37,000 --> 00:06:39,500
+Il freina brusquement au bord du fossé.
+
+134
+00:06:40,000 --> 00:06:42,500
+Je t'avais demandé de me rejoindre au printemps.
+
+135
+00:06:43,000 --> 00:06:45,500
+La vérité arrivait avec beaucoup de retard.
+
+136
+00:06:46,000 --> 00:06:48,500
+Démarre, dit-elle.
+Nous en parlerons plus tard.
+
+137
+00:06:49,000 --> 00:06:51,500
+Le père de Théo réparait une clôture derrière la ferme.
+
+138
+00:06:52,000 --> 00:06:54,500
+Il ne leva pas les yeux de son travail.
+
+139
+00:06:55,000 --> 00:06:57,500
+Il te faut quelque chose, je suppose.
+
+140
+00:06:58,000 --> 00:07:00,500
+Du bois, papa. C'est pour la boulangerie.
+
+141
+00:07:01,000 --> 00:07:03,500
+La boulangerie de la petite Hélène ?
+
+142
+00:07:04,000 --> 00:07:06,500
+Elle est devant vous,
+et elle a grandi.
+
+143
+00:07:07,000 --> 00:07:09,500
+Le vieil homme posa lentement son marteau.
+
+144
+00:07:10,000 --> 00:07:12,500
+Ta mère achetait son pain chez eux chaque samedi.
+
+145
+00:07:13,000 --> 00:07:15,500
+Prenez ce qu'il vous faut et ne me remerciez pas.
+
+146
+00:07:16,000 --> 00:07:18,500
+Théo voulut dire quelque chose, mais sa voix trembla.
+
+147
+00:07:19,000 --> 00:07:21,500
+Tu restes dîner,
+ou tu te sauves encore ?
+
+148
+00:07:22,000 --> 00:07:24,500
+Je reste, répondit le fils.
+Cette fois, je reste.
+
+149
+00:07:25,000 --> 00:07:27,500
+La semaine de la fête fut un véritable tourbillon.
+
+150
+00:07:28,000 --> 00:07:30,500
+Les enfants accrochaient des guirlandes aux platanes.
+
+151
+00:07:31,000 --> 00:07:33,500
+Il pleuvra samedi, prédisait le boucher d'un air sombre.
+
+152
+00:07:34,000 --> 00:07:36,500
+Il ne plut pas une seule goutte.
+
+153
+00:07:37,000 --> 00:07:39,500
+La place était noire de monde dès cinq heures.
+
+154
+00:07:40,000 --> 00:07:42,500
+Gaston joua la même valse onze fois.
+
+155
+00:07:43,000 --> 00:07:45,500
+Les tartes aux mûres disparurent avant le début du bal.
+
+156
+00:07:46,000 --> 00:07:48,500
+Combien avons-nous récolté ?
+Attends, je recompte.
+
+157
+00:07:49,000 --> 00:07:51,500
+Marcel étala les billets sur un tonneau renversé.
+
+158
+00:07:52,000 --> 00:07:54,500
+Neuf mille trois cents.
+
+159
+00:07:55,000 --> 00:07:57,500
+Ce n'est pas assez.
+
+160
+00:07:58,000 --> 00:08:00,500
+Noémie arriva en courant,
+une boîte à chaussures sous le bras.
+
+161
+00:08:01,000 --> 00:08:03,500
+Vous avez oublié la tombola, bande d'étourdis !
+
+162
+00:08:04,000 --> 00:08:06,500
+Qui a gagné la moto ?
+
+163
+00:08:07,000 --> 00:08:09,500
+Le maire.
+Il n'a pas l'air ravi.
+
+164
+00:08:10,000 --> 00:08:12,500
+La somme était là, à quelques pièces près.
+
+165
+00:08:13,000 --> 00:08:15,500
+La femme au tricot ajouta la dernière,
+très solennellement.
+
+166
+00:08:16,000 --> 00:08:18,500
+Ma petite, il ne faut jamais quitter le banc.
+
+167
+00:08:19,000 --> 00:08:21,500
+On rit, on pleura,
+on recommença à danser.
+
+168
+00:08:22,000 --> 00:08:24,500
+Théo invita Hélène près de la fontaine.
+
+169
+00:08:25,000 --> 00:08:27,500
+Je marche sur les pieds, je te préviens.
+
+170
+00:08:28,000 --> 00:08:30,500
+Je sais.
+J'ai une excellente mémoire.
+
+171
+00:08:31,000 --> 00:08:33,500
+Les lampions se balançaient dans la brise tiède.
+
+172
+00:08:34,000 --> 00:08:36,500
+Est-ce que tu repartiras en septembre ?
+
+173
+00:08:37,000 --> 00:08:39,500
+Ça dépend. As-tu besoin d'un charpentier à l'année ?
+
+174
+00:08:40,000 --> 00:08:42,500
+J'ai surtout besoin de quelqu'un qui réponde quand on l'appelle.
+
+175
+00:08:43,000 --> 00:08:45,500
+Il prit le temps de réfléchir sérieusement.
+
+176
+00:08:46,000 --> 00:08:48,500
+Alors parle fort, je suis parfois distrait.
+
+177
+00:08:49,000 --> 00:08:51,500
+Les travaux s'achevèrent la veille de l'échéance.
+
+178
+00:08:52,000 --> 00:08:54,500
+L'inspecteur examina chaque tuile avec une loupe.
+
+179
+00:08:55,000 --> 00:08:57,500
+Tout me paraît conforme,
+déclara-t-il à regret.
+
+180
+00:08:58,000 --> 00:09:00,500
+Voulez-vous goûter notre pain aux noix ?
+
+181
+00:09:01,000 --> 00:09:03,500
+Je ne devrais pas. Enfin… juste une tranche.
+
+182
+00:09:04,000 --> 00:09:06,500
+Le four fut rallumé à quatre heures du matin.
+
+183
+00:09:07,000 --> 00:09:09,500
+L'odeur chaude réveilla la rue entière.
+
+184
+00:09:10,000 --> 00:09:12,500
+La première cliente réclama deux baguettes bien cuites.
+
+185
+00:09:13,000 --> 00:09:15,500
+Hélène lui rendit la monnaie,
+les yeux brillants.
+
+186
+00:09:16,000 --> 00:09:18,500
+Sur l'étagère, la vieille photo de son père souriait.
+
+187
+00:09:19,000 --> 00:09:21,500
+Tu vois, papa,
+nous avons tenu bon.
+
+188
+00:09:22,000 --> 00:09:24,500
+Marcel cria que les croissants étaient en train de brûler.
+
+189
+00:09:25,000 --> 00:09:27,500
+La journée pouvait enfin commencer.
+
+190
+00:09:28,000 --> 00:09:30,500
+Au mois d'août, les volets furent repeints en bleu.
+
+191
+00:09:31,000 --> 00:09:33,500
+Noémie insista pour accrocher des géraniums à chaque fenêtre.
+
+192
+00:09:34,000 --> 00:09:36,500
+Tu transformes ma boulangerie en boutique de fleuriste !
+
+193
+00:09:37,000 --> 00:09:39,500
+Un peu de couleur n'a jamais tué personne.
+
+194
+00:09:40,000 --> 00:09:42,500
+Gaston composa une chanson sur les poutres en chêne.
+
+195
+00:09:43,000 --> 00:09:45,500
+Elle comptait dix-sept couplets,
+tous affreusement longs.
+
+196
+00:09:46,000 --> 00:09:48,500
+Les clients faisaient semblant de chercher leur monnaie.
+
+197
+00:09:49,000 --> 00:09:51,500
+Un mardi, le facteur apporta un pli officiel.
+
+198
+00:09:52,000 --> 00:09:54,500
+Encore la mairie ?
+Qu'est-ce qu'ils nous veulent ?
+
+199
+00:09:55,000 --> 00:09:57,500
+Ouvre donc avant d'imaginer le pire.
+
+200
+00:09:58,000 --> 00:10:00,500
+Le maire réclamait des nouvelles de sa moto.
+
+201
+00:10:01,000 --> 00:10:03,500
+Elle ne démarrait toujours pas, évidemment.
+
+202
+00:10:04,000 --> 00:10:06,500
+Théo proposa d'y jeter un coup d'œil dimanche.
+
+203
+00:10:07,000 --> 00:10:09,500
+Tu sais aussi réparer les moteurs,
+maintenant ?
+
+204
+00:10:10,000 --> 00:10:12,500
+J'ai appris beaucoup de choses loin d'ici.
+
+205
+00:10:13,000 --> 00:10:15,500
+Mais aucune ne valait cette cuisine, ajouta-t-il.
+
+206
+00:10:16,000 --> 00:10:18,500
+La mère d'Hélène fit mine de ne rien entendre.
+
+207
+00:10:19,000 --> 00:10:21,500
+Elle posa simplement une assiette de plus sur la table.
+
+208
+00:10:22,000 --> 00:10:24,500
+Quand les premières feuilles tombèrent, personne ne parla de départ.
+
+209
+00:10:25,000 --> 00:10:27,500
+Le pain de six heures était déjà vendu.

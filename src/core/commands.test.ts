@@ -24,6 +24,12 @@ function handlers(own: Partial<CommandHandlers> = {}): CommandHandlers {
     "app.escape": () => {},
     "app.open-file": () => {},
     "app.reload": () => {},
+    "sub.pick-file": () => {},
+    "sub.unload": () => {},
+    "sub.toggle-visible": () => {},
+    "sub.set-font-size": () => {},
+    "sub.set-encoding": () => {},
+    "sub.open-encoding": () => {},
     ...own,
   };
 }

@@ -9,6 +9,7 @@
   "scripts": {
     "format": "prettier --write .",
     "fixtures:video": "node scripts/video-fixtures.ts",
+    "fixtures:srt": "node scripts/srt-fixtures.ts",
     "gate": "pnpm run --sequential \"/^gate:/\"",
     "gate:format": "prettier --check .",
     "gate:lint": "eslint .",
@@ -35,6 +36,7 @@
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-svelte": "^3.24.1",
     "globals": "^17.15.1",
+    "iconv-lite": "0.7.3",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "prettier-plugin-svelte": "^4.2.0",
@@ -45,5 +47,8 @@
     "vite": "^8.4.5",
     "vitest": "^5.1.2",
     "vitest-browser-svelte": "^3.1.0"
+  },
+  "dependencies": {
+    "chardet": "2.2.1"
   }
 }

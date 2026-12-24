@@ -26,6 +26,7 @@ describe("createSystemFileAccess()", () => {
     const access = createSystemFileAccess(() => Promise.reject(cause));
 
     await expect(access.pick()).rejects.toBe(cause);
+    await expect(access.pickOne()).rejects.toBe(cause);
   });
 
   // Several files at once (OPEN-1), and nothing that hides a file type or lets
@@ -40,6 +41,19 @@ describe("createSystemFileAccess()", () => {
     await access.pick();
 
     expect(asked).toEqual({ multiple: true });
+  });
+
+  // The Subtitles menu takes one file for a track (PLAY-27).
+  it("asks for a dialog that takes one file for pickOne", async () => {
+    let asked: unknown;
+    const access = createSystemFileAccess((options) => {
+      asked = options;
+      return Promise.resolve([]);
+    });
+
+    await access.pickOne();
+
+    expect(asked).toEqual({ multiple: false });
   });
 
   // A file can be deleted or moved between the dialog and the reading of its
@@ -61,6 +75,20 @@ describe("createSystemFileAccess()", () => {
     ]);
     await expect(files[1]?.read(0, 1)).resolves.toEqual(new Uint8Array([2]));
     await expect(files[0]?.read(0, 1)).rejects.toMatchObject({
+      name: "NotFoundError",
+    });
+  });
+
+  it("gives a file that is gone as one that rejects in read for pickOne", async () => {
+    const directory = await temporaryDirectory();
+    const handle = await writeFile(directory, "gone.srt", new Uint8Array([1]));
+    await directory.removeEntry("gone.srt");
+    const access = createSystemFileAccess(() => Promise.resolve([handle]));
+
+    const file = await access.pickOne();
+
+    expect(file).toMatchObject({ name: "gone.srt", size: 0 });
+    await expect(file?.read(0, 1)).rejects.toMatchObject({
       name: "NotFoundError",
     });
   });

@@ -130,4 +130,23 @@ describe("createNotices", () => {
       "open.no-single-video",
     ]);
   });
+
+  it("closes only those of the code whose parameters are the given ones", () => {
+    const notices = createNotices();
+    const unparsable = (track: 1 | 2, file: string): Report => ({
+      code: "sub.unparsable",
+      params: { track, file },
+    });
+    const kept: Report[] = [
+      { code: "sub.wrong-encoding", params: { track: 1, file: "a.srt" } },
+      unparsable(2, "a.srt"),
+    ];
+    notices.add(unparsable(1, "a.srt"));
+    for (const report of kept) notices.add(report);
+    notices.add(unparsable(1, "b.srt"));
+
+    notices.closeAll("sub.unparsable", { track: 1 });
+
+    expect(shown(notices)).toMatchObject(kept.toReversed());
+  });
 });

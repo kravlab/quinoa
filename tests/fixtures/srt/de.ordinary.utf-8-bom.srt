@@ -1,0 +1,889 @@
+﻿1
+00:00:01,000 --> 00:00:03,500
+Über den Dächern hing früh ein grauer, kühler Nebel.
+
+2
+00:00:04,000 --> 00:00:06,500
+Jürgen öffnete das Fenster und hörte die Möwen schreien.
+
+3
+00:00:07,000 --> 00:00:09,500
+Heute sollte die alte Fähre zum letzten Mal fahren.
+
+4
+00:00:10,000 --> 00:00:12,500
+Er suchte seine Mütze unter dem Küchentisch.
+
+5
+00:00:13,000 --> 00:00:15,500
+„Bist du schon wieder vor dem Wecker wach?“
+
+6
+00:00:16,000 --> 00:00:18,500
+Ich habe die ganze Nacht kein Auge zugetan.
+
+7
+00:00:19,000 --> 00:00:21,500
+Seine Tochter goss heißes Wasser in die Kanne.
+
+8
+00:00:22,000 --> 00:00:24,500
+Der Kaffee schmeckte bitter und viel zu stark.
+
+9
+00:00:25,000 --> 00:00:27,500
+Was willst du denen im Rathaus eigentlich sagen?
+
+10
+00:00:28,000 --> 00:00:30,500
+Dass eine Brücke allein noch keinen Fluss ersetzt.
+
+11
+00:00:31,000 --> 00:00:33,500
+Das ergibt überhaupt keinen Sinn, Papa.
+
+12
+00:00:34,000 --> 00:00:36,500
+Bis neun Uhr fällt mir etwas Besseres ein.
+
+13
+00:00:37,000 --> 00:00:39,500
+Greta lächelte und schob ihm die Butter hin.
+
+14
+00:00:40,000 --> 00:00:42,500
+Du solltest wenigstens ein ordentliches Hemd anziehen.
+
+15
+00:00:43,000 --> 00:00:45,500
+Das blaue hat ein Loch,
+und das weiße gehört mir nicht.
+
+16
+00:00:46,000 --> 00:00:48,500
+Im Radio kündigten sie Sturm für den Abend an.
+
+17
+00:00:49,000 --> 00:00:51,500
+Er nahm den Schlüssel vom Haken und ging hinaus.
+
+18
+00:00:52,000 --> 00:00:54,500
+Am Steg wartete schon die Nachbarin mit ihrem Fahrrad.
+
+19
+00:00:55,000 --> 00:00:57,500
+Guten Morgen!
+Setzen Sie mich noch schnell über?
+
+20
+00:00:58,000 --> 00:01:00,500
+Steigen Sie ein,
+aber halten Sie sich gut fest.
+
+21
+00:01:01,000 --> 00:01:03,500
+Das Wasser war trübe und ungewöhnlich hoch.
+
+22
+00:01:04,000 --> 00:01:06,500
+Seit dreißig Jahren mache ich diese Strecke.
+
+23
+00:01:07,000 --> 00:01:09,500
+Haben Sie nie daran gedacht,
+etwas anderes zu tun?
+
+24
+00:01:10,000 --> 00:01:12,500
+Einmal wollte ich Bäcker werden,
+genau einen Nachmittag lang.
+
+25
+00:01:13,000 --> 00:01:15,500
+Die Frau lachte so laut, dass eine Ente aufflog.
+
+26
+00:01:16,000 --> 00:01:18,500
+Drüben stand ein junger Mann mit zwei Koffern.
+
+27
+00:01:19,000 --> 00:01:21,500
+Entschuldigung,
+fährt dieses Boot auch wirklich zurück?
+
+28
+00:01:22,000 --> 00:01:24,500
+Natürlich,
+was hätten Sie denn gedacht?
+
+29
+00:01:25,000 --> 00:01:27,500
+Ich suche das Haus meiner Großmutter.
+
+30
+00:01:28,000 --> 00:01:30,500
+Wie heißt sie denn?
+Hedwig Sommerfeld, glaube ich.
+
+31
+00:01:31,000 --> 00:01:33,500
+Jürgen ließ beinahe das Ruder fallen.
+
+32
+00:01:34,000 --> 00:01:36,500
+Die alte Hedwig ist im Frühling gestorben.
+
+33
+00:01:37,000 --> 00:01:39,500
+Das weiß ich.
+Deshalb bin ich ja hier.
+
+34
+00:01:40,000 --> 00:01:42,500
+Sie hat mir einen Brief und eine Karte hinterlassen.
+
+35
+00:01:43,000 --> 00:01:45,500
+Zeigen Sie mal her, meine Brille liegt zu Hause.
+
+36
+00:01:46,000 --> 00:01:48,500
+Auf dem Zettel war ein Apfelbaum gezeichnet.
+
+37
+00:01:49,000 --> 00:01:51,500
+Darunter stand: „Grabe dort,
+wo die Schaukel hing.“
+
+38
+00:01:52,000 --> 00:01:54,500
+Das klingt ja wie aus einem Kinderspiel.
+
+39
+00:01:55,000 --> 00:01:57,500
+Sie mochte Rätsel,
+erklärte der Junge verlegen.
+
+40
+00:01:58,000 --> 00:02:00,500
+Kommen Sie heute Abend zum Essen,
+dann suchen wir gemeinsam.
+
+41
+00:02:01,000 --> 00:02:03,500
+Im Rathaus roch es nach Bohnerwachs und nassem Mantel.
+
+42
+00:02:04,000 --> 00:02:06,500
+Der Beamte blätterte gelangweilt in seinen Unterlagen.
+
+43
+00:02:07,000 --> 00:02:09,500
+Die Entscheidung ist bereits gefallen, Herr Lindner.
+
+44
+00:02:10,000 --> 00:02:12,500
+Von wem,
+wenn ich fragen darf?
+
+45
+00:02:13,000 --> 00:02:15,500
+Vom Ausschuss für Verkehr und Grünflächen.
+
+46
+00:02:16,000 --> 00:02:18,500
+Sitzt da auch nur einer,
+der je gerudert ist?
+
+47
+00:02:19,000 --> 00:02:21,500
+Er räusperte sich und antwortete nicht.
+
+48
+00:02:22,000 --> 00:02:24,500
+Die Brücke wird im Oktober eröffnet.
+
+49
+00:02:25,000 --> 00:02:27,500
+Und was geschieht mit den Leuten am unteren Ufer?
+
+50
+00:02:28,000 --> 00:02:30,500
+Für sie verlängert sich der Weg um wenige Kilometer.
+
+51
+00:02:31,000 --> 00:02:33,500
+Für Frau Öztürk mit ihren Krücken ist das eine Weltreise.
+
+52
+00:02:34,000 --> 00:02:36,500
+Darüber wurde meines Wissens nicht gesprochen.
+
+53
+00:02:37,000 --> 00:02:39,500
+Dann sprechen wir jetzt darüber.
+
+54
+00:02:40,000 --> 00:02:42,500
+Ich habe um halb zehn den nächsten Termin.
+
+55
+00:02:43,000 --> 00:02:45,500
+Jürgen blieb einfach auf dem Stuhl sitzen.
+
+56
+00:02:46,000 --> 00:02:48,500
+Schön, ich habe heute nichts Dringendes vor.
+
+57
+00:02:49,000 --> 00:02:51,500
+Nach einer Stunde brachte die Sekretärin Kekse.
+
+58
+00:02:52,000 --> 00:02:54,500
+Sammeln Sie Unterschriften,
+flüsterte sie ihm zu.
+
+59
+00:02:55,000 --> 00:02:57,500
+Mit dreihundert Namen muss der Rat noch einmal beraten.
+
+60
+00:02:58,000 --> 00:03:00,500
+Warum sagt einem das denn niemand?
+
+61
+00:03:01,000 --> 00:03:03,500
+Weil niemand fragt.
+
+62
+00:03:04,000 --> 00:03:06,500
+Zu Hause räumte Greta die halbe Speisekammer aus.
+
+63
+00:03:07,000 --> 00:03:09,500
+Wer ist dieser Fremde,
+den du eingeladen hast?
+
+64
+00:03:10,000 --> 00:03:12,500
+Er heißt Florian und sucht einen vergrabenen Schatz.
+
+65
+00:03:13,000 --> 00:03:15,500
+Du hast wohl zu lange in der Sonne gestanden.
+
+66
+00:03:16,000 --> 00:03:18,500
+Es regnet seit Stunden, mein Schatz.
+
+67
+00:03:19,000 --> 00:03:21,500
+Pünktlich um sieben klopfte es an der Tür.
+
+68
+00:03:22,000 --> 00:03:24,500
+Der Junge hielt verlegen einen Strauß Löwenzahn in der Hand.
+
+69
+00:03:25,000 --> 00:03:27,500
+Die Blumenläden hatten alle schon geschlossen.
+
+70
+00:03:28,000 --> 00:03:30,500
+Greta stellte das Unkraut in ihr schönstes Glas.
+
+71
+00:03:31,000 --> 00:03:33,500
+Beim Essen erzählte er von seiner Arbeit als Uhrmacher.
+
+72
+00:03:34,000 --> 00:03:36,500
+Kann man davon heutzutage noch leben?
+
+73
+00:03:37,000 --> 00:03:39,500
+Mehr schlecht als recht,
+aber die Ruhe gefällt mir.
+
+74
+00:03:40,000 --> 00:03:42,500
+Hedwigs Garten war seit Monaten verwildert.
+
+75
+00:03:43,000 --> 00:03:45,500
+Brennnesseln wuchsen bis zum Fensterbrett.
+
+76
+00:03:46,000 --> 00:03:48,500
+Mit der Taschenlampe suchten sie den richtigen Baum.
+
+77
+00:03:49,000 --> 00:03:51,500
+Hier sind drei Apfelbäume,
+welcher soll es sein?
+
+78
+00:03:52,000 --> 00:03:54,500
+An diesem Ast hängt noch ein Stück Seil.
+
+79
+00:03:55,000 --> 00:03:57,500
+Florian stach den Spaten vorsichtig in die Erde.
+
+80
+00:03:58,000 --> 00:04:00,500
+Nach einer halben Stunde stieß er auf etwas Hartes.
+
+81
+00:04:01,000 --> 00:04:03,500
+Es war eine verrostete Keksdose mit buntem Deckel.
+
+82
+00:04:04,000 --> 00:04:06,500
+Mach sie auf,
+ich platze gleich vor Neugier!
+
+83
+00:04:07,000 --> 00:04:09,500
+Darin lagen Fotos,
+ein Ring und ein dickes Heft.
+
+84
+00:04:10,000 --> 00:04:12,500
+Kein Gold?
+Nein, nur eine Menge Papier.
+
+85
+00:04:13,000 --> 00:04:15,500
+Greta schlug die erste Seite behutsam auf.
+
+86
+00:04:16,000 --> 00:04:18,500
+Das sind Rezepte,
+lauter Kuchen und Eintöpfe.
+
+87
+00:04:19,000 --> 00:04:21,500
+Ganz hinten klebte ein vergilbter Vertrag.
+
+88
+00:04:22,000 --> 00:04:24,500
+Lies das mal, ich verstehe nur die Hälfte.
+
+89
+00:04:25,000 --> 00:04:27,500
+Die Gemeinde verpflichtet sich,
+die Überfahrt dauerhaft zu betreiben.
+
+90
+00:04:28,000 --> 00:04:30,500
+Unterschrieben und gestempelt,
+vor fast siebzig Jahren.
+
+91
+00:04:31,000 --> 00:04:33,500
+Gilt so etwas überhaupt noch?
+
+92
+00:04:34,000 --> 00:04:36,500
+Das muss eine Anwältin prüfen,
+keine Uhrmacher und Fährleute.
+
+93
+00:04:37,000 --> 00:04:39,500
+Meine Schulfreundin Sabine hat eine Kanzlei in der Kreisstadt.
+
+94
+00:04:40,000 --> 00:04:42,500
+Ruf sie an,
+bevor du es dir anders überlegst.
+
+95
+00:04:43,000 --> 00:04:45,500
+Sabine hörte geduldig zu und stellte kluge Fragen.
+
+96
+00:04:46,000 --> 00:04:48,500
+Macht euch keine allzu großen Hoffnungen.
+
+97
+00:04:49,000 --> 00:04:51,500
+Aber wegwerfen würde ich das Papier auf keinen Fall.
+
+98
+00:04:52,000 --> 00:04:54,500
+Bis zur Anhörung brauchte sie beglaubigte Abschriften.
+
+99
+00:04:55,000 --> 00:04:57,500
+Inzwischen zog Greta mit ihren Listen von Haus zu Haus.
+
+100
+00:04:58,000 --> 00:05:00,500
+Manche unterschrieben sofort, andere wollten erst diskutieren.
+
+101
+00:05:01,000 --> 00:05:03,500
+Der Metzger behauptete,
+die Brücke bringe neue Kundschaft.
+
+102
+00:05:04,000 --> 00:05:06,500
+Ihre Wurst verkauft sich auch ohne Beton.
+
+103
+00:05:07,000 --> 00:05:09,500
+Am Sonntag zählten sie zweihundertvierundsiebzig Namen.
+
+104
+00:05:10,000 --> 00:05:12,500
+Uns fehlen noch sechsundzwanzig.
+
+105
+00:05:13,000 --> 00:05:15,500
+Die Kinder aus der Siedlung dürfen nicht unterschreiben, oder?
+
+106
+00:05:16,000 --> 00:05:18,500
+Leider nein,
+sonst hätten wir längst gewonnen.
+
+107
+00:05:19,000 --> 00:05:21,500
+Florian schlug ein Fest am Anlegesteg vor.
+
+108
+00:05:22,000 --> 00:05:24,500
+Wer gratis übersetzt wird,
+unterschreibt vielleicht aus Dankbarkeit.
+
+109
+00:05:25,000 --> 00:05:27,500
+Das nennt man Bestechung,
+junger Mann.
+
+110
+00:05:28,000 --> 00:05:30,500
+Nur wenn es außerdem Kuchen gibt.
+
+111
+00:05:31,000 --> 00:05:33,500
+Natürlich gab es Kuchen, nach Hedwigs Rezept.
+
+112
+00:05:34,000 --> 00:05:36,500
+Die Schlange reichte bis hinauf zur Kirche.
+
+113
+00:05:37,000 --> 00:05:39,500
+Jürgen ruderte,
+bis ihm die Arme zitterten.
+
+114
+00:05:40,000 --> 00:05:42,500
+Lass mich übernehmen,
+du bist kreidebleich.
+
+115
+00:05:43,000 --> 00:05:45,500
+Du kannst ja nicht einmal geradeaus steuern.
+
+116
+00:05:46,000 --> 00:05:48,500
+Von wem ich das wohl gelernt habe?
+
+117
+00:05:49,000 --> 00:05:51,500
+Sie tauschten die Plätze,
+und das Boot schaukelte gefährlich.
+
+118
+00:05:52,000 --> 00:05:54,500
+Mitten auf dem Fluss fiel die Liste ins Wasser.
+
+119
+00:05:55,000 --> 00:05:57,500
+Nein, nein, nein! Halt sie fest!
+
+120
+00:05:58,000 --> 00:06:00,500
+Florian sprang mit Schuhen und Jacke hinterher.
+
+121
+00:06:01,000 --> 00:06:03,500
+Prustend tauchte er wieder auf,
+das Brett über dem Kopf.
+
+122
+00:06:04,000 --> 00:06:06,500
+Nur die letzte Seite war durchweicht.
+
+123
+00:06:07,000 --> 00:06:09,500
+Sie legten die Blätter zum Trocknen neben den Ofen.
+
+124
+00:06:10,000 --> 00:06:12,500
+Du hättest ertrinken können,
+du Dummkopf!
+
+125
+00:06:13,000 --> 00:06:15,500
+Greta klang wütender,
+als sie wollte.
+
+126
+00:06:16,000 --> 00:06:18,500
+Er nieste dreimal und grinste zufrieden.
+
+127
+00:06:19,000 --> 00:06:21,500
+Am Abend der Sitzung war der Saal überfüllt.
+
+128
+00:06:22,000 --> 00:06:24,500
+Die Bürgermeisterin bat mehrmals um Ruhe.
+
+129
+00:06:25,000 --> 00:06:27,500
+Uns liegen dreihundertacht gültige Unterschriften vor.
+
+130
+00:06:28,000 --> 00:06:30,500
+Sabine erhob sich und überreichte eine Mappe.
+
+131
+00:06:31,000 --> 00:06:33,500
+Außerdem gibt es diese Vereinbarung,
+die nie gekündigt wurde.
+
+132
+00:06:34,000 --> 00:06:36,500
+Ein Raunen ging durch die Reihen.
+
+133
+00:06:37,000 --> 00:06:39,500
+Der Beamte wurde erst rot und dann sehr blass.
+
+134
+00:06:40,000 --> 00:06:42,500
+Wir bitten um eine kurze Unterbrechung.
+
+135
+00:06:43,000 --> 00:06:45,500
+Draußen auf dem Flur warteten alle schweigend.
+
+136
+00:06:46,000 --> 00:06:48,500
+Jürgen knetete seine Mütze zwischen den Fingern.
+
+137
+00:06:49,000 --> 00:06:51,500
+Und wenn sie trotzdem Nein sagen?
+
+138
+00:06:52,000 --> 00:06:54,500
+Dann klagen wir,
+aber höflich.
+
+139
+00:06:55,000 --> 00:06:57,500
+Kurz vor Mitternacht kam der Rat zurück.
+
+140
+00:06:58,000 --> 00:07:00,500
+Die Fähre bleibt vorläufig in Betrieb, an fünf Tagen wöchentlich.
+
+141
+00:07:01,000 --> 00:07:03,500
+Vorläufig heißt bei uns meistens für immer.
+
+142
+00:07:04,000 --> 00:07:06,500
+Er umarmte versehentlich sogar den Beamten.
+
+143
+00:07:07,000 --> 00:07:09,500
+Am nächsten Morgen schien endlich wieder die Sonne.
+
+144
+00:07:10,000 --> 00:07:12,500
+Eine Gans stolzierte über den Steg,
+als gehöre er ihr.
+
+145
+00:07:13,000 --> 00:07:15,500
+Florian stand mit gepackten Koffern am Ufer.
+
+146
+00:07:16,000 --> 00:07:18,500
+Fährt dein Zug nicht erst am Nachmittag?
+
+147
+00:07:19,000 --> 00:07:21,500
+Ich wollte mich in Ruhe verabschieden.
+
+148
+00:07:22,000 --> 00:07:24,500
+Die Werkstatt neben der Apotheke steht übrigens leer.
+
+149
+00:07:25,000 --> 00:07:27,500
+Woher weißt du das so genau?
+
+150
+00:07:28,000 --> 00:07:30,500
+Ich habe gestern zufällig nach der Miete gefragt.
+
+151
+00:07:31,000 --> 00:07:33,500
+Zufällig also, soso.
+
+152
+00:07:34,000 --> 00:07:36,500
+Er stellte die Koffer ins Gras und setzte sich.
+
+153
+00:07:37,000 --> 00:07:39,500
+Vielleicht sollte ich mir die Räume wenigstens ansehen.
+
+154
+00:07:40,000 --> 00:07:42,500
+Vielleicht solltest du vorher trockene Socken anziehen.
+
+155
+00:07:43,000 --> 00:07:45,500
+Jürgen löste das Tau und pfiff leise vor sich hin.
+
+156
+00:07:46,000 --> 00:07:48,500
+Auf der anderen Seite winkte schon Frau Öztürk.
+
+157
+00:07:49,000 --> 00:07:51,500
+Beeilen Sie sich,
+mein Brot wird sonst alt!
+
+158
+00:07:52,000 --> 00:07:54,500
+Gemächlich glitt das Boot in die Strömung hinaus.
+
+159
+00:07:55,000 --> 00:07:57,500
+Im Juli bekam die Fähre einen frischen,
+grünen Anstrich.
+
+160
+00:07:58,000 --> 00:08:00,500
+Greta nähte Kissen für die harten Holzbänke.
+
+161
+00:08:01,000 --> 00:08:03,500
+Wir sind doch kein schwimmendes Wohnzimmer!
+
+162
+00:08:04,000 --> 00:08:06,500
+Ein bisschen Bequemlichkeit hat noch niemandem geschadet.
+
+163
+00:08:07,000 --> 00:08:09,500
+Die Bäckerei lieferte jeden Morgen warme Brötchen an Bord.
+
+164
+00:08:10,000 --> 00:08:12,500
+Plötzlich wollten sogar Ausflügler aus der Kreisstadt mitfahren.
+
+165
+00:08:13,000 --> 00:08:15,500
+An manchen Tagen standen sie bis zur Straße Schlange.
+
+166
+00:08:16,000 --> 00:08:18,500
+Frau Öztürk führte nebenbei die Strichliste.
+
+167
+00:08:19,000 --> 00:08:21,500
+Heute waren es schon einundsechzig Fahrgäste, und kein einziger seekrank.
+
+168
+00:08:22,000 --> 00:08:24,500
+Der Beamte erschien eines Dienstags mit seinem Dackel.
+
+169
+00:08:25,000 --> 00:08:27,500
+Kommen Sie,
+um uns wieder Ärger zu machen?
+
+170
+00:08:28,000 --> 00:08:30,500
+Ich möchte bloß ans andere Ufer,
+wenn Sie gestatten.
+
+171
+00:08:31,000 --> 00:08:33,500
+Er bezahlte mit einem großen Schein und wartete nicht aufs Wechselgeld.
+
+172
+00:08:34,000 --> 00:08:36,500
+Florians Werkstatt öffnete an einem verregneten Montag.
+
+173
+00:08:37,000 --> 00:08:39,500
+Über der Tür tickte eine riesige Kuckucksuhr.
+
+174
+00:08:40,000 --> 00:08:42,500
+Leider ging sie zwölf Minuten nach.
+
+175
+00:08:43,000 --> 00:08:45,500
+Ein Uhrmacher ohne richtige Zeit,
+das fängt ja gut an.
+
+176
+00:08:46,000 --> 00:08:48,500
+Die gehört einem Kunden, verteidigte er sich beleidigt.
+
+177
+00:08:49,000 --> 00:08:51,500
+Abends reparierte er nebenbei den Motor der Winde.
+
+178
+00:08:52,000 --> 00:08:54,500
+Wo hast du denn das wieder gelernt?
+
+179
+00:08:55,000 --> 00:08:57,500
+Aus Büchern,
+und aus ziemlich vielen Fehlern.
+
+180
+00:08:58,000 --> 00:09:00,500
+Sabine schickte ihre Rechnung mit einem freundlichen Gruß.
+
+181
+00:09:01,000 --> 00:09:03,500
+Statt Geld verlangte sie zehn kostenlose Überfahrten.
+
+182
+00:09:04,000 --> 00:09:06,500
+Jürgen rundete großzügig auf zwanzig auf.
+
+183
+00:09:07,000 --> 00:09:09,500
+Du wirst noch als Wohltäter in die Zeitung kommen.
+
+184
+00:09:10,000 --> 00:09:12,500
+Bloß nicht,
+dann muss ich mich rasieren.
+
+185
+00:09:13,000 --> 00:09:15,500
+Der Reporter kam trotzdem,
+mitsamt seiner Kamera.
+
+186
+00:09:16,000 --> 00:09:18,500
+Auf dem Bild sieht man vor allem die Gans.
+
+187
+00:09:19,000 --> 00:09:21,500
+Greta rahmte den Artikel ein und hängte ihn auf.
+
+188
+00:09:22,000 --> 00:09:24,500
+Daneben steckte sie den Zettel mit dem Apfelbaum.
+
+189
+00:09:25,000 --> 00:09:27,500
+Hedwig hätte sich darüber königlich amüsiert.
+
+190
+00:09:28,000 --> 00:09:30,500
+Vermutlich hat sie alles genau so geplant.
+
+191
+00:09:31,000 --> 00:09:33,500
+Glaubst du wirklich an so etwas?
+
+192
+00:09:34,000 --> 00:09:36,500
+Ich glaube an ihre Sturheit, das genügt.
+
+193
+00:09:37,000 --> 00:09:39,500
+Im September färbten sich die Blätter am Ufer gelb.
+
+194
+00:09:40,000 --> 00:09:42,500
+Florian trug noch immer keine passenden Socken.
+
+195
+00:09:43,000 --> 00:09:45,500
+Dafür besaß er jetzt einen eigenen Briefkasten.
+
+196
+00:09:46,000 --> 00:09:48,500
+Die Leute grüßten ihn beim Namen.
+
+197
+00:09:49,000 --> 00:09:51,500
+Manchmal half er beim Anlegen und verhedderte das Seil.
+
+198
+00:09:52,000 --> 00:09:54,500
+Aus dir wird nie ein Fährmann.
+
+199
+00:09:55,000 --> 00:09:57,500
+Muss ja auch nicht,
+einer in der Familie reicht.
+
+200
+00:09:58,000 --> 00:10:00,500
+Jürgen tat,
+als hätte er das Wort überhört.
+
+201
+00:10:01,000 --> 00:10:03,500
+Später stellte er einen dritten Teller auf den Tisch.
+
+202
+00:10:04,000 --> 00:10:06,500
+Greta bemerkte es und schwieg ausnahmsweise.
+
+203
+00:10:07,000 --> 00:10:09,500
+Die Brücke wurde übrigens pünktlich fertig.
+
+204
+00:10:10,000 --> 00:10:12,500
+Sie ist sehr hübsch,
+vor allem von unten.
+
+205
+00:10:13,000 --> 00:10:15,500
+Vom Boot aus winken wir den Autos zu.
+
+206
+00:10:16,000 --> 00:10:18,500
+Kaum jemand winkt zurück.
+
+207
+00:10:19,000 --> 00:10:21,500
+Morgen früh um sechs geht es wieder los.
+
+208
+00:10:22,000 --> 00:10:24,500
+Vergiss nicht, den Wecker zu stellen.
+
+209
+00:10:25,000 --> 00:10:27,500
+Wozu? Ich bin sowieso vorher wach.
+
+210
+00:10:28,000 --> 00:10:30,500
+Dann koch wenigstens nicht wieder so starken Kaffee.

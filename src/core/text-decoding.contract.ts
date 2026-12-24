@@ -118,9 +118,29 @@ export function describeTextDecodingContract(
       { label: "utf-16le", bytes: [0xe9, 0x00] },
       { label: "Utf-16Be", bytes: [0x00, 0xe9] },
       { label: "WINDOWS-1252", bytes: [0xe9] },
+      { label: "ISO-8859-1", bytes: [0xe9] },
     ])("takes the label $label", ({ label, bytes }) => {
       expect(create().decode(of(...bytes), label)).toBe("\u00e9");
     });
+
+    it.each([
+      { label: "UTF-8", name: "utf-8" },
+      { label: "Utf-16Le", name: "utf-16le" },
+      { label: "UTF-16BE", name: "utf-16be" },
+      { label: "Windows-1252", name: "windows-1252" },
+      { label: "ISO-8859-1", name: "windows-1252" },
+    ])("names $name the encoding of $label", ({ label, name }) => {
+      expect(create().nameOf(label)).toBe(name);
+    });
+
+    // UTF-32 is no encoding of the Standard, and the label of a replaced one
+    // is refused.
+    it.each(["utf-9", "UTF-32", "ISO-2022-KR", ""])(
+      'has no name for "%s"',
+      (label) => {
+        expect(create().nameOf(label)).toBeNull();
+      },
+    );
 
     it("throws a RangeError for a label that is not one", () => {
       const decoding = create();

@@ -26,4 +26,10 @@ export interface FileAccess {
    * name, size 0 and a `read` that rejects.
    */
   pick(): Promise<readonly PickedFile[]>;
+  /**
+   * Shows one dialog that takes one file (PLAY-27). Resolves to it, or to null
+   * when the user closes the dialog without a choice. A file that can no longer
+   * be read is given as `pick` gives it.
+   */
+  pickOne(): Promise<PickedFile | null>;
 }

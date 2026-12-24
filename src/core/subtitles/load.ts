@@ -1,36 +1,38 @@
 // How a picked subtitle file becomes the content of a Subtitle track.
 import type { PickedFile } from "../file-access.ts";
 import type { Reporter } from "../reporter.ts";
-import type { TextDecoding } from "../text-decoding.ts";
-import { decodeSubtitles, type DecodedSubtitles } from "./decoding.ts";
+import { decodeSubtitles, type SubtitleDecoding } from "./decoding.ts";
 import { findFormat } from "./formats.ts";
-import type { Cue } from "./model.ts";
-
-/** What a Subtitle track is made of. */
-export interface TrackSource {
-  /** The content of the file, kept to be decoded again (SUB-6). */
-  readonly bytes: Uint8Array;
-  readonly decoded: DecodedSubtitles;
-  /** In model order. */
-  readonly cues: readonly Cue[];
-}
+import { readSource, type TrackReading, type TrackSource } from "./reading.ts";
+import type { TrackNumber } from "./track-number.ts";
 
 /** A larger subtitle file is rejected unread (SUB-10). */
 export const MAX_SUBTITLE_BYTES = 10 * 1024 * 1024;
 
 /**
- * Reads, decodes and parses `file`, and reports what is wrong with it. Null when
- * there is nothing to make a track of (SUB-12), and also when `signal` fired
- * during the read: then nobody waits for the file, and nothing is reported.
+ * Reads `file` for the place `track` and decodes it in the encoding chosen
+ * automatically. When there is nothing to make a track of, it reports why and
+ * gives null (SUB-12). It also gives null when `signal` fired during the read:
+ * then nobody waits for the file, and nothing is reported. What is wrong with
+ * the text is not reported but part of the reading.
  */
 export async function loadTrackSource(
   file: PickedFile,
   {
-    textDecoding,
+    track,
+    subtitleDecoding,
     reporter,
     signal,
-  }: { textDecoding: TextDecoding; reporter: Reporter; signal: AbortSignal },
-): Promise<TrackSource | null> {
+  }: {
+    track: TrackNumber;
+    subtitleDecoding: SubtitleDecoding;
+    reporter: Reporter;
+    signal: AbortSignal;
+  },
+): Promise<{
+  readonly source: TrackSource;
+  readonly reading: TrackReading;
+} | null> {
   const params = { file: file.name };
   if (file.size > MAX_SUBTITLE_BYTES) {
     reporter.report({ code: "sub.too-large", params });
@@ -46,21 +48,12 @@ export async function loadTrackSource(
     return null;
   }
   if (signal.aborted) return null;
-  const decoded = decodeSubtitles(bytes, textDecoding);
+  const decoded = decodeSubtitles(bytes, subtitleDecoding);
   const format = findFormat(file.name, decoded.text);
   if (!format) {
     reporter.report({ code: "sub.format-not-recognized", params });
     return null;
   }
-  const { cues, skipped } = format.parse(decoded.text);
-  if (cues.length === 0) {
-    // The track stays, empty, with its bytes, to be read as another encoding.
-    reporter.report({ code: "sub.unparsable", params });
-  } else if (skipped) {
-    reporter.report({
-      code: "sub.partly-skipped",
-      params: { ...params, ...skipped },
-    });
-  }
-  return { bytes, decoded, cues };
+  const source = { track, fileName: file.name, bytes, format };
+  return { source, reading: readSource(source, decoded) };
 }

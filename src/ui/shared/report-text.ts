@@ -23,6 +23,7 @@ export function reportText({ code, params }: Report): string {
     case "sub.format-not-recognized":
     case "sub.too-large":
     case "sub.unparsable":
+    case "sub.wrong-encoding":
       return t(`code.${code}`, { file: params.file });
     case "sub.partly-skipped": {
       const { file, count, firstLine } = params;

@@ -1,6 +1,6 @@
 // The queue of Notices of ERR-5. What a Notice looks like and when a warning one
 // hides itself belong to the UI (ERR-6).
-import type { CodeId, Report } from "./codes.ts";
+import type { CodeId, CodeParams, Report } from "./codes.ts";
 import { createValue, type Observable } from "./observable.ts";
 
 /** A report being shown; the id names this one Notice to close it. */
@@ -20,8 +20,14 @@ export interface Notices {
    * id changes nothing.
    */
   close(id: number): void;
-  /** Closes every Notice of a code whose cause is gone (ERR-6). */
-  closeAll(code: CodeId): void;
+  /**
+   * Closes every Notice of a code whose cause is gone (ERR-6); with `params`,
+   * only those that have these values among their parameters.
+   */
+  closeAll<Code extends CodeId>(
+    code: Code,
+    params?: Partial<CodeParams[Code]>,
+  ): void;
 }
 
 /** How many Notices are visible at most (ERR-5). */
@@ -71,8 +77,15 @@ export function createNotices(): Notices {
     close(id) {
       remove((notice) => notice.id === id);
     },
-    closeAll(code) {
-      remove((notice) => notice.code === code);
+    closeAll(code, params = {}) {
+      const wanted = Object.entries(params);
+      remove((notice) => {
+        if (notice.code !== code) return false;
+        const present = new Map<string, unknown>(Object.entries(notice.params));
+        return wanted.every(([key, value]) =>
+          isSameData(value, present.get(key)),
+        );
+      });
     },
   };
 }

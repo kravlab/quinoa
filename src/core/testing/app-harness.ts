@@ -4,12 +4,15 @@ import type { PickedFile } from "../file-access.ts";
 import { read } from "../observable.ts";
 import type { OpenFailure, PlaybackSession } from "../player.ts";
 import type { SubtitleTrack } from "../subtitles/subtitle-track.ts";
+import type { TrackNumber } from "../subtitles/track-number.ts";
+import { FakeCharsetDetector } from "./fake-charset-detector.ts";
 import { FakeFileAccess } from "./fake-file-access.ts";
 import { FakeFullscreen } from "./fake-fullscreen.ts";
 import { FakePickedFile } from "./fake-picked-file.ts";
 import { FakePlayerEngine, type OpenOutcome } from "./fake-player-engine.ts";
 import { FakeTextDecoding } from "./fake-text-decoding.ts";
 import { RecordingLogger } from "./recording-logger.ts";
+import { trackOf, trackOrNullOf } from "./tracks-harness.ts";
 
 /** Lets everything that waits only for settled promises run (core has no timers). */
 export async function settled(): Promise<void> {
@@ -20,6 +23,8 @@ export async function settled(): Promise<void> {
 export class AppHarness {
   readonly fileAccess = new FakeFileAccess();
   readonly textDecoding = new FakeTextDecoding();
+  /** Has no idea unless a test gives it labels. */
+  readonly charsetDetector = new FakeCharsetDetector();
   readonly logger = new RecordingLogger();
   /** Every engine the app has asked for, oldest first. */
   readonly engines: FakePlayerEngine[] = [];
@@ -38,6 +43,7 @@ export class AppHarness {
       fullscreen,
       fileAccess: this.fileAccess,
       textDecoding: this.textDecoding,
+      charsetDetector: this.charsetDetector,
       createEngine: () => {
         const engine = new FakePlayerEngine(this.#outcomes.shift());
         this.engines.push(engine);
@@ -60,8 +66,17 @@ export class AppHarness {
 
   /** Track 1 of the open Playback session; null while there is none. */
   get track1(): SubtitleTrack | null {
-    const session = this.playbackSession;
-    return session && read(session.track1);
+    return this.trackOrNull(1);
+  }
+
+  /** The loaded track of this number; null while there is none. */
+  trackOrNull(number: TrackNumber): SubtitleTrack | null {
+    return trackOrNullOf(this.playbackSession, number);
+  }
+
+  /** The track of this number, which the test expects to be loaded. */
+  track(number: TrackNumber): SubtitleTrack {
+    return trackOf(this.playbackSession, number);
   }
 
   /** What the empty video area shows. */
@@ -99,6 +114,16 @@ export class AppHarness {
       ),
     );
     this.app.commands.run({ id: "app.open-file" });
+    await settled();
+  }
+
+  /**
+   * Runs the command that picks a file for a track, picking this one, and waits
+   * as `open` does.
+   */
+  async pickFile(track: TrackNumber, file: PickedFile): Promise<void> {
+    this.fileAccess.nextPick([file]);
+    this.app.commands.run({ id: "sub.pick-file", args: { track } });
     await settled();
   }
 }

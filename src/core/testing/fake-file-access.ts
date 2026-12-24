@@ -11,10 +11,16 @@ export class FakeFileAccess implements FileAccess {
   /** Functions, so that nothing is rejected before the dialog is shown. */
   readonly #dialogs: (() => Promise<readonly PickedFile[]>)[] = [];
   #dialogsShown = 0;
+  #oneFileDialogsShown = 0;
 
   /** How many times the user has been asked for files. */
   get dialogsShown(): number {
     return this.#dialogsShown;
+  }
+
+  /** How many of those times one file was asked for, with `pickOne`. */
+  get oneFileDialogsShown(): number {
+    return this.#oneFileDialogsShown;
   }
 
   /** Queues what the user does in the next dialog that has no choice yet. */
@@ -44,5 +50,12 @@ export class FakeFileAccess implements FileAccess {
     // A test that forgot to queue must not pass as if the user had cancelled.
     if (!dialog) return Promise.reject(new Error("No pick was queued."));
     return dialog();
+  }
+
+  /** Ends a dialog for one file the way that was queued first. */
+  async pickOne(): Promise<PickedFile | null> {
+    this.#oneFileDialogsShown += 1;
+    const files = await this.pick();
+    return files[0] ?? null;
   }
 }

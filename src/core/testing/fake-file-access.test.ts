@@ -53,4 +53,16 @@ describe("FakeFileAccess", () => {
 
     expect(access.dialogsShown).toBe(2);
   });
+
+  it("counts apart the dialogs that take one file", async () => {
+    const access = new FakeFileAccess();
+    access.nextPick("cancelled");
+    access.nextPick("cancelled");
+
+    await access.pick();
+    await access.pickOne();
+
+    expect(access.oneFileDialogsShown).toBe(1);
+    expect(access.dialogsShown).toBe(2);
+  });
 });

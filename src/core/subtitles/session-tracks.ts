@@ -1,71 +1,45 @@
-// The Subtitle tracks of one Playback session, and how a file becomes one.
-import type { PickedFile } from "../file-access.ts";
+// The Subtitle tracks of one Playback session.
 import { createValue, type Observable } from "../observable.ts";
-import { Superseded } from "../open-engine.ts";
-import type { Playback } from "../player-engine.ts";
-import type { Reporter } from "../reporter.ts";
-import type { TextDecoding } from "../text-decoding.ts";
-import { loadTrackSource, type TrackSource } from "./load.ts";
+import type { SubtitleTrack } from "./subtitle-track.ts";
+import type { TrackNumber } from "./track-number.ts";
 import {
-  createSubtitleTrack,
-  type SubtitleTrack,
-  type SubtitleTrackController,
-} from "./subtitle-track.ts";
+  createTrackPlace,
+  type EncodingRequest,
+  type TrackPlaceControls,
+  type TrackPlaceDependencies,
+} from "./track-place.ts";
 
 /** The tracks as their Playback session sees them. */
 export interface SessionTracks {
-  /** null until a file is loaded as Track 1. */
-  readonly track1: Observable<SubtitleTrack | null>;
+  /** null for a place with no file loaded into it. */
+  readonly tracks: Readonly<
+    Record<TrackNumber, Observable<SubtitleTrack | null>>
+  >;
+  /** Each place on its own: nothing done with one touches the other. */
+  readonly trackPlaces: Readonly<Record<TrackNumber, TrackPlaceControls>>;
   /**
-   * Makes `file` Track 1, or reports why it cannot be one (SUB-12). It rejects
-   * only for a bug.
+   * The Encoding item asked for last; null before the first request. Every
+   * request is a new object, so that one repeated for a track is told again.
    */
-  loadTrack1(file: PickedFile): Promise<void>;
-  /**
-   * Closes the loaded tracks. A load still going on then gives no track and
-   * reports nothing.
-   */
+  readonly encodingRequest: Observable<EncodingRequest | null>;
+  /** Closes both places for good. */
   close(): void;
 }
 
-/** The tracks of a session whose video reports `playback`; none is loaded. */
-export function createSessionTracks({
-  playback,
-  textDecoding,
-  reporter,
-}: {
-  playback: Observable<Playback>;
-  textDecoding: TextDecoding;
-  reporter: Reporter;
-}): SessionTracks {
-  const track1 = createValue<SubtitleTrack | null>(null);
-  /** Track 1 with what it was made of, which the UI does not see (SUB-6). */
-  let loaded1: {
-    readonly source: TrackSource;
-    readonly controller: SubtitleTrackController;
-  } | null = null;
-  /** Cancels the loads. */
-  const closing = new AbortController();
+/** The tracks of a session; none is loaded. */
+export function createSessionTracks(
+  dependencies: Omit<TrackPlaceDependencies, "encodingRequest">,
+): SessionTracks {
+  const encodingRequest = createValue<EncodingRequest | null>(null);
+  const one = createTrackPlace(1, { ...dependencies, encodingRequest });
+  const two = createTrackPlace(2, { ...dependencies, encodingRequest });
   return {
-    track1,
-    async loadTrack1(file) {
-      const source = await loadTrackSource(file, {
-        textDecoding,
-        reporter,
-        signal: closing.signal,
-      });
-      if (!source) return;
-      const controller = createSubtitleTrack({
-        fileName: file.name,
-        cues: source.cues,
-        playback,
-      });
-      loaded1 = { source, controller };
-      track1.set(controller.track);
-    },
+    tracks: { 1: one.track, 2: two.track },
+    trackPlaces: { 1: one.controls, 2: two.controls },
+    encodingRequest,
     close() {
-      closing.abort(new Superseded());
-      loaded1?.controller.close();
+      one.close();
+      two.close();
     },
   };
 }

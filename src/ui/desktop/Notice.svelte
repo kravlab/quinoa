@@ -14,7 +14,7 @@
 </script>
 
 <script lang="ts">
-  import { CODES, type CodeActionId } from "../../core/codes.ts";
+  import { actionsOf, CODES, type ActionCall } from "../../core/codes.ts";
   import type { Commands } from "../../core/commands.ts";
   import { t } from "../shared/messages.ts";
   import { reportText } from "../shared/report-text.ts";
@@ -26,7 +26,7 @@
     commands,
     onclose,
   }: { notice: Notice; commands: Commands; onclose: () => void } = $props();
-  const { level, actions } = $derived(CODES[notice.code]);
+  const { level } = $derived(CODES[notice.code]);
   const isError = $derived(level === "error");
 
   let hovered = $state(false);
@@ -46,8 +46,8 @@
   });
 
   /** Runs one of the actions, which also closes the Notice (ERR-6). */
-  function act(id: CodeActionId) {
-    commands.run({ id });
+  function act(call: ActionCall) {
+    commands.run(call);
     onclose();
   }
 </script>
@@ -63,8 +63,8 @@
   </span>
   <div class="content">
     <span>{reportText(notice)}</span>
-    {#each actions as id (id)}
-      <Button onclick={() => act(id)}>{t(`command.${id}`)}</Button>
+    {#each actionsOf(notice) as call (call.id)}
+      <Button onclick={() => act(call)}>{t(`command.${call.id}`)}</Button>
     {/each}
   </div>
   <Button label={t("notice.close")} onclick={onclose}>

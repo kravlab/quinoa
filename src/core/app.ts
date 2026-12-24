@@ -1,5 +1,6 @@
 // Wires core together behind the seams it is given; the composition root calls it.
 import { createCommands, type Commands } from "./commands.ts";
+import type { CharsetDetector } from "./charset-detector.ts";
 import type { FileAccess, PickedFile } from "./file-access.ts";
 import type { Fullscreen } from "./fullscreen.ts";
 import type { Logger } from "./logger.ts";
@@ -18,6 +19,8 @@ export interface AppDependencies {
   createEngine(file: PickedFile): PlayerEngine;
   /** Reads the bytes of subtitle files as text (ARCH-15). */
   readonly textDecoding: TextDecoding;
+  /** Guesses the encoding of a subtitle file (ARCH-15). */
+  readonly charsetDetector: CharsetDetector;
   readonly fullscreen: Fullscreen;
   readonly logger: Logger;
   /** Loads the app anew, which drops all of its state. */
@@ -41,12 +44,13 @@ export interface App {
 
 /** An app with no video open. */
 export function createApp(dependencies: AppDependencies): App {
-  const { fileAccess, textDecoding, fullscreen, logger } = dependencies;
+  const { fileAccess, textDecoding, charsetDetector, fullscreen, logger } =
+    dependencies;
   const notices = createNotices();
   const reporter = createReporter({ logger, notices });
   const { player, open, current, changeSound } = createPlayer({
     createEngine: (file) => dependencies.createEngine(file),
-    textDecoding,
+    subtitleDecoding: { textDecoding, charsetDetector },
     reporter,
     notices,
   });
@@ -56,19 +60,28 @@ export function createApp(dependencies: AppDependencies): App {
     reporter.report({ code: "app.unexpected-error", params: {} }, cause);
 
   let dialogOpen = false;
-  /** Lets the user pick files and opens the video among them. */
-  const openFile = async () => {
-    // A browser shows one dialog at a time.
+  /**
+   * Shows the file dialog of `show` and hands what the user ends it with to
+   * `use`; does neither while a dialog is open already, since a browser shows one
+   * at a time. `use` gets the choice as soon as the dialog ends: an opening that
+   * a newer pick is to cancel must not get any further first.
+   */
+  const inOneDialog = async <T>(
+    show: () => Promise<T>,
+    use: (chosen: T) => void | Promise<void>,
+  ) => {
     if (dialogOpen) return;
     dialogOpen = true;
-    let files: readonly PickedFile[];
+    let chosen: T;
     try {
-      files = await fileAccess.pick();
+      chosen = await show();
     } finally {
       dialogOpen = false;
     }
-    await open(files);
+    await use(chosen);
   };
+  /** Lets the user pick files and opens the video among them. */
+  const openFile = () => inOneDialog(() => fileAccess.pick(), open);
 
   const commands = createCommands(
     {
@@ -95,6 +108,25 @@ export function createApp(dependencies: AppDependencies): App {
         read(fullscreen.active) ? fullscreen.leave() : undefined,
       "app.open-file": openFile,
       "app.reload": () => dependencies.reloadPage(),
+      "sub.pick-file": ({ track }) => {
+        // The place of the session open now: once that one is replaced, its
+        // places load nothing.
+        const place = current()?.trackPlaces[track];
+        if (!place) return;
+        return inOneDialog(
+          () => fileAccess.pickOne(),
+          (file) => (file ? place.load(file) : undefined),
+        );
+      },
+      "sub.unload": ({ track }) => current()?.trackPlaces[track].unload(),
+      "sub.toggle-visible": ({ track }) =>
+        current()?.trackPlaces[track].toggleVisible(),
+      "sub.set-font-size": ({ track, percent }) =>
+        current()?.trackPlaces[track].setFontSize(percent),
+      "sub.set-encoding": ({ track, encoding }) =>
+        current()?.trackPlaces[track].setEncoding(encoding),
+      "sub.open-encoding": ({ track }) =>
+        current()?.trackPlaces[track].openEncoding(),
     },
     {
       started: () => {

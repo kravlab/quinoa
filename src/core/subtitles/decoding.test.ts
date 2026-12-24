@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { FakeCharsetDetector } from "../testing/fake-charset-detector.ts";
 import { FakeTextDecoding } from "../testing/fake-text-decoding.ts";
 import { decodeSubtitles } from "./decoding.ts";
 
-/** The result for a file of these bytes. */
+/** The fakes, with a detector that answers `labels`. */
+const fakes = (...labels: string[]) => ({
+  textDecoding: new FakeTextDecoding(),
+  charsetDetector: new FakeCharsetDetector(labels),
+});
+
+/** The result for a file of these bytes, of which the detector has no idea. */
 const decode = (...bytes: number[]) =>
-  decodeSubtitles(new Uint8Array(bytes), new FakeTextDecoding());
+  decodeSubtitles(new Uint8Array(bytes), fakes());
+
+/** "café" with é as the one byte 0xE9, which is not UTF-8. */
+const CAFE = new Uint8Array([0x63, 0x61, 0x66, 0xe9]);
 
 describe("decodeSubtitles()", () => {
   it("decodes a file without a byte order mark as UTF-8", () => {
@@ -29,9 +39,47 @@ describe("decodeSubtitles()", () => {
     });
   });
 
-  // "café" with é as the one byte 0xE9, which is not UTF-8.
+  it("takes the detector's best candidate that can be decoded", () => {
+    expect(decodeSubtitles(CAFE, fakes("UTF-32", "ISO-8859-1"))).toEqual({
+      text: "caf\u00e9",
+      encoding: "windows-1252",
+      chosenBy: "detector",
+      hasReplacement: false,
+    });
+  });
+
+  it("takes the first of two candidates that can be decoded", () => {
+    expect(
+      decodeSubtitles(CAFE, fakes("UTF-16BE", "windows-1252")),
+    ).toMatchObject({ encoding: "UTF-16BE", chosenBy: "detector" });
+  });
+
+  // x-user-defined can be decoded, but is not accepted (SUB-1).
+  it("passes over a candidate that is not accepted", () => {
+    const decoding = fakes("x-user-defined", "windows-1252");
+    decoding.textDecoding.nameOf = (label) => label;
+
+    expect(decodeSubtitles(CAFE, decoding)).toMatchObject({
+      encoding: "windows-1252",
+      chosenBy: "detector",
+    });
+  });
+
+  it.each([
+    { chosenBy: "byte-order-mark", bytes: [0xef, 0xbb, 0xbf, 0x68] },
+    { chosenBy: "utf-8", bytes: [0x68] },
+    { chosenBy: "utf-16", bytes: [0x68, 0] },
+  ])(
+    "leaves the detector out of a choice by $chosenBy",
+    ({ chosenBy, bytes }) => {
+      const result = decodeSubtitles(new Uint8Array(bytes), fakes("UTF-16BE"));
+
+      expect(result.chosenBy).toBe(chosenBy);
+    },
+  );
+
   it("falls back to windows-1252 for bytes that are not UTF-8", () => {
-    expect(decode(0x63, 0x61, 0x66, 0xe9)).toEqual({
+    expect(decode(...CAFE)).toEqual({
       text: "caf\u00e9",
       encoding: "windows-1252",
       chosenBy: "fallback",
@@ -39,13 +87,57 @@ describe("decodeSubtitles()", () => {
     });
   });
 
-  // UTF-16LE "hi" without a mark is valid UTF-8 too, as text with U+0000.
-  it("does not take bytes with a 0x00 for UTF-8", () => {
-    expect(decode(0x68, 0, 0x69, 0)).toEqual({
-      text: "h\u0000i\u0000",
-      encoding: "windows-1252",
-      chosenBy: "fallback",
+  // "hi" without a mark is valid UTF-8 too, as text with U+0000.
+  it.each([
+    { encoding: "UTF-16LE", bytes: [0x68, 0, 0x69, 0] },
+    { encoding: "UTF-16BE", bytes: [0, 0x68, 0, 0x69] },
+  ])("knows $encoding by where its 0x00 are", ({ encoding, bytes }) => {
+    expect(decode(...bytes)).toEqual({
+      text: "hi",
+      encoding,
+      chosenBy: "utf-16",
       hasReplacement: false,
+    });
+  });
+
+  // Of 20 bytes 10 are at odd offsets, of 22 bytes 11.
+  it.each([
+    { zeros: [1], length: 20, encoding: "UTF-16LE" },
+    { zeros: [1], length: 22, encoding: "windows-1252" },
+    { zeros: [0], length: 20, encoding: "UTF-16BE" },
+    { zeros: [0], length: 22, encoding: "windows-1252" },
+    { zeros: [0, 1], length: 20, encoding: "windows-1252" },
+    { zeros: [0, 1, 3], length: 20, encoding: "UTF-16LE" },
+    { zeros: [0, 1, 2], length: 20, encoding: "UTF-16BE" },
+  ])(
+    "takes $length bytes with 0x00 at $zeros for $encoding",
+    ({ zeros, length, encoding }) => {
+      const bytes = Array.from({ length }, (_, offset) =>
+        zeros.includes(offset) ? 0 : 0x61,
+      );
+
+      expect(decode(...bytes).encoding).toBe(encoding);
+    },
+  );
+
+  // Its mark, read as windows-1252, is three characters of the text.
+  it("decodes with a manual choice, whatever the automatic one", () => {
+    const marked = new Uint8Array([0xef, 0xbb, 0xbf, 0x68]);
+
+    expect(decodeSubtitles(marked, fakes("UTF-8"), "windows-1252")).toEqual({
+      text: "\u00ef\u00bb\u00bfh",
+      encoding: "windows-1252",
+      chosenBy: "manual",
+      hasReplacement: false,
+    });
+  });
+
+  it("says that a manual choice gave U+FFFD", () => {
+    expect(decodeSubtitles(CAFE, fakes(), "UTF-8")).toEqual({
+      text: "caf\ufffd",
+      encoding: "UTF-8",
+      chosenBy: "manual",
+      hasReplacement: true,
     });
   });
 

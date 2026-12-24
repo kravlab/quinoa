@@ -4,7 +4,7 @@ as the Playback session has the failure (PLAY-19, ERR-4). It is an alert, since
 no Notice tells it.
 -->
 <script lang="ts">
-  import { CODES } from "../../core/codes.ts";
+  import { actionsOf } from "../../core/codes.ts";
   import type { Commands } from "../../core/commands.ts";
   import type { PlaybackSession } from "../../core/player.ts";
   import { t } from "../shared/messages.ts";
@@ -24,10 +24,10 @@ no Notice tells it.
     <span class="sign"><Icon name="error" /></span>
     <p>{reportText($failure)}</p>
     <div class="actions">
-      {#each CODES[$failure.code].actions as id, at (id)}
+      {#each actionsOf($failure) as call, at (call.id)}
         <!-- The first is the one thing to do here. -->
-        <Button primary={at === 0} onclick={() => commands.run({ id })}>
-          {t(`command.${id}`)}
+        <Button primary={at === 0} onclick={() => commands.run(call)}>
+          {t(`command.${call.id}`)}
         </Button>
       {/each}
     </div>

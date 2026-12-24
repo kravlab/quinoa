@@ -5,7 +5,7 @@ import { UnreadableFile } from "./unreadable-file.ts";
 
 /** Shows the system file dialog and gives the handles of what was chosen. */
 export type ShowFileDialog = (options: {
-  readonly multiple: true;
+  readonly multiple: boolean;
 }) => Promise<readonly FileSystemFileHandle[]>;
 
 declare global {
@@ -36,19 +36,27 @@ export function createSystemFileAccess(
   // Called on window, because the method refuses any other `this`.
   showDialog: ShowFileDialog = (options) => window.showOpenFilePicker(options),
 ): FileAccess {
+  /** The handles chosen in a dialog; none when the user closes it. */
+  const choose = async (
+    multiple: boolean,
+  ): Promise<readonly FileSystemFileHandle[]> => {
+    try {
+      return await showDialog({ multiple });
+    } catch (cause) {
+      // The one rejection that is no failure: the user closed the dialog.
+      if (cause instanceof DOMException && cause.name === "AbortError") {
+        return [];
+      }
+      throw cause;
+    }
+  };
   return {
     async pick() {
-      let handles: readonly FileSystemFileHandle[];
-      try {
-        handles = await showDialog({ multiple: true });
-      } catch (cause) {
-        // The one rejection that is no failure: the user closed the dialog.
-        if (cause instanceof DOMException && cause.name === "AbortError") {
-          return [];
-        }
-        throw cause;
-      }
-      return Promise.all(handles.map(pickedFile));
+      return Promise.all((await choose(true)).map(pickedFile));
+    },
+    async pickOne() {
+      const [handle] = await choose(false);
+      return handle ? pickedFile(handle) : null;
     },
   };
 }

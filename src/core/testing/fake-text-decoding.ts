@@ -2,10 +2,15 @@ import type { TextDecoding } from "../text-decoding.ts";
 
 /**
  * Stands in for the decoder of the platform in unit tests. It knows only the
- * names UTF-8, UTF-16LE, UTF-16BE and windows-1252, none of their other labels,
- * and throws a RangeError for everything else.
+ * names UTF-8, UTF-16LE, UTF-16BE and windows-1252 and, of their other labels,
+ * iso-8859-1. Decoding throws a RangeError for everything else.
  */
 export class FakeTextDecoding implements TextDecoding {
+  /** The encoding of one of the labels above. */
+  nameOf(label: string): string | null {
+    return NAMES.get(label.toLowerCase()) ?? null;
+  }
+
   /** Puts U+FFFD where the bytes are invalid. */
   decode(bytes: Uint8Array, encoding: string): string {
     return decodeBytes(bytes, encoding).text;
@@ -18,29 +23,38 @@ export class FakeTextDecoding implements TextDecoding {
   }
 }
 
+/** The labels the fake knows, in lower case, and the encoding of each. */
+const NAMES: ReadonlyMap<string, string> = new Map([
+  ["utf-8", "utf-8"],
+  ["utf-16le", "utf-16le"],
+  ["utf-16be", "utf-16be"],
+  ["windows-1252", "windows-1252"],
+  ["iso-8859-1", "windows-1252"],
+]);
+
 /** The text of the bytes, and whether all of them were valid. */
 interface Decoded {
   readonly text: string;
   readonly valid: boolean;
 }
 
-/** Decodes with the encoding of this name, in any case. */
-function decodeBytes(bytes: Uint8Array, encoding: string): Decoded {
-  const label = encoding.toLowerCase();
+/** Decodes with the encoding of this label, in any case. */
+function decodeBytes(bytes: Uint8Array, label: string): Decoded {
+  const name = NAMES.get(label.toLowerCase());
+  if (name === undefined) {
+    throw new RangeError(`The fake knows no encoding "${label}".`);
+  }
   // windows-1252 has no byte order mark, and no byte is invalid in it.
-  if (label === "windows-1252") {
+  if (name === "windows-1252") {
     return { text: windows1252(bytes), valid: true };
   }
-  const { text, valid } = unicode(bytes, label);
+  const { text, valid } = unicode(bytes, name);
   return { text: withoutMark(text), valid };
 }
 
 /** Decodes one of the Unicode encodings; its byte order mark stays. */
-function unicode(bytes: Uint8Array, label: string): Decoded {
-  if (label === "utf-8") return utf8(bytes);
-  if (label === "utf-16le") return utf16(bytes, true);
-  if (label === "utf-16be") return utf16(bytes, false);
-  throw new RangeError(`The fake knows no encoding "${label}".`);
+function unicode(bytes: Uint8Array, name: string): Decoded {
+  return name === "utf-8" ? utf8(bytes) : utf16(bytes, name === "utf-16le");
 }
 
 /** Decodes UTF-8, slowly only where it is not valid. */

@@ -1,6 +1,8 @@
 // The command catalog of UI-8: what panel buttons, keys and the actions of codes
 // invoke, by id (UI-10, Appendix B).
 import type { Speed } from "./speed.ts";
+import type { Encoding } from "./subtitles/encodings.ts";
+import type { TrackNumber } from "./subtitles/track-number.ts";
 
 /** The arguments of each command; undefined for a command that takes none. */
 export interface CommandArgs {
@@ -18,14 +20,35 @@ export interface CommandArgs {
   "app.escape": undefined;
   "app.open-file": undefined;
   "app.reload": undefined;
+  "sub.pick-file": { readonly track: TrackNumber };
+  "sub.unload": { readonly track: TrackNumber };
+  "sub.toggle-visible": { readonly track: TrackNumber };
+  "sub.set-font-size": {
+    readonly track: TrackNumber;
+    readonly percent: number;
+  };
+  "sub.set-encoding": {
+    readonly track: TrackNumber;
+    readonly encoding: Encoding | "auto";
+  };
+  "sub.open-encoding": { readonly track: TrackNumber };
 }
 
 /** The id of a command, `<area>.<kebab-name>` (UI-10). */
 export type CommandId = keyof CommandArgs;
 
-/** The id of a command without arguments, the only kind a code action names. */
+/** The id of a command without arguments. */
 export type PlainCommandId = {
   [Id in CommandId]: CommandArgs[Id] extends undefined ? Id : never;
+}[CommandId];
+
+/** The id of a command whose only argument is the track it acts on. */
+export type TrackCommandId = {
+  [Id in CommandId]: CommandArgs[Id] extends undefined
+    ? never
+    : { readonly track: TrackNumber } extends CommandArgs[Id]
+      ? Id
+      : never;
 }[CommandId];
 
 /** A command with its arguments as data, so that a binding table holds it (UI-6). */

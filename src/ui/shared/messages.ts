@@ -9,6 +9,8 @@ const messages = {
   "command.app.open-file": "Open file",
   "command.app.reload": "Reload",
   "command.play.retry": "Retry",
+  "command.sub.open-encoding": "Change encoding",
+  "command.sub.unload": "Unload",
   // The control panel.
   "panel.play": "Play",
   "panel.pause": "Pause",
@@ -23,6 +25,40 @@ const messages = {
   "panel.speed": "Speed: {speed}",
   "panel.speed-menu": "Speed",
   "speed.value": "{speed}×",
+  // The button of the Subtitles menu, which also names the menu.
+  "panel.subtitles": "Subtitles",
+  // The rows of the two tracks in the Subtitles menu.
+  "subtitles.track": "Track {number}",
+  "subtitles.pick-file": "Pick file",
+  "subtitles.show": "Show",
+  "subtitles.smaller": "Decrease font size",
+  "subtitles.larger": "Increase font size",
+  "subtitles.font-size": "{percent} %",
+  // The Encoding item of a track and the list it opens.
+  "subtitles.encoding": "Encoding: {encoding}",
+  "subtitles.auto-chosen": "Auto ({encoding})",
+  "subtitles.auto": "Auto",
+  "subtitles.encoding-list": "Encoding",
+  // The groups of the list, under the ids of the scripts of core (SUB-39).
+  "encoding-group.unicode": "Unicode",
+  "encoding-group.western-european": "Western European",
+  "encoding-group.central-european": "Central European",
+  "encoding-group.cyrillic": "Cyrillic",
+  "encoding-group.greek": "Greek",
+  "encoding-group.chinese-simplified": "Chinese Simplified",
+  "encoding-group.chinese-traditional": "Chinese Traditional",
+  "encoding-group.japanese": "Japanese",
+  "encoding-group.korean": "Korean",
+  "encoding-group.arabic": "Arabic",
+  "encoding-group.baltic": "Baltic",
+  "encoding-group.celtic": "Celtic",
+  "encoding-group.hebrew": "Hebrew",
+  "encoding-group.nordic": "Nordic",
+  "encoding-group.romanian": "Romanian",
+  "encoding-group.south-european": "South European",
+  "encoding-group.thai": "Thai",
+  "encoding-group.turkish": "Turkish",
+  "encoding-group.vietnamese": "Vietnamese",
   "panel.open": "Open",
   "panel.enter-fullscreen": "Enter fullscreen",
   "panel.leave-fullscreen": "Leave fullscreen",
@@ -56,6 +92,8 @@ const messages = {
     "“{file}” cannot be loaded: it is too large for a subtitle file. Check that it is the right file.",
   "code.sub.unparsable":
     "No subtitles could be read from “{file}”. Check that it is an SRT file and is not damaged.",
+  "code.sub.wrong-encoding":
+    "“{file}” may have been read in the wrong encoding. If its text looks wrong, choose another one.",
   "code.sub.partly-skipped.one":
     "One broken block of “{file}” was skipped, at line {line}.",
   "code.sub.partly-skipped.several":

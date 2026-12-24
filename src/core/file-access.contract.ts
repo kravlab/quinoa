@@ -76,5 +76,22 @@ export function describeFileAccessContract(
 
       await expect(access.pick()).resolves.toEqual([]);
     });
+
+    it("gives the one file the user chooses for pickOne", async () => {
+      const access = await create([
+        { name: "a.srt", bytes: new Uint8Array([7, 8]) },
+      ]);
+
+      const file = await access.pickOne();
+
+      expect(file).toMatchObject({ name: "a.srt", size: 2 });
+      await expect(file?.read(0, 2)).resolves.toEqual(new Uint8Array([7, 8]));
+    });
+
+    it("gives null for pickOne when the user closes the dialog", async () => {
+      const access = await create("cancelled");
+
+      await expect(access.pickOne()).resolves.toBeNull();
+    });
   });
 }

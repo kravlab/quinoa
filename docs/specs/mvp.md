@@ -1,7 +1,7 @@
 # Quinoa MVP specification
 
 Status: draft for review
-Last changed: 2026-12-23
+Last changed: 2026-12-24
 
 Sections 7 to 11 are in [mvp-part-2.md](mvp-part-2.md); sections 12 to 15 and Appendices A and B are in [mvp-part-3.md](mvp-part-3.md). The three files (this one, mvp-part-2.md and mvp-part-3.md) are one specification.
 
@@ -164,6 +164,7 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 - **PLAY-15** The desktop UI MUST bind the fixed keys of Appendix B; the key table MUST NOT be editable in the MVP.
 - **PLAY-16** Esc MUST close the Translation pop-up when it is open, otherwise close the open panel (the dictionary settings, Settings or the app menu), and otherwise leave fullscreen. Esc MUST NOT close Notices.
 - **PLAY-25** While the Speed menu is open, Up and Down MUST move between its items, Enter MUST choose the item and Esc MUST close only the menu. Space MUST stay play/pause.
+- **PLAY-27** In the Subtitles menu the file dialog of a track MUST take one file, and a track that is not loaded MUST have only the item to pick a file. The font size MUST be changed with - and + buttons, one step each. In the desktop UI the menu MUST go together with the control panel; while its Encoding list is open, Up and Down MUST move between the encodings, Enter MUST choose one and Esc MUST close only the list; otherwise Esc MUST close only the menu. Space MUST stay play/pause.
 - **PLAY-17** The mobile UI MUST have no gestures on the video; a tap on a Word is a click (POP-9).
 
 ### Engine errors
@@ -183,11 +184,12 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
 - **SUB-2** The automatic Subtitle encoding choice MUST take the first step that succeeds:
   1. a UTF-8, UTF-16LE or UTF-16BE byte order mark selects that encoding, checked by Quinoa itself;
   2. strict UTF-8 (`fatal: true`), tried only when the bytes contain no `0x00`;
-  3. the best-ranked candidate of `CharsetDetector` that `TextDecoding` supports;
-  4. `windows-1252`.
-  Why: `TextDecoder` does not sniff a byte order mark, and BOM-less UTF-16LE text passes strict UTF-8 as text full of NUL characters.
+  3. UTF-16 without a byte order mark: UTF-16LE when at least a tenth of the bytes at odd offsets are `0x00` and fewer of those at even offsets are, UTF-16BE when it is the other way round;
+  4. the best-ranked candidate of `CharsetDetector` that `TextDecoding` supports; the detector examines at most the first 256 KiB of the file;
+  5. `windows-1252`.
+  Why: `TextDecoder` does not sniff a byte order mark, BOM-less UTF-16LE text passes strict UTF-8 as text full of NUL characters, `chardet` recognizes UTF-16 only by its byte order mark, and it takes seconds for a whole file of 10 MiB, in which the page does not respond.
 - **SUB-3** The chosen encoding MUST be decoded without `fatal`, so decoding never fails and invalid bytes become U+FFFD. The output MUST have no byte order mark and MUST be normalized to NFC; line endings MUST be left to the parser.
-- **SUB-4** The decoding result MUST give the text, the encoding, how it was chosen (byte order mark, UTF-8, detector, fallback, manual) and whether the text contains U+FFFD. This policy MUST live in `core` over `TextDecoding` and `CharsetDetector`.
+- **SUB-4** The decoding result MUST give the text, the encoding, how it was chosen (byte order mark, UTF-8, UTF-16, detector, fallback, manual) and whether the text contains U+FFFD. This policy MUST live in `core` over `TextDecoding` and `CharsetDetector`.
 - **SUB-5** The Encoding item of each track MUST list "Auto" first, which runs the automatic choice again and clears a manual choice, then every accepted encoding grouped by script. The current encoding MUST be marked, and so MUST an automatic choice.
 - **SUB-39** After "Auto", the Encoding item (SUB-5) MUST list these groups in this order, each with its encodings in this order; the group names are UI strings (UI-7):
   - Unicode: UTF-8, UTF-16LE, UTF-16BE;
@@ -210,6 +212,7 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
   - Turkish: windows-1254;
   - Vietnamese: windows-1258.
 - **SUB-6** A loaded track MUST keep its original bytes; a new Encoding choice MUST decode and parse them again without picking the file again. A manual choice MUST be part of the Subtitle track's state (STORE-4).
+- **SUB-44** A new Encoding choice MUST keep the format that was recognized when the file was loaded. It MUST hide the Notices about what was wrong with the track's text (SUB-7, SUB-14, SUB-18) and report what is wrong with the new text.
 - **SUB-7** When the decoded text contains U+FFFD, the track MUST be loaded and shown and the warning "wrong encoding suspected" MUST be reported (Appendix A).
 
 ### Parsing
@@ -221,6 +224,7 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
   Why: the bytes are the only source, so parser fixes reach old tracks with no cache versioning.
 - **SUB-12** When a picked SRT file cannot be read, is not recognized by any parser, or is too large (SUB-10), an error Notice MUST be shown and the track MUST NOT be replaced; a previous track in that place stays.
 - **SUB-13** Loading a new file into a track MUST reset its Frame rate correction and Subtitle offset to the defaults (SUB-30), except as STORE-9 states.
+- **SUB-43** A file loaded into a track MUST be shown, also when the track it replaces was hidden. Its Subtitle encoding MUST be chosen automatically, and it MUST keep the font size that its place had in this Playback session. A newer load into the same track, and unloading the track, MUST cancel a load that is still going on.
 - **SUB-14** When parsing gives zero Cues, the track MUST stay loaded but empty with its bytes kept, and the error "unparsable subtitles" MUST be reported (Appendix A).
 - **SUB-15** A valid timing line MUST match `H:M:S[,.]ms --> H:M:S[,.]ms`, where:
   - each field has one or more digits, and minutes and seconds are 0 to 59;
@@ -265,7 +269,7 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
 
 ### Placement and style
 
-- **SUB-34** Track 1 MUST be shown at the bottom of the video and Track 2 at the top of the screen; positions MUST NOT be settable. Each track MUST be shown or hidden on its own; a hidden track MUST stay loaded.
+- **SUB-34** Track 1 MUST be shown at the bottom of the video and Track 2 at the top of the video; positions MUST NOT be settable. Each track MUST be shown or hidden on its own; a hidden track MUST stay loaded.
 - **SUB-35** All Active Cues of a track MUST be shown, stacked in model order: the earliest at the track's edge (bottom for Track 1, top for Track 2), later ones towards the centre of the video, with no limit on the stack. When an earlier Cue ends, the remaining ones MUST move towards the edge.
 - **SUB-36** Font size MUST be set per track as a scale relative to the video height, so it looks the same in a window and in fullscreen. For the subtitles the video is its picture as shown, without the black bars around it (ARCH-9). Colour, font and position MUST use the fixed defaults of SUB-41.
 - **SUB-40** The font size MUST be the CSS font size as a percentage of the video height. The default MUST be 5% for both Track 1 and Track 2 (the initial default font size of STORE-2), the range 2% to 10% and the step 0.5%; the value MUST be shown as `5.0 %`. The default, range and step MUST be constants in `core`.

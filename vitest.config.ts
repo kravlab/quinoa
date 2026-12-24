@@ -8,6 +8,12 @@ import { browserChannel } from "./scripts/browser-channel.ts";
 const channel = browserChannel();
 
 /**
+ * Packages the tests of platform import, which Vite prepares before the run:
+ * one it only finds during the run makes it reload the running tests.
+ */
+const platformDependencies = { include: ["chardet"] };
+
+/**
  * Browser Mode settings of a project that needs real Web APIs, in Chrome unless
  * it names WebKit. A new object for each project: Vitest writes the project's
  * name into its browser instance.
@@ -38,6 +44,7 @@ export default defineConfig({
         },
       },
       {
+        optimizeDeps: platformDependencies,
         test: {
           name: "platform",
           include: ["src/platform/**/*.test.ts"],
@@ -45,12 +52,16 @@ export default defineConfig({
         },
       },
       {
+        optimizeDeps: platformDependencies,
         test: {
           name: "platform-webkit",
           // Only these tests run in WebKit besides Chrome (QA-6), those of SRT
-          // decoding among them. Those of automatic encoding join later.
+          // decoding and automatic encoding among them.
           include: [
+            "src/platform/automatic-encoding.test.ts",
             "src/platform/can-play-type.test.ts",
+            "src/platform/charset-detector.test.ts",
+            "src/platform/subtitle-encodings.test.ts",
             "src/platform/text-decoding.test.ts",
             "src/platform/video-errors.test.ts",
           ],

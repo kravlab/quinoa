@@ -2,6 +2,7 @@
 // done with it. Which video becomes the session is the player's business.
 import type { Report } from "./codes.ts";
 import type { PickedFile } from "./file-access.ts";
+import type { Notices } from "./notices.ts";
 import { createValue, read, type Observable } from "./observable.ts";
 import { openWithNewEngine, Superseded } from "./open-engine.ts";
 import {
@@ -13,11 +14,11 @@ import {
 import type { Reporter } from "./reporter.ts";
 import type { Sound } from "./sound.ts";
 import { stepSpeed, type Speed } from "./speed.ts";
+import type { SubtitleDecoding } from "./subtitles/decoding.ts";
 import {
   createSessionTracks,
   type SessionTracks,
 } from "./subtitles/session-tracks.ts";
-import type { TextDecoding } from "./text-decoding.ts";
 
 /** Why the video of a Playback session stopped working (PLAY-19). */
 export type PlaybackFailure = Extract<Report, { code: "play.failed" }>;
@@ -36,8 +37,10 @@ export interface PlaybackSession {
   readonly speed: Observable<Speed>;
   /** What the video area shows inline (ERR-4); null while the video works. */
   readonly failure: Observable<PlaybackFailure | null>;
-  /** null until a subtitle file is loaded as Track 1 (OPEN-3). */
-  readonly track1: SessionTracks["track1"];
+  /** null until a subtitle file is loaded as that track (OPEN-3, PLAY-14). */
+  readonly tracks: SessionTracks["tracks"];
+  /** Which Encoding item the user asked for last, to open it (ERR-12). */
+  readonly encodingRequest: SessionTracks["encodingRequest"];
   /** Shows the picture in `container`, or moves it there (ARCH-10). */
   showIn(container: EngineContainer): void;
 }
@@ -67,13 +70,13 @@ export interface PlaybackSessionControls {
    * bug: a file that cannot be reopened leaves the failure shown.
    */
   retry(): Promise<void>;
+  /** What can be done with each Subtitle track; nothing once it is closed. */
+  readonly trackPlaces: SessionTracks["trackPlaces"];
 }
 
 /** A Playback session as the player, which owns it, sees it. */
 export interface PlaybackSessionController extends PlaybackSessionControls {
   readonly session: PlaybackSession;
-  /** As `SessionTracks.loadTrack1`; the track follows this session's video. */
-  loadTrack1: SessionTracks["loadTrack1"];
   /** Ends the session and frees its file. */
   close(): void;
 }
@@ -88,16 +91,18 @@ export function createPlaybackSession({
   engine: openedEngine,
   createEngine,
   sound,
-  textDecoding,
+  subtitleDecoding,
   reporter,
+  notices,
 }: {
   file: PickedFile;
   engine: PlayerEngine;
   createEngine: (file: PickedFile) => PlayerEngine;
   /** The volume and mute, which belong to the app. */
   sound: Observable<Sound>;
-  textDecoding: TextDecoding;
+  subtitleDecoding: SubtitleDecoding;
   reporter: Reporter;
+  notices: Notices;
 }): PlaybackSessionController {
   let engine = openedEngine;
   /** What the session shows of its engine; a broken one changes it no more. */
@@ -166,7 +171,12 @@ export function createPlaybackSession({
   let retrying: AbortController | null = null;
 
   // They follow the session's playback, which a Retry does not replace.
-  const tracks = createSessionTracks({ playback, textDecoding, reporter });
+  const sessionTracks = createSessionTracks({
+    playback,
+    subtitleDecoding,
+    reporter,
+    notices,
+  });
 
   return {
     session: {
@@ -174,7 +184,8 @@ export function createPlaybackSession({
       playback,
       speed,
       failure,
-      track1: tracks.track1,
+      tracks: sessionTracks.tracks,
+      encodingRequest: sessionTracks.encodingRequest,
       showIn(next) {
         container = next;
         engine.showIn(next);
@@ -207,10 +218,10 @@ export function createPlaybackSession({
         reporter.report(PLAY_FAILED, cause);
       }
     },
-    loadTrack1: tracks.loadTrack1,
+    trackPlaces: sessionTracks.trackPlaces,
     close() {
       retrying?.abort(new Superseded());
-      tracks.close();
+      sessionTracks.close();
       unfollow();
       unfollowSound();
       engine.close();

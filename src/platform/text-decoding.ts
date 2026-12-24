@@ -16,5 +16,14 @@ export function createTextDecoding(): TextDecoding {
         throw cause;
       }
     },
+    nameOf(label) {
+      try {
+        return new TextDecoder(label).encoding;
+      } catch (cause) {
+        // What TextDecoder throws for a label it does not take.
+        if (cause instanceof RangeError) return null;
+        throw cause;
+      }
+    },
   };
 }

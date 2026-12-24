@@ -66,19 +66,30 @@ describe("reportText", () => {
       code: "sub.too-large",
       text: "“a.srt” cannot be loaded: it is too large for a subtitle file. Check that it is the right file.",
     },
+  ] as const)("says what went wrong with a file: $code", ({ code, text }) => {
+    expect(reportText({ code, params: { file: "a.srt" } })).toBe(text);
+  });
+
+  it.each([
     {
       code: "sub.unparsable",
       text: "No subtitles could be read from “a.srt”. Check that it is an SRT file and is not damaged.",
     },
-  ] as const)("says what went wrong with a file: $code", ({ code, text }) => {
-    expect(reportText({ code, params: { file: "a.srt" } })).toBe(text);
+    {
+      code: "sub.wrong-encoding",
+      text: "“a.srt” may have been read in the wrong encoding. If its text looks wrong, choose another one.",
+    },
+  ] as const)("says what is wrong with a track: $code", ({ code, text }) => {
+    expect(reportText({ code, params: { track: 1, file: "a.srt" } })).toBe(
+      text,
+    );
   });
 
   it("says where the only broken block was skipped", () => {
     expect(
       reportText({
         code: "sub.partly-skipped",
-        params: { file: "a.srt", count: 1, firstLine: 7 },
+        params: { track: 1, file: "a.srt", count: 1, firstLine: 7 },
       }),
     ).toBe("One broken block of “a.srt” was skipped, at line 7.");
   });
@@ -87,7 +98,7 @@ describe("reportText", () => {
     expect(
       reportText({
         code: "sub.partly-skipped",
-        params: { file: "a.srt", count: 3, firstLine: 7 },
+        params: { track: 2, file: "a.srt", count: 3, firstLine: 7 },
       }),
     ).toBe("3 broken blocks of “a.srt” were skipped, the first at line 7.");
   });

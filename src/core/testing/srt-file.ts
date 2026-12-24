@@ -24,3 +24,13 @@ const utf8 = (text: string) =>
 /** A picked subtitle file holding `text` in UTF-8. */
 export const srtFile = (name: string, text = TWO_CUES) =>
   new FakePickedFile(name, utf8(text));
+
+/**
+ * One holding `text`, whose characters are at most U+00FF, with a byte for each:
+ * windows-1252, as long as none is from U+0080 to U+009F.
+ */
+export const singleByteFile = (name: string, text: string) =>
+  new FakePickedFile(
+    name,
+    Uint8Array.from(text, (character) => character.charCodeAt(0)),
+  );

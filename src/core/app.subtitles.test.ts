@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { read } from "./observable.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { playbackOf } from "./testing/open-video.ts";
-import { srtFile } from "./testing/srt-file.ts";
+import { singleByteFile, srtFile } from "./testing/srt-file.ts";
 
 /** The texts of the Cues of Track 1 that are active at `ms` of the video. */
 function textsAt(harness: AppHarness, ms: number): string[] {
@@ -45,6 +45,23 @@ describe("app.open-file with an SRT file of the video's name", () => {
         code: "open.files-ignored",
         params: { names: ["FILM.srt", "notes.txt", "other.srt"] },
       },
+    ]);
+  });
+
+  it("reads it in the encoding the detector finds (SUB-2)", async () => {
+    const harness = new AppHarness();
+    harness.charsetDetector.labels = ["UTF-16BE"];
+    // "é" as the one byte 0xE9 is not UTF-8, and read as UTF-16BE this text is
+    // no SRT file.
+    const srt = "1\n00:00:01,000 --> 00:00:02,000\ncaf\u00e9\n";
+
+    await harness.open("film.mp4", singleByteFile("film.srt", srt));
+
+    // The bytes are odd in number, so the text ends in U+FFFD.
+    const params = { track: 1, file: "film.srt" };
+    expect(harness.notices).toEqual([
+      { code: "sub.unparsable", params },
+      { code: "sub.wrong-encoding", params },
     ]);
   });
 
@@ -132,7 +149,7 @@ describe("Track 1 of a Playback session that has been replaced", () => {
       release();
       await settled();
 
-      expect(read(replaced.track1)).toBeNull();
+      expect(read(replaced.tracks[1])).toBeNull();
       expect(harness.track1).toBeNull();
       expect(harness.logger.entries).toEqual([]);
       expect(harness.notices).toEqual([]);
@@ -173,7 +190,7 @@ describe("Track 1 of a Playback session that has been replaced", () => {
     await harness.open("second.mp4", srtFile("second.srt", ""));
 
     expect(harness.notices).toEqual([
-      { code: "sub.unparsable", params: { file: "second.srt" } },
+      { code: "sub.unparsable", params: { track: 1, file: "second.srt" } },
     ]);
   });
 });

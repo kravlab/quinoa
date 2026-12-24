@@ -7,6 +7,7 @@ import { read } from "../core/observable.ts";
 import { FakeFullscreen } from "../core/testing/fake-fullscreen.ts";
 import { RecordingLogger } from "../core/testing/recording-logger.ts";
 import { srtText } from "../core/testing/srt-text.ts";
+import { createCharsetDetector } from "./charset-detector.ts";
 import { LocalFile } from "./local-file.ts";
 import { videoFixture } from "./testing/video-files.ts";
 import { reach, startEngine } from "./testing/video-harness.ts";
@@ -55,9 +56,13 @@ async function openClip() {
   ];
   const logger = new RecordingLogger();
   const app = createApp({
-    fileAccess: { pick: () => Promise.resolve(files) },
+    fileAccess: {
+      pick: () => Promise.resolve(files),
+      pickOne: () => Promise.resolve(null),
+    },
     createEngine: () => engine,
     textDecoding: createTextDecoding(),
+    charsetDetector: createCharsetDetector(),
     fullscreen: new FakeFullscreen(),
     logger,
     reloadPage: () => {},
@@ -67,7 +72,7 @@ async function openClip() {
   app.commands.run({ id: "app.open-file" });
   const session = await vi.waitUntil(() => read(app.player.playbackSession));
   session.showIn(container);
-  const track = await vi.waitUntil(() => read(session.track1));
+  const track = await vi.waitUntil(() => read(session.tracks[1]));
 
   /**
    * Collects every report of the engine, the present one first. It subscribes

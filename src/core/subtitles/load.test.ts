@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { PickedFile } from "../file-access.ts";
 import { createNotices } from "../notices.ts";
 import { createReporter } from "../reporter.ts";
+import { FakeCharsetDetector } from "../testing/fake-charset-detector.ts";
 import { FakePickedFile } from "../testing/fake-picked-file.ts";
 import { FakeTextDecoding } from "../testing/fake-text-decoding.ts";
 import { RecordingLogger } from "../testing/recording-logger.ts";
@@ -21,7 +22,11 @@ function setUp() {
   const cancel = new AbortController();
   const load = (file: PickedFile) =>
     loadTrackSource(file, {
-      textDecoding: new FakeTextDecoding(),
+      track: 2,
+      subtitleDecoding: {
+        textDecoding: new FakeTextDecoding(),
+        charsetDetector: new FakeCharsetDetector(),
+      },
       reporter,
       signal: cancel.signal,
     });
@@ -35,9 +40,17 @@ describe("loadTrackSource()", () => {
     const loaded = await load(fileOf("film.srt", SRT));
 
     expect(loaded).toMatchObject({
-      bytes: new TextEncoder().encode(SRT),
-      decoded: { text: SRT, encoding: "UTF-8", chosenBy: "utf-8" },
-      cues: [{ startMs: 1000, endMs: 2000, runs: [{ text: "Hello" }] }],
+      source: {
+        track: 2,
+        fileName: "film.srt",
+        bytes: new TextEncoder().encode(SRT),
+        format: { id: "srt" },
+      },
+      reading: {
+        encoding: { encoding: "UTF-8", chosenBy: "utf-8" },
+        cues: [{ startMs: 1000, endMs: 2000, runs: [{ text: "Hello" }] }],
+        problems: [],
+      },
     });
     expect(logger.entries).toEqual([]);
   });
@@ -72,7 +85,7 @@ describe("loadTrackSource()", () => {
       },
     });
 
-    expect(loaded?.cues).toHaveLength(1);
+    expect(loaded?.reading.cues).toHaveLength(1);
     expect(reads).toEqual([[0, 10 * 1024 * 1024]]);
     expect(logger.entries).toEqual([]);
   });
@@ -107,24 +120,21 @@ describe("loadTrackSource()", () => {
   ])(
     "loads a file with $kind as empty and calls it unparsable (SUB-14)",
     async ({ text }) => {
-      const { load, logger } = setUp();
+      const { load } = setUp();
 
       const loaded = await load(fileOf("film.srt", text));
 
-      expect(loaded).toMatchObject({
-        bytes: new TextEncoder().encode(text),
-        cues: [],
-      });
+      expect(loaded?.source.bytes).toEqual(new TextEncoder().encode(text));
+      expect(loaded?.reading.cues).toEqual([]);
       // Also with a skipped block, which is not "partly" skipped then.
-      expect(logger.entries).toMatchObject([
-        { code: "sub.unparsable", params: { file: "film.srt" } },
+      expect(loaded?.reading.problems).toEqual([
+        { code: "sub.unparsable", params: { track: 2, file: "film.srt" } },
       ]);
-      expect(logger.entries).toHaveLength(1);
     },
   );
 
   it("loads the good Cues and counts the broken blocks (SUB-18)", async () => {
-    const { load, logger } = setUp();
+    const { load } = setUp();
     const broken = "00:00:03,000 -> 00:00:04,000\nLost\n";
 
     const good = "00:00:05,000 --> 00:00:06,000\nMore\n";
@@ -133,12 +143,11 @@ describe("loadTrackSource()", () => {
       fileOf("film.srt", [SRT, broken, good, broken].join("\n")),
     );
 
-    expect(loaded?.cues).toHaveLength(2);
-    expect(logger.entries).toMatchObject([
+    expect(loaded?.reading.cues).toHaveLength(2);
+    expect(loaded?.reading.problems).toEqual([
       {
         code: "sub.partly-skipped",
-        level: "warning",
-        params: { file: "film.srt", count: 2, firstLine: 5 },
+        params: { track: 2, file: "film.srt", count: 2, firstLine: 5 },
       },
     ]);
   });
@@ -151,7 +160,7 @@ describe("loadTrackSource()", () => {
     async ({ cause }) => {
       const { load, logger, cancel } = setUp();
       // A file that gives a report when it is not given up.
-      const file = fileOf("film.srt", "");
+      const file = fileOf("notes.txt", "");
       if (cause) file.makeUnreadable(cause);
 
       const loading = load(file);

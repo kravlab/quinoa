@@ -4,6 +4,7 @@ import { createApp, type App } from "../core/app.ts";
 import { findMissingApis } from "../core/start-check.ts";
 import { chooseUi, type UiKind } from "../core/ui-choice.ts";
 import { createApiDetector } from "../platform/api-detector.ts";
+import { createCharsetDetector } from "../platform/charset-detector.ts";
 import { createConsoleLogger } from "../platform/console-logger.ts";
 import { createDocumentFullscreen } from "../platform/document-fullscreen.ts";
 import { createSystemFileAccess } from "../platform/system-file-access.ts";
@@ -42,6 +43,7 @@ if (missing.length > 0) {
     // The only engine there is, whatever the file (ARCH-11).
     createEngine: () => new VideoElementEngine(),
     textDecoding: createTextDecoding(),
+    charsetDetector: createCharsetDetector(),
     fullscreen: createDocumentFullscreen(),
     logger: createConsoleLogger(),
     reloadPage: () => location.reload(),
