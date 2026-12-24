@@ -138,3 +138,10 @@ Left out:
 
 `code-review`, `review-feedback`, `code-quality`, `svelte-core-bestpractices`,
 `playwright-best-practices`, `vitest`, `debugging`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `c62c17c`
+- Reviewed commit: `e3b7bb7`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `5ada4fa`
