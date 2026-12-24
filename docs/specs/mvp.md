@@ -54,7 +54,7 @@ Rationale: [Shape and contents of the MVP specification](../../.scratch/mvp/issu
 
 ### Seams specified for the MVP
 
-- **ARCH-9** `PlayerEngine` (in `core`) MUST open a source, play, pause, seek, set speed, volume and mute; report time, duration, paused, ended and errors; list embedded text tracks; and say whether it can play a file. The `<video>` implementation MUST always return an empty list of embedded text tracks.
+- **ARCH-9** `PlayerEngine` (in `core`) MUST open a source, play, pause, seek, set speed, volume and mute; report time, duration, paused, ended, errors and the size of the picture; list embedded text tracks; and say whether it can play a file. The `<video>` implementation MUST always return an empty list of embedded text tracks.
 - **ARCH-10** The UI MUST hand the engine a container element, and the engine MUST create its own surface in it (`<video>` in the MVP). Subtitles MUST be drawn by Quinoa's own layer over that surface and MUST NOT use browser text tracks. Cue timing MUST read time only from the engine.
 - **ARCH-11** The composition root MUST pick the engine per file; the `<video>` engine is the only one in the MVP. `core` MUST hand the engine only a `PickedFile` (ARCH-18); the `<video>` engine in `platform` takes the underlying `File` from its own `PickedFile` wrapper.
 - **ARCH-12** The subtitle model in `core` MUST be format-neutral and immutable: a list of Cues with integer-millisecond start and end times, whose text is a sequence of styled runs with italic, bold, underline and colour. Properties for font and position MUST be addable later as further run properties that a run can lack, without changing existing ones.
@@ -91,7 +91,7 @@ Rationale: [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues
 
 - **OPEN-1** The Open command MUST show one system file dialog that accepts several files at once (STORE-14).
 - **OPEN-2** When the picked files contain no video or more than one video, the app MUST NOT open any of them, the current Playback session MUST stay as it is, and an error Notice "no single video picked" MUST be shown (Appendix A).
-- **OPEN-3** When the picked files contain exactly one video, that video MUST open, and an SRT file among them whose base name equals the video's base name MUST become Track 1 (STORE-9 applies when the video has a Video state).
+- **OPEN-3** When the picked files contain exactly one video, that video MUST open, and an SRT file among them whose base name equals the video's base name MUST become Track 1 (STORE-9 applies when the video has a Video state). An SRT file here MUST be a file whose name ends in `.srt` in any case; the content of the other picked files is not looked at.
 - **OPEN-4** Every other picked file (other SRT files, unknown files) MUST be ignored, with one warning Notice "picked files ignored" listing their names. Track 2 MUST be loadable only through the Subtitles menu (PLAY-14).
 - **OPEN-14** A picked file MUST be a video exactly when its name ends, in any case, with a dot and one of the extensions `mp4`, `m4v`, `mov`, `webm`, `mkv`, `ogv`, `avi`, `wmv`, `flv`, `ts`, `m2ts`, `mts`, `mpg`, `mpeg` and `3gp`. The list MUST be a `core` constant. A listed file that the browser cannot play is handled by OPEN-7.
   Why: `PickedFile` has no MIME type, so a file is classified by its name only.
@@ -267,7 +267,7 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
 
 - **SUB-34** Track 1 MUST be shown at the bottom of the video and Track 2 at the top of the screen; positions MUST NOT be settable. Each track MUST be shown or hidden on its own; a hidden track MUST stay loaded.
 - **SUB-35** All Active Cues of a track MUST be shown, stacked in model order: the earliest at the track's edge (bottom for Track 1, top for Track 2), later ones towards the centre of the video, with no limit on the stack. When an earlier Cue ends, the remaining ones MUST move towards the edge.
-- **SUB-36** Font size MUST be set per track as a scale relative to the video height, so it looks the same in a window and in fullscreen. Colour, font and position MUST use the fixed defaults of SUB-41.
+- **SUB-36** Font size MUST be set per track as a scale relative to the video height, so it looks the same in a window and in fullscreen. For the subtitles the video is its picture as shown, without the black bars around it (ARCH-9). Colour, font and position MUST use the fixed defaults of SUB-41.
 - **SUB-40** The font size MUST be the CSS font size as a percentage of the video height. The default MUST be 5% for both Track 1 and Track 2 (the initial default font size of STORE-2), the range 2% to 10% and the step 0.5%; the value MUST be shown as `5.0 %`. The default, range and step MUST be constants in `core`.
 - **SUB-41** The fixed defaults of SUB-36 MUST be:
   - white text when no `<font color>` (SUB-21) applies, with a black outline of about 8% of the font size and no background box;

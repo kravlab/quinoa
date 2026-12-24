@@ -3,15 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
+import { panelElement } from "./testing/locators.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
-
-/** The panel, which is what holds the time slider. */
-function panelElement(): Element {
-  const slider = page.getByRole("slider", { name: "Playback position" });
-  const panel = slider.element().parentElement;
-  if (!panel) throw new Error("The time slider stands alone.");
-  return panel;
-}
 
 /** What the pointer would hit at points all over the panel that are not in it. */
 function coveringThePanel(): (Element | null)[] {

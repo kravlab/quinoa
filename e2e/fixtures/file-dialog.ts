@@ -17,9 +17,12 @@ export function videoFixture(name: string): TestFile {
   return { name, content: readFileSync(url) };
 }
 
-/** A file that is no video, made up here. */
-export function textFile(name: string): TestFile {
-  return { name, content: Buffer.from("Made up by a test.\n") };
+/** A file that is no video, made up here, holding `text` in UTF-8. */
+export function textFile(
+  name: string,
+  text = "Made up by a test.\n",
+): TestFile {
+  return { name, content: Buffer.from(text) };
 }
 
 /** What the replaced dialog keeps in the page. */

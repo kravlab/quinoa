@@ -9,6 +9,12 @@ export interface EngineError {
   readonly cause: unknown;
 }
 
+/** A size of a picture in pixels. */
+export interface PictureSize {
+  readonly width: number;
+  readonly height: number;
+}
+
 /** What an engine reports about the video it plays. */
 export interface Playback {
   readonly timeMs: number;
@@ -18,6 +24,11 @@ export interface Playback {
   /** Playback has reached the end and stopped there. */
   readonly ended: boolean;
   readonly error: EngineError | null;
+  /**
+   * The size the picture of the video is meant to be shown at (SUB-36); null
+   * before a video has opened. The same object while the size stays the same.
+   */
+  readonly pictureSize: PictureSize | null;
 }
 
 /** What an engine reports before it has opened its video. */
@@ -27,6 +38,7 @@ export const INITIAL_PLAYBACK: Playback = {
   paused: true,
   ended: false,
   error: null,
+  pictureSize: null,
 };
 
 /**

@@ -60,6 +60,7 @@ describe("play.retry", () => {
       paused: true,
       ended: false,
       error: null,
+      pictureSize: { width: 1920, height: 1080 },
     });
     expect(failureOf(harness)).toBeNull();
     // The new engine is the one the commands drive now.

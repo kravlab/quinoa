@@ -5,6 +5,9 @@ export class FakePickedFile implements PickedFile {
   readonly name: string;
   readonly #bytes: Uint8Array;
   #failure: { readonly cause: unknown } | null = null;
+  /** What every read waits for. */
+  #held: Promise<void> = Promise.resolve();
+  #reads = 0;
 
   /** Empty unless the test is about the content. */
   constructor(name: string, bytes: Uint8Array = new Uint8Array()) {
@@ -22,9 +25,23 @@ export class FakePickedFile implements PickedFile {
     this.#failure = { cause };
   }
 
+  /** How many times it has been read. */
+  get reads(): number {
+    return this.#reads;
+  }
+
+  /** Holds up every read from now on until the returned function is called. */
+  holdReads(): () => void {
+    let release!: () => void;
+    this.#held = new Promise((resolve) => (release = resolve));
+    return release;
+  }
+
   /** Reads from the bytes it was built with. */
-  read(offset: number, length: number): Promise<Uint8Array> {
-    if (this.#failure) return Promise.reject(this.#failure.cause);
-    return Promise.resolve(this.#bytes.slice(offset, offset + length));
+  async read(offset: number, length: number): Promise<Uint8Array> {
+    this.#reads += 1;
+    await this.#held;
+    if (this.#failure) throw this.#failure.cause;
+    return this.#bytes.slice(offset, offset + length);
   }
 }

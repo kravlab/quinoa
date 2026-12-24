@@ -19,5 +19,17 @@ export function reportText({ code, params }: Report): string {
     }
     case "open.video-cannot-open":
       return t(`code.${code}.${params.reason}`, { file: params.file });
+    case "sub.file-not-readable":
+    case "sub.format-not-recognized":
+    case "sub.too-large":
+    case "sub.unparsable":
+      return t(`code.${code}`, { file: params.file });
+    case "sub.partly-skipped": {
+      const { file, count, firstLine } = params;
+      const line = String(firstLine);
+      return count === 1
+        ? t(`code.${code}.one`, { file, line })
+        : t(`code.${code}.several`, { file, line, count: String(count) });
+    }
   }
 }

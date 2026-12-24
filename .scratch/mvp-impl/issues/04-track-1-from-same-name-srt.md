@@ -6,11 +6,11 @@ Source: the MVP specification (docs/specs/mvp.md); the rules cited below are nor
 
 **Blocked by:** 02: Open and play a video, with Notices
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] When the picked files contain exactly one video, it opens and an SRT among them whose base name equals the video's base name becomes Track 1; the rule for a video with a Video state comes in 07 (OPEN-3).
-- [ ] The base-name comparison ignores case; when several SRT files match, the one equal in case wins, otherwise the first by name in code-point order; the other matching files are ignored with the warning Notice of 02 (OPEN-15).
-- [ ] Quinoa's own subtitle layer draws the Cues over the engine surface and does not use browser text tracks; Cue timing reads time only from the engine (ARCH-10, subtitle layer part; SEAM-2).
+- [x] When the picked files contain exactly one video, it opens and an SRT among them whose base name equals the video's base name becomes Track 1; the rule for a video with a Video state comes in 07 (OPEN-3).
+- [x] The base-name comparison ignores case; when several SRT files match, the one equal in case wins, otherwise the first by name in code-point order; the other matching files are ignored with the warning Notice of 02 (OPEN-15).
+- [x] Quinoa's own subtitle layer draws the Cues over the engine surface and does not use browser text tracks; Cue timing reads time only from the engine (ARCH-10, subtitle layer part; SEAM-2).
 - [x] The subtitle model is format-neutral and immutable: a list of Cues with integer-millisecond start and end times whose text is a sequence of styled runs with italic, bold, underline and colour, with room to add font and position as optional run properties later (ARCH-12).
 - [x] A subtitle parser registry in `core` holds one module per format that recognizes its files by name or content and turns decoded text into the model; only SRT is registered; decoding bytes into text is a separate step before the parser (ARCH-13, SEAM-3).
 - [x] SRT-specific syntax does not leak into the model or into `core` code outside the SRT parser module (SEAM-3).
@@ -21,14 +21,14 @@ Source: the MVP specification (docs/specs/mvp.md); the rules cited below are nor
 - [x] The decoding result gives the text, the encoding, how it was chosen (byte order mark, UTF-8, detector, fallback, manual) and whether the text contains U+FFFD; this policy lives in `core` over `TextDecoding` (SUB-4).
 - [x] The SRT parser is Quinoa's own, dependency-free, synchronous function in `core` from decoded text to the model, runs on the main thread and never throws (SUB-8).
 - [x] The registry recognizes as SRT a file whose name ends in `.srt` in any case, whatever its content, and a file with another or no extension when its automatically decoded text has at least one valid timing line (SUB-9).
-- [ ] An SRT file larger than 10 MiB, checked through `PickedFile.size` before reading, is rejected with the error "subtitles too large" (`sub.too-large`); the limit is a `core` constant with no setting (SUB-10).
-- [ ] The parsed model is not cached in storage or between Playback sessions; every open decodes and parses the stored bytes again; a change of Frame rate correction or Subtitle offset (06) does not parse again and a Subtitle encoding change (05) does (SUB-11).
-- [ ] When a picked SRT file cannot be read, is not recognized by any parser or is too large, an error Notice is shown ("SRT file not readable" `sub.file-not-readable`, "subtitle format not recognized" `sub.format-not-recognized`, "subtitles too large" `sub.too-large`) and no track is created from it; keeping a previous track in that place comes in 05 (SUB-12, Notice part).
-- [ ] When parsing gives zero Cues the track stays loaded but empty with its bytes kept, and the error "unparsable subtitles" (`sub.unparsable`) is reported with an error Notice; the inline mark on the track row comes in 05 (SUB-14, Notice part).
+- [x] An SRT file larger than 10 MiB, checked through `PickedFile.size` before reading, is rejected with the error "subtitles too large" (`sub.too-large`); the limit is a `core` constant with no setting (SUB-10).
+- [x] The parsed model is not cached in storage or between Playback sessions; every open decodes and parses the stored bytes again; a change of Frame rate correction or Subtitle offset (06) does not parse again and a Subtitle encoding change (05) does (SUB-11).
+- [x] When a picked SRT file cannot be read, is not recognized by any parser or is too large, an error Notice is shown ("SRT file not readable" `sub.file-not-readable`, "subtitle format not recognized" `sub.format-not-recognized`, "subtitles too large" `sub.too-large`) and no track is created from it; keeping a previous track in that place comes in 05 (SUB-12, Notice part).
+- [x] When parsing gives zero Cues the track stays loaded but empty with its bytes kept, and the error "unparsable subtitles" (`sub.unparsable`) is reported with an error Notice; the inline mark on the track row comes in 05 (SUB-14, Notice part).
 - [x] A valid timing line has hours, minutes, seconds and milliseconds fields as the rule defines: one or more digits per field, minutes and seconds 0 to 59, comma or dot accepted on each side independently, 1 to 3 digit milliseconds read as an integer, any spaces and tabs around the arrow and at the line ends, text after the end time ignored; a one-dash arrow, missing hours, missing milliseconds and a minus sign make the line broken (SUB-15).
 - [x] Blocks are split by timing lines as the rule defines: CR, LF and CRLF line ends, whitespace-only lines blank, text lines trimmed, blank lines dropped inside a Cue, a digits-only line before the next timing line taken as the next block's number unless it is the Cue's only text line, a broken timing line starting a skipped block that is counted, and non-blank lines before the first timing line counted as one skipped block (SUB-16).
 - [x] A block whose end time is before its start time is skipped and counted; a Cue whose end equals its start, a timing line with no text (also when empty after removing tags) and a Cue equal to an earlier one in start, end and styled text are dropped silently without being counted (SUB-17).
-- [ ] When at least one block was skipped and at least one Cue loaded, the warning "subtitles partly skipped" (`sub.partly-skipped`) is reported as a warning Notice with the number of skipped blocks and the line number of the first; the inline mark on the track row comes in 05 (SUB-18, Notice part).
+- [x] When at least one block was skipped and at least one Cue loaded, the warning "subtitles partly skipped" (`sub.partly-skipped`) is reported as a warning Notice with the number of skipped blocks and the line number of the first; the inline mark on the track row comes in 05 (SUB-18, Notice part).
 - [x] Block numbers are ignored and not kept; Cues are ordered by a stable sort on start time with equal starts keeping file order; this model order is the only order used by active Cue lookup, stacking and Cue navigation (SUB-19).
 - [x] The tags for italic, bold and underline and their closing tags, in any case, set the style through one counter per property, on while above 0: mis-nesting is tolerated, an extra closing tag is ignored, an unclosed tag ends with the Cue; style carries across line breaks inside a Cue and resets for every Cue (SUB-20).
 - [x] A font colour tag pushes a colour on a stack and its closing tag pops it; the colour is a six-digit or three-digit hex colour or a CSS named colour, with or without quotes; an unknown value leaves the colour unchanged; face and size are ignored (SUB-21).
@@ -39,12 +39,12 @@ Source: the MVP specification (docs/specs/mvp.md); the rules cited below are nor
 - [x] A Cue past the end of the video does not come up; it stays in the model and returns when the offset changes back (SUB-38).
 - [x] Finding the Active Cues at a time does not scan all Cues of the track on every time update; the lookup uses an index built once per track after parsing (SUB-26).
 - [x] Each Subtitle track exposes an observable ordered list of its Active Cues, recomputed on every time update, seek, change of correction or offset, track load or unload and encoding change; subscribers are notified only when the list changed (SUB-27).
-- [ ] Track 1 is shown at the bottom of the video and its position is not settable; showing and hiding come in 05 (SUB-34, Track 1 part).
-- [ ] All Active Cues of Track 1 are shown stacked in model order, the earliest at the bottom edge and later ones towards the centre with no limit; when an earlier Cue ends the remaining ones move towards the edge (SUB-35, Track 1 part).
-- [ ] Font size is set per track as a scale relative to the video height so it looks the same in a window and in fullscreen; colour, font and position use the fixed defaults of SUB-41 (SUB-36).
-- [ ] The default font size is 5% of the video height, a `core` constant; the range, step and control come in 05 (SUB-40, default value part).
-- [ ] The fixed defaults are white text with a black outline of about 8% of the font size and no background box, the font `system-ui, sans-serif`, centred lines of at most 90% of the video width with wrapping, a distance of 5% of the video height from the track's edge, and a translucent background behind a highlighted Word (SUB-41).
-- [ ] While the control panel is visible Track 1 moves above it, so the panel never covers clickable Words (PLAY-11).
-- [ ] A subtitle timing test on the timecode clip checks that Cues follow the video time reported by the engine (QA-28, timing test part).
-- [ ] Tests at the levels QA-1 requires cover this ticket's rules, every new `platform` implementation passes a contract suite that also checks its fake (QA-2), and test data follows QA-20 and QA-21 (QA-1, QA-2, QA-20, QA-21).
-- [ ] The gate as it exists at this point passes (QA-8).
+- [x] Track 1 is shown at the bottom of the video and its position is not settable; showing and hiding come in 05 (SUB-34, Track 1 part).
+- [x] All Active Cues of Track 1 are shown stacked in model order, the earliest at the bottom edge and later ones towards the centre with no limit; when an earlier Cue ends the remaining ones move towards the edge (SUB-35, Track 1 part).
+- [x] Font size is set per track as a scale relative to the video height so it looks the same in a window and in fullscreen; colour, font and position use the fixed defaults of SUB-41 (SUB-36).
+- [x] The default font size is 5% of the video height, a `core` constant; the range, step and control come in 05 (SUB-40, default value part).
+- [x] The fixed defaults are white text with a black outline of about 8% of the font size and no background box, the font `system-ui, sans-serif`, centred lines of at most 90% of the video width with wrapping, a distance of 5% of the video height from the track's edge; the translucent background behind a highlighted Word comes in 08 with the highlight itself (SUB-41, all but the Word highlight).
+- [x] While the control panel is visible Track 1 moves above it, so the panel never covers clickable Words (PLAY-11).
+- [x] A subtitle timing test on the timecode clip checks that Cues follow the video time reported by the engine (QA-28, timing test part).
+- [x] Tests at the levels QA-1 requires cover this ticket's rules, every new `platform` implementation passes a contract suite that also checks its fake (QA-2), and test data follows QA-20 and QA-21 (QA-1, QA-2, QA-20, QA-21).
+- [x] The gate as it exists at this point passes (QA-8).

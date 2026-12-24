@@ -52,6 +52,38 @@ describe("CODES", () => {
         inline: "video-area",
         actions: ["play.retry", "app.open-file"],
       },
+      // The actions and the mark on the track's row that Appendix A gives the
+      // last two come with the Subtitles menu.
+      "sub.file-not-readable": {
+        level: "error",
+        notice: "always",
+        inline: "none",
+        actions: [],
+      },
+      "sub.format-not-recognized": {
+        level: "error",
+        notice: "always",
+        inline: "none",
+        actions: [],
+      },
+      "sub.too-large": {
+        level: "error",
+        notice: "always",
+        inline: "none",
+        actions: [],
+      },
+      "sub.unparsable": {
+        level: "error",
+        notice: "always",
+        inline: "none",
+        actions: [],
+      },
+      "sub.partly-skipped": {
+        level: "warning",
+        notice: "always",
+        inline: "none",
+        actions: [],
+      },
     });
   });
 });

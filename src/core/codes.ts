@@ -21,6 +21,17 @@ export interface CodeParams {
   };
   "app.unexpected-error": Record<string, never>;
   "play.failed": Record<string, never>;
+  "sub.file-not-readable": { readonly file: string };
+  "sub.format-not-recognized": { readonly file: string };
+  "sub.too-large": { readonly file: string };
+  "sub.unparsable": { readonly file: string };
+  "sub.partly-skipped": {
+    readonly file: string;
+    /** How many blocks were left out as broken. */
+    readonly count: number;
+    /** The 1-based line of the first of them. */
+    readonly firstLine: number;
+  };
 }
 
 /** The id of one code. */
@@ -81,5 +92,37 @@ export const CODES: Readonly<Record<CodeId, CodeEntry>> = {
     notice: "never",
     inline: "video-area",
     actions: ["play.retry", "app.open-file"],
+  },
+  "sub.file-not-readable": {
+    level: "error",
+    notice: "always",
+    inline: "none",
+    actions: [],
+  },
+  "sub.format-not-recognized": {
+    level: "error",
+    notice: "always",
+    inline: "none",
+    actions: [],
+  },
+  "sub.too-large": {
+    level: "error",
+    notice: "always",
+    inline: "none",
+    actions: [],
+  },
+  // Appendix A also marks the track's row for the next two, with "Change
+  // encoding" and, for the first, "Unload"; both come with the Subtitles menu.
+  "sub.unparsable": {
+    level: "error",
+    notice: "always",
+    inline: "none",
+    actions: [],
+  },
+  "sub.partly-skipped": {
+    level: "warning",
+    notice: "always",
+    inline: "none",
+    actions: [],
   },
 };

@@ -8,3 +8,11 @@ export const button = (name: string) =>
 /** The outline of the icon that the button with this name shows. */
 export const outlineOf = (name: string) =>
   button(name).element().querySelector("path")?.getAttribute("d");
+
+/** The panel, which is what holds the time slider. */
+export function panelElement(): Element {
+  const slider = page.getByRole("slider", { name: "Playback position" });
+  const panel = slider.element().parentElement;
+  if (!panel) throw new Error("The time slider stands alone.");
+  return panel;
+}

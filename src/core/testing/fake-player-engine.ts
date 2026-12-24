@@ -6,6 +6,7 @@ import {
   VideoOpenError,
   type EmbeddedTextTrack,
   type EngineContainer,
+  type PictureSize,
   type Playback,
   type PlayerEngine,
 } from "../player-engine.ts";
@@ -15,9 +16,16 @@ import {
  * anything else, which stands for a bug.
  */
 export type OpenEnd =
-  | { readonly durationMs: number | null }
+  | {
+      readonly durationMs: number | null;
+      /** null stands for a video whose picture has no known size. */
+      readonly pictureSize?: PictureSize | null;
+    }
   | { readonly reason: OpenFailureReason }
   | { readonly rejectsWith: unknown };
+
+/** The size of the picture unless the test chooses another one. */
+const FULL_HD: PictureSize = { width: 1920, height: 1080 };
 
 /** A "pending" opening goes on until the test calls `settleOpen`. */
 export type OpenOutcome = OpenEnd | "pending";
@@ -79,7 +87,7 @@ export class FakePlayerEngine implements PlayerEngine {
     );
     if ("rejectsWith" in end) throw end.rejectsWith;
     if ("reason" in end) throw new VideoOpenError(end.reason);
-    this.#report(end);
+    this.#report({ pictureSize: FULL_HD, ...end });
   }
 
   /** Ends a "pending" opening. */
@@ -98,6 +106,11 @@ export class FakePlayerEngine implements PlayerEngine {
    */
   fail(cause: unknown, { paused = true } = {}): void {
     this.#report({ paused, error: { cause } });
+  }
+
+  /** Changes the size of the picture, as a video may during playback. */
+  resizePicture(pictureSize: PictureSize): void {
+    this.#report({ pictureSize });
   }
 
   /** Lets `advance` move the time, unless `play` is refused or after `close`. */

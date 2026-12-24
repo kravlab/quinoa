@@ -1,11 +1,14 @@
 import { createApp, type App } from "../app.ts";
 import type { Report } from "../codes.ts";
+import type { PickedFile } from "../file-access.ts";
 import { read } from "../observable.ts";
 import type { OpenFailure, PlaybackSession } from "../player.ts";
+import type { SubtitleTrack } from "../subtitles/subtitle-track.ts";
 import { FakeFileAccess } from "./fake-file-access.ts";
 import { FakeFullscreen } from "./fake-fullscreen.ts";
 import { FakePickedFile } from "./fake-picked-file.ts";
 import { FakePlayerEngine, type OpenOutcome } from "./fake-player-engine.ts";
+import { FakeTextDecoding } from "./fake-text-decoding.ts";
 import { RecordingLogger } from "./recording-logger.ts";
 
 /** Lets everything that waits only for settled promises run (core has no timers). */
@@ -16,6 +19,7 @@ export async function settled(): Promise<void> {
 /** The app on fakes, with what a test needs to drive it and to see its state. */
 export class AppHarness {
   readonly fileAccess = new FakeFileAccess();
+  readonly textDecoding = new FakeTextDecoding();
   readonly logger = new RecordingLogger();
   /** Every engine the app has asked for, oldest first. */
   readonly engines: FakePlayerEngine[] = [];
@@ -33,6 +37,7 @@ export class AppHarness {
     this.app = createApp({
       fullscreen,
       fileAccess: this.fileAccess,
+      textDecoding: this.textDecoding,
       createEngine: () => {
         const engine = new FakePlayerEngine(this.#outcomes.shift());
         this.engines.push(engine);
@@ -51,6 +56,12 @@ export class AppHarness {
   /** The open Playback session. */
   get playbackSession(): PlaybackSession | null {
     return read(this.app.player.playbackSession);
+  }
+
+  /** Track 1 of the open Playback session; null while there is none. */
+  get track1(): SubtitleTrack | null {
+    const session = this.playbackSession;
+    return session && read(session.track1);
   }
 
   /** What the empty video area shows. */
@@ -78,11 +89,15 @@ export class AppHarness {
   }
 
   /**
-   * Runs the Open command, picking files of these names, and waits until nothing
-   * goes on but what the test holds up.
+   * Runs the Open command, picking these files, and waits until nothing goes on
+   * but what the test holds up. A name stands for an empty file of that name.
    */
-  async open(...names: string[]): Promise<void> {
-    this.fileAccess.nextPick(names.map((name) => new FakePickedFile(name)));
+  async open(...files: (string | PickedFile)[]): Promise<void> {
+    this.fileAccess.nextPick(
+      files.map((file) =>
+        typeof file === "string" ? new FakePickedFile(file) : file,
+      ),
+    );
     this.app.commands.run({ id: "app.open-file" });
     await settled();
   }

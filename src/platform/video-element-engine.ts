@@ -6,6 +6,7 @@ import {
   VideoOpenError,
   type EmbeddedTextTrack,
   type EngineContainer,
+  type PictureSize,
   type Playback,
   type PlayerEngine,
 } from "../core/player-engine.ts";
@@ -45,6 +46,18 @@ export class VideoElementEngine implements PlayerEngine {
     return this.#playback;
   }
 
+  /**
+   * The size of the picture as the element shows it; null while it has none. The
+   * object reported before, while the size is the same.
+   */
+  #pictureSize(): PictureSize | null {
+    const { videoWidth: width, videoHeight: height } = this.#video;
+    if (width === 0 && height === 0) return null;
+    const last = this.#playback.get().pictureSize;
+    if (last?.width === width && last.height === height) return last;
+    return { width, height };
+  }
+
   /** Reads the state of the element and tells it to the subscribers. */
   #report(): void {
     const { currentTime, duration, paused, ended, error } = this.#video;
@@ -55,6 +68,7 @@ export class VideoElementEngine implements PlayerEngine {
       paused,
       ended,
       error: error && { cause: error },
+      pictureSize: this.#pictureSize(),
     });
   }
 
@@ -96,6 +110,8 @@ export class VideoElementEngine implements PlayerEngine {
       this.#video.pause();
       this.#report();
     });
+    // Also from now on: nothing of the video is reported before it has opened.
+    this.#on("resize", () => this.#report());
     this.#report();
   }
 

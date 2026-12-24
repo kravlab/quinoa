@@ -7,6 +7,7 @@ import { createApiDetector } from "../platform/api-detector.ts";
 import { createConsoleLogger } from "../platform/console-logger.ts";
 import { createDocumentFullscreen } from "../platform/document-fullscreen.ts";
 import { createSystemFileAccess } from "../platform/system-file-access.ts";
+import { createTextDecoding } from "../platform/text-decoding.ts";
 import { watchUncaughtErrors } from "../platform/uncaught-errors.ts";
 import { VideoElementEngine } from "../platform/video-element-engine.ts";
 
@@ -40,6 +41,7 @@ if (missing.length > 0) {
     fileAccess: createSystemFileAccess(),
     // The only engine there is, whatever the file (ARCH-11).
     createEngine: () => new VideoElementEngine(),
+    textDecoding: createTextDecoding(),
     fullscreen: createDocumentFullscreen(),
     logger: createConsoleLogger(),
     reloadPage: () => location.reload(),

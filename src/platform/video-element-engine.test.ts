@@ -27,6 +27,7 @@ describePlayerEngineContract("VideoElementEngine", async () => {
     engine,
     container,
     playable: await videoFixture("h264-aac.mp4"),
+    playableSize: { width: 160, height: 90 },
     unplayable: await videoFixture("not-a-video.mp4"),
     unreadable: await deletedVideo(),
     surfaceCount: () => container.querySelectorAll("video").length,
@@ -152,6 +153,46 @@ describe("the Playback of VideoElementEngine", () => {
     engine.setSpeed(1.5);
 
     expect(surfaceIn(container).preservesPitch).toBe(true);
+  });
+
+  // The time is reported on every frame: a subscriber compares by identity.
+  it("keeps the same size of the picture while it does not change", async () => {
+    const { engine } = startEngine();
+    await engine.open(await videoFixture("h264-aac.mp4"), never());
+    const { pictureSize } = read(engine.playback);
+    engine.play();
+
+    await reach(engine, ({ timeMs }) => timeMs > 200);
+
+    expect(read(engine.playback).pictureSize).toBe(pictureSize);
+  });
+
+  // The element also reports before `open`, as when the speed is set.
+  it("has no size of a picture while there is no video", async () => {
+    const { engine } = startEngine();
+    const reports = countReports(engine);
+
+    engine.setSpeed(1.5);
+    await vi.waitUntil(() => reports() > 0);
+
+    expect(read(engine.playback).pictureSize).toBeNull();
+  });
+
+  // No fixture changes its size, so the element is made to say that it did.
+  it("is reported when the size of the picture changes", async () => {
+    const { engine, container } = startEngine();
+    engine.showIn(container);
+    await engine.open(await videoFixture("h264-aac.mp4"), never());
+    const video = surfaceIn(container);
+    Object.defineProperty(video, "videoWidth", { value: 320 });
+    Object.defineProperty(video, "videoHeight", { value: 240 });
+
+    video.dispatchEvent(new Event("resize"));
+
+    expect(read(engine.playback).pictureSize).toEqual({
+      width: 320,
+      height: 240,
+    });
   });
 
   it("has no duration while the browser knows none", async () => {

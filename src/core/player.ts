@@ -14,6 +14,8 @@ import {
 import { VideoOpenError, type PlayerEngine } from "./player-engine.ts";
 import type { Reporter } from "./reporter.ts";
 import { DEFAULT_SOUND, type Sound } from "./sound.ts";
+import { findSameNameSubtitles } from "./subtitles/same-name.ts";
+import type { TextDecoding } from "./text-decoding.ts";
 import { isVideoFile } from "./video-files.ts";
 
 export type { PlaybackSession };
@@ -34,7 +36,10 @@ export interface Player {
 /** The player together with what only the commands may do. */
 export interface PlayerController {
   readonly player: Player;
-  /** Opens the video among the files of one pick. */
+  /**
+   * Opens the video among the files of one pick, then loads the SRT file of its
+   * name as Track 1 (OPEN-3).
+   */
   open(files: readonly PickedFile[]): Promise<void>;
   /** The open Playback session for the commands; null while no video is open. */
   current(): PlaybackSessionControls | null;
@@ -48,10 +53,12 @@ export interface PlayerController {
 /** A player without a Playback session. */
 export function createPlayer({
   createEngine,
+  textDecoding,
   reporter,
   notices,
 }: {
   createEngine: (file: PickedFile) => PlayerEngine;
+  textDecoding: TextDecoding;
   reporter: Reporter;
   notices: Notices;
 }): PlayerController {
@@ -82,27 +89,33 @@ export function createPlayer({
         reporter.report({ code: "open.no-single-video", params: {} });
         return;
       }
+      const subtitles = findSameNameSubtitles(video.name, files);
       const names = files
-        .filter((file) => file !== video)
+        .filter((file) => file !== video && file !== subtitles)
         .map(({ name }) => name);
       if (names.length > 0) {
         reporter.report({ code: "open.files-ignored", params: { names } });
       }
       opening = new AbortController();
       const { signal } = opening;
+      /** Loads the SRT file into the session this pick makes, once there is one. */
+      let loadTrack1 = async () => {};
       /** Makes the video that `engine` has opened the Playback session. */
       const adopt = (engine: PlayerEngine) => {
         const previous = current;
-        current = createPlaybackSession({
+        const next = createPlaybackSession({
           file: video,
           engine,
           createEngine,
           // The session starts with what the sound is now, which may have
           // changed while the video loaded.
           sound,
+          textDecoding,
           reporter,
         });
-        playbackSession.set(current.session);
+        current = next;
+        if (subtitles) loadTrack1 = () => next.loadTrack1(subtitles);
+        playbackSession.set(next.session);
         previous?.close();
         // A video is open now, so what kept one from opening is gone (ERR-6).
         openFailure.set(null);
@@ -122,6 +135,9 @@ export function createPlayer({
         // The video area is empty, so it says why (ERR-4).
         if (!current) openFailure.set(failure);
       }
+      // Only for a video that has opened (OPEN-7); it is playable by now. Out of
+      // the `try`, so that a bug here is not taken for a cancelled opening.
+      await loadTrack1();
     },
   };
 }

@@ -9,12 +9,15 @@ import type { PlayerEngine } from "./player-engine.ts";
 import { createPlayer, type Player } from "./player.ts";
 import { createReporter } from "./reporter.ts";
 import { setVolume, stepVolume, toggleMute } from "./sound.ts";
+import type { TextDecoding } from "./text-decoding.ts";
 
 /** What core needs from outside. */
 export interface AppDependencies {
   readonly fileAccess: FileAccess;
   /** Picks the engine for a file (ARCH-11). Every call gives a new engine. */
   createEngine(file: PickedFile): PlayerEngine;
+  /** Reads the bytes of subtitle files as text (ARCH-15). */
+  readonly textDecoding: TextDecoding;
   readonly fullscreen: Fullscreen;
   readonly logger: Logger;
   /** Loads the app anew, which drops all of its state. */
@@ -38,11 +41,12 @@ export interface App {
 
 /** An app with no video open. */
 export function createApp(dependencies: AppDependencies): App {
-  const { fileAccess, fullscreen, logger } = dependencies;
+  const { fileAccess, textDecoding, fullscreen, logger } = dependencies;
   const notices = createNotices();
   const reporter = createReporter({ logger, notices });
   const { player, open, current, changeSound } = createPlayer({
     createEngine: (file) => dependencies.createEngine(file),
+    textDecoding,
     reporter,
     notices,
   });

@@ -1,6 +1,7 @@
 <!-- @component The desktop UI, for mouse and keyboard (UI-1). -->
 <script lang="ts">
   import type { App } from "../../core/app.ts";
+  import SubtitleLayer from "../shared/SubtitleLayer.svelte";
   import { commandOfKey, repeatsWhileHeld } from "./bindings.ts";
   import ControlPanel from "./ControlPanel.svelte";
   import EmptyArea from "./EmptyArea.svelte";
@@ -18,6 +19,12 @@
   const playing = $derived($playback?.paused === false);
 
   const panel = new PanelVisibility();
+  /** The size of what holds the panel, whose height follows the window's width. */
+  let panelSize = $state.raw<ResizeObserverSize[]>();
+  // The subtitles stay above the panel while it is shown (PLAY-11).
+  const coveredBottom = $derived(
+    panel.shown ? (panelSize?.[0]?.blockSize ?? 0) : 0,
+  );
   // A video that is paused, ended or failed keeps its panel (PLAY-10).
   $effect(() => {
     if (playing) return panel.whilePlaying();
@@ -52,6 +59,7 @@
   <div class="video-area" data-testid="video-area">
     {#if $playbackSession}
       <Picture playbackSession={$playbackSession} />
+      <SubtitleLayer playbackSession={$playbackSession} {coveredBottom} />
     {:else}
       <EmptyArea failure={$openFailure} commands={app.commands} />
     {/if}
@@ -78,7 +86,7 @@
     {/if}
   </div>
   {#if $playbackSession && panel.shown}
-    <div class="controls">
+    <div class="controls" bind:borderBoxSize={panelSize}>
       <ControlPanel
         playbackSession={$playbackSession}
         sound={$sound}

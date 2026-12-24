@@ -48,6 +48,18 @@ const messages = {
   "code.app.unexpected-error": "Something went wrong.",
   "code.play.failed":
     "Playback of this video failed. Its file may be damaged or no longer readable.",
+  "code.sub.file-not-readable":
+    "“{file}” cannot be loaded: the file cannot be read. Check that it was not moved or deleted.",
+  "code.sub.format-not-recognized":
+    "“{file}” cannot be loaded: its subtitle format is not recognized. Pick an SRT file.",
+  "code.sub.too-large":
+    "“{file}” cannot be loaded: it is too large for a subtitle file. Check that it is the right file.",
+  "code.sub.unparsable":
+    "No subtitles could be read from “{file}”. Check that it is an SRT file and is not damaged.",
+  "code.sub.partly-skipped.one":
+    "One broken block of “{file}” was skipped, at line {line}.",
+  "code.sub.partly-skipped.several":
+    "{count} broken blocks of “{file}” were skipped, the first at line {line}.",
   // The static page shown instead of the app (ERR-13).
   "unsupported.title": "Browser not supported",
   "unsupported.reason": "This browser lacks features that Quinoa needs.",

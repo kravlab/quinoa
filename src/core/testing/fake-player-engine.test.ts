@@ -17,6 +17,8 @@ describePlayerEngineContract("FakePlayerEngine", () => {
   return Promise.resolve({
     engine,
     playable,
+    // The size the fake reports unless the test chooses another one.
+    playableSize: { width: 1920, height: 1080 },
     unplayable,
     unreadable,
     container,
@@ -66,6 +68,27 @@ describe("FakePlayerEngine", () => {
       speed: 1.5,
       volume: 0.25,
       muted: true,
+    });
+  });
+
+  it("opens with the size of the picture it was told", async () => {
+    const pictureSize = { width: 720, height: 576 };
+    const engine = new FakePlayerEngine({ durationMs: 5000, pictureSize });
+
+    await engine.open(file, new AbortController().signal);
+
+    expect(read(engine.playback).pictureSize).toEqual(pictureSize);
+  });
+
+  it("reports a new size of the picture during playback", async () => {
+    const engine = new FakePlayerEngine();
+    await engine.open(file, new AbortController().signal);
+
+    engine.resizePicture({ width: 640, height: 480 });
+
+    expect(read(engine.playback).pictureSize).toEqual({
+      width: 640,
+      height: 480,
     });
   });
 

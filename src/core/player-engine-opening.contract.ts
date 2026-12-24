@@ -10,8 +10,14 @@ export function describeOpening(
   start: StartHarness,
   startOpened: StartHarness,
 ): void {
+  it("reports the size of no picture before it has opened", async () => {
+    const { engine } = await start();
+
+    expect(read(engine.playback).pictureSize).toBeNull();
+  });
+
   it("opens a video paused at 0 with its duration", async () => {
-    const { engine } = await startOpened();
+    const { engine, playableSize } = await startOpened();
 
     const { durationMs, ...rest } = read(engine.playback);
     expect(durationMs).toBeGreaterThanOrEqual(2000);
@@ -20,6 +26,7 @@ export function describeOpening(
       paused: true,
       ended: false,
       error: null,
+      pictureSize: playableSize,
     });
   });
 
