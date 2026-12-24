@@ -5,11 +5,13 @@ import { AppHarness, settled } from "./testing/app-harness.ts";
 import {
   failureOf,
   PLAY_FAILED,
-  playbackOf,
-  sessionOf,
   withBrokenVideo,
-  withVideo,
 } from "./testing/broken-video.ts";
+import {
+  playbackOf,
+  playbackSessionOf,
+  withVideo,
+} from "./testing/open-video.ts";
 
 /** Runs Retry and waits until nothing goes on but what the test holds up. */
 async function retry(harness: AppHarness): Promise<void> {
@@ -40,7 +42,7 @@ describe("play.retry without a broken video", () => {
 describe("play.retry", () => {
   it("reopens the same file in the same session, paused where it was", async () => {
     const harness = await withBrokenVideo();
-    const session = sessionOf(harness);
+    const session = playbackSessionOf(harness);
     const broken = harness.engine;
     const sessions: unknown[] = [];
     harness.app.player.playbackSession.subscribe((s) => sessions.push(s));
@@ -69,8 +71,8 @@ describe("play.retry", () => {
   it("shows the picture where the UI had it last", async () => {
     const harness = await withBrokenVideo();
     const container = {};
-    sessionOf(harness).showIn({});
-    sessionOf(harness).showIn(container);
+    playbackSessionOf(harness).showIn({});
+    playbackSessionOf(harness).showIn(container);
 
     await retry(harness);
 
@@ -80,7 +82,9 @@ describe("play.retry", () => {
   it("reports no other position on its way to the kept one", async () => {
     const harness = await withBrokenVideo();
     const times: number[] = [];
-    sessionOf(harness).playback.subscribe(({ timeMs }) => times.push(timeMs));
+    playbackSessionOf(harness).playback.subscribe(({ timeMs }) =>
+      times.push(timeMs),
+    );
 
     await retry(harness);
 
@@ -116,7 +120,7 @@ describe("play.retry", () => {
       volume: 0.25,
       muted: true,
     });
-    expect(read(sessionOf(harness).speed)).toBe(1.5);
+    expect(read(playbackSessionOf(harness).speed)).toBe(1.5);
   });
 });
 

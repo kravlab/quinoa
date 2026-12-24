@@ -5,6 +5,11 @@ import { describeFullscreenContract } from "../core/fullscreen.contract.ts";
 import { read } from "../core/observable.ts";
 import { createDocumentFullscreen } from "./document-fullscreen.ts";
 
+/** The Keyboard Lock API of Chrome, which TypeScript does not know. */
+const { keyboard } = navigator as unknown as {
+  keyboard: Record<"lock" | "unlock", (keys?: string[]) => unknown>;
+};
+
 /** A button to click for a user gesture, and how to remove it again. */
 function gestureButton() {
   const button = document.createElement("button");
@@ -58,6 +63,26 @@ describe("createDocumentFullscreen", () => {
 
     await expect(fullscreen.enter()).resolves.toBeUndefined();
   }, 15_000);
+
+  // Watched and not replaced: no test can press a key that the browser itself
+  // acts on, so this shows only what the browser is asked for.
+  it("asks for the Esc key as long as it is active (PLAY-25)", async () => {
+    const lock = vi.spyOn(keyboard, "lock");
+    const unlock = vi.spyOn(keyboard, "unlock");
+    onTestFinished(() => void vi.restoreAllMocks());
+    const fullscreen = createDocumentFullscreen();
+    const button = gestureButton();
+    onTestFinished(() => button.dispose());
+    expect(lock).not.toHaveBeenCalled();
+
+    await button.run(() => fullscreen.enter());
+    expect(lock).toHaveBeenCalledWith(["Escape"]);
+
+    unlock.mockClear();
+    // As the user does it, without the app.
+    await document.exitFullscreen();
+    await expect.poll(() => unlock.mock.calls.length).toBeGreaterThan(0);
+  });
 });
 
 describeFullscreenContract("createDocumentFullscreen", () => {

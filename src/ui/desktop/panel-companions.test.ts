@@ -24,6 +24,7 @@ describe("the mouse cursor", () => {
     await harness.open("b.mp4", "notes.txt");
     await harness.engine.play();
     await tick();
+    /** The cursor over the picture and over a button of a Notice. */
     const cursors = () =>
       [
         page.getByTestId("video-area").element(),

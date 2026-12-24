@@ -23,7 +23,7 @@ Other attributes and attachments go to the button.
 
 <button
   type="button"
-  class={{ primary, icon: label !== undefined }}
+  class={{ primary, bare: label !== undefined }}
   aria-label={label}
   title={label}
   {onclick}
@@ -49,7 +49,7 @@ Other attributes and attachments go to the button.
     background: var(--line);
   }
 
-  .icon {
+  .bare {
     padding: 0.375rem;
     border-color: transparent;
     background: var(--panel);

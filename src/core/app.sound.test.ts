@@ -3,17 +3,11 @@ import { describe, expect, it } from "vitest";
 import { read } from "./observable.ts";
 import type { Sound } from "./sound.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
+import { withVideo } from "./testing/open-video.ts";
 
 /** What the app reports about the sound now. */
 function soundOf({ app }: AppHarness): Sound {
   return read(app.player.sound);
-}
-
-/** The app with a video open. */
-async function withVideo() {
-  const harness = new AppHarness();
-  await harness.open("Episode 1.mp4");
-  return harness;
 }
 
 describe("the sound of the app", () => {
@@ -66,6 +60,22 @@ describe("a video that was loading while the sound changed", () => {
 
     expect(harness.playbackSession?.fileName).toBe("Episode 2.mp4");
     expect(harness.engine.volume).toBe(0.2);
+  });
+});
+
+describe("a video that another one replaced", () => {
+  it("has an engine that the sound reaches no more", async () => {
+    const harness = await withVideo();
+    const replaced = harness.engine;
+    await harness.open("Episode 2.mp4");
+
+    harness.app.commands.run({
+      id: "play.set-volume",
+      args: { volume: 0.2 },
+    });
+    harness.app.commands.run({ id: "play.toggle-mute" });
+
+    expect(replaced).toMatchObject({ volume: 1, muted: false });
   });
 });
 

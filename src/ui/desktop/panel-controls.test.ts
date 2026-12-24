@@ -5,10 +5,8 @@ import { page } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
 import { FakeFullscreen } from "../../core/testing/fake-fullscreen.ts";
+import { button, outlineOf } from "./testing/locators.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
-
-const button = (name: string) =>
-  page.getByRole("button", { name, exact: true });
 
 describe("the panel in a narrow window", () => {
   it("wraps its controls instead of leaving the window", async () => {
@@ -30,6 +28,7 @@ describe("the panel in a narrow window", () => {
       slider.element().getBoundingClientRect().width,
     ).toBeGreaterThanOrEqual(96);
     // The volume slider stays beside its mute button.
+    /** How far down the window the middle of an element is. */
     const middleOf = (element: Element) => {
       const { top, height } = element.getBoundingClientRect();
       return top + height / 2;
@@ -79,19 +78,14 @@ describe("the fullscreen button", () => {
 
   it("follows the user who leaves without the app", async () => {
     const { fullscreen } = await renderPlayer();
-    const outline = () =>
-      button("Enter fullscreen")
-        .element()
-        .querySelector("path")
-        ?.getAttribute("d");
-    const entering = outline();
+    const entering = outlineOf("Enter fullscreen");
     await button("Enter fullscreen").click();
     await expect.element(button("Leave fullscreen")).toBeVisible();
 
     fullscreen.leaveFromOutside();
 
     await expect.element(button("Enter fullscreen")).toBeVisible();
-    expect(outline()).toBe(entering);
+    expect(outlineOf("Enter fullscreen")).toBe(entering);
   });
 
   it("is not there in a browser without fullscreen (PLAY-5)", async () => {

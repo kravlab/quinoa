@@ -133,6 +133,19 @@
     outline-offset: 2px;
   }
 
+  /* The sliders, which differ in size only. `:where` keeps the weight low, so
+     that the cursor of a disabled one wins. */
+  main :global(:where(input[type="range"])) {
+    height: 1.5rem;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  main :global(:where(input[type="range"]):focus-visible) {
+    border-radius: 0.375rem;
+  }
+
   /* The whole window, under the panel too: it lies over the video (PLAY-10), so
      the picture does not move when the panel goes. */
   .video-area {

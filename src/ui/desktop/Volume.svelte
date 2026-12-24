@@ -47,13 +47,5 @@ shows the volume also while muted, and setting it turns the sound on (PLAY-26).
   input {
     flex: none;
     width: 6rem;
-    height: 1.5rem;
-    margin: 0;
-    accent-color: var(--accent);
-    cursor: pointer;
-  }
-
-  input:focus-visible {
-    border-radius: 0.375rem;
   }
 </style>

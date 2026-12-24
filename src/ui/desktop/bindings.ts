@@ -1,6 +1,7 @@
 // The binding table of the desktop UI: which input runs which command, as data
 // with fixed defaults (UI-5, UI-6, Appendix B).
 import type { CommandCall, CommandId } from "../../core/commands.ts";
+import { VOLUME_STEP } from "../../core/sound.ts";
 import type { Speed } from "../../core/speed.ts";
 
 /** The commands of the buttons that always run the same one. */
@@ -41,8 +42,8 @@ const KEYS: Readonly<Record<string, CommandCall>> = {
   KeyS: BUTTONS.stop,
   "Ctrl+ArrowLeft": BUTTONS.seekBack,
   "Ctrl+ArrowRight": BUTTONS.seekForward,
-  ArrowUp: { id: "play.volume-step", args: { delta: 0.05 } },
-  ArrowDown: { id: "play.volume-step", args: { delta: -0.05 } },
+  ArrowUp: { id: "play.volume-step", args: { delta: VOLUME_STEP } },
+  ArrowDown: { id: "play.volume-step", args: { delta: -VOLUME_STEP } },
   KeyM: BUTTONS.mute,
   KeyF: BUTTONS.fullscreen,
   BracketLeft: { id: "play.speed-step", args: { steps: -1 } },

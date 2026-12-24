@@ -1,22 +1,7 @@
 // The open Playback session and the commands that change it, through the app.
 import { describe, expect, it, vi } from "vitest";
-import { read } from "./observable.ts";
-import type { Playback } from "./player-engine.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
-
-/** The app with a video of this length open, 10 s unless it matters. */
-async function withVideo(durationMs: number | null = 10_000) {
-  const harness = new AppHarness();
-  harness.nextOpen({ durationMs });
-  await harness.open("Episode 1.mp4");
-  return harness;
-}
-
-/** What the open Playback session reports now. */
-function playbackOf({ playbackSession }: AppHarness): Playback {
-  if (!playbackSession) throw new Error("No Playback session is open.");
-  return read(playbackSession.playback);
-}
+import { playbackOf, withVideo } from "./testing/open-video.ts";
 
 describe("the Playback session", () => {
   it("shows its picture in the container the UI gives", async () => {

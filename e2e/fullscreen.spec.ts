@@ -40,8 +40,8 @@ for (const [by, enter] of [
 }
 
 // A key that a test presses reaches the page, but does not set off the browser's
-// own exit on Esc. So these two show what the app does with Esc, and not what
-// the browser does with it.
+// own exit on Esc. So these two show what the app does with Esc once it gets the
+// key; that it asks the browser for it is tested with document-fullscreen.ts.
 test("leaves fullscreen on Esc", async ({ page }) => {
   await openVideo(page, "timecode.mp4");
   await page.keyboard.press("KeyF");

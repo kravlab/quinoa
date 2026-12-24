@@ -204,7 +204,7 @@ Rationale: [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-me
 
 ## Appendix B: command catalog and key bindings
 
-Each command has a name that describes it, an id with arguments (UI-10) and, where used, a desktop key. Arguments in braces are fixed by the binding tables (UI-6), except those that name a value given by the control (the slider, a menu choice, the row of a dictionary or a Tab). Desktop keys are the fixed defaults of PLAY-15; "Panel" means a control panel or menu control in both UIs unless stated.
+Each command has a name that describes it, an id with arguments (UI-10) and, where used, a desktop key. Arguments in braces are fixed by the binding tables (UI-6), except those that name a value given by the control (the slider, a menu choice, the row of a dictionary or a Tab). Desktop keys are the fixed defaults of PLAY-15. Each is a physical key, named by what it types on a US keyboard, so that it keeps its place in every keyboard layout, also one without Latin letters. "Panel" means a control panel or menu control in both UIs unless stated.
 
 | Command | Id and arguments | Desktop key | Panel or menu |
 |---|---|---|---|

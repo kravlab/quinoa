@@ -3,18 +3,11 @@ import { describe, expect, it } from "vitest";
 import { read } from "./observable.ts";
 import type { Speed } from "./speed.ts";
 import { AppHarness } from "./testing/app-harness.ts";
-
-/** The app with a video open. */
-async function withVideo() {
-  const harness = new AppHarness();
-  await harness.open("Episode 1.mp4");
-  return harness;
-}
+import { playbackSessionOf, withVideo } from "./testing/open-video.ts";
 
 /** The speed of the open Playback session. */
-function speedOf({ playbackSession }: AppHarness): Speed {
-  if (!playbackSession) throw new Error("No Playback session is open.");
-  return read(playbackSession.speed);
+function speedOf(harness: AppHarness): Speed {
+  return read(playbackSessionOf(harness).speed);
 }
 
 describe("play.set-speed", () => {

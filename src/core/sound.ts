@@ -10,8 +10,11 @@ export interface Sound {
 /** What holds until the App settings hold a volume (PLAY-21). */
 export const DEFAULT_SOUND: Sound = { volume: 1, muted: false };
 
-/** How many steps of the volume keys make up the full volume: 0.05 each. */
-const STEPS_PER_FULL_VOLUME = 20;
+/** How much one press of a volume key changes the volume (PLAY-23). */
+export const VOLUME_STEP = 0.05;
+
+/** How many such steps make up the full volume. */
+const STEPS_PER_FULL_VOLUME = Math.round(1 / VOLUME_STEP);
 
 /** `volume` moved into the range from 0 to 1. */
 const clampVolume = (volume: number) => Math.max(0, Math.min(volume, 1));

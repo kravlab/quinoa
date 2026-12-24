@@ -8,6 +8,7 @@ import { renderPlayer } from "./testing/render-desktop.ts";
 const button = page.getByRole("button", { name: /Speed/ });
 const menu = page.getByRole("menu", { name: "Speed" });
 const items = page.getByRole("menuitemradio");
+/** The item of the menu for the speed of this name. */
 const item = (name: string) =>
   page.getByRole("menuitemradio", { name, exact: true });
 

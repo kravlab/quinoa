@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { renderDesktop } from "./testing/render-desktop.ts";
+import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
 
 /** The red, green, blue and alpha of a computed colour, each from 0 to 1. */
 function channels(color: string): number[] {
@@ -184,5 +184,60 @@ describe("the look", () => {
       outlineOffset: "2px",
     });
     expect(contrast(outlineColor, "rgb(0, 0, 0)")).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("the sliders", () => {
+  /** The computed styles that both sliders take from one place. */
+  const sharedStyles = (slider: Element) => {
+    const { height, margin, accentColor, cursor } = getComputedStyle(slider);
+    return { height, margin, accentColor, cursor };
+  };
+
+  it.each(["Playback position", "Volume"])(
+    "draws the %s slider in the accent, with round corners when focused",
+    async (name) => {
+      await renderPlayer();
+      const slider = page.getByRole("slider", { name }).element();
+
+      expect(sharedStyles(slider)).toEqual({
+        height: "24px",
+        margin: "0px",
+        accentColor: "rgb(255, 216, 61)",
+        cursor: "pointer",
+      });
+      (slider as HTMLElement).focus();
+      expect(slider.matches(":focus-visible")).toBe(true);
+      expect(getComputedStyle(slider).borderRadius).toBe("6px");
+    },
+  );
+
+  it("shows that the time slider cannot be used without a duration", async () => {
+    await renderPlayer(null);
+    const slider = page.getByRole("slider", { name: "Playback position" });
+
+    expect(getComputedStyle(slider.element()).cursor).toBe("default");
+  });
+});
+
+describe("the size of each slider", () => {
+  it("lets the time slider take the rest of the row", async () => {
+    await renderPlayer();
+    const slider = page.getByRole("slider", { name: "Playback position" });
+
+    expect(getComputedStyle(slider.element())).toMatchObject({
+      flex: "1 1 128px",
+      minWidth: "0px",
+    });
+  });
+
+  it("keeps the volume slider short", async () => {
+    await renderPlayer();
+    const slider = page.getByRole("slider", { name: "Volume" });
+
+    expect(getComputedStyle(slider.element())).toMatchObject({
+      flex: "0 0 auto",
+      width: "96px",
+    });
   });
 });

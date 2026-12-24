@@ -11,7 +11,7 @@ import {
   type PlayerEngine,
 } from "./player-engine.ts";
 import type { Reporter } from "./reporter.ts";
-import { DEFAULT_SOUND, type Sound } from "./sound.ts";
+import type { Sound } from "./sound.ts";
 import { stepSpeed, type Speed } from "./speed.ts";
 
 /** Why the video of a Playback session stopped working (PLAY-19). */
@@ -36,7 +36,7 @@ export interface PlaybackSession {
 }
 
 /** What the commands may do with the open Playback session. */
-export interface SessionControls {
+export interface PlaybackSessionControls {
   /**
    * Plays a paused video and pauses a playing one. When it plays, it gives the
    * engine's promise, so that the command waits and a refusal fails it; a pause
@@ -63,29 +63,31 @@ export interface SessionControls {
 }
 
 /** A Playback session as the player, which owns it, sees it. */
-export interface SessionController extends SessionControls {
+export interface PlaybackSessionController extends PlaybackSessionControls {
   readonly session: PlaybackSession;
-  /** Plays the video with this volume and mute, which belong to the app. */
-  setSound(sound: Sound): void;
   /** Ends the session and frees its file. */
   close(): void;
 }
 
 /**
  * The session of the video that `engine` has opened from `file`; it owns the
- * engine, and gets another from `createEngine` to open the file again.
+ * engine, and gets another from `createEngine` to open the file again. Until it
+ * is closed, its engine is played with what `sound` holds.
  */
 export function createPlaybackSession({
   file,
   engine: openedEngine,
   createEngine,
+  sound,
   reporter,
 }: {
   file: PickedFile;
   engine: PlayerEngine;
   createEngine: (file: PickedFile) => PlayerEngine;
+  /** The volume and mute, which belong to the app. */
+  sound: Observable<Sound>;
   reporter: Reporter;
-}): SessionController {
+}): PlaybackSessionController {
   let engine = openedEngine;
   /** What the session shows of its engine; a broken one changes it no more. */
   const playback = createValue<Playback>(read(engine.playback));
@@ -117,13 +119,13 @@ export function createPlaybackSession({
     playback.set({ ...playback.get(), timeMs, ended: false });
   };
 
-  /** The volume and mute of the app, which each engine of the session gets. */
-  let sound = DEFAULT_SOUND;
-  /** Gives the current engine that sound, also one that has just come. */
-  const applySound = () => {
-    engine.setVolume(sound.volume);
-    engine.setMuted(sound.muted);
+  /** Gives the current engine the volume and mute of the app. */
+  const applySound = ({ volume, muted }: Sound) => {
+    engine.setVolume(volume);
+    engine.setMuted(muted);
   };
+  // It applies the sound at once, and then every change of it.
+  const unfollowSound = sound.subscribe(applySound);
   /** Where the UI last showed the picture; null before it did. */
   let container: EngineContainer | null = null;
 
@@ -140,7 +142,7 @@ export function createPlaybackSession({
     unfollow();
     engine.close();
     engine = next;
-    applySound();
+    applySound(read(sound));
     engine.setSpeed(speed.get());
     if (container) engine.showIn(container);
     // Before following it, so that the session never reports another time.
@@ -177,10 +179,6 @@ export function createPlaybackSession({
     seekStep: (ms) => seekTo(playback.get().timeMs + ms),
     setSpeed,
     stepSpeed: (steps) => setSpeed(stepSpeed(speed.get(), steps)),
-    setSound(next) {
-      sound = next;
-      applySound();
-    },
     async retry() {
       if (!failure.get()) return;
       retrying?.abort(new Superseded());
@@ -197,6 +195,7 @@ export function createPlaybackSession({
     close() {
       retrying?.abort(new Superseded());
       unfollow();
+      unfollowSound();
       engine.close();
     },
   };

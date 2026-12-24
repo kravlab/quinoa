@@ -8,8 +8,8 @@ import { openWithNewEngine, Superseded } from "./open-engine.ts";
 import {
   createPlaybackSession,
   type PlaybackSession,
-  type SessionControls,
-  type SessionController,
+  type PlaybackSessionControls,
+  type PlaybackSessionController,
 } from "./playback-session.ts";
 import { VideoOpenError, type PlayerEngine } from "./player-engine.ts";
 import type { Reporter } from "./reporter.ts";
@@ -37,7 +37,7 @@ export interface PlayerController {
   /** Opens the video among the files of one pick. */
   open(files: readonly PickedFile[]): Promise<void>;
   /** The open Playback session for the commands; null while no video is open. */
-  current(): SessionControls | null;
+  current(): PlaybackSessionControls | null;
   /**
    * Replaces the sound with what `change` makes of it, also while no video is
    * open; the engine of the open one gets it at once.
@@ -59,7 +59,7 @@ export function createPlayer({
   const openFailure = createValue<OpenFailure | null>(null);
   const sound = createValue(DEFAULT_SOUND);
   /** The open Playback session. */
-  let current: SessionController | null = null;
+  let current: PlaybackSessionController | null = null;
   /** Cancels the opening begun last; does nothing once that one has ended. */
   let opening: AbortController | null = null;
 
@@ -68,7 +68,6 @@ export function createPlayer({
     current: () => current,
     changeSound(change) {
       sound.set(change(sound.get()));
-      current?.setSound(sound.get());
     },
     async open(files) {
       // The user closed the dialog.
@@ -98,10 +97,11 @@ export function createPlayer({
           file: video,
           engine,
           createEngine,
+          // The session starts with what the sound is now, which may have
+          // changed while the video loaded.
+          sound,
           reporter,
         });
-        // What the sound is now, which may have changed while the video loaded.
-        current.setSound(sound.get());
         playbackSession.set(current.session);
         previous?.close();
         // A video is open now, so what kept one from opening is gone (ERR-6).

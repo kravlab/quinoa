@@ -6,11 +6,10 @@ import { page } from "vitest/browser";
 import { read } from "../../core/observable.ts";
 import { settled } from "../../core/testing/app-harness.ts";
 import { FakePickedFile } from "../../core/testing/fake-picked-file.ts";
+import { button } from "./testing/locators.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 
 const failure = page.getByRole("alert");
-const button = (name: string) =>
-  page.getByRole("button", { name, exact: true });
 const TEXT =
   "Playback of this video failed. Its file may be damaged or no longer readable.";
 

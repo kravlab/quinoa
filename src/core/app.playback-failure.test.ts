@@ -5,10 +5,9 @@ import { read } from "./observable.ts";
 import {
   failureOf,
   PLAY_FAILED,
-  playbackOf,
   withBrokenVideo,
-  withVideo,
 } from "./testing/broken-video.ts";
+import { playbackOf, withVideo } from "./testing/open-video.ts";
 
 describe("while the failure is shown (PLAY-24)", () => {
   it("play.toggle does nothing", async () => {

@@ -59,18 +59,10 @@
        shrinking below a length that can be dragged along. */
     flex: 1 1 8rem;
     min-width: 0;
-    height: 1.5rem;
-    margin: 0;
-    accent-color: var(--accent);
-    cursor: pointer;
   }
 
   input:disabled {
     cursor: default;
-  }
-
-  input:focus-visible {
-    border-radius: 0.375rem;
   }
 
   span {

@@ -3,16 +3,10 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
+import { button, outlineOf } from "./testing/locators.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 
-const button = (name: string) =>
-  page.getByRole("button", { name, exact: true });
-
 const slider = page.getByRole("slider", { name: "Volume" });
-
-/** The outline of the icon that a button shows. */
-const outlineOf = (name: string) =>
-  button(name).element().querySelector("path")?.getAttribute("d");
 
 describe("the mute button", () => {
   it("turns the sound off and on, saying what a click does", async () => {
