@@ -163,3 +163,10 @@ and 123 tests of Playwright, with 55 skipped. Left out:
 
 `code-review`, `review-feedback`, `code-quality`, `svelte-core-bestpractices`,
 `playwright-best-practices`, `vitest`, `debugging`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `e1c218f`
+- Reviewed commit: `b0d49d0`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `eb05d27`
