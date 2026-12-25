@@ -10,6 +10,7 @@ import {
   type Playback,
   type PlayerEngine,
 } from "../player-engine.ts";
+import { unlessAborted } from "./unless-aborted.ts";
 
 /**
  * How opening ends: with a video, with a VideoOpenError for `reason`, or with
@@ -29,16 +30,6 @@ const FULL_HD: PictureSize = { width: 1920, height: 1080 };
 
 /** A "pending" opening goes on until the test calls `settleOpen`. */
 export type OpenOutcome = OpenEnd | "pending";
-
-/** What `work` resolves to, or a rejection as soon as `signal` fires (ARCH-23). */
-function unlessAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-  return new Promise((resolve, reject) => {
-    signal.addEventListener("abort", () => reject(signal.reason), {
-      once: true,
-    });
-    void work.then(resolve);
-  });
-}
 
 /** Stands in for the video in unit tests. Its time moves only in `advance`. */
 export class FakePlayerEngine implements PlayerEngine {

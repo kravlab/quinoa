@@ -8,19 +8,7 @@ import type {
   TranslationSource,
   TranslationSourceType,
 } from "../translation/translation-source.ts";
-
-/** Resolves with `work`, or rejects as soon as `signal` fires (ARCH-23). */
-function unlessAborted(
-  work: Promise<void>,
-  signal: AbortSignal,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    signal.addEventListener("abort", () => reject(signal.reason), {
-      once: true,
-    });
-    void work.then(resolve);
-  });
-}
+import { unlessAborted } from "./unless-aborted.ts";
 
 /** What a test may choose about the source. */
 type Description = Partial<

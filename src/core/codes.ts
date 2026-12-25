@@ -49,6 +49,12 @@ export type Report = {
   [Code in CodeId]: { readonly code: Code; readonly params: CodeParams[Code] };
 }[CodeId];
 
+/** What is reported for a bug, as for a failing command (ERR-14). */
+export const UNEXPECTED_ERROR: Report = {
+  code: "app.unexpected-error",
+  params: {},
+};
+
 /**
  * The commands an action of a code may name (Appendix A): the UI has a button
  * text `command.<id>` for each. Each takes nothing, or only the track that the

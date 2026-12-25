@@ -8,7 +8,7 @@ beside its Cue (POP-16).
   import { t } from "../shared/messages.ts";
   import { BUTTONS } from "./bindings.ts";
   import Button from "./Button.svelte";
-  import Icon from "./Icon.svelte";
+  import CloseButton from "./CloseButton.svelte";
   import TranslationTabs from "./TranslationTabs.svelte";
 
   let { popUp, commands }: { popUp: PopUp; commands: Commands } = $props();
@@ -56,12 +56,10 @@ beside its Cue (POP-16).
     <header>
       <!-- As written in the Cue (POP-11). -->
       <h2 {id}>{popUp.word.word.text}</h2>
-      <Button
+      <CloseButton
         label={t("pop-up.close")}
         onclick={() => commands.run(BUTTONS.closePopUp)}
-      >
-        <Icon name="close" />
-      </Button>
+      />
     </header>
     {#if popUp.tabs.length > 0}
       <!-- Every click on a Word makes new Tabs, also for the same Word. -->

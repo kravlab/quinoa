@@ -230,7 +230,6 @@ export function createPlaybackSession({
       engine.pause();
     },
     stop() {
-      popUp.abandon();
       if (!failure.get()) engine.pause();
       seekTo(0);
     },

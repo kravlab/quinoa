@@ -1,13 +1,21 @@
 // The Translation pop-up of a Playback session: the Word it is open for, and when
 // it closes and plays the video on (POP-7, POP-8, POP-23).
+import { UNEXPECTED_ERROR } from "../codes.ts";
 import { createValue, read, type Observable } from "../observable.ts";
 import { Superseded } from "../open-engine.ts";
 import type { Playback } from "../player-engine.ts";
 import type { Reporter } from "../reporter.ts";
 import type { SessionTracks } from "../subtitles/session-tracks.ts";
 import type { ClickedWord } from "../subtitles/words.ts";
-import { openTabs, UNEXPECTED_ERROR, type PopUpTab } from "./pop-up-tabs.ts";
+import { openTabs, type PopUpTab } from "./pop-up-tabs.ts";
 import type { TranslationSourceType } from "./translation-source.ts";
+
+/**
+ * How far the time of a paused video may be from where it stood without that
+ * being a seek: an engine may report a slightly different time once a seek or a
+ * Retry has settled.
+ */
+const SEEK_TOLERANCE_MS = 100;
 
 /** The open Translation pop-up. */
 export interface PopUp {
@@ -86,7 +94,7 @@ export function createPopUp({
   /** Whether the video played at the first click of the open pop-up (POP-8). */
   let wasPlaying = false;
   /** Stops following the Word opened last and cancels its lookups (ARCH-23). */
-  let letGo = (): void => {};
+  let releaseWord = (): void => {};
 
   /** Whether the user can see `word` now (POP-23). */
   const isOnScreen = ({ track: number, cue }: ClickedWord): boolean => {
@@ -100,7 +108,7 @@ export function createPopUp({
 
   /** Closes the pop-up and leaves the video alone. */
   const abandon = (): void => {
-    letGo();
+    releaseWord();
     popUp.set(null);
   };
 
@@ -113,10 +121,26 @@ export function createPopUp({
 
   /**
    * Closes the pop-up once `word`, which is on the screen, no longer is, or once
-   * the video plays without a command. Returns the function that ends this.
+   * the video plays or is sought without a command. Returns the function that
+   * ends this.
    */
   const follow = (word: ClickedWord): (() => void) => {
+    const atStart = read(playback);
+    let { paused } = atStart;
+    /** Where the video stands paused; undefined until the engine says it is. */
+    let pausedAtMs = paused ? atStart.timeMs : undefined;
+    /**
+     * Whether the paused video has been moved. No command does that while the
+     * pop-up is open, so it is a seek, as by the media controls (POP-8).
+     */
+    const hasMoved = (now: Playback): boolean =>
+      now.paused &&
+      pausedAtMs !== undefined &&
+      Math.abs(now.timeMs - pausedAtMs) > SEEK_TOLERANCE_MS;
+    /** Closes the pop-up for a seek (POP-8) or a Word that has gone (POP-23). */
     const check = () => {
+      // The tracks learn of a seek first, and it must not play the video on.
+      if (hasMoved(read(playback))) return abandon();
       if (isOnScreen(word)) return;
       // No command waits for the playback, so nobody else would report it.
       close()?.catch((cause: unknown) =>
@@ -124,7 +148,6 @@ export function createPopUp({
       );
     };
     const track = read(tracks[word.track]);
-    let { paused } = read(playback);
     const endings = [
       onChange(tracks[word.track], check),
       onChange(playback, (now) => {
@@ -133,7 +156,8 @@ export function createPopUp({
         // Not every "playing": an engine may report that before its own pause.
         const hasStarted = paused && !now.paused;
         paused = now.paused;
-        if (hasStarted) abandon();
+        if (now.paused) pausedAtMs ??= now.timeMs;
+        if (hasStarted || hasMoved(now)) abandon();
       }),
     ];
     if (track) {
@@ -155,10 +179,10 @@ export function createPopUp({
         wasPlaying = !paused;
         if (wasPlaying) pauseAt(timeMs);
       }
-      letGo();
+      releaseWord();
       const unfollow = follow(word);
       const lookups = new AbortController();
-      letGo = () => {
+      releaseWord = () => {
         unfollow();
         lookups.abort(new Superseded());
       };

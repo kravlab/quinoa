@@ -67,8 +67,10 @@ article view and the "Dictionary settings" button (10) belong to later tickets.
   POP-17 and POP-8 to the letter and has no test.
 - **Words cannot be reached with the keyboard.** The `svelte-ignore` in
   `SubtitleTrackCues.svelte` names the rules this breaks.
-- **Esc works only while a video is open,** so without one the settings close only with
-  their button. This is left for ticket 13.
+- **A seek that no command has made,** such as one of the browser's own media controls,
+  closes the pop-up and plays nothing (POP-8). It counts as a seek once the paused video
+  stands more than 100 ms from where it first stood paused. This is tested on the fake,
+  not with the media controls of a real browser.
 - **A click on a Notice or on the playback failure closes the pop-up,** because it is a
   click outside.
 - **The click area of a Word** is its inline text box, not the height of the line.
@@ -76,10 +78,6 @@ article view and the "Dictionary settings" button (10) belong to later tickets.
 - **A dictionary imported while the pop-up is open** adds no Tab (ticket 10).
 - **`shownIn: "browser-tab"`** is only declared; the seam has no URL for it yet.
 - **Esc in fullscreen** is tested on the fake only, not in a real browser.
-
-**Duplication to decide on:** `unlessAborted` stands nearly the same in
-`fake-translation-source.ts` and `fake-player-engine.ts`, and `app.ts` keeps its own
-report of `app.unexpected-error`.
 
 **Tests not seen failing first.** Most tests were seen failing, before the code or with a
 temporary mutation. These were not:
@@ -148,7 +146,18 @@ The first CI run of the merge failed on one test, "shifts to stay in the video a
 either edge" of `translation-pop-up-layout.test.ts`, and so did not reach WebKit. The line
 of the test wraps when the system font is wide, which puts its last Word in the middle.
 The pop-up was right; the line is now shorter. The `ui` tests failed in the same way with
-DejaVu Sans as the only font, and that test passes with it now.
+DejaVu Sans as the only font, and that test passes with it now. The CI run of the fix,
+`b0d49d0`, passed as a whole, WebKit included.
+
+## Fixes of the review
+
+The review changed `src/core`, `src/ui` and `e2e/translation-pop-up.spec.ts`. On the fixed
+tree these passed: Prettier, ESLint, dependency-cruiser, the type checks of core, app and
+e2e, the build, 1960 tests of Vitest (98.72 % statements, 96.37 % branches, thresholds met)
+and 123 tests of Playwright, with 55 skipped. Left out:
+
+- the type checks of `worker` and `scripts`: they read no changed file;
+- `gate:test-webkit`: no WebKit; CI runs it after a push.
 
 ## Suggested skills for the next session
 

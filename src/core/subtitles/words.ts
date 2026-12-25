@@ -76,6 +76,7 @@ export function splitWords(cue: Cue): readonly CuePart[] {
   const text = cueText(cue);
   const parts: CuePart[] = [];
   let end = 0;
+  /** Adds a part unless it is empty, as between two Words with nothing apart. */
   const add = (from: number, to: number, word: CueWord | null): void => {
     if (from < to) parts.push({ word, runs: sliceRuns(cue.runs, from, to) });
   };

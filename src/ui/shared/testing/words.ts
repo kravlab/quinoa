@@ -7,13 +7,13 @@ import { render } from "vitest-browser-svelte";
 import type { TrackNumber } from "../../../core/subtitles/track-number.ts";
 import { AppHarness } from "../../../core/testing/app-harness.ts";
 import { srtFile } from "../../../core/testing/srt-file.ts";
-import { srtText } from "../../../core/testing/srt-text.ts";
+import { srtTextTogether } from "../../../core/testing/srt-text.ts";
 import SubtitleLayer from "../SubtitleLayer.svelte";
 import { cuesOf } from "./cues.ts";
 
 /** Cues with these texts, all active from 1 s to 2 s. */
 const cuesWith = (texts: string[]) =>
-  srtText(texts.map((text) => ({ startMs: 1_000, endMs: 2_000, text })));
+  srtTextTogether(texts, { startMs: 1_000, endMs: 2_000 });
 
 /** The element of the layer on the screen. */
 export const layer = () => page.getByTestId("subtitles").element();

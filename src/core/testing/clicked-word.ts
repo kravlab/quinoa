@@ -1,5 +1,6 @@
 // What the tests about the Translation pop-up share: a video with Words on the
 // screen, and the clicks on them.
+import type { CommandCall } from "../commands.ts";
 import { read } from "../observable.ts";
 import type { PopUp } from "../translation/pop-up.ts";
 import type { TrackNumber } from "../subtitles/track-number.ts";
@@ -60,6 +61,15 @@ export function clickWord(
   harness.app.commands.run({ id: "pop.open", args: { word } });
   return word;
 }
+
+/**
+ * What runs the command of `call` in an app, so that a table of cases can name
+ * what a user does before there is an app to do it in.
+ */
+export const runs =
+  (call: CommandCall) =>
+  ({ app }: AppHarness): void =>
+    app.commands.run(call);
 
 /** The Translation pop-up of the open Playback session; null while it is closed. */
 export const popUpOf = (harness: AppHarness): PopUp | null =>

@@ -1,6 +1,6 @@
 // The Tabs of the Translation pop-up and the lookups that fill them (ARCH-16,
 // ARCH-17).
-import type { Report } from "../codes.ts";
+import { UNEXPECTED_ERROR } from "../codes.ts";
 import { createValue, read, type Observable } from "../observable.ts";
 import type { Reporter } from "../reporter.ts";
 import { cueText, type ClickedWord } from "../subtitles/words.ts";
@@ -10,12 +10,6 @@ import type {
   TranslationSource,
   TranslationSourceType,
 } from "./translation-source.ts";
-
-/** What is reported for a bug, as for a failing command (ERR-14). */
-export const UNEXPECTED_ERROR: Report = {
-  code: "app.unexpected-error",
-  params: {},
-};
 
 /** What a Tab shows: that its lookup goes on, or how it has ended. */
 export type TabLookup = { readonly kind: "running" } | TranslationResult;

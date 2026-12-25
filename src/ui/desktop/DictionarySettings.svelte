@@ -6,8 +6,7 @@ its left edge (UI-9).
   import type { Commands } from "../../core/commands.ts";
   import { t } from "../shared/messages.ts";
   import { BUTTONS } from "./bindings.ts";
-  import Button from "./Button.svelte";
-  import Icon from "./Icon.svelte";
+  import CloseButton from "./CloseButton.svelte";
 
   let { commands }: { commands: Commands } = $props();
   const id = $props.id();
@@ -17,12 +16,10 @@ its left edge (UI-9).
 <section aria-labelledby={id}>
   <header>
     <h2 {id}>{t("dictionaries.title")}</h2>
-    <Button
+    <CloseButton
       label={t("dictionaries.close")}
       onclick={() => commands.run(BUTTONS.closePanel)}
-    >
-      <Icon name="close" />
-    </Button>
+    />
   </header>
 </section>
 

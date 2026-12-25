@@ -46,6 +46,9 @@ in the flex column of the owner, which bounds their height; the second scrolls.
     const target = targetOf(event);
     if (target === undefined) return;
     event.preventDefault();
+    // The window must not get the key: there Left and Right seek to another Cue,
+    // which closes the pop-up (POP-8).
+    event.stopPropagation();
     chosenAt = target;
     event.currentTarget
       .querySelectorAll<HTMLElement>('[role="tab"]')

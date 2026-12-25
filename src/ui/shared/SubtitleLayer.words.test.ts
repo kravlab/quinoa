@@ -119,6 +119,7 @@ describe("the highlight of a Word", () => {
 
   it("is on the whole Word under the pointer too, with no tooltip (POP-15)", async () => {
     await renderLayer(["So <i>un</i><b>believ</b>able, so"]);
+    /** Hovers a point of the layer: the text is no element of its own. */
     const hover = (text: string) =>
       userEvent.hover(layer(), at(middleOf(text)));
 
@@ -140,6 +141,7 @@ describe("the highlight of a Word", () => {
     const session = cdp() as unknown as {
       send(method: string, params: object): Promise<unknown>;
     };
+    /** Makes the browser act as a touch screen, which cannot hover, or not. */
     const touch = (enabled: boolean) =>
       session.send("Emulation.setTouchEmulationEnabled", { enabled });
     await renderLayer(["Hello"]);

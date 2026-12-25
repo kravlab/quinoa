@@ -1,11 +1,10 @@
 // The Tabs of the Translation pop-up and the lookups behind them (ARCH-16,
 // ARCH-17), through the app.
 import { describe, expect, it, vi } from "vitest";
-import type { CommandCall } from "./commands.ts";
 import { read } from "./observable.ts";
 import { Superseded } from "./open-engine.ts";
 import { settled, type AppHarness } from "./testing/app-harness.ts";
-import { clickWord, popUpOf, withWords } from "./testing/clicked-word.ts";
+import { clickWord, popUpOf, runs, withWords } from "./testing/clicked-word.ts";
 import {
   FakeTranslationSource,
   FakeTranslationSourceType,
@@ -149,10 +148,6 @@ describe("the lookups", () => {
     expect(read(before!.lookup)).toEqual(RUNNING);
     expect(lookupsOf(harness)).toEqual([NOT_FOUND]);
   });
-
-  /** What runs `call` in an app. */
-  const runs = (call: CommandCall) => (harness: AppHarness) =>
-    harness.app.commands.run(call);
 
   it.each([
     { way: "the user", close: runs({ id: "pop.close" }) },

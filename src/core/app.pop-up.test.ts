@@ -1,12 +1,12 @@
 // The Translation pop-up: what opens and closes it, and what that does to the
 // video (POP-7, POP-8, POP-23), through the app.
 import { describe, expect, it, vi } from "vitest";
-import type { CommandCall } from "./commands.ts";
 import { settled, type AppHarness } from "./testing/app-harness.ts";
 import {
   clickWord,
   cues,
   popUpOf,
+  runs,
   withWords,
   wordOnScreen,
 } from "./testing/clicked-word.ts";
@@ -15,12 +15,6 @@ import { srtFile } from "./testing/srt-file.ts";
 
 const HIDE_TRACK_1 = { id: "sub.toggle-visible", args: { track: 1 } } as const;
 const UNLOAD_TRACK_1 = { id: "sub.unload", args: { track: 1 } } as const;
-
-/** What runs the command of `call` in an app. */
-const runs =
-  (call: CommandCall) =>
-  ({ app }: AppHarness): void =>
-    app.commands.run(call);
 
 describe("pop.open", () => {
   it("opens the pop-up for the Word, also with no dictionary (POP-7)", async () => {

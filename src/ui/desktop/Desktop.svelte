@@ -62,10 +62,15 @@
   /**
    * Runs the command of a key while a video is open, whatever is focused. The
    * browser then does nothing with the key: Space would also press a button.
+   * With no video only Esc is taken, and only to close an open panel (PLAY-16):
+   * the other keys have nothing to act on there.
    */
   function onkeydown(event: KeyboardEvent) {
-    const command = $playbackSession && commandOfKey(event);
+    const command = commandOfKey(event);
     if (!command) return;
+    if (!$playbackSession && !(command.id === "app.escape" && $openPanel)) {
+      return;
+    }
     // Also for the repeats of a held key, or the last one presses the button.
     event.preventDefault();
     if (!event.repeat || repeatsWhileHeld(command.id)) {

@@ -46,6 +46,7 @@ describe("a press inside the pop-up", () => {
   it("does not close it when it ends outside, as selecting its text may", async () => {
     await renderOpened();
     let clicks = 0;
+    /** Counts the clicks that reach the window, so the test knows of the drag's. */
     const count = () => (clicks += 1);
     window.addEventListener("click", count);
 

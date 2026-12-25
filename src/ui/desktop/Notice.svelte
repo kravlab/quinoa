@@ -17,8 +17,7 @@
   import { CODES, type ActionCall } from "../../core/codes.ts";
   import type { Commands } from "../../core/commands.ts";
   import { t } from "../shared/messages.ts";
-  import Button from "./Button.svelte";
-  import Icon from "./Icon.svelte";
+  import CloseButton from "./CloseButton.svelte";
   import ReportContent from "./ReportContent.svelte";
 
   let {
@@ -59,9 +58,7 @@
   onpointerleave={() => (hovered = false)}
 >
   <ReportContent report={notice} onaction={act} />
-  <Button label={t("notice.close")} onclick={onclose}>
-    <Icon name="close" />
-  </Button>
+  <CloseButton label={t("notice.close")} onclick={onclose} />
 </div>
 
 <style>

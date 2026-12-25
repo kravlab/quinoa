@@ -9,7 +9,7 @@ import {
   FakeTranslationSourceType,
 } from "../../../core/testing/fake-translation-source.ts";
 import { srtFile } from "../../../core/testing/srt-file.ts";
-import { srtText } from "../../../core/testing/srt-text.ts";
+import { srtTextTogether } from "../../../core/testing/srt-text.ts";
 import type { Article } from "../../../core/translation/translation-source.ts";
 import { cuesOf } from "../../shared/testing/cues.ts";
 import { at, middleOf } from "../../shared/testing/words.ts";
@@ -31,7 +31,7 @@ export const popUpBox = () => popUp.element().getBoundingClientRect();
 
 /** A Cue with this text, active from 1 s to 60 s. */
 const cueWith = (text: string) =>
-  srtText([{ startMs: 1_000, endMs: 60_000, text }]);
+  srtTextTogether([text], { startMs: 1_000, endMs: 60_000 });
 
 /**
  * The desktop UI in a window of 800 by 450 px, over a video of 100 s paused at

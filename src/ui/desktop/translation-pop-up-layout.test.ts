@@ -136,6 +136,7 @@ describe("the height of the panel", () => {
     await renderWithLongArticle();
     await clickText("panic");
     await expect.element(tabPanel).toBeVisible();
+    /** How high the Word and a Tab stand, which scrolling must not change. */
     const tops = () =>
       [popUpWord, tab("English")].map(
         (part) => part.element().getBoundingClientRect().top,

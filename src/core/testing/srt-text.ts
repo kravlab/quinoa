@@ -21,3 +21,12 @@ export function srtText(cues: readonly SrtCue[]): string {
     )
     .join("\n");
 }
+
+/**
+ * An SRT text of a Cue for each of these texts, all shown at the same time, for
+ * a test that is about what stands on the screen at once.
+ */
+export const srtTextTogether = (
+  texts: readonly string[],
+  { startMs, endMs }: Pick<SrtCue, "startMs" | "endMs">,
+): string => srtText(texts.map((text) => ({ startMs, endMs, text })));

@@ -92,6 +92,7 @@ describe("FakeTranslationSource", () => {
     const source = new FakeTranslationSource();
     source.holdLookups();
     const answered: string[] = [];
+    /** Looks the text up and notes it once answered, to show the order. */
     const lookUp = (text: string) =>
       source.lookUp({ ...BREAD, text }, signal).then(() => answered.push(text));
 

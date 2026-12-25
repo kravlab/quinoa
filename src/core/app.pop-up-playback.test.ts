@@ -67,18 +67,56 @@ describe("playback that no command has started", () => {
   });
 
   // An engine may tell that it has paused only after it has told a time.
-  it("is not what an engine reports before its pause", async () => {
-    const harness = await withWords();
-    harness.app.commands.run({ id: "play.toggle" });
-    const pause = vi.spyOn(harness.engine, "pause").mockReturnValue();
-    clickWord(harness, "panic");
+  it.each([20, 200])(
+    "is not what an engine reports before its pause, %i ms on",
+    async (ms) => {
+      const harness = await withWords();
+      harness.app.commands.run({ id: "play.toggle" });
+      const pause = vi.spyOn(harness.engine, "pause").mockReturnValue();
+      clickWord(harness, "panic");
 
-    harness.engine.advance(20);
-    pause.mockRestore();
-    harness.engine.pause();
+      harness.engine.advance(ms);
+      pause.mockRestore();
+      harness.engine.pause();
 
-    expect(popUpOf(harness)).not.toBeNull();
-    expect(playbackOf(harness).paused).toBe(true);
+      expect(popUpOf(harness)).not.toBeNull();
+      expect(playbackOf(harness).paused).toBe(true);
+    },
+  );
+});
+
+// As the media controls of a browser do: they seek the video element itself.
+describe("a seek that no command has made (POP-8)", () => {
+  it.each([
+    { to: "within the Cue", ms: 2500 },
+    { to: "out of the Cue", ms: 3500 },
+  ])("closes the pop-up and plays nothing: $to", async ({ ms }) => {
+    const harness = await withPopUp();
+
+    harness.engine.seekTo(ms);
+
+    expect(popUpOf(harness)).toBeNull();
+    expect(playbackOf(harness)).toMatchObject({ timeMs: ms, paused: true });
+  });
+
+  it("may be small steps that add up to more than 100 ms", async () => {
+    const harness = await withPopUp();
+
+    harness.engine.seekTo(2060);
+    harness.engine.seekTo(2120);
+
+    expect(popUpOf(harness)).toBeNull();
+  });
+
+  // As an engine may, once a seek or a Retry has settled.
+  it("is not a time that differs by less than 100 ms", async () => {
+    const harness = await withPopUp();
+    const before = popUpOf(harness);
+
+    harness.engine.seekTo(2099);
+
+    expect(before).not.toBeNull();
+    expect(popUpOf(harness)).toBe(before);
   });
 });
 

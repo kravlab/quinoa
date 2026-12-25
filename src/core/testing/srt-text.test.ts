@@ -1,6 +1,16 @@
 // The SRT text that tests make of their Cues.
 import { describe, expect, it } from "vitest";
-import { srtText } from "./srt-text.ts";
+import { srtText, srtTextTogether } from "./srt-text.ts";
+
+describe("srtTextTogether()", () => {
+  it("gives a Cue for each text, all from the start to the end", () => {
+    expect(
+      srtTextTogether(["Hello", "World"], { startMs: 1000, endMs: 2000 }),
+    ).toBe(
+      "1\n00:00:01,000 --> 00:00:02,000\nHello\n\n2\n00:00:01,000 --> 00:00:02,000\nWorld\n",
+    );
+  });
+});
 
 describe("srtText()", () => {
   it("numbers the Cues from 1 and parts them with a blank line", () => {

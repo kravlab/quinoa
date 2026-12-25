@@ -88,6 +88,8 @@ test("the pop-up without a dictionary leads to the dictionary settings, and the 
 }) => {
   await openWithText(page);
   await page.keyboard.press("Space");
+  // It plays, so that staying paused below says something.
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(0.3);
   await word(page, 1, "panic").click();
   const settings = page.getByRole("region", { name: "Dictionaries" });
 

@@ -1,4 +1,5 @@
 // Wires core together behind the seams it is given; the composition root calls it.
+import { UNEXPECTED_ERROR } from "./codes.ts";
 import { createCommands, type Commands } from "./commands.ts";
 import type { CharsetDetector } from "./charset-detector.ts";
 import type { FileAccess, PickedFile } from "./file-access.ts";
@@ -67,7 +68,7 @@ export function createApp(dependencies: AppDependencies): App {
 
   /** Reports a failure without a typed code (ERR-14). */
   const reportUnexpectedError = (cause: unknown) =>
-    reporter.report({ code: "app.unexpected-error", params: {} }, cause);
+    reporter.report(UNEXPECTED_ERROR, cause);
 
   const openPanel = createValue<PanelId | null>(null);
   /** Closes the panel, whichever is open. */

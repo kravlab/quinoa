@@ -71,6 +71,37 @@ describe("the dictionary settings", () => {
 
     await expect.element(settings).not.toBeInTheDocument();
   });
+
+  it("are closed by Esc also with no video open (PLAY-16)", async () => {
+    const harness = await renderDesktop();
+    await openSettings(harness);
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(settings).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { key: "{Escape}", open: false, when: "Esc with no panel open" },
+    { key: "[Space]", open: true, when: "another key beside an open panel" },
+  ])(
+    "leave the browser its key with no video open: $when",
+    async ({ key, open }) => {
+      const harness = await renderDesktop();
+      if (open) await openSettings(harness);
+      const prevented: boolean[] = [];
+      // Added after the UI's own listener of the window, so it runs after it.
+      window.addEventListener(
+        "keydown",
+        (event) => prevented.push(event.defaultPrevented),
+        { once: true },
+      );
+
+      await userEvent.keyboard(key);
+
+      expect(prevented).toEqual([false]);
+    },
+  );
 });
 
 describe("the place of the dictionary settings (UI-9)", () => {

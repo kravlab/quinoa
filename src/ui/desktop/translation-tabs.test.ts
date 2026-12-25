@@ -2,11 +2,15 @@
 import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { read } from "../../core/observable.ts";
 import { FakeTranslationSource } from "../../core/testing/fake-translation-source.ts";
+import { srtFile } from "../../core/testing/srt-file.ts";
+import { srtText } from "../../core/testing/srt-text.ts";
 import {
   article,
   clickText,
   connected,
+  popUp,
   popUpWord,
   renderWithCues,
   tab,
@@ -131,6 +135,30 @@ describe("the keys in the list of Tabs", () => {
       await userEvent.keyboard(`[${key}]`);
       await expect.element(tab(name)).toHaveFocus();
       await expect.element(tabPanel).toHaveAccessibleName(name);
+    }
+  });
+
+  // They are also the keys of Cue navigation, whose seek closes it (POP-8).
+  it("leave the video where it is, and the pop-up open", async () => {
+    const { harness } = await renderWithDictionaries();
+    // A Cue before and after the shown one, so that each arrow has a target.
+    const cues = srtText([
+      { startMs: 200, endMs: 800, text: "Before" },
+      { startMs: 1_000, endMs: 60_000, text: "Don't panic" },
+      { startMs: 70_000, endMs: 80_000, text: "After" },
+    ]);
+    await harness.pickFile(1, srtFile("c.srt", cues));
+    await clickText("panic");
+    await tab("English").click();
+
+    for (const [key, name] of [
+      ["ArrowRight", "German"],
+      ["ArrowLeft", "English"],
+    ] as const) {
+      await userEvent.keyboard(`[${key}]`);
+      expect(read(harness.engine.playback).timeMs).toBe(2_000);
+      expect(popUp.elements()).toHaveLength(1);
+      await expect.element(tab(name)).toHaveAttribute("aria-selected", "true");
     }
   });
 
