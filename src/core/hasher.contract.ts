@@ -5,17 +5,11 @@
 // The expected digests are the published test vectors of SHA-256 (FIPS 180-2).
 import { describe, expect, it } from "vitest";
 import type { Hasher } from "./hasher.ts";
+import { hex } from "./hex.ts";
 
 /** The bytes of ASCII text. */
 function ascii(text: string): Uint8Array {
   return new TextEncoder().encode(text);
-}
-
-/** A digest as it is published: in lower-case hexadecimal. */
-function hex(bytes: Uint8Array): string {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
-    "",
-  );
 }
 
 /** Runs the contract against one implementation; `setup` is called per test. */

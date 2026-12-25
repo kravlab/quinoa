@@ -1,4 +1,5 @@
 import type { PickedFile } from "../file-access.ts";
+import { hold } from "./fake-app-storage.ts";
 
 /** Stands in for a file of the user in unit tests. */
 export class FakePickedFile implements PickedFile {
@@ -32,9 +33,9 @@ export class FakePickedFile implements PickedFile {
 
   /** Holds up every read from now on until the returned function is called. */
   holdReads(): () => void {
-    let release!: () => void;
-    this.#held = new Promise((resolve) => (release = resolve));
-    return release;
+    const { held, letGo } = hold();
+    this.#held = held;
+    return letGo;
   }
 
   /** Reads from the bytes it was built with. */

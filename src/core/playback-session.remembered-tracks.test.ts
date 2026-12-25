@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { read } from "./observable.ts";
 import type { TrackState } from "./subtitles/track-state.ts";
+import { settled } from "./testing/app-harness.ts";
 import type { FakePickedFile } from "./testing/fake-picked-file.ts";
 import { srtBytes, srtFile, TWO_CUES } from "./testing/srt-file.ts";
 import {
@@ -119,8 +120,13 @@ describe("a remembered Subtitle track", () => {
     await harness.place(1).load(srtFile("new.srt"));
 
     expect(read(harness.track(1).fontSizePercent)).toBe(8);
-    // The user has not chosen it now, so the App settings are not told.
+    // The user has not chosen it now, so the App settings are not told; they are
+    // told of a size that the user does choose.
+    await settled();
     expect(harness.chosenFontSizes).toEqual([]);
+    harness.place(1).setFontSize(9);
+    await settled();
+    expect(harness.chosenFontSizes).toEqual([{ 1: 9, 2: null }]);
   });
 });
 

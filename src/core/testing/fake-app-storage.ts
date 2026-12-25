@@ -44,8 +44,11 @@ class RecordTable<Content> {
   }
 }
 
-/** A promise that waits, and the function that ends the wait. */
-function hold(): { held: Promise<void>; letGo: () => void } {
+/**
+ * A promise that waits, and the function that ends the wait; the fakes hold back
+ * with it what a test wants to be slow.
+ */
+export function hold(): { held: Promise<void>; letGo: () => void } {
   let letGo!: () => void;
   const held = new Promise<void>((resolve) => {
     letGo = resolve;

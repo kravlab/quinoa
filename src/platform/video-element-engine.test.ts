@@ -93,6 +93,21 @@ describe("the Playback of VideoElementEngine", () => {
     expect(paused()).toBe(0);
   });
 
+  // PLAY-18, STORE-11: a hidden tab gets no animation frames while its sound
+  // goes on, and the time that is saved has to go on with it.
+  it("is reported while playing also without animation frames", async () => {
+    const { engine } = startEngine();
+    await engine.open(await videoFixture("h264-aac.mp4"), never());
+    // As in a hidden tab: a frame is asked for and never comes.
+    const frames = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
+    onTestFinished(() => frames.mockRestore());
+
+    engine.play();
+
+    // At the end the pause would report the time as well.
+    await reach(engine, ({ timeMs, paused }) => !paused && timeMs > 200);
+  });
+
   it("is reported when the speed changes while paused", async () => {
     const { engine } = startEngine();
     await engine.open(await videoFixture("h264-aac.mp4"), never());

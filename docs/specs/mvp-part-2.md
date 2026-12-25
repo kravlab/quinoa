@@ -186,7 +186,8 @@ Rationale: [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-
 - **ERR-13** At start, the browser MUST be checked by detecting the APIs Quinoa needs, not by the User-Agent. When one is missing, the app MUST NOT start and MUST show a static page listing the supported browsers.
 - **ERR-19** At start the app MUST NOT start (static page of ERR-13) when any of these is missing: `WebAssembly`; `Worker`; OPFS (`navigator.storage.getDirectory`) with `createSyncAccessHandle` on file handles; `navigator.locks`; `indexedDB`; `crypto.subtle.digest` and `crypto.randomUUID`; `navigator.storage.estimate` and `navigator.storage.persist`; `TextDecoder` accepting a legacy label such as `windows-1251`; `navigator.serviceWorker`. A missing `showOpenFilePicker` (the `<input>` implementation of STORE-14 is used), a missing Fullscreen API (the fullscreen control is hidden) and a missing `beforeinstallprompt` (BUILD-19) MUST NOT block start. A test MUST check that every check passes in Chrome; the exact detection expressions are confirmed by that test.
 - **ERR-14** Global handlers MUST turn an exception without a typed code, an `unhandledrejection` and an error in a Worker outside its handlers into the code "unexpected error", with the full stack in the log. It MUST give one error Notice "Something went wrong" with "Reload" per series (ERR-9), and the app MUST keep running.
-- **ERR-15** "Reload" of ERR-14 MUST save the position before reloading.
+- **ERR-15** "Reload" of ERR-14 MUST save the position before reloading, and MUST reload after 1 s by `Clock` even when that write has not ended.
+  Why: a write that hangs would otherwise keep the user from reloading.
 - **ERR-21** An "unexpected error" has no operation of its own, so its series (ERR-9) MUST end when a command of the command catalog (UI-8), run after the failure, completes without an exception.
 
 ### Text and log

@@ -31,8 +31,11 @@ const STORES: Readonly<Record<RecordKind, StoreNames>> = {
   videoStates: { records: "video-states", log: "video-states-log" },
 };
 
-/** Every kind of record. */
-const KINDS: readonly RecordKind[] = ["appSettings", "videoStates"];
+/**
+ * Every kind of record, taken from the stores, so that a migration leaves none
+ * out. The type of `STORES` allows no other keys.
+ */
+const KINDS = Object.keys(STORES) as readonly RecordKind[];
 
 /** What an object store of records holds. */
 interface Row<Content> {

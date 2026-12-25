@@ -1,5 +1,6 @@
 // What the tests about the panel that goes away during playback share
-// (PLAY-10). Their time is fake: see `useFakeTime`.
+// (PLAY-10). Their time is fake: see `useFakeTime`. The tests about Notices
+// move their own fake time on with its `pass`.
 import { tick } from "svelte";
 import { afterEach, beforeEach, vi } from "vitest";
 import { page } from "vitest/browser";

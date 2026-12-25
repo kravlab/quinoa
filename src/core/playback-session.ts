@@ -12,7 +12,7 @@ import {
   type PlayerEngine,
 } from "./player-engine.ts";
 import type { Reporter } from "./reporter.ts";
-import type { SavedSession, SessionSaver } from "./session-saver.ts";
+import type { SessionToSave, SessionSaver } from "./session-saver.ts";
 import type { PlaybackFailure, PlaybackSessionController } from "./session.ts";
 import type { Sound } from "./sound.ts";
 import { stepSpeed, type Speed } from "./speed.ts";
@@ -55,7 +55,7 @@ export function createPlaybackSession({
   /** What is remembered of the video; null when nothing is. */
   start: VideoState | null;
   /** Gives what writes the state of the session (STORE-10, STORE-11). */
-  createSaver: (session: SavedSession) => SessionSaver;
+  createSaver: (session: SessionToSave) => SessionSaver;
 }): PlaybackSessionController {
   let engine = openedEngine;
   /** What the session shows of its engine; a broken one changes it no more. */

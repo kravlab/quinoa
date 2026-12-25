@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { pass } from "./testing/hiding-panel.ts";
 import { renderDesktop } from "./testing/render-desktop.ts";
 
 const alert = page.getByRole("alert");
@@ -121,12 +122,6 @@ describe("the time a Notice is shown", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
-
-  /** Lets `ms` go by and the UI follow. */
-  async function pass(ms: number): Promise<void> {
-    vi.advanceTimersByTime(ms);
-    await tick();
-  }
 
   /**
    * The files the warnings on the screen name, from the top. These tests do not

@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { read } from "./observable.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
+import { failureOf } from "./testing/broken-video.ts";
 import { FakeAppStorage } from "./testing/fake-app-storage.ts";
 import { FakePickedFile } from "./testing/fake-picked-file.ts";
 import {
@@ -133,5 +134,31 @@ describe("a video opened again later", () => {
 
     expect(playbackOf(harness).timeMs).toBe(0);
     expect(read(playbackSessionOf(harness).speed)).toBe(1.5);
+  });
+
+  it("begins at the start after it was moved to its end (STORE-6)", async () => {
+    const harness = await withWatched();
+
+    harness.app.commands.run({ id: "play.seek-to", args: { ms: 10_000 } });
+    await settled();
+
+    // Written at the seek, so that a tab that is killed now has it.
+    const stored = await storedOf(harness, "Episode 1.mp4");
+    expect(stored?.content.positionMs).toBe(0);
+  });
+
+  it("begins at the start after its engine broke at the end and was retried", async () => {
+    const harness = await withWatched();
+    harness.engine.advance(6000);
+    harness.engine.fail(new Error("decode"));
+    harness.app.commands.run({ id: "play.retry" });
+    await settled();
+    expect(failureOf(harness)).toBeNull();
+
+    harness.app.pageHidden();
+    await settled();
+
+    const stored = await storedOf(harness, "Episode 1.mp4");
+    expect(stored?.content.positionMs).toBe(0);
   });
 });

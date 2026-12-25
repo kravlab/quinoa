@@ -130,9 +130,13 @@ export class FakePlayerEngine implements PlayerEngine {
     this.#report({ timeMs: timeMs + this.#lateByMs, paused: true });
   }
 
-  /** Moves at once, also while paused. */
+  /** Moves at once, also while paused, and has ended when that is the end. */
   seekTo(ms: number): void {
-    this.#report({ timeMs: ms, ended: false });
+    const { durationMs } = this.#playback.get();
+    this.#report({
+      timeMs: ms,
+      ended: durationMs !== null && ms >= durationMs,
+    });
   }
 
   /** Lets `ms` of the video go by, unless it is paused; it stops at the end. */

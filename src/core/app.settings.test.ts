@@ -10,22 +10,12 @@ import {
 import type { TrackNumber } from "./subtitles/track-number.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { srtFile } from "./testing/srt-file.ts";
+import { nextVisit } from "./testing/stored-video.ts";
 import { TRACKS } from "./testing/tracks.ts";
 
 /** One press of a volume key. */
 const STEP_DOWN = { id: "play.volume-step", args: { delta: -0.05 } } as const;
 const STEP_UP = { id: "play.volume-step", args: { delta: 0.05 } } as const;
-
-/** One more visit of the same user: the app started anew on what is stored. */
-async function nextVisit({
-  storage,
-  clock,
-  idGenerator,
-}: AppHarness): Promise<AppHarness> {
-  const harness = new AppHarness({ storage, clock, idGenerator });
-  await settled();
-  return harness;
-}
 
 /** The app once it has read the App settings, of which there are none yet. */
 async function firstVisit(): Promise<AppHarness> {

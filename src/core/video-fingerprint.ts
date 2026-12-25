@@ -2,19 +2,13 @@
 // which its Video state is kept (SEAM-8).
 import type { PickedFile } from "./file-access.ts";
 import type { Hasher } from "./hasher.ts";
+import { hex } from "./hex.ts";
 
 /** One version of the fingerprint. */
 export interface FingerprintRule {
   readonly version: string;
   /** The whole key of `file`; rejects as reading or hashing it does. */
   compute(file: PickedFile, hasher: Hasher): Promise<string>;
-}
-
-/** A digest in lower-case hexadecimal. */
-function hex(bytes: Uint8Array): string {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
-    "",
-  );
 }
 
 /** How much of each end of a large file rule v1 reads. */

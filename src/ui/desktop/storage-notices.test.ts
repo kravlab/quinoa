@@ -1,12 +1,12 @@
 // What the user is told when something cannot be saved, or when what was saved
 // cannot be used (OPEN-12, STORE-15, STORE-16, ERR-6, ERR-16).
-import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 
 import { StorageFullError } from "../../core/app-storage.ts";
 import { settled } from "../../core/testing/app-harness.ts";
 import { FakeAppStorage } from "../../core/testing/fake-app-storage.ts";
+import { pass } from "./testing/hiding-panel.ts";
 import { button } from "./testing/locators.ts";
 import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
 
@@ -19,12 +19,6 @@ const buttonsOf = (notice: Locator) =>
     .getByRole("button")
     .elements()
     .map((each) => each.getAttribute("aria-label") ?? each.textContent.trim());
-
-/** Lets `ms` of the fake time go by and the UI follow. */
-async function pass(ms: number): Promise<void> {
-  vi.advanceTimersByTime(ms);
-  await tick();
-}
 
 beforeEach(async () => {
   // Off every Notice, where an earlier test may have left the pointer.

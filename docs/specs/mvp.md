@@ -170,8 +170,8 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 
 ### Engine errors
 
-- **PLAY-18** Time updates of the `<video>` engine MUST be reported on every animation frame during playback, by reading `currentTime`, and on `seeked`, `pause`, `play`, `ratechange` and `ended`; the frame loop MUST stop while paused.
-  Why: `timeupdate` alone comes about every 250 ms, which is too coarse for subtitle timing.
+- **PLAY-18** Time updates of the `<video>` engine MUST be reported on every animation frame during playback, by reading `currentTime`, and on `seeked`, `pause`, `play`, `ratechange`, `ended` and `timeupdate`; the frame loop MUST stop while paused.
+  Why: `timeupdate` alone comes about every 250 ms, which is too coarse for subtitle timing. A hidden tab gets no animation frames, so without `timeupdate` the position written there (STORE-11) would be old.
 - **PLAY-19** When the engine reports an error during playback (decode error, file no longer readable), the video MUST pause, the Playback session MUST stay open with its position kept, and the video area MUST show an inline error "playback failed" with "Retry" (reopen the same file at the current position) and "Open file". Subtitle tracks and menus MUST keep working. The error MUST go away after a successful Retry or when another video is opened.
 - **PLAY-24** After a successful Retry the video MUST be paused, with the position, speed, volume and mute it had. While the error is shown, seeking and Stop MUST change the position that Retry reopens at, and play/pause MUST do nothing. A Retry that cannot reopen the file MUST leave the error shown.
 

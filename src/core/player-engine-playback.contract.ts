@@ -148,6 +148,16 @@ export function describePlayback(
     expect(again.timeMs).toBeLessThan(1000);
   });
 
+  // A video saved right after such a move opens at the start again (STORE-6).
+  it("has ended as soon as a paused video is moved to its duration", async () => {
+    const { engine } = await startOpened();
+    const { durationMs } = read(engine.playback);
+
+    engine.seekTo(durationMs ?? 0);
+
+    expect(read(engine.playback)).toMatchObject({ ended: true, paused: true });
+  });
+
   it("has not ended any more once moved back from the end", async () => {
     const harness = await startOpened();
     await playToEnd(harness);

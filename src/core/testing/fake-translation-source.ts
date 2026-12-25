@@ -8,6 +8,7 @@ import type {
   TranslationSource,
   TranslationSourceType,
 } from "../translation/translation-source.ts";
+import { hold } from "./fake-app-storage.ts";
 import { unlessAborted } from "./unless-aborted.ts";
 
 /** What a test may choose about the source. */
@@ -77,11 +78,11 @@ export class FakeTranslationSource implements TranslationSource {
    * and ends the holding.
    */
   holdLookups(): () => void {
-    let release!: () => void;
-    this.#gate = new Promise((resolve) => (release = resolve));
+    const { held, letGo } = hold();
+    this.#gate = held;
     return () => {
       this.#gate = Promise.resolve();
-      release();
+      letGo();
     };
   }
 
@@ -93,8 +94,7 @@ export class FakeTranslationSource implements TranslationSource {
     request: TranslationRequest,
     signal: AbortSignal,
   ): Promise<TranslationResult> {
-    let release!: () => void;
-    const released = new Promise<void>((resolve) => (release = resolve));
+    const { held: released, letGo: release } = hold();
     this.#lookups.push({ request, signal, release });
     signal.throwIfAborted();
     await unlessAborted(Promise.race([this.#gate, released]), signal);

@@ -62,9 +62,11 @@ Approved by the user with the plan:
 
 Made during the implementation, not asked:
 
-- "Reload" waits for its last write at most 1 s by `Clock`, then reloads anyway.
-- `open.state-unavailable` is not reported when there is no saving at all, because the
-  Notice of STORE-16 says it already.
+- "Reload" waits for its last write at most 1 s by `Clock`, then reloads anyway. ERR-15
+  says so since the review.
+- `open.state-unavailable` was not reported when there was no saving at all. The review
+  found this against OPEN-12 and ERR-17; it is reported now, beside the Notice of
+  STORE-16.
 - A choice equal to what already applies is no change and is not written.
 - A series of failed writes that begins with another reason and later meets a full
   storage shows only its first Notice (ERR-9).
@@ -84,8 +86,8 @@ tests with several tabs (14) belong to later tickets.
 - **Dragging the time slider** sends a seek for each `input` event, and each one writes
   the whole record. The volume slider writes the App settings in the same way.
 - **Stop during playback writes twice,** for the pause and for the seek to 0.
-- **A video that ended, then failed, then was retried** may be stored with its duration
-  as the position, not 0. This was not checked in Chrome.
+- **A video that ended, then failed, then was retried** is stored with the position 0.
+  This was checked in Chrome during the review with two of the fixtures.
 - **A regular write that never settles** stops the 5 s writes until the next pause and
   play. Pause, seek, hiding and closing still write.
 - **`beforeunload` does not come for every page that ends;** the hidden event stays as
@@ -98,11 +100,6 @@ tests with several tabs (14) belong to later tickets.
   the fake `Clock` only.
 - **Older lines of the change log** that stayed after a failed clean-up: `changesAfter`
   passes over them, but no test forces that case.
-
-**Duplication to decide on:**
-
-- `nextVisit` in `src/core/testing/stored-video.ts` and in `app.settings.test.ts`;
-- `pass()` in `storage-notices.test.ts` and in `notices.test.ts` of `src/ui/desktop/`.
 
 **Tests not seen failing first.** Most tests were seen failing before the code, or with a
 temporary change of one line that was put back afterwards. About 20 tests of the Video
@@ -181,6 +178,43 @@ Left out:
   `platform-webkit`, because none of their inputs changed;
 - `pnpm gate` as one command, because it would run those too;
 - Prettier for the specification, because the project ignores Markdown.
+
+## Fixes of the review
+
+Behaviour:
+
+- **The time stood still in a hidden tab,** because it was reported from animation frames
+  only, so the writes of STORE-11 stored an old position. `VideoElementEngine` also
+  reports on `timeupdate` now, and PLAY-18 names it. In Chrome, about 3 s after the tab
+  was hidden, the stored position was 333 ms before the fix and 1375 ms after it, with
+  the video at about 1475 ms both times.
+- **`seekTo` to the duration** did not give `ended` at once, in the engine and in its
+  fake, so a write at that seek stored the duration and not 0 (STORE-6). Both do now, and
+  the contract tests it.
+- **`open.state-unavailable`** is reported also when nothing is saved.
+- **ERR-15** names the limit of 1 s for "Reload".
+
+Structure:
+
+- `TracksHarness` runs the real `createSaving`, `createAppSettings` and
+  `createVideoStates` over the seam fakes (QA-1). One test had held only with the hand
+  fake: the font size of the next video is the one last chosen (STORE-2), not 5 %.
+  "Not copied" of the restored bytes is no longer tested, because the storage copies.
+- New modules `src/core/hex.ts` and `live-record.ts` take the place of duplicates, as do
+  the shared `nextVisit`, `pass` and `hold` of the tests. `KINDS` comes from `STORES`;
+  no test was seen failing for that one.
+- `SavedSession` is `SessionToSave`; `RecordPlace` is `RecordLocation`.
+
+The review changed `src/core`, `src/platform`, `src/ui` and the specification. On the
+fixed tree these passed: Prettier and ESLint on the changed files, dependency-cruiser
+(381 modules), the type checks of core and app, the build, 2066 tests of Vitest (98.95 %
+statements, 96.88 % branches, thresholds met) and 128 tests of Playwright, with 60
+skipped. Left out:
+
+- the type checks of `worker`, `scripts` and `e2e`, the `tooling` tests and the other five
+  files of `platform-webkit`: they read no changed file;
+- **`video-errors.test.ts` in WebKit did not pass:** it uses the changed engine, but WebKit
+  still crashes in this environment. CI has to run it after the push.
 
 ## Suggested skills for the next session
 

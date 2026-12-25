@@ -9,7 +9,7 @@ import type { VideoState } from "./records.ts";
 const SAVE_INTERVAL_MS = 5000;
 
 /** A Playback session as what saves it sees it. */
-export interface SavedSession {
+export interface SessionToSave {
   readonly playback: Observable<Playback>;
   /** All that is remembered of the video, as it is now. */
   state(): VideoState;
@@ -34,7 +34,7 @@ export const NEVER_SAVES: SessionSaver = {
 
 /** Saves `session` with `write`, which never rejects. */
 export function createSessionSaver(
-  { playback, state }: SavedSession,
+  { playback, state }: SessionToSave,
   {
     clock,
     write,

@@ -1,6 +1,7 @@
 // A Hasher for unit tests. core has no crypto, so it computes SHA-256 itself,
 // as FIPS 180-4 describes it.
 import type { Hasher } from "../hasher.ts";
+import { hold } from "./fake-app-storage.ts";
 
 /** The round constants. */
 const ROUNDS = Uint32Array.from([
@@ -89,9 +90,9 @@ export class FakeHasher implements Hasher {
 
   /** Holds up every digest from now on until the returned function is called. */
   hold(): () => void {
-    let release!: () => void;
-    this.#held = new Promise((resolve) => (release = resolve));
-    return release;
+    const { held, letGo } = hold();
+    this.#held = held;
+    return letGo;
   }
 
   /** Settles in microtasks only, so that a test need not wait for it. */

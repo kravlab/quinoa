@@ -113,7 +113,7 @@ describe("the font size of a Subtitle track (SUB-40)", () => {
     },
   );
 
-  it("is kept for the next file in the same place, until the session ends (SUB-43)", async () => {
+  it("is kept for the next file in the same place, also of the next video (SUB-43, STORE-2)", async () => {
     const harness = await withSession();
     const place = harness.place(1);
     const size = (number: 1 | 2) => read(harness.track(number).fontSizePercent);
@@ -129,6 +129,6 @@ describe("the font size of a Subtitle track (SUB-40)", () => {
     expect([size(1), size(2)]).toEqual([8, 5]);
 
     await harness.open("next.mp4", srtFile("next.srt"));
-    expect(size(1)).toBe(5);
+    expect(size(1)).toBe(8);
   });
 });

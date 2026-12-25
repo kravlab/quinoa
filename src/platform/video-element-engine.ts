@@ -60,13 +60,20 @@ export class VideoElementEngine implements PlayerEngine {
 
   /** Reads the state of the element and tells it to the subscribers. */
   #report(): void {
-    const { currentTime, duration, paused, ended, error } = this.#video;
+    const { currentTime, duration, paused, ended, seeking, error } =
+      this.#video;
+    const timeMs = currentTime * 1000;
+    // NaN without a file, Infinity when the file does not tell its duration.
+    const durationMs = Number.isFinite(duration) ? duration * 1000 : null;
+    // On the way to the end, the element says so only once it is there, too
+    // late for a write at the seek (STORE-6). In ms, as `seekTo` was told: a
+    // time taken back to seconds can fall short of the duration.
+    const seeksToEnd = seeking && durationMs !== null && timeMs >= durationMs;
     this.#playback.set({
-      timeMs: currentTime * 1000,
-      // NaN without a file, Infinity when the file does not tell its duration.
-      durationMs: Number.isFinite(duration) ? duration * 1000 : null,
+      timeMs,
+      durationMs,
       paused,
-      ended,
+      ended: ended || seeksToEnd,
       error: error && { cause: error },
       pictureSize: this.#pictureSize(),
     });
@@ -112,6 +119,9 @@ export class VideoElementEngine implements PlayerEngine {
     });
     // Also from now on: nothing of the video is reported before it has opened.
     this.#on("resize", () => this.#report());
+    // A hidden tab gets no animation frames, but still this event while its
+    // sound goes on (PLAY-18).
+    this.#on("timeupdate", () => this.#report());
     this.#report();
   }
 

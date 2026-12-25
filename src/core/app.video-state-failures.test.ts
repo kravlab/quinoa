@@ -148,9 +148,9 @@ describe("the warning about an unusable Video state", () => {
     expect(read(harness.track(1).fontSizePercent)).toBe(7);
   });
 
-  it("is not given when nothing is saved at all (STORE-16)", async () => {
+  it("is given also when nothing is saved at all (ERR-17)", async () => {
     const storage = new FakeAppStorage();
-    storage.failOpen(cause);
+    storage.failOpen(new Error("no storage"));
     const harness = new AppHarness({ storage });
     const file = namedFile("Episode 1.mp4");
     file.makeUnreadable(cause);
@@ -159,7 +159,13 @@ describe("the warning about an unusable Video state", () => {
 
     expect(harness.playbackSession?.fileName).toBe("Episode 1.mp4");
     expect(harness.notices).toEqual([
+      UNAVAILABLE,
       { code: "store.settings-not-saved", params: {} },
     ]);
+    expect(harness.logger.entries).toContainEqual({
+      ...UNAVAILABLE,
+      level: "warning",
+      cause,
+    });
   });
 });

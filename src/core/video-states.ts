@@ -5,13 +5,13 @@ import type { Clock } from "./clock.ts";
 import type { PickedFile } from "./file-access.ts";
 import type { Hasher } from "./hasher.ts";
 import type { IdGenerator } from "./id-generator.ts";
-import type { LiveRecord, VideoState } from "./records.ts";
+import { liveRecord } from "./live-record.ts";
+import type { VideoState } from "./records.ts";
 import type { Saving } from "./saving.ts";
-import { SCHEMA_VERSION } from "./schema.ts";
 import {
   createSessionSaver,
   NEVER_SAVES,
-  type SavedSession,
+  type SessionToSave,
   type SessionSaver,
 } from "./session-saver.ts";
 import type { FINGERPRINT_RULES } from "./video-fingerprint.ts";
@@ -26,7 +26,7 @@ export interface FoundVideo {
    */
   readonly failure: { readonly cause: unknown } | null;
   /** What saves its Playback session; called once, when the session is made. */
-  createSaver(session: SavedSession): SessionSaver;
+  createSaver(session: SessionToSave): SessionSaver;
 }
 
 /** What Quinoa remembers of videos, as the player uses it. */
@@ -39,7 +39,7 @@ export interface VideoStates {
 }
 
 /** Which record a video has. */
-interface RecordPlace {
+interface RecordLocation {
   readonly id: string;
   /** Its Video fingerprint by the current rule. */
   readonly key: string;
@@ -86,32 +86,25 @@ export function createVideoStates({
    * older key, that is a move, so that the next write is the retry of a move that
    * failed (STORE-15).
    */
-  const write = (place: RecordPlace, content: VideoState) => {
-    const { id, key, storedAt } = place;
-    const record: LiveRecord<VideoState> = {
-      id,
-      key,
-      schemaVersion: SCHEMA_VERSION,
-      modifiedAt: clock.now(),
-      deleted: false,
-      content,
-    };
+  const write = (location: RecordLocation, content: VideoState) => {
+    const { id, key, storedAt } = location;
+    const record = liveRecord(clock, { id, key, content });
     return saving.write(async ({ videoStates }) => {
       if (storedAt === key) return videoStates.put(record);
       await videoStates.rekey(storedAt, record);
-      place.storedAt = key;
+      location.storedAt = key;
     });
   };
 
   /** The open session, if it is saved, with the record it is saved in. */
-  let open: {
-    readonly place: RecordPlace;
-    readonly state: SavedSession["state"];
+  let openSession: {
+    readonly location: RecordLocation;
+    readonly state: SessionToSave["state"];
   } | null = null;
 
-  /** A video with a record at `place`, whose session begins with `start`. */
+  /** A video with a record at `location`, whose session begins with `start`. */
   const found = (
-    place: RecordPlace,
+    location: RecordLocation,
     start: FoundVideo["start"],
   ): FoundVideo => ({
     start,
@@ -119,21 +112,24 @@ export function createVideoStates({
     createSaver(session) {
       const saver = createSessionSaver(session, {
         clock,
-        write: (state) => write(place, state),
+        write: (state) => write(location, state),
       });
       // Moved only now that the video has opened: a lookup that is given up must
       // write nothing. An open session of the same video sees to it itself.
-      if (place.storedAt !== place.key && open?.place !== place) {
+      if (
+        location.storedAt !== location.key &&
+        openSession?.location !== location
+      ) {
         void saver.save();
       }
-      const opened = { place, state: session.state };
-      open = opened;
+      const opened = { location, state: session.state };
+      openSession = opened;
       return {
         save: saver.save,
         close() {
           saver.close();
           // The session that takes its place is there already.
-          if (open === opened) open = null;
+          if (openSession === opened) openSession = null;
         },
       };
     },
@@ -145,21 +141,24 @@ export function createVideoStates({
         const key = await newest.compute(video, hasher);
         // Its record may be 5 s old. The open session stays the same until this
         // video takes its place or is given up.
-        if (open?.place.key === key) return found(open.place, open.state);
+        if (openSession?.location.key === key) {
+          return found(openSession.location, openSession.state);
+        }
         const storage = await saving.opened;
         const stored =
           storage && (await lookUp(video, key, storage.repositories));
-        const place: RecordPlace = {
+        const location: RecordLocation = {
           id: stored?.record.id ?? idGenerator.newId(),
           key,
           storedAt: stored?.storedAt ?? key,
         };
-        return found(place, () => stored && stored.record.content);
+        return found(location, () => stored && stored.record.content);
       } catch (cause) {
         // Waited for also after a file that cannot be read: the session starts
-        // with the font sizes of the App settings. And a warning that nothing is
-        // restored says nothing new when nothing is ever saved (STORE-16).
-        const failure = (await saving.opened) && { cause };
+        // with the font sizes of the App settings. The failure is told even
+        // when nothing is ever saved (OPEN-12, ERR-17).
+        await saving.opened;
+        const failure = { cause };
         return { start: () => null, failure, createSaver: () => NEVER_SAVES };
       }
     },

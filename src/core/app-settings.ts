@@ -2,14 +2,10 @@
 // there, with what the user changes, each change written at once (STORE-10).
 import type { Clock } from "./clock.ts";
 import type { IdGenerator } from "./id-generator.ts";
+import { liveRecord } from "./live-record.ts";
 import { createValue, type Observable } from "./observable.ts";
-import {
-  APP_SETTINGS_KEY,
-  type AppSettings,
-  type LiveRecord,
-} from "./records.ts";
+import { APP_SETTINGS_KEY, type AppSettings } from "./records.ts";
 import type { Saving } from "./saving.ts";
-import { SCHEMA_VERSION } from "./schema.ts";
 import { DEFAULT_SOUND, type Sound } from "./sound.ts";
 import {
   DEFAULT_FONT_SIZE_PERCENT,
@@ -70,14 +66,11 @@ export function createAppSettings({
   /** Writes all of the settings as they are now. */
   const save = () => {
     id ??= idGenerator.newId();
-    const record: LiveRecord<AppSettings> = {
+    const record = liveRecord(clock, {
       id,
       key: APP_SETTINGS_KEY,
-      schemaVersion: SCHEMA_VERSION,
-      modifiedAt: clock.now(),
-      deleted: false,
       content: settings,
-    };
+    });
     void saving.write(({ appSettings }) => appSettings.put(record));
   };
 
