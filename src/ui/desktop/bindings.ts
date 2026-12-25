@@ -68,11 +68,23 @@ export const encodingCommand = (
   encoding: Encoding | "auto",
 ): CommandCall => ({ id: "sub.set-encoding", args: { track, encoding } });
 
+/** Which way a step of the Subtitle offset moves the Cues in time. */
+export type OffsetDirection = "earlier" | "later";
+
+/** What one step of a button or a key adds to the Subtitle offset. */
+const OFFSET_STEPS_MS: Readonly<Record<OffsetDirection, number>> = {
+  earlier: -OFFSET_STEP_MS,
+  later: OFFSET_STEP_MS,
+};
+
 /** The command of a button or a key that shifts the Subtitle offset of a track. */
 export const offsetStepCommand = (
   track: TrackNumber,
-  ms: number,
-): CommandCall => ({ id: "sub.offset-step", args: { track, ms } });
+  direction: OffsetDirection,
+): CommandCall => ({
+  id: "sub.offset-step",
+  args: { track, ms: OFFSET_STEPS_MS[direction] },
+});
 
 /** The command of an item of a frame rate list of a track; null is "Not set". */
 export const frameRateCommand = (
@@ -102,10 +114,10 @@ const KEYS: Readonly<Record<string, CommandCall>> = {
   Escape: { id: "app.escape" },
   Digit1: trackCommand("sub.toggle-visible", 1),
   Digit2: trackCommand("sub.toggle-visible", 2),
-  KeyZ: offsetStepCommand(1, -OFFSET_STEP_MS),
-  KeyX: offsetStepCommand(1, OFFSET_STEP_MS),
-  "Shift+KeyZ": offsetStepCommand(2, -OFFSET_STEP_MS),
-  "Shift+KeyX": offsetStepCommand(2, OFFSET_STEP_MS),
+  KeyZ: offsetStepCommand(1, "earlier"),
+  KeyX: offsetStepCommand(1, "later"),
+  "Shift+KeyZ": offsetStepCommand(2, "earlier"),
+  "Shift+KeyX": offsetStepCommand(2, "later"),
 };
 
 /**

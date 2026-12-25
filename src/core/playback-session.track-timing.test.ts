@@ -4,12 +4,7 @@ import { describe, expect, it } from "vitest";
 import { read } from "./observable.ts";
 import { srtFile } from "./testing/srt-file.ts";
 import { activeTexts, withSession } from "./testing/tracks-harness.ts";
-
-/** Each track with the one that a change of it leaves alone. */
-const TRACKS = [
-  { track: 1, other: 2 },
-  { track: 2, other: 1 },
-] as const;
+import { TRACKS } from "./testing/tracks.ts";
 
 /**
  * A session with both tracks loaded, at 1.5 s of its video, where the Cue
@@ -48,6 +43,7 @@ describe("the Subtitle offset of a Subtitle track (SUB-31)", () => {
     "is stepped for Track $track and not for Track $other",
     async ({ track, other }) => {
       const harness = await withTracks();
+      /** The offsets of the stepped track and of the other one. */
       const offsets = () =>
         [track, other].map((n) => read(harness.track(n).offsetMs));
 

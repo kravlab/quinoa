@@ -79,6 +79,7 @@ describe("the track that Cue navigation follows", () => {
   it("is Track 2 while Track 1 is hidden, and Track 1 once shown", async () => {
     const harness = await withTrackOne();
     await harness.pickFile(2, trackTwo());
+    /** Hides Track 1, or shows it again. */
     const toggle = () =>
       harness.app.commands.run({
         id: "sub.toggle-visible",

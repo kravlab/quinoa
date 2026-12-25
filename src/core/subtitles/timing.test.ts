@@ -1,7 +1,8 @@
 // How a time of the subtitle file becomes a time of the video (SUB-24, SUB-29, SUB-30).
 import { describe, expect, it } from "vitest";
+import { DEFAULT_TIMING } from "../testing/default-timing.ts";
 import { DEFAULT_FRAME_RATES } from "./frame-rate.ts";
-import { DEFAULT_TIMING, toTrackTiming, toVideoTime } from "./timing.ts";
+import { toTrackTiming, toVideoTime } from "./timing.ts";
 
 describe("toVideoTime", () => {
   it("leaves a time as it is with the default timing (SUB-30)", () => {

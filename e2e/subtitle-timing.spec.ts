@@ -65,6 +65,7 @@ test("shifts a track with the offset buttons of the menu and resets it", async (
     textFile("timecode.srt", srt([0.1, 6, "Bottom text"])),
     textFile("second.srt", srt([0, 6, "Top text"])),
   );
+  /** The text of a track's row that shows its Subtitle offset. */
   const value = (track: 1 | 2) =>
     trackRow(page, track).getByText(/^[+-]\d+\.\d s$/);
   const reset = rowButton(page, 1, "Reset offset");

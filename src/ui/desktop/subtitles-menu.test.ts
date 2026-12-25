@@ -7,6 +7,7 @@ import { read } from "../../core/observable.ts";
 import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 import { settled } from "../../core/testing/app-harness.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
+import { TRACKS } from "../../core/testing/tracks.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 import {
@@ -17,11 +18,6 @@ import {
   subtitlesMenu,
   trackRow,
 } from "./testing/subtitles-menu.ts";
-
-const TRACKS = [
-  { track: 1, other: 2 },
-  { track: 2, other: 1 },
-] as const;
 
 describe("the Subtitles button", () => {
   it("opens and closes the menu, and says which it is", async () => {

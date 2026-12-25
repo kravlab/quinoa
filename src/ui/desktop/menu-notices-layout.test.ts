@@ -6,10 +6,9 @@ import { page } from "vitest/browser";
 import { read } from "../../core/observable.ts";
 import type { AppHarness } from "../../core/testing/app-harness.ts";
 import { FakePickedFile } from "../../core/testing/fake-picked-file.ts";
-import { srtFile } from "../../core/testing/srt-file.ts";
 import { panelElement } from "./testing/locators.ts";
 import { reachable } from "./testing/looks.ts";
-import { renderPlayer } from "./testing/render-desktop.ts";
+import { renderPlayerWithTracks } from "./testing/render-desktop.ts";
 import {
   subtitlesButton,
   subtitlesMenu,
@@ -18,9 +17,7 @@ import {
 
 /** The desktop UI with both tracks loaded and the menu open. */
 async function renderBoth() {
-  const harness = await renderPlayer();
-  await harness.pickFile(1, srtFile("one.srt"));
-  await harness.pickFile(2, srtFile("two.srt"));
+  const harness = await renderPlayerWithTracks();
   await subtitlesButton.click();
   await expect.element(subtitlesMenu).toBeVisible();
   return harness;

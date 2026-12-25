@@ -1,9 +1,10 @@
 // Where "previous", "next" and "start of the current Cue" seek to (PLAY-7,
 // SUB-19, SUB-24, SUB-25, SUB-38).
 import { describe, expect, it } from "vitest";
+import { DEFAULT_TIMING } from "../testing/default-timing.ts";
 import { cueSeekTarget, type CueMove } from "./cue-navigation.ts";
 import type { Cue } from "./model.ts";
-import { DEFAULT_TIMING, type TrackTiming } from "./timing.ts";
+import type { TrackTiming } from "./timing.ts";
 
 /** A Cue without text: only its times matter here. */
 const cue = (startMs: number, endMs: number): Cue => ({
@@ -53,6 +54,32 @@ describe("next Cue", () => {
 
     expect(target("next", 1600, { cues, timing })).toBe(1601.5);
     expect(target("next", 1600.5, { cues, timing })).toBeNull();
+  });
+});
+
+// A Cue 1 ms long inside a long one: 1 ms after its start it is already over.
+const SHORT = [cue(1000, 10_000), cue(2000, 2001)];
+
+describe("a Cue shorter than 2 ms", () => {
+  it("is sought at its middle", () => {
+    expect(target("next", 1500, { cues: SHORT })).toBe(2000.5);
+  });
+
+  it("is still the reference Cue at the time sought", () => {
+    expect(target("start-of-current", 2000.5, { cues: SHORT })).toBe(2000.5);
+    expect(target("previous", 2000.5, { cues: SHORT })).toBe(1001);
+  });
+
+  // 2 ms in the file, 1 ms once corrected by 25 / 50.
+  it("is measured on mapped times", () => {
+    const timing = { frameRate: { source: 25, target: 50 }, offsetMs: 0 };
+    const cues = [cue(3000, 3002)];
+
+    expect(target("next", 0, { cues, timing })).toBe(1500.5);
+  });
+
+  it("is not one that lasts exactly 2 ms, sought at its start plus 1", () => {
+    expect(target("next", 0, { cues: [cue(2000, 2002)] })).toBe(2001);
   });
 });
 

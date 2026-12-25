@@ -143,8 +143,8 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
   - "previous Cue" MUST seek to the last Cue before the reference Cue in model order whose mapped start is more than 1 ms before the mapped start of the reference Cue, and MUST do nothing when there is none;
   - "next Cue" MUST seek to the first Cue whose mapped start is after the current time, and MUST do nothing when there is none or when that start is at or past the end of the video (SUB-38);
   - Cues whose mapped end is at or before 0 MUST be skipped;
-  - every seek MUST target the target Cue's mapped start plus 1 ms.
-  Why: a floating-point round trip through `currentTime` in seconds otherwise lands before the Cue, and "previous Cue" would otherwise return to the same place for ever among Cues that start together.
+  - every seek MUST target the target Cue's mapped start plus 1 ms, or the middle of the Cue when its mapped length is less than 2 ms.
+  Why: a floating-point round trip through `currentTime` in seconds otherwise lands before the Cue, and "previous Cue" would otherwise return to the same place for ever among Cues that start together; a Cue that short would otherwise be over at the time sought.
 
 ### Volume
 

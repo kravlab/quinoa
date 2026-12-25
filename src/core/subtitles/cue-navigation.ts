@@ -5,8 +5,11 @@ import { toVideoTime, type TrackTiming } from "./timing.ts";
 /** A move of Cue navigation. */
 export type CueMove = "previous" | "start-of-current" | "next";
 
+/** How far after the start of a Cue a move seeks, in ms (PLAY-7). */
+const SEEK_INTO_CUE_MS = 1;
+
 /** When a Cue starts and ends in the video, in ms. */
-interface Times {
+interface CueTimes {
   readonly startMs: number;
   readonly endMs: number;
 }
@@ -15,9 +18,9 @@ interface Times {
  * The Cue that "previous" and "start of the current Cue" go from: the last
  * Active Cue in model order, or else the one that ended last.
  */
-function referenceCue(times: readonly Times[], timeMs: number) {
-  let active: Times | undefined;
-  let ended: Times | undefined;
+function referenceCue(times: readonly CueTimes[], timeMs: number) {
+  let active: CueTimes | undefined;
+  let ended: CueTimes | undefined;
   for (const cue of times) {
     if (cue.startMs <= timeMs && timeMs < cue.endMs) active = cue;
     else if (cue.endMs <= timeMs && cue.endMs >= (ended?.endMs ?? -Infinity)) {
@@ -30,7 +33,7 @@ function referenceCue(times: readonly Times[], timeMs: number) {
 /** The Cue a move goes to; undefined when it has none. */
 function targetCue(
   move: CueMove,
-  times: readonly Times[],
+  times: readonly CueTimes[],
   timeMs: number,
   durationMs: number | null,
 ) {
@@ -45,7 +48,7 @@ function targetCue(
   // that repeated moves always go back among Cues that start together.
   return times
     .slice(0, times.indexOf(reference))
-    .findLast(({ startMs }) => startMs + 1 < reference.startMs);
+    .findLast(({ startMs }) => startMs + SEEK_INTO_CUE_MS < reference.startMs);
 }
 
 /**
@@ -67,6 +70,9 @@ export function cueSeekTarget(
     }))
     .filter(({ endMs }) => endMs > 0);
   const cue = targetCue(move, times, timeMs, durationMs);
-  // 1 ms in, so that a round trip through seconds cannot land before the Cue.
-  return cue ? cue.startMs + 1 : null;
+  if (!cue) return null;
+  // Into the Cue, so that a round trip through seconds cannot land before it,
+  // but no further than its middle: a shorter Cue would be over by then.
+  const halfMs = (cue.endMs - cue.startMs) / 2;
+  return cue.startMs + Math.min(SEEK_INTO_CUE_MS, halfMs);
 }

@@ -6,11 +6,11 @@ import { userEvent } from "vitest/browser";
 import { read } from "../../core/observable.ts";
 import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
+import { TRACKS } from "../../core/testing/tracks.ts";
 import {
   renderMenuWithTracks,
   rowButton,
   subtitlesMenu,
-  TRACKS,
   trackRow,
 } from "./testing/subtitles-menu.ts";
 

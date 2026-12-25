@@ -7,77 +7,44 @@ it opens (PLAY-4, PLAY-12, PLAY-25).
   import { SPEEDS, type Speed } from "../../core/speed.ts";
   import { t } from "../shared/messages.ts";
   import { speedCommand } from "./bindings.ts";
-  import Button from "./Button.svelte";
-  import { takeListKey } from "./radio-list.ts";
+  import ListButton from "./ListButton.svelte";
   import RadioItem from "./RadioItem.svelte";
-  import RadioList from "./RadioList.svelte";
 
   let { speed, commands }: { speed: Speed; commands: Commands } = $props();
   let open = $state(false);
-  /** What holds the button and its menu. */
-  let root: HTMLElement;
-  /** The button, which gets the focus back from the menu. */
-  let button: HTMLElement;
 
   /** A speed as the menu and its button write it. */
   const textOf = (value: Speed) => t("speed.value", { speed: String(value) });
 
-  /** Closes the menu, with the focus where it came from. */
-  function close() {
-    button.focus();
-    open = false;
-  }
-
   /** Runs the command of an item and closes the menu. */
-  function choose(value: Speed) {
+  function choose(value: Speed, close: () => void) {
     commands.run(speedCommand(value));
     close();
   }
-
-  /** Hands the keys of the open menu to it (PLAY-25). */
-  function onkeydown(event: KeyboardEvent) {
-    if (open) takeListKey(event, root, close);
-  }
-
-  /**
-   * Closes the menu once the focus has left both it and its button, as it does
-   * with a click outside. A press on the button leaves the menu to its click:
-   * closing here as well would make that click open it again.
-   */
-  function onfocusout({ relatedTarget }: FocusEvent) {
-    if (relatedTarget instanceof Node && root.contains(relatedTarget)) return;
-    open = false;
-  }
 </script>
 
-<!-- Only catches what happens on the button and the menu inside it. -->
-<div
-  class="speed"
-  role="presentation"
-  bind:this={root}
-  {onkeydown}
-  {onfocusout}
->
-  <Button
-    label={t("panel.speed", { speed: textOf(speed) })}
-    aria-haspopup="menu"
-    aria-expanded={open}
-    onclick={() => (open = !open)}
-    {@attach (element: HTMLElement) => {
-      button = element;
-    }}
+<!-- The menu closes once the focus has left it and its button, as it does with a
+     click outside. -->
+<div class="speed">
+  <ListButton
+    {open}
+    text={textOf(speed)}
+    buttonLabel={t("panel.speed", { speed: textOf(speed) })}
+    label={t("panel.speed-menu")}
+    onopenchange={(next) => (open = next)}
+    onfocusleave={() => (open = false)}
   >
-    {textOf(speed)}
-  </Button>
-  {#if open}
-    <RadioList label={t("panel.speed-menu")}>
+    {#snippet children(close)}
       {#each SPEEDS as value (value)}
-        <RadioItem checked={value === speed} onclick={() => choose(value)}>
+        <RadioItem
+          checked={value === speed}
+          onclick={() => choose(value, close)}
+        >
           {textOf(value)}
         </RadioItem>
       {/each}
-    </RadioList>
-  {/if}
+    {/snippet}
+  </ListButton>
 </div>
 
 <style>
@@ -87,13 +54,13 @@ it opens (PLAY-4, PLAY-12, PLAY-25).
   }
 
   /* The speeds keep one width, so the slider beside them does not move. */
-  .speed > :global(button) {
+  .speed :global([aria-haspopup="menu"]) {
     min-width: 4.5rem;
     font-variant-numeric: tabular-nums;
   }
 
   /* Lies over the video, above its button, and takes no room in the panel. */
-  .speed > :global([role="menu"]) {
+  .speed :global([role="menu"]) {
     position: absolute;
     bottom: calc(100% + 0.5rem);
     left: 50%;

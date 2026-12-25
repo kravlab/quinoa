@@ -8,12 +8,7 @@ import type { TrackNumber } from "./subtitles/track-number.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { playbackSessionOf, withVideo } from "./testing/open-video.ts";
 import { srtFile } from "./testing/srt-file.ts";
-
-/** Each track with the one that a command for it leaves alone. */
-const TRACKS = [
-  { track: 1, other: 2 },
-  { track: 2, other: 1 },
-] as const;
+import { TRACKS } from "./testing/tracks.ts";
 
 /** The app with a video open and both tracks loaded. */
 async function withTracks(): Promise<AppHarness> {

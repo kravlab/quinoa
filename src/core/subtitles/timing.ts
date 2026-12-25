@@ -13,9 +13,6 @@ export interface TrackTiming {
   readonly offsetMs: number;
 }
 
-/** The timing a track starts with: no correction and no offset (SUB-30). */
-export const DEFAULT_TIMING: TrackTiming = { frameRate: null, offsetMs: 0 };
-
 /** How far one step shifts the Subtitle offset (SUB-31). */
 export const OFFSET_STEP_MS = 100;
 

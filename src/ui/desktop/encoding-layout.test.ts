@@ -3,19 +3,16 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
-import { srtFile } from "../../core/testing/srt-file.ts";
 import { encodingButton, encodingList } from "./testing/encoding.ts";
 import { openList } from "./testing/encoding-menu.ts";
 import { panelElement } from "./testing/locators.ts";
 import { reachable, textContrasts } from "./testing/looks.ts";
-import { renderPlayer } from "./testing/render-desktop.ts";
+import { renderPlayerWithTracks } from "./testing/render-desktop.ts";
 import { subtitlesButton, subtitlesMenu } from "./testing/subtitles-menu.ts";
 
 /** The desktop UI with the menu open and both tracks loaded. */
 async function renderBoth(name: string) {
-  const harness = await renderPlayer();
-  await harness.pickFile(1, srtFile(name));
-  await harness.pickFile(2, srtFile(name));
+  const harness = await renderPlayerWithTracks({ names: [name, name] });
   await subtitlesButton.click();
   await expect.element(encodingButton(2)).toBeInTheDocument();
   return harness;

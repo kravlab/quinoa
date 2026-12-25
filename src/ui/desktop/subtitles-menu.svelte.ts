@@ -1,9 +1,10 @@
 // Whether the Subtitles menu of the desktop UI is open, and which list in it
 // (PLAY-13, PLAY-27).
+import type { FrameRateSide } from "../../core/subtitles/frame-rate.ts";
 import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 
 /** An item of a track in the menu that opens a list. */
-export type ListItem = "encoding" | "source" | "target";
+export type ListItem = "encoding" | FrameRateSide;
 
 /**
  * The open state of the Subtitles menu. It belongs to the whole desktop UI, not

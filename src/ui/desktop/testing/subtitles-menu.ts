@@ -24,12 +24,6 @@ export async function renderMenu() {
   return harness;
 }
 
-/** Each track with the one that must stay as it is. */
-export const TRACKS = [
-  { track: 1, other: 2 },
-  { track: 2, other: 1 },
-] as const;
-
 /** The desktop UI with the menu open and a file loaded as each track. */
 export async function renderMenuWithTracks() {
   const harness = await renderMenu();

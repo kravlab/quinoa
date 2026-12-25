@@ -10,7 +10,7 @@ import { AppHarness } from "../../core/testing/app-harness.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import Desktop from "./Desktop.svelte";
 import { pass, useFakeTime } from "./testing/hiding-panel.ts";
-import { renderPlayer } from "./testing/render-desktop.ts";
+import { renderPlayerWithTracks } from "./testing/render-desktop.ts";
 
 /** The message on the screen, also one that a test expects not to be there. */
 const messages = () => page.getByTestId("feedback").elements();
@@ -26,10 +26,7 @@ async function step(harness: AppHarness, track: TrackNumber, ms = 100) {
 
 /** The desktop UI with a video open and a file loaded as each track. */
 async function renderTwoTracks() {
-  const harness = await renderPlayer(100_000);
-  await harness.pickFile(1, srtFile("a.srt"));
-  await harness.pickFile(2, srtFile("b.srt"));
-  return harness;
+  return renderPlayerWithTracks({ durationMs: 100_000 });
 }
 
 useFakeTime();

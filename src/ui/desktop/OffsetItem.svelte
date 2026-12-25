@@ -5,13 +5,12 @@ its value between the buttons that shift it by one step each (PLAY-13, SUB-31).
 <script lang="ts">
   import type { Commands } from "../../core/commands.ts";
   import type { SubtitleTrack } from "../../core/subtitles/subtitle-track.ts";
-  import { OFFSET_STEP_MS } from "../../core/subtitles/timing.ts";
   import type { TrackNumber } from "../../core/subtitles/track-number.ts";
   import { t } from "../shared/messages.ts";
   import { formatOffset } from "../shared/time.ts";
   import { offsetStepCommand, trackCommand } from "./bindings.ts";
   import Button from "./Button.svelte";
-  import Icon from "./Icon.svelte";
+  import Stepper from "./Stepper.svelte";
 
   let {
     number,
@@ -26,19 +25,17 @@ its value between the buttons that shift it by one step each (PLAY-13, SUB-31).
 </script>
 
 <div class="offset">
-  <Button
-    label={t("subtitles.offset-earlier")}
-    onclick={() => commands.run(offsetStepCommand(number, -OFFSET_STEP_MS))}
-  >
-    <Icon name="minus" />
-  </Button>
-  <span>{formatOffset($offsetMs)}</span>
-  <Button
-    label={t("subtitles.offset-later")}
-    onclick={() => commands.run(offsetStepCommand(number, OFFSET_STEP_MS))}
-  >
-    <Icon name="plus" />
-  </Button>
+  <Stepper
+    minus={{
+      label: t("subtitles.offset-earlier"),
+      onclick: () => commands.run(offsetStepCommand(number, "earlier")),
+    }}
+    value={formatOffset($offsetMs)}
+    plus={{
+      label: t("subtitles.offset-later"),
+      onclick: () => commands.run(offsetStepCommand(number, "later")),
+    }}
+  />
   <!-- At zero it is only marked as unusable: a disabled one would drop the
        focus. The command then changes nothing. -->
   <Button
@@ -56,13 +53,5 @@ its value between the buttons that shift it by one step each (PLAY-13, SUB-31).
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem;
-  }
-
-  /* One width for the usual values, so the buttons around it do not move. */
-  span {
-    min-width: 4rem;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 </style>

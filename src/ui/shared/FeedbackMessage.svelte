@@ -1,6 +1,8 @@
 <!--
 @component The feedback message about a change just made, in the centre of the
 video area, which its parent gives it (SUB-37, SUB-42). It is not a Notice.
+The UI around it gives `--panel` and `--line`, the colours of its ground and its
+border; the mobile UI, which comes later, will give them too.
 -->
 <script module lang="ts">
   /** How long a message is shown (SUB-37). */
@@ -64,9 +66,9 @@ video area, which its parent gives it (SUB-37, SUB-42). It is not a Notice.
     margin: 0;
     padding: 0.5rem 1rem;
     /* Sets it off from a dark picture, and from the panel and the menu. */
-    border: 1px solid #4a4f5a;
+    border: 1px solid var(--line);
     border-radius: 0.5rem;
-    background: #1b1d22;
+    background: var(--panel);
     color: #ffffff;
     font-size: 1.25rem;
     font-weight: 600;

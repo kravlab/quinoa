@@ -7,6 +7,7 @@ import { render } from "vitest-browser-svelte";
 import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 import { AppHarness } from "../../core/testing/app-harness.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
+import { TRACKS } from "../../core/testing/tracks.ts";
 import Desktop from "./Desktop.svelte";
 import { encodingItem, encodingList } from "./testing/encoding.ts";
 import {
@@ -17,11 +18,6 @@ import {
 } from "./testing/hiding-panel.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 import { subtitlesButton, subtitlesMenu } from "./testing/subtitles-menu.ts";
-
-const TRACKS = [
-  { track: 1, other: 2 },
-  { track: 2, other: 1 },
-] as const;
 
 /** Loads both tracks from files without a single Cue. */
 async function loadUnparsable(harness: AppHarness) {

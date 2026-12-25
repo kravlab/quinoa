@@ -26,6 +26,7 @@ describe("the keys of an open frame rate list", () => {
         args: { volume: 0.5 },
       });
       await frameRateButton(1, side).click();
+      /** The assertions about the item with this name in the open list. */
       const option = (name: string) =>
         expect.element(frameRateOption(1, side, name));
       await option("Not set").toHaveFocus();
@@ -77,6 +78,7 @@ describe("one list at a time", () => {
   it("is open, among the lists of both tracks", async () => {
     await renderMenuWithTracks();
     await frameRateButton(1, "source").click();
+    /** How many lists are open in the menu. */
     const open = () => subtitlesMenu.getByRole("menu").elements().length;
 
     await frameRateButton(1, "target").click();

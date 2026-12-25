@@ -6,6 +6,7 @@ import { read } from "../../core/observable.ts";
 import type { FrameRateSide } from "../../core/subtitles/frame-rate.ts";
 import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
+import { TRACKS } from "../../core/testing/tracks.ts";
 import {
   chooseFrameRate,
   frameRateButton,
@@ -14,7 +15,7 @@ import {
   frameRateText,
   SIDES,
 } from "./testing/frame-rate.ts";
-import { renderMenuWithTracks, TRACKS } from "./testing/subtitles-menu.ts";
+import { renderMenuWithTracks } from "./testing/subtitles-menu.ts";
 
 describe("a frame rate list of a track", () => {
   it.each(TRACKS.flatMap((track) => SIDES.map((side) => ({ ...track, side }))))(
@@ -82,6 +83,7 @@ describe("the frame rate items after a new file", () => {
 /** The names of the items of an open list, and of the checked ones. */
 function itemsOf(track: TrackNumber, side: FrameRateSide) {
   const list = frameRateList(track, side).element();
+  /** The names of the list's items that match the selector. */
   const names = (selector: string) =>
     [...list.querySelectorAll(selector)].map((item) => item.textContent.trim());
   return {

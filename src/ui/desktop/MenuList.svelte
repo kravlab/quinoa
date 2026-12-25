@@ -6,10 +6,8 @@ whole menu at a time, only while the focus is at it (PLAY-27).
 <script lang="ts">
   import { onDestroy, type Snippet } from "svelte";
   import type { TrackNumber } from "../../core/subtitles/track-number.ts";
-  import Button from "./Button.svelte";
   import { handFocusOn } from "./focus.ts";
-  import { takeListKey } from "./radio-list.ts";
-  import RadioList from "./RadioList.svelte";
+  import ListButton from "./ListButton.svelte";
   import type {
     ListItem,
     SubtitlesMenuState,
@@ -35,15 +33,10 @@ whole menu at a time, only while the focus is at it (PLAY-27).
   } = $props();
   /** What holds the button and its list. */
   let root: HTMLElement;
-  /** The button of the item, which gets the focus back from the list. */
-  let button: HTMLElement;
+  /** The button of the item and its list. */
+  let listButton: ListButton;
 
   const open = $derived(menu.isListOpen(number, item));
-
-  /** Hands the keys of the open list to it (PLAY-27). */
-  function onkeydown(event: KeyboardEvent) {
-    if (open) takeListKey(event, root, close);
-  }
 
   /** Whether the primary button of the pointer is down. */
   let pressed = false;
@@ -55,8 +48,7 @@ whole menu at a time, only while the focus is at it (PLAY-27).
    * to its release when none follows: closing it at once would move what is
    * pressed away from under the pointer. No other button makes a click.
    */
-  function onfocusout({ target, relatedTarget }: FocusEvent) {
-    if (relatedTarget instanceof Node && root.contains(relatedTarget)) return;
+  function onfocusleave(target: EventTarget | null) {
     if (pressed || document.activeElement === target) return;
     menu.closeList(number, item);
   }
@@ -83,22 +75,16 @@ whole menu at a time, only while the focus is at it (PLAY-27).
 
   // A list that a request for another one takes away has the focus with it.
   $effect.pre(() => {
-    if (!open) handFocusOn(root, () => button.focus());
+    if (!open) handFocusOn(root, () => listButton.focusButton());
   });
 
   // The list goes with its track, and does not come back with the next one.
   onDestroy(() => menu.closeList(number, item));
 
-  /** Opens the list, or closes it when it is open. */
-  function toggle() {
-    if (open) menu.closeList(number, item);
-    else menu.openList(number, item);
-  }
-
-  /** Closes the list, with the focus where it came from. */
-  function close() {
-    button.focus();
-    menu.closeList(number, item);
+  /** Opens or closes the list, as its button and its items ask. */
+  function onopenchange(next: boolean) {
+    if (next) menu.openList(number, item);
+    else menu.closeList(number, item);
   }
 </script>
 
@@ -109,29 +95,16 @@ whole menu at a time, only while the focus is at it (PLAY-27).
   onclickcapture={onclickoutside}
 />
 
-<!-- Only catches what happens on the button and the list inside it. -->
-<div
-  class="menu-list"
-  role="presentation"
-  bind:this={root}
-  {onkeydown}
-  {onfocusout}
->
-  <Button
-    aria-haspopup="menu"
-    aria-expanded={open}
-    onclick={toggle}
-    {@attach (element: HTMLElement) => {
-      button = element;
-    }}
-  >
+<div class="menu-list" bind:this={root}>
+  <ListButton
+    bind:this={listButton}
+    {open}
     {text}
-  </Button>
-  {#if open}
-    <RadioList {label}>
-      {@render children(close)}
-    </RadioList>
-  {/if}
+    {label}
+    {onopenchange}
+    {onfocusleave}
+    {children}
+  />
 </div>
 
 <style>
@@ -145,7 +118,7 @@ whole menu at a time, only while the focus is at it (PLAY-27).
   }
 
   /* In the flow of the menu, which keeps its width. */
-  .menu-list > :global([role="menu"]) {
+  .menu-list :global([role="menu"]) {
     justify-self: stretch;
     /* Scrolls inside: the rest of the menu stays within reach. */
     max-height: min(16rem, 40dvh);

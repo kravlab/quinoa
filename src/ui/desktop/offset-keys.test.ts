@@ -5,16 +5,10 @@ import { userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
 import type { AppHarness } from "../../core/testing/app-harness.ts";
-import { srtFile } from "../../core/testing/srt-file.ts";
-import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
-
-/** The desktop UI with a video open and a file loaded as each track. */
-async function renderTwoTracks() {
-  const harness = await renderPlayer();
-  await harness.pickFile(1, srtFile("a.srt"));
-  await harness.pickFile(2, srtFile("b.srt"));
-  return harness;
-}
+import {
+  renderDesktop,
+  renderPlayerWithTracks,
+} from "./testing/render-desktop.ts";
 
 /** The offsets of Track 1 and Track 2. */
 const offsets = (harness: AppHarness) =>
@@ -27,7 +21,7 @@ describe("the offset keys", () => {
     ["{Shift>}[KeyZ]{/Shift}", [0, -100]],
     ["{Shift>}[KeyX]{/Shift}", [0, 100]],
   ])("%s shifts its track only", async (key, expected) => {
-    const harness = await renderTwoTracks();
+    const harness = await renderPlayerWithTracks();
 
     await userEvent.keyboard(key);
 
@@ -38,7 +32,7 @@ describe("the offset keys", () => {
     ["[KeyX>3/]", [300, 0]],
     ["{Shift>}[KeyZ>3/]{/Shift}", [0, -300]],
   ])("%s, held, steps again with every repeat", async (key, expected) => {
-    const harness = await renderTwoTracks();
+    const harness = await renderPlayerWithTracks();
 
     await userEvent.keyboard(key);
 
@@ -48,7 +42,7 @@ describe("the offset keys", () => {
   it.each(["KeyZ", "KeyX"])(
     "leave Ctrl+%s to the browser and change nothing",
     async (code) => {
-      const harness = await renderTwoTracks();
+      const harness = await renderPlayerWithTracks();
       const press = new KeyboardEvent("keydown", {
         code,
         ctrlKey: true,

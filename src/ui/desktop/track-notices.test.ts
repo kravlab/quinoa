@@ -7,12 +7,8 @@ import { read } from "../../core/observable.ts";
 import type { AppHarness } from "../../core/testing/app-harness.ts";
 import { playbackSessionOf } from "../../core/testing/open-video.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
+import { TRACKS } from "../../core/testing/tracks.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
-
-const TRACKS = [
-  { track: 1, other: 2 },
-  { track: 2, other: 1 },
-] as const;
 
 /** The error Notice that names `file`. */
 const errorAbout = (file: string) =>
