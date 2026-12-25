@@ -80,24 +80,34 @@ describe("the pool of WorkerDictionaryStore", () => {
     expectNothingUncaught(harness);
   });
 
-  // The pool starts with six files, so it has to grow while the storage is full.
-  it("grows once there is room again after it could not", async () => {
-    const { harness, store } = await openPool();
-    const files = await picked(harness);
-    for (const id of ["1", "2", "3", "4", "5"]) {
-      await importStarDict(store, id, files);
-    }
+  // The pool starts with six files, so it has to grow while the storage is full,
+  // for the sixth dictionary and again for the seventh. With some bytes to spare,
+  // a new file is made, but not the NAME_BYTES that it starts with.
+  it.each([
+    { when: "cannot be made", spare: 0 },
+    { when: "is made but not written", spare: NAME_BYTES / 4 },
+  ])(
+    "grows once there is room again after its new file $when",
+    async ({ spare }) => {
+      const { harness, store } = await openPool();
+      const files = await picked(harness);
+      for (const id of ["1", "2", "3", "4", "5"]) {
+        await importStarDict(store, id, files);
+      }
 
-    const makeRoom = await harness.fillStorage();
-    const refused = importStarDict(store, "6", files);
-    await expect(refused).rejects.toMatchObject({ reason: "storage-full" });
-    await makeRoom();
+      for (const id of ["6", "7"]) {
+        const makeRoom = await harness.fillStorage(spare);
+        const refused = importStarDict(store, id, files);
+        await expect(refused).rejects.toMatchObject({ reason: "storage-full" });
+        await makeRoom();
 
-    await importStarDict(store, "6", files);
-    await importStarDict(store, "7", files);
-    expect(await store.find("7", "primary", "ab")).toHaveLength(1);
-    expectNothingUncaught(harness);
-  });
+        await importStarDict(store, id, files);
+      }
+
+      expect(await store.find("7", "primary", "ab")).toHaveLength(1);
+      expectNothingUncaught(harness);
+    },
+  );
 
   // The page goes away in the middle: SQLite still has everything in memory then,
   // or has already written a part, once that is more than its cache of 16 MiB.

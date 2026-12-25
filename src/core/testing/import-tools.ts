@@ -12,6 +12,7 @@ export function importTools(tools: Partial<ImportTools> = {}): ImportTools {
     decodeUtf8: (bytes) => new FakeTextDecoding().decode(bytes, "utf-8"),
     signal: new AbortController().signal,
     onRead: () => {},
+    onName: () => {},
     ...tools,
   };
 }

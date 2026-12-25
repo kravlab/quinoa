@@ -1,11 +1,9 @@
 // Cancelling the import of a dictionary, through the app (DICT-7, ARCH-23).
 import { describe, expect, it, vi } from "vitest";
 import { AppHarness, settled } from "./testing/app-harness.ts";
+import { ID_1, ID_2 } from "./testing/fake-id-generator.ts";
 import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
 import { starDictFiles } from "./testing/stardict-files.ts";
-
-const ID_1 = "00000000-0000-4000-8000-000000000001";
-const ID_2 = "00000000-0000-4000-8000-000000000002";
 
 /** Runs the command that cancels an import and lets it go as far as it can. */
 async function cancel(harness: AppHarness, dictionary: string): Promise<void> {

@@ -64,6 +64,18 @@ export function describeFailures(open: StartStore): void {
       await expectFailure(opened, files, reason);
     });
 
+    it("names a damaged dictionary as it names itself (ERR-16)", async () => {
+      const { harness, store } = await open();
+      const files = await pickedFiles(harness, { ifo: { wordcount: "2" } });
+
+      const ended = importStarDict(store, "a", files);
+
+      await expect(ended).rejects.toMatchObject({
+        reason: "damaged",
+        dictionaryName: "Small",
+      });
+    });
+
     it("leaves nothing of files that are not all there", async () => {
       const opened = await withKept(open);
       const files = await pickedFiles(opened.harness);

@@ -8,6 +8,7 @@ export const unpackGzip: UnpackGzip = async function* (packed) {
   let inputFailure: { readonly cause: unknown } | null = null;
   const source = new ReadableStream<BufferSource>(
     {
+      /** Passes the next chunk of the input on, or its end or failure. */
       async pull(controller) {
         try {
           const { done, value } = await input.next();
@@ -19,6 +20,7 @@ export const unpackGzip: UnpackGzip = async function* (packed) {
           controller.error(cause);
         }
       },
+      /** Ends the input, of which nothing more is read. */
       async cancel() {
         await input.return?.();
       },

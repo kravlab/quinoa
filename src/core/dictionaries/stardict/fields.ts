@@ -60,13 +60,18 @@ function withoutNames(bytes: Uint8Array): TypedArticle {
 
 /**
  * How many of the types the article has fields for: a text without its zero byte
- * goes to the end of the article, whatever fields should follow.
+ * goes to the end of the article, whatever fields should follow. A sized field
+ * that would start at the end of the article is not there, nor is any after it,
+ * so an empty article has none if its first type is upper-case.
  */
 function fieldCount(bytes: Uint8Array, types: string): number {
   let at = 0;
   // The last field has neither a size nor a zero byte to look for.
   for (let index = 0; index < types.length - 1; index += 1) {
-    const { next } = fieldAt(bytes, types[index]!, at);
+    const type = types[index]!;
+    // It has no room even for its size, which is not a size cut off.
+    if (type < "a" && at === bytes.length) return index;
+    const { next } = fieldAt(bytes, type, at);
     if (next === null) return index + 1;
     at = next;
   }

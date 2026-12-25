@@ -3,6 +3,10 @@
 its left edge (UI-9).
 -->
 <script lang="ts">
+  import {
+    DICTIONARIES_UNAVAILABLE,
+    STORAGE_NOT_PERSISTED,
+  } from "../../core/codes.ts";
   import type { Commands } from "../../core/commands.ts";
   import type { DictionariesView } from "../../core/dictionaries/dictionaries.ts";
   import { t } from "../shared/messages.ts";
@@ -49,16 +53,10 @@ its left edge (UI-9).
   </header>
   <div class="content">
     {#if $storageNotPersisted}
-      <InlineReport
-        report={{ code: "store.not-persisted", params: {} }}
-        {commands}
-      />
+      <InlineReport report={STORAGE_NOT_PERSISTED} {commands} />
     {/if}
     {#if $unavailable}
-      <InlineReport
-        report={{ code: "dict.unavailable", params: {} }}
-        {commands}
-      />
+      <InlineReport report={DICTIONARIES_UNAVAILABLE} {commands} />
     {:else}
       <Button
         onclick={() => commands.run(BUTTONS.addDictionaries)}

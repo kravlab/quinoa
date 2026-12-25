@@ -1,12 +1,14 @@
 // Whether the browser keeps what the app has stored until the user removes it, and
 // when it is asked to (STORE-17, STORE-18).
-import { UNEXPECTED_ERROR, type Report } from "./codes.ts";
+import {
+  STORAGE_NOT_PERSISTED,
+  UNEXPECTED_ERROR,
+  type Report,
+} from "./codes.ts";
 import type { Notices } from "./notices.ts";
 import { createValue, type Observable } from "./observable.ts";
 import type { Reporter } from "./reporter.ts";
 import type { StorageQuota } from "./storage-quota.ts";
-
-const NOT_PERSISTED: Report = { code: "store.not-persisted", params: {} };
 
 /** What the browser has answered, and the way to ask it again. */
 export interface StoragePersistence {
@@ -54,9 +56,9 @@ export function createStoragePersistence({
     if (answer) {
       granted = true;
       // The cause of the Notice is gone (ERR-6).
-      notices.closeAll(NOT_PERSISTED.code);
+      notices.closeAll(STORAGE_NOT_PERSISTED.code);
     } else {
-      announce(NOT_PERSISTED);
+      announce(STORAGE_NOT_PERSISTED);
     }
   };
   void ask((report) => reporter.logOnly(report));

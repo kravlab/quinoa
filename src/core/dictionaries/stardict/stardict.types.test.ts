@@ -79,6 +79,8 @@ describe("an article of stardict with a sametypesequence", () => {
     { types: "tm", dict: "ab", has: "t" },
     { types: "tmg", dict: "ab\0", has: "tm" },
     { types: "tm", dict: "", has: "t" },
+    { types: "mWm", dict: "abc\0", has: "m" },
+    { types: "Wm", dict: "", has: "" },
   ])(
     "has only the types it has fields for: $has of $types",
     async ({ types, dict, has }) => {

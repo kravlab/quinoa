@@ -9,6 +9,8 @@ import {
 export interface ErrorData {
   /** Only an ImportFailure has one, which makes it one again. */
   readonly reason?: ImportFailureReason;
+  /** The name an ImportFailure has of its dictionary, if it has one. */
+  readonly dictionaryName?: string;
   readonly name: string;
   readonly message: string;
   readonly stack?: string;
@@ -26,18 +28,31 @@ export function toErrorData(thrown: unknown): ErrorData {
     message,
     ...(stack !== undefined && { stack }),
     ...(cause !== undefined && { cause: toErrorData(cause) }),
-    ...(thrown instanceof ImportFailure && { reason: thrown.reason }),
+    ...(thrown instanceof ImportFailure && {
+      reason: thrown.reason,
+      ...(thrown.dictionaryName !== undefined && {
+        dictionaryName: thrown.dictionaryName,
+      }),
+    }),
   };
 }
 
-/** An error with the name, message, stack and causes of the sent one. */
+/**
+ * An error with the name, message, stack and causes of the sent one, and the
+ * dictionary's name when that had one.
+ */
 export function fromErrorData(data: ErrorData): Error {
-  const { reason, name, message, stack } = data;
+  const { reason, dictionaryName, name, message, stack } = data;
   const options = data.cause && { cause: fromErrorData(data.cause) };
   const error = reason
     ? new ImportFailure(reason, message, options)
     : new Error(message, options);
   // The message of an ImportFailure has its beginning already. Without a stack
   // the page's own one would point to the wrong place.
-  return Object.assign(error, { name, message, stack });
+  return Object.assign(error, {
+    name,
+    message,
+    stack,
+    ...(dictionaryName !== undefined && { dictionaryName }),
+  });
 }

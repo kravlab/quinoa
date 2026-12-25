@@ -3,6 +3,7 @@
 beside its Cue (POP-16).
 -->
 <script lang="ts">
+  import { DICTIONARIES_UNAVAILABLE } from "../../core/codes.ts";
   import type { Commands } from "../../core/commands.ts";
   import type { PopUp } from "../../core/translation/pop-up.ts";
   import { t } from "../shared/messages.ts";
@@ -78,10 +79,7 @@ beside its Cue (POP-16).
       {/key}
     {:else if dictionariesUnavailable}
       <div class="unavailable">
-        <InlineReport
-          report={{ code: "dict.unavailable", params: {} }}
-          {commands}
-        />
+        <InlineReport report={DICTIONARIES_UNAVAILABLE} {commands} />
       </div>
     {:else}
       <div class="empty">

@@ -4,15 +4,12 @@ import { describe, expect, it } from "vitest";
 import { ImportFailure } from "./dictionaries/dictionary-importer.ts";
 import type { PickedFile } from "./file-access.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
+import { ID_1, ID_2, ID_3 } from "./testing/fake-id-generator.ts";
 import {
   dictionaryFiles,
   dictionaryNamed,
 } from "./testing/picked-dictionaries.ts";
 import { namedFile } from "./testing/video-file.ts";
-
-const ID_1 = "00000000-0000-4000-8000-000000000001";
-const ID_2 = "00000000-0000-4000-8000-000000000002";
-const ID_3 = "00000000-0000-4000-8000-000000000003";
 
 describe("an import that fails", () => {
   it("is refused with a row, a Notice and a log entry when a file is missing (DICT-26)", async () => {
@@ -38,23 +35,31 @@ describe("an import that fails", () => {
   it.each([
     {
       reason: "damaged",
+      name: "Small",
       files: dictionaryFiles("cs-en", { ifo: { wordcount: "2" } }),
     },
     {
       reason: "unsupported-version",
+      name: "cs-en",
       files: dictionaryFiles("cs-en", { ifo: { version: "2.4.3" } }),
     },
     {
       reason: "unreadable",
+      name: "cs-en",
       files: dictionaryFiles("cs-en").map((file) => ({
         ...file,
         read: () => Promise.reject(new Error("gone")),
       })),
     },
-    { reason: "storage-full", files: dictionaryFiles("cs-en"), full: true },
+    {
+      reason: "storage-full",
+      name: "Small",
+      files: dictionaryFiles("cs-en"),
+      full: true,
+    },
   ])(
-    "shows, tells and logs that it is $reason (DICT-8)",
-    async ({ reason, files, full }) => {
+    "shows, tells and logs that it is $reason, naming $name (DICT-8, ERR-16)",
+    async ({ reason, name, files, full }) => {
       const harness = new AppHarness();
       await settled();
       if (full) harness.dictionaryStore.fillUp();
@@ -63,10 +68,10 @@ describe("an import that fails", () => {
 
       const failure = {
         code: "dict.import-failed",
-        params: { dictionary: ID_1, name: "cs-en", reason },
+        params: { dictionary: ID_1, name, reason },
       };
       expect(harness.dictionaries).toEqual([
-        { id: ID_1, name: "cs-en", state: "failed", failure },
+        { id: ID_1, name, state: "failed", failure },
       ]);
       expect(harness.notices).toEqual([failure]);
       expect(harness.logger.entries).toEqual([
@@ -87,11 +92,11 @@ describe("an import that fails", () => {
 
     expect(harness.dictionaries).toMatchObject([
       { name: "one", state: "failed" },
-      { name: "two", state: "failed" },
+      { name: "Small", state: "failed" },
       { name: "Three", state: "imported" },
     ]);
     expect(harness.notices).toMatchObject([
-      { params: { name: "two", reason: "damaged" } },
+      { params: { name: "Small", reason: "damaged" } },
       { params: { name: "one", reason: "incomplete" } },
     ]);
   });

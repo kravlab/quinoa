@@ -62,6 +62,26 @@ describe("the .ifo in stardict.open()", () => {
     },
   );
 
+  it("tells the bookname also when it finds another line damaged (ERR-16)", async () => {
+    const names: string[] = [];
+    const tools = importTools({ onName: (name) => names.push(name) });
+
+    await expect(
+      stardict.open(starDictFiles({ ifo: { wordcount: "x" } }), tools),
+    ).rejects.toMatchObject({ reason: "damaged" });
+    expect(names).toEqual(["Small"]);
+  });
+
+  it("tells no name for another version, whose lines mean nothing known", async () => {
+    const names: string[] = [];
+    const tools = importTools({ onName: (name) => names.push(name) });
+
+    await expect(
+      stardict.open(starDictFiles({ ifo: { version: "2.4.3" } }), tools),
+    ).rejects.toMatchObject({ reason: "unsupported-version" });
+    expect(names).toEqual([]);
+  });
+
   it.each<Record<string, string | null>>([
     { bookname: null },
     { bookname: " " },

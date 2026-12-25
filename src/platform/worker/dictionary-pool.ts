@@ -16,7 +16,10 @@ const pathOf = (id: string) => `/${encodeURIComponent(id)}${EXTENSION}`;
 /** Every dictionary file of the pool by the id of its dictionary. */
 export class DictionaryPool {
   readonly #files: SAHPoolUtil;
+  /** The slots that the pool counts in its capacity but can never use. */
+  #deadSlots = 0;
 
+  /** Made only by `open`, as installing the pool is asynchronous. */
   private constructor(files: SAHPoolUtil) {
     this.#files = files;
   }
@@ -51,10 +54,22 @@ export class DictionaryPool {
 
   /**
    * Makes room for one more file, which `connect` cannot do as it is synchronous,
-   * and for a spare one (DICT-3).
+   * and for a spare one (DICT-3). The pool counts a new slot before it writes
+   * its header, so a slot whose write fails, as in a full storage, stays counted
+   * and is never free.
    */
   async reserve(): Promise<void> {
-    await this.#files.reserveMinimumCapacity(this.ids().length + 2);
+    const wanted = this.ids().length + 2;
+    while (this.#files.getCapacity() - this.#deadSlots < wanted) {
+      const capacity = this.#files.getCapacity();
+      try {
+        // One at a time, so that a failure leaves one dead slot at most.
+        await this.#files.reserveMinimumCapacity(capacity + 1);
+      } catch (cause) {
+        if (this.#files.getCapacity() > capacity) this.#deadSlots += 1;
+        throw cause;
+      }
+    }
   }
 
   /** Opens the file of a dictionary, which is made when there is none. */

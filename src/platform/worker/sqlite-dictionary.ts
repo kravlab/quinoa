@@ -40,7 +40,7 @@ export const INDEXES = `
  * an import is committed, it also marks the file as complete (DICT-7): SQLite
  * gives 0 without it.
  */
-export const SCHEMA_VERSION = 1;
+export const DICTIONARY_FILE_VERSION = 1;
 
 /** The result code of SQLite for a file that does not start as a database does. */
 const SQLITE_NOTADB = 26;

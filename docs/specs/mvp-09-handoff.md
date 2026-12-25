@@ -49,7 +49,8 @@ The user approved each of these.
 - The pop-up says "No dictionary is connected" until ticket 10 brings the lookup, also with dictionaries imported.
 - A second tab shows "dictionaries unavailable" until ticket 14, so its text says to close other Quinoa windows.
 - "Pick files again" removes the failed row only once the new pick is accepted.
-- A failed dictionary is named by the base name of its files, as its bookname is not known then (ERR-16).
+- A failed dictionary is named by its bookname once that was read, and by the base name of its files before (ERR-16;
+  changed in the review).
 - `persist()` is asked at every start, and before an import while no dictionary is imported. A refusal at start is
   logged without a Notice (`Reporter.logOnly`), and a later grant closes the Notice. A `persist()` that rejects
   leaves the last known answer on the screen.
@@ -76,8 +77,9 @@ The user approved each of these.
 - **A `persist()` that never answers** holds up the import queue.
 - **The completion mark is read with `PRAGMA writable_schema = ON`,** as SQLite otherwise refuses a file shorter than
   its first page says. The test Worker `stuck-commit.ts` relies on SQLite writing page 1 first.
-- **Telling a blank file from a damaged one** reads the whole file. When the storage ends between making a pool file
-  and its first write, the library counts a slot it cannot use until the next visit.
+- **Telling a blank file from a damaged one** reads the whole file.
+- **When the storage ends between making a pool file and its first write,** the library counts a slot it cannot use
+  until the next visit. Since the review, `DictionaryPool.reserve` leaves such slots out and adds others.
 - **A `.dict.dz` that unpacks to nothing,** with only empty articles, is reported as damaged.
 - **A Headword of punctuation alone** has the key `""` and is stored so: ticket 10 must never look up an empty key.
 - **Keys keep spaces at their edges:** `Bonjour !` gives `bonjour ` ("spaces stay").

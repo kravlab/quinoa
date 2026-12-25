@@ -1,5 +1,5 @@
 // The .ifo: what a StarDict dictionary says of itself (DICT-5, DICT-27).
-import { ImportFailure } from "../dictionary-importer.ts";
+import { ImportFailure, type ImportTools } from "../dictionary-importer.ts";
 
 /** What the importer needs of an .ifo. */
 export interface DictionaryInfo {
@@ -41,9 +41,13 @@ function valuesOf(text: string): Map<string, string> {
 
 /**
  * Reads the text of an .ifo. The version is looked at first: what the rest of
- * another version means is unknown.
+ * another version means is unknown. `onName` is told the bookname before any
+ * later line is looked at.
  */
-export function parseInfo(text: string): DictionaryInfo {
+export function parseInfo(
+  text: string,
+  { onName }: Pick<ImportTools, "onName">,
+): DictionaryInfo {
   const values = valuesOf(text);
   const version = values.get("version");
   if (version !== "2.4.2" && version !== "3.0.0") {
@@ -54,6 +58,7 @@ export function parseInfo(text: string): DictionaryInfo {
   }
   const bookname = values.get("bookname");
   if (!bookname) throw new ImportFailure("damaged", "It has no bookname.");
+  onName(bookname);
   const types = values.get("sametypesequence") || null;
   if (types !== null && !/^[a-z]+$/i.test(types)) {
     throw new ImportFailure("damaged", `It has the types "${types}".`);

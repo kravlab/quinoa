@@ -10,7 +10,12 @@ import {
   type ImportedArticle,
 } from "../../core/dictionaries/dictionary-importer.ts";
 import type { DictionaryPool } from "./dictionary-pool.ts";
-import { INDEXES, KINDS, SCHEMA_VERSION, TABLES } from "./sqlite-dictionary.ts";
+import {
+  INDEXES,
+  KINDS,
+  DICTIONARY_FILE_VERSION,
+  TABLES,
+} from "./sqlite-dictionary.ts";
 import { isStorageFull, type SqliteLog } from "./sqlite-log.ts";
 
 /**
@@ -44,8 +49,8 @@ export class SqliteDictionaryFile implements DictionaryFile {
     this.#pool = pool;
     this.#id = id;
     this.#log = log;
-    this.#db = pool.connect(id);
     try {
+      this.#db = pool.connect(id);
       // A file that is thrown away when anything fails needs no journal, and need
       // not be safe on the disk at any moment before the end.
       this.#db.exec("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF");
@@ -100,7 +105,7 @@ export class SqliteDictionaryFile implements DictionaryFile {
       this.#insertTerm.finalize();
       this.#db.exec(INDEXES);
       this.#db.exec("COMMIT");
-      this.#db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+      this.#db.exec(`PRAGMA user_version = ${DICTIONARY_FILE_VERSION}`);
       this.#db.close();
     });
   }
@@ -108,8 +113,9 @@ export class SqliteDictionaryFile implements DictionaryFile {
   /** Closes the file and takes it out of the pool. */
   discard(): void {
     try {
-      // Ends the statements as well, and does nothing when it is closed.
-      this.#db.close();
+      // Ends the statements as well, and does nothing when it is closed. There
+      // is none when the constructor could not open the file.
+      this.#db?.close();
       this.#pool.remove(this.#id);
     } catch (cause) {
       // Why the import failed matters more, so this one is only reported.

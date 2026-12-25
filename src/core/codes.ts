@@ -53,7 +53,10 @@ export interface CodeParams {
   "dict.import-failed": {
     /** The id of its row. */
     readonly dictionary: string;
-    /** The base name of its files: its own name is not known then. */
+    /**
+     * The name the dictionary gives itself; the base name of its files when the
+     * import failed before that was read.
+     */
     readonly name: string;
     readonly reason: ImportFailureReason;
   };
@@ -74,6 +77,18 @@ export type Report = {
 /** What is reported for a bug, as for a failing command (ERR-14). */
 export const UNEXPECTED_ERROR: Report = {
   code: "app.unexpected-error",
+  params: {},
+};
+
+/** What is reported when the storage of the dictionaries cannot be opened. */
+export const DICTIONARIES_UNAVAILABLE: Report = {
+  code: "dict.unavailable",
+  params: {},
+};
+
+/** What is reported when the browser does not keep the storage for good. */
+export const STORAGE_NOT_PERSISTED: Report = {
+  code: "store.not-persisted",
   params: {},
 };
 

@@ -4,14 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import { read } from "./observable.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { FakeDictionaryStore } from "./testing/fake-dictionary-store.ts";
+import { ID_1, ID_2 } from "./testing/fake-id-generator.ts";
 import { FakeStorageQuota } from "./testing/fake-storage-quota.ts";
 import {
   dictionaryFiles,
   dictionaryNamed,
 } from "./testing/picked-dictionaries.ts";
-
-const ID_1 = "00000000-0000-4000-8000-000000000001";
-const ID_2 = "00000000-0000-4000-8000-000000000002";
 
 /** Whether the app says that the browser may delete what is stored. */
 const isNotPersisted = ({ app }: AppHarness) =>
@@ -224,7 +222,7 @@ describe("the request for persistent storage before an import", () => {
     );
 
     expect(harness.dictionaries).toMatchObject([
-      { name: "one", state: "failed" },
+      { name: "Small", state: "failed" },
       { name: "Two", state: "imported" },
     ]);
     expect(harness.storageQuota.persistRequests).toBe(2);

@@ -3,10 +3,9 @@
 import { describe, expect, it } from "vitest";
 import type { PickedFile } from "./file-access.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
+import { ID_1 } from "./testing/fake-id-generator.ts";
 import { FakePickedFile } from "./testing/fake-picked-file.ts";
 import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
-
-const ID_1 = "00000000-0000-4000-8000-000000000001";
 
 /** The files of a dictionary, each of which says that it has `size` bytes. */
 const filesOf = (base: string, size: number): PickedFile[] =>

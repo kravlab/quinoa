@@ -31,6 +31,7 @@ export const stardict: DictionaryImporter = {
     const { ifo, idx, dict, syn } = completeSetOf(files);
     const info = parseInfo(
       tools.decodeUtf8(await joined(chunksOf(ifo, tools))),
+      tools,
     );
     const entries = await readEntries(idx, info, tools);
     const synonyms = await readSynonyms(syn, info, tools);

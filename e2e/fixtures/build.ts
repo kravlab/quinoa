@@ -10,17 +10,29 @@ export function buildFile(path: string): URL {
   return new URL(path, dist);
 }
 
+/**
+ * The URL path of the one script of the build whose name `matches`. Throws when
+ * there is none or more than one; `description` ends the message of that.
+ */
+function onlyScript(
+  matches: (name: string) => boolean,
+  description: string,
+): string {
+  const found = readdirSync(buildFile("assets/")).filter(matches);
+  if (found.length !== 1) {
+    throw new Error(`${found.length} scripts of the build ${description}`);
+  }
+  return `/assets/${found[0]}`;
+}
+
 /** The URL path of the one script of the build that holds `text`. */
 function scriptHolding(text: string): string {
-  const found = readdirSync(buildFile("assets/")).filter(
+  return onlyScript(
     (name) =>
       name.endsWith(".js") &&
       readFileSync(buildFile(`assets/${name}`), "utf8").includes(text),
+    `hold ${text}`,
   );
-  if (found.length !== 1) {
-    throw new Error(`${found.length} scripts of the build hold ${text}`);
-  }
-  return `/assets/${found[0]}`;
 }
 
 /**
@@ -28,13 +40,10 @@ function scriptHolding(text: string): string {
  * name, as the scripts of the dictionary store hold that text too.
  */
 export function probeWorkerScript(): string {
-  const found = readdirSync(buildFile("assets/")).filter((name) =>
-    /^sync-access-probe-.*\.js$/.test(name),
+  return onlyScript(
+    (name) => /^sync-access-probe-.*\.js$/.test(name),
+    "are the probe",
   );
-  if (found.length !== 1) {
-    throw new Error(`${found.length} scripts of the build are the probe`);
-  }
-  return `/assets/${found[0]}`;
 }
 
 /** The chunk of one UI, found by the markup only that UI renders. */

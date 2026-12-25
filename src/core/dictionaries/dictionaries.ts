@@ -1,5 +1,9 @@
 // The dictionaries of the user: their list, and the imports that add to it.
-import { UNEXPECTED_ERROR, type Report } from "../codes.ts";
+import {
+  DICTIONARIES_UNAVAILABLE,
+  UNEXPECTED_ERROR,
+  type Report,
+} from "../codes.ts";
 import type { PickedFile } from "../file-access.ts";
 import type { IdGenerator } from "../id-generator.ts";
 import type { Notices } from "../notices.ts";
@@ -31,8 +35,8 @@ export type DictionaryRow = {
   /** The same from the pick on, in every state and at every later visit. */
   readonly id: string;
   /**
-   * The name the dictionary gives itself; the base name of its files until the
-   * import has ended, as the other is not known before.
+   * The name the dictionary gives itself; the base name of its files while it is
+   * imported, and after a failure that came before that name was read.
    */
   readonly name: string;
 } & (
@@ -88,7 +92,10 @@ export interface DictionaryEntries {
    * It never rejects: when nothing can be read, none is stored.
    */
   readonly atStart: Promise<readonly DictionaryEntry[]>;
-  /** Adds an enabled entry at the end for the dictionary just imported. */
+  /**
+   * Adds an enabled entry at the end for an imported dictionary that has none:
+   * one just imported, or a stored one whose entry was never written.
+   */
   imported(id: string): void;
 }
 
@@ -132,10 +139,12 @@ export function createDictionaries({
 
   /** Shows and reports that a dictionary was not imported (DICT-8). */
   const fail = (
-    { id, name }: Import,
+    { id, name: baseName }: Import,
     reason: ImportFailureReason,
     cause?: ImportFailure,
   ) => {
+    // The user knows the dictionary by its own name, if it was read (ERR-16).
+    const name = cause?.dictionaryName ?? baseName;
     const failure: ImportFailedReport = {
       code: "dict.import-failed",
       params: { dictionary: id, name, reason },
@@ -157,12 +166,20 @@ export function createDictionaries({
   /** Lists what earlier visits have imported, before what was picked since. */
   const listStored = async (stored: readonly StoredDictionary[]) => {
     const order = (await entries.atStart).map(({ id }) => id);
-    /** The place among the entries; behind all of them without an entry. */
+    /**
+     * The place among the entries; behind all of them without one, which such a
+     * dictionary then gets there.
+     */
     const placeOf = ({ id }: StoredDictionary) =>
       order.includes(id) ? order.indexOf(id) : order.length;
     const startList = stored
       .toSorted((a, b) => placeOf(a) - placeOf(b))
       .map(({ id, name }) => ({ id, name, state: "imported" }) as const);
+    // A page that ended before the App settings were written left no entry
+    // (STORE-2). What is stored holds nothing that this visit has imported.
+    for (const { id } of startList) {
+      if (!order.includes(id)) entries.imported(id);
+    }
     // What is listed by now was picked in this visit, so it stays at the end.
     const picked = list.get();
     list.set([...startList, ...picked]);
@@ -174,7 +191,7 @@ export function createDictionaries({
     queue.cancelAll();
     list.set([]);
     notices.closeAll("dict.import-failed");
-    reporter.report({ code: "dict.unavailable", params: {} }, cause);
+    reporter.report(DICTIONARIES_UNAVAILABLE, cause);
   };
 
   /**

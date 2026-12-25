@@ -2,12 +2,9 @@
 // (DICT-4, DICT-26).
 import { describe, expect, it } from "vitest";
 import { AppHarness, settled } from "./testing/app-harness.ts";
+import { ID_1, ID_2 } from "./testing/fake-id-generator.ts";
 import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
 import { namedFile } from "./testing/video-file.ts";
-
-/** The ids that the app gives, in this order. */
-const ID_1 = "00000000-0000-4000-8000-000000000001";
-const ID_2 = "00000000-0000-4000-8000-000000000002";
 
 describe("dict.import", () => {
   it("lists a picked dictionary under the name it gives itself (DICT-4)", async () => {

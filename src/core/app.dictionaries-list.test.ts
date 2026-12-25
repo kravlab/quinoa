@@ -3,11 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { APP_SETTINGS_KEY, type DictionaryEntry } from "./records.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
+import { ID_1, ID_2, ID_3 } from "./testing/fake-id-generator.ts";
 import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
-
-const ID_1 = "00000000-0000-4000-8000-000000000001";
-const ID_2 = "00000000-0000-4000-8000-000000000002";
-const ID_3 = "00000000-0000-4000-8000-000000000003";
 
 /** The entries of the dictionaries in the stored App settings. */
 async function storedEntries({ storage }: AppHarness): Promise<unknown> {
@@ -164,5 +161,52 @@ describe("the App settings entry of a dictionary", () => {
     expect(second.dictionaries).toEqual([
       { id: ID_1, name: "Czech", state: "imported" },
     ]);
+  });
+});
+
+describe("a stored dictionary without an entry in the App settings", () => {
+  it("gets one at the next start, enabled, behind the others and as listed (STORE-2)", async () => {
+    const first = new AppHarness();
+    await settled();
+    await first.importDictionaries(
+      ...dictionaryNamed("one", "One"),
+      ...dictionaryNamed("two", "Two"),
+      ...dictionaryNamed("three", "Three"),
+    );
+    // Three imports take more turns than one wait has.
+    await settled();
+    const away = { id: "id of a missing dictionary", enabled: false };
+    // As after a page that ended before the other two were written.
+    await storeEntries(first, [away, { id: ID_2, enabled: false }]);
+
+    const second = await nextVisit(first);
+
+    expect(await storedEntries(second)).toEqual([
+      away,
+      { id: ID_2, enabled: false },
+      { id: ID_1, enabled: true },
+      { id: ID_3, enabled: true },
+    ]);
+  });
+
+  it("is all that is written at a start, so nothing when each has one", async () => {
+    const first = await visitWithCzech();
+
+    const second = await nextVisit(first);
+
+    expect(second.storage.writes.appSettings).toBe(1);
+  });
+
+  it("gets none written over App settings that cannot be read (STORE-16)", async () => {
+    const first = await visitWithCzech();
+    await storeEntries(first, []);
+    first.storage.failReads(new Error("unreadable"));
+    const writes = first.storage.writes.appSettings;
+
+    const second = await nextVisit(first);
+
+    expect(second.storage.writes.appSettings).toBe(writes);
+    second.storage.restore();
+    expect(await storedEntries(second)).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@ import { FakeDictionaryFile } from "../testing/fake-dictionary-file.ts";
 import { FakePickedFile } from "../testing/fake-picked-file.ts";
 import { importTools } from "../testing/import-tools.ts";
 import type { DictionaryFormat } from "./dictionary-formats.ts";
-import type { ImportedArticle } from "./dictionary-importer.ts";
+import { ImportFailure, type ImportedArticle } from "./dictionary-importer.ts";
 import {
   importDictionary,
   type DictionaryImport,
@@ -112,6 +112,32 @@ describe("importDictionary", () => {
 
     await expect(ended).rejects.toBe(error);
     expect(target.state).toBe("discarded");
+  });
+
+  it("names the dictionary on a failure that comes after its name is read (ERR-16)", async () => {
+    const failure = new ImportFailure("damaged", "A test one.");
+    const { ended } = start({
+      format: {
+        ...FORMAT,
+        open: (_, { onName }) => {
+          onName("Test");
+          return Promise.reject(failure);
+        },
+      },
+    });
+
+    await expect(ended).rejects.toBe(failure);
+    expect(failure).toMatchObject({ dictionaryName: "Test" });
+  });
+
+  it("leaves a failure without a name when none was read by then", async () => {
+    const failure = new ImportFailure("unreadable", "A test one.");
+    const { ended } = start({
+      format: { ...FORMAT, open: () => Promise.reject(failure) },
+    });
+
+    await expect(ended).rejects.toBe(failure);
+    expect(failure.dictionaryName).toBeUndefined();
   });
 
   it("lets the form step add to the articles before the commit", async () => {

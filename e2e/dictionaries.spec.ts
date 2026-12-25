@@ -107,12 +107,14 @@ test("imports a dictionary beside a broken one, whose failure can be dismissed",
 
   await addButton(page).click();
 
-  const broken = row(page, "wrong-wordcount");
+  // Its .ifo was read, so the failure has the bookname.
+  const broken = row(page, "Quinoa fixture: plain text");
   await expect(
     broken.getByText("Import failed: the files are damaged", { exact: true }),
   ).toBeVisible();
   const notice = page.getByRole("alert").filter({
-    hasText: "“wrong-wordcount” was not imported: its files are damaged.",
+    hasText:
+      "“Quinoa fixture: plain text” was not imported: its files are damaged.",
   });
   await expect(notice).toBeVisible();
   await expect(row(page, "Quinoa fixture: compressed")).toBeVisible();
@@ -173,8 +175,10 @@ test("tells in a second page that dictionaries are unavailable, and goes on in t
   await expect(row(page, "Quinoa fixture: compressed")).toBeVisible();
   const second = await context.newPage();
   // The pop-up leads to the settings only until the pool is known not to open.
-  let startWorker = () => {};
-  const settingsOpen = new Promise<void>((resolve) => (startWorker = resolve));
+  let releaseWorkerScript = () => {};
+  const settingsOpen = new Promise<void>(
+    (resolve) => (releaseWorkerScript = resolve),
+  );
   await second.route("**/assets/dictionary-worker-*.js", async (route) => {
     await settingsOpen;
     await route.fallback();
@@ -182,7 +186,7 @@ test("tells in a second page that dictionaries are unavailable, and goes on in t
   await openSettings(second, "h264-aac");
   await expect(addButton(second)).toBeVisible();
 
-  startWorker();
+  releaseWorkerScript();
 
   const text =
     "Dictionaries are unavailable: their storage cannot be opened. Close other Quinoa windows, then reload the page.";

@@ -70,8 +70,11 @@ export class WorkerDictionaryStore implements DictionaryStore {
     const job = { id, format, files: files.map(sentFile) };
     /** Resolves once the Worker has nothing left of a cancelled import. */
     let cancelled: Promise<void> | null = null;
+    /**
+     * Cancels the import in the Worker. A failure of that is only reported: the
+     * caller gets the reason of the signal in any case (ARCH-23).
+     */
     const cancel = () => {
-      // The caller gets the reason of the signal in any case (ARCH-23).
       cancelled = client
         .call("cancel", { id })
         .catch((cause) => this.#onUncaughtError(cause));

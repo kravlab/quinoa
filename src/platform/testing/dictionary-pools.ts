@@ -78,6 +78,8 @@ export interface PoolHarness extends DictionaryStoreHarness {
   readonly pool: TestPool;
   /** What the callback for uncaught errors was given, by every store. */
   readonly uncaught: unknown[];
+  /** As that of the contract, but leaves room for `spare` more bytes. */
+  fillStorage(spare?: number): Promise<() => Promise<void>>;
   visit(): Promise<WorkerDictionaryStore>;
   /** Ends the last store and resolves once nobody has the pool open. */
   close(): Promise<void>;
@@ -99,6 +101,7 @@ export function startPool(): PoolHarness {
   const pool: TestPool = { poolName: name, directory: name };
   const uncaught: unknown[] = [];
   let store: WorkerDictionaryStore | null = null;
+  /** Ends the last store and waits until the pool is free. */
   const close = async () => {
     store?.close();
     await untilFree(pool);
@@ -124,11 +127,11 @@ export function startPool(): PoolHarness {
       await directory.removeEntry(fileName);
       return picked;
     },
-    async fillStorage() {
+    async fillStorage(spare = 0) {
       // In case the test fails before it makes room itself.
       onTestFinished(() => setQuota());
       const { usage } = await navigator.storage.estimate();
-      await setQuota(usage);
+      await setQuota(usage! + spare);
       return () => setQuota();
     },
     makeUnavailable: () => holdPool(pool),

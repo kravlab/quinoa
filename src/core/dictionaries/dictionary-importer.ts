@@ -18,6 +18,11 @@ export type ImportFailureReason =
 /** An import that failed; a cancelled one rejects with the signal's reason. */
 export class ImportFailure extends Error {
   readonly reason: ImportFailureReason;
+  /**
+   * The name the dictionary gives itself, if it was read before the failure: it
+   * names the dictionary to the user then (ERR-16).
+   */
+  readonly dictionaryName?: string;
 
   /** `detail` and `options.cause` only reach the log. */
   constructor(
@@ -85,6 +90,12 @@ export interface ImportTools {
    * import that succeeds add up to the sizes of the files it uses.
    */
   onRead(bytes: number): void;
+  /**
+   * Told the name the dictionary gives itself as soon as it is read, which is
+   * before `open` ends and also when `open` then fails. Never for files whose
+   * meaning is unknown, as those of an unsupported version.
+   */
+  onName(name: string): void;
 }
 
 /** One dictionary format. */

@@ -4,6 +4,7 @@ import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
 import { browserChannel } from "./scripts/browser-channel.ts";
+import { workerSettings } from "./scripts/vite-worker-settings.ts";
 
 const channel = browserChannel();
 
@@ -56,9 +57,7 @@ export default defineConfig({
         },
       },
       {
-        // As in vite.config.ts, which Vitest does not read (QA-13).
-        optimizeDeps: { exclude: ["@sqlite.org/sqlite-wasm"] },
-        worker: { format: "es" },
+        ...workerSettings,
         test: {
           name: "platform-pool",
           include: [poolTests],
