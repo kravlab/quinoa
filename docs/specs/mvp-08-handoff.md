@@ -144,6 +144,12 @@ On the merged tree every step of `pnpm gate` but `gate:test-webkit` passed: 1948
 Vitest, 98.71 % statements and 96.3 % branches; 123 tests of Playwright passed, 55 were
 skipped.
 
+The first CI run of the merge failed on one test, "shifts to stay in the video area at
+either edge" of `translation-pop-up-layout.test.ts`, and so did not reach WebKit. The line
+of the test wraps when the system font is wide, which puts its last Word in the middle.
+The pop-up was right; the line is now shorter. The `ui` tests failed in the same way with
+DejaVu Sans as the only font, and that test passes with it now.
+
 ## Suggested skills for the next session
 
 `code-review`, `review-feedback`, `code-quality`, `svelte-core-bestpractices`,

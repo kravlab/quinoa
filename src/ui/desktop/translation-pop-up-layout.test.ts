@@ -49,9 +49,8 @@ describe("the panel and the Cue of its Word", () => {
 });
 
 describe("the panel and its Word, from left to right", () => {
-  /** One line that is almost as wide as the window. */
-  const line =
-    "Leftmost of these words, the middle one, and here the rightmost";
+  /** One line that is almost as wide as the window, yet fits with a wide font. */
+  const line = "Leftmost of these words, the middle one, and the rightmost";
 
   /** Opens the pop-up for `word` and gives the middle of the Word. */
   async function openAt(word: string) {
