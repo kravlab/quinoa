@@ -1,5 +1,6 @@
 // A picked file of a browser (ARCH-18), whichever way the user picked it.
 import type { PickedFile } from "../core/file-access.ts";
+import { readRange } from "./worker/read-range.ts";
 
 /**
  * A `File` as core sees it. The `File` itself is for platform alone: the
@@ -24,8 +25,7 @@ export class LocalFile implements PickedFile {
   }
 
   /** Reads only the asked range from the disk, so a file may be of any size. */
-  async read(offset: number, length: number): Promise<Uint8Array> {
-    const range = this.file.slice(offset, offset + length);
-    return new Uint8Array(await range.arrayBuffer());
+  read(offset: number, length: number): Promise<Uint8Array> {
+    return readRange(this.file, offset, length);
   }
 }

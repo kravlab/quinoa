@@ -38,6 +38,11 @@ export interface CommandArgs {
   "pop.open": { readonly word: ClickedWord };
   "pop.close": undefined;
   "dict.open-settings": undefined;
+  "dict.import": undefined;
+  /** `dictionary` is the id of a row in the list of dictionaries. */
+  "dict.cancel-import": { readonly dictionary: string };
+  "dict.pick-again": { readonly dictionary: string };
+  "dict.dismiss-failed": { readonly dictionary: string };
   "sub.set-frame-rate": {
     readonly track: TrackNumber;
     readonly side: FrameRateSide;
@@ -63,6 +68,15 @@ export type TrackCommandId = {
   [Id in CommandId]: CommandArgs[Id] extends undefined
     ? never
     : { readonly track: TrackNumber } extends CommandArgs[Id]
+      ? Id
+      : never;
+}[CommandId];
+
+/** The id of a command whose only argument is the dictionary it acts on. */
+export type DictionaryCommandId = {
+  [Id in CommandId]: CommandArgs[Id] extends undefined
+    ? never
+    : { readonly dictionary: string } extends CommandArgs[Id]
       ? Id
       : never;
 }[CommandId];

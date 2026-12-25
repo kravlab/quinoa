@@ -24,6 +24,7 @@
   const playing = $derived($playback?.paused === false);
   const popUp = $derived($playbackSession?.popUp);
   const openPanel = $derived(app.openPanel);
+  const dictionariesUnavailable = $derived(app.dictionaries.unavailable);
 
   const panel = new PanelVisibility();
   const subtitlesMenu = new SubtitlesMenuState();
@@ -100,7 +101,11 @@
         {coveredTop}
       />
       {#if $popUp}
-        <TranslationPopUp popUp={$popUp} commands={app.commands} />
+        <TranslationPopUp
+          popUp={$popUp}
+          dictionariesUnavailable={$dictionariesUnavailable}
+          commands={app.commands}
+        />
       {/if}
       <FeedbackMessage playbackSession={$playbackSession} />
     {:else}
@@ -108,7 +113,10 @@
     {/if}
   </div>
   {#if $openPanel === "dictionaries"}
-    <DictionarySettings commands={app.commands} />
+    <DictionarySettings
+      dictionaries={app.dictionaries}
+      commands={app.commands}
+    />
   {/if}
   <!-- What the app has to say, after the picture to lie over it, and above the
        panel, which never covers it. -->

@@ -13,6 +13,9 @@ const channel = browserChannel();
  */
 const platformDependencies = { include: ["chardet"] };
 
+/** The platform tests that hold the pool of the dictionaries. */
+const poolTests = "src/platform/**/*.pool.test.ts";
+
 /**
  * Browser Mode settings of a project that needs real Web APIs, in Chrome unless
  * it names WebKit. A new object for each project: Vitest writes the project's
@@ -48,7 +51,20 @@ export default defineConfig({
         test: {
           name: "platform",
           include: ["src/platform/**/*.test.ts"],
+          exclude: [poolTests],
           browser: browser(),
+        },
+      },
+      {
+        // As in vite.config.ts, which Vitest does not read (QA-13).
+        optimizeDeps: { exclude: ["@sqlite.org/sqlite-wasm"] },
+        worker: { format: "es" },
+        test: {
+          name: "platform-pool",
+          include: [poolTests],
+          browser: browser(),
+          // Test files that hold the pool run one after another (QA-17).
+          fileParallelism: false,
         },
       },
       {

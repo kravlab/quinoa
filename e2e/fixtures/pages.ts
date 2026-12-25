@@ -9,10 +9,15 @@ import { probeWorkerScript } from "./build.ts";
  * gone too soon for that.
  */
 export async function startWorker(page: Page): Promise<Worker> {
-  const started = page.waitForEvent("worker");
+  const script = probeWorkerScript();
+  // The app starts a Worker of its own, for the dictionaries, at any moment.
+  const started = page.waitForEvent(
+    "worker",
+    (worker) => new URL(worker.url()).pathname === script,
+  );
   await page.evaluate((url) => {
     new Worker(url, { type: "module" });
-  }, probeWorkerScript());
+  }, script);
   return started;
 }
 

@@ -2,9 +2,11 @@
 // with what Appendix A of the specification states about it.
 import type {
   CommandCall,
+  DictionaryCommandId,
   PlainCommandId,
   TrackCommandId,
 } from "./commands.ts";
+import type { ImportFailureReason } from "./dictionaries/dictionary-importer.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 
 /** How bad an event is; a log-only one is never shown (ERR-1). */
@@ -43,6 +45,20 @@ export interface CodeParams {
     /** The 1-based line of the first of them. */
     readonly firstLine: number;
   };
+  "dict.not-enough-space": {
+    readonly neededBytes: number;
+    /** Never below 0. */
+    readonly freeBytes: number;
+  };
+  "dict.import-failed": {
+    /** The id of its row. */
+    readonly dictionary: string;
+    /** The base name of its files: its own name is not known then. */
+    readonly name: string;
+    readonly reason: ImportFailureReason;
+  };
+  "dict.unavailable": Record<string, never>;
+  "store.not-persisted": Record<string, never>;
   "store.settings-not-saved": Record<string, never>;
   "store.state-not-saved": { readonly reason: SaveFailureReason };
 }
@@ -63,13 +79,15 @@ export const UNEXPECTED_ERROR: Report = {
 
 /**
  * The commands an action of a code may name (Appendix A): the UI has a button
- * text `command.<id>` for each. Each takes nothing, or only the track that the
- * code is about.
+ * text `command.<id>` for each. Each takes nothing, or only the track or the
+ * dictionary that the code is about.
  */
 export type CodeActionId = Extract<
-  PlainCommandId | TrackCommandId,
+  PlainCommandId | TrackCommandId | DictionaryCommandId,
   | "app.open-file"
   | "app.reload"
+  | "dict.dismiss-failed"
+  | "dict.pick-again"
   | "play.retry"
   | "sub.open-encoding"
   | "sub.unload"
@@ -84,19 +102,31 @@ export interface CodeEntry<Action extends CodeActionId = CodeActionId> {
   /** "once-per-series" is the rule of ERR-9. */
   readonly notice: "never" | "always" | "once-per-series";
   /** Where the code is also shown, at the object it is about (ERR-4). */
-  readonly inline: "none" | "video-area" | "track-row";
+  readonly inline:
+    | "none"
+    | "video-area"
+    | "track-row"
+    | "dictionary-row"
+    | "dictionary-settings"
+    /** Both the dictionary settings and the Translation pop-up (STORE-19). */
+    | "dictionary-settings-and-pop-up";
   readonly actions: readonly Action[];
 }
 
 /**
- * What the actions of `Code` may name: a command of a track only when the
- * parameters of the code say which track, since `actionsOf` takes it from there.
+ * What the actions of `Code` may name: a command of a track or of a dictionary
+ * only when the parameters of the code say which one, since `actionsOf` takes it
+ * from there.
  */
-type ActionOf<Code extends CodeId> = CodeParams[Code] extends {
-  readonly track: TrackNumber;
-}
-  ? CodeActionId
-  : Exclude<CodeActionId, TrackCommandId>;
+type ActionOf<Code extends CodeId> = Exclude<
+  CodeActionId,
+  | (CodeParams[Code] extends { readonly track: TrackNumber }
+      ? never
+      : TrackCommandId)
+  | (CodeParams[Code] extends { readonly dictionary: string }
+      ? never
+      : DictionaryCommandId)
+>;
 
 /** The catalog, as data (ERR-2). */
 export const CODES: {
@@ -174,6 +204,31 @@ export const CODES: {
     inline: "track-row",
     actions: ["sub.open-encoding"],
   },
+  "dict.not-enough-space": {
+    level: "error",
+    notice: "always",
+    inline: "none",
+    actions: [],
+  },
+  "dict.import-failed": {
+    level: "error",
+    notice: "always",
+    inline: "dictionary-row",
+    actions: ["dict.pick-again", "dict.dismiss-failed"],
+  },
+  "dict.unavailable": {
+    level: "error",
+    notice: "never",
+    inline: "dictionary-settings-and-pop-up",
+    actions: [],
+  },
+  // A refusal at start is only logged, with `Reporter.logOnly` (STORE-18).
+  "store.not-persisted": {
+    level: "warning",
+    notice: "always",
+    inline: "dictionary-settings",
+    actions: [],
+  },
   // Raised at most once in a run of the app: the storage is opened only once.
   "store.settings-not-saved": {
     level: "error",
@@ -189,16 +244,24 @@ export const CODES: {
   },
 };
 
-/** The call of the command `id` for a report, about `track` if it has one. */
+/**
+ * The call of the command `id` for a report, about `track` or `dictionary` if it
+ * has one.
+ */
 function actionCall(
   id: CodeActionId,
   track: TrackNumber | undefined,
+  dictionary: string | undefined,
 ): ActionCall {
   switch (id) {
     case "sub.open-encoding":
     case "sub.unload":
       // CODES names these only for codes whose parameters have a track.
       return { id, args: { track: track! } };
+    case "dict.pick-again":
+    case "dict.dismiss-failed":
+      // And these only for codes whose parameters have a dictionary.
+      return { id, args: { dictionary: dictionary! } };
     default:
       return { id };
   }
@@ -207,5 +270,6 @@ function actionCall(
 /** The commands that the actions of a report run, in the order of the catalog. */
 export function actionsOf({ code, params }: Report): readonly ActionCall[] {
   const track = "track" in params ? params.track : undefined;
-  return CODES[code].actions.map((id) => actionCall(id, track));
+  const dictionary = "dictionary" in params ? params.dictionary : undefined;
+  return CODES[code].actions.map((id) => actionCall(id, track, dictionary));
 }

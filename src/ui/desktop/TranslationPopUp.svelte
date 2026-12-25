@@ -9,9 +9,19 @@ beside its Cue (POP-16).
   import { BUTTONS } from "./bindings.ts";
   import Button from "./Button.svelte";
   import CloseButton from "./CloseButton.svelte";
+  import InlineReport from "./InlineReport.svelte";
   import TranslationTabs from "./TranslationTabs.svelte";
 
-  let { popUp, commands }: { popUp: PopUp; commands: Commands } = $props();
+  let {
+    popUp,
+    dictionariesUnavailable,
+    commands,
+  }: {
+    popUp: PopUp;
+    /** Whether the store of the dictionaries did not open (STORE-19). */
+    dictionariesUnavailable: boolean;
+    commands: Commands;
+  } = $props();
   const id = $props.id();
   /** What a click is inside or outside of. */
   let panel: HTMLElement;
@@ -66,6 +76,13 @@ beside its Cue (POP-16).
       {#key popUp.tabs}
         <TranslationTabs tabs={popUp.tabs} {commands} />
       {/key}
+    {:else if dictionariesUnavailable}
+      <div class="unavailable">
+        <InlineReport
+          report={{ code: "dict.unavailable", params: {} }}
+          {commands}
+        />
+      </div>
     {:else}
       <div class="empty">
         <p>{t("pop-up.no-dictionary")}</p>
@@ -151,6 +168,10 @@ beside its Cue (POP-16).
     justify-items: start;
     gap: 0.75rem;
     padding: 0.25rem 0.75rem 0.75rem;
+  }
+
+  .unavailable {
+    padding: 0 0.75rem 0.25rem;
   }
 
   p {

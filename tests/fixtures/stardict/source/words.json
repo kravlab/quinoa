@@ -1,0 +1,142 @@
+{
+  "words": [
+    { "headword": "Polish", "definition": "Of Poland or its language." },
+    { "headword": "polish", "definition": "To rub a thing until it shines." },
+    {
+      "headword": "shine",
+      "definition": "To give off light.",
+      "synonyms": ["polish"]
+    },
+    { "headword": "o'clock", "definition": "Names an hour after a number." },
+    { "headword": "don't", "definition": "The short form of do not." },
+    { "headword": "ma\u2019am", "definition": "A polite word for a woman." },
+    { "headword": "homme", "definition": "A French word for a man." },
+    { "headword": "il", "definition": "A French word for he." },
+    {
+      "headword": "they",
+      "definition": "The people already spoken of.",
+      "synonyms": ["them"]
+    },
+    { "headword": "re", "definition": "On the subject of." },
+    {
+      "headword": "email",
+      "definition": "A message sent between computers.",
+      "synonyms": ["electronic mail"]
+    },
+    { "headword": "well", "definition": "In a good way." },
+    { "headword": "known", "definition": "Familiar to people." },
+    { "headword": "merry-go-round", "definition": "A turning ride." },
+    { "headword": "self\u2011service", "definition": "Serving yourself." },
+    {
+      "headword": "mother",
+      "definition": "A female parent.",
+      "synonyms": ["mum", "mom"]
+    },
+    { "headword": "in", "definition": "Inside something." },
+    { "headword": "law", "definition": "A rule that all must follow." },
+    { "headword": "Stra\u00dfe", "definition": "A German word for a street." },
+    { "headword": "caf\u00e9", "definition": "A small place to drink coffee." },
+    { "headword": "nai\u0308ve", "definition": "Ready to believe anything." },
+    { "headword": "r\u00e9sum\u00e9", "definition": "A list of past work." },
+    { "headword": "resume", "definition": "To go on after a pause." },
+    { "headword": "\u00c9cole", "definition": "A French word for a school." },
+    { "headword": "Mr.", "definition": "A title before a man's name." },
+    { "headword": "e.g.", "definition": "For example." },
+    { "headword": "(s)he", "definition": "Either he or she." },
+    { "headword": "\u00a1hola!", "definition": "A Spanish greeting." },
+    { "headword": "dic\u00adtion\u00adary", "definition": "A book of words." },
+    { "headword": "\ufb01sh", "definition": "An animal that lives in water." },
+    { "headword": "ice cream", "definition": "A sweet frozen food." },
+    {
+      "headword": "run",
+      "definition": "(To move fast on foot.)",
+      "synonyms": ["runs", "running"],
+      "repeat": 200
+    },
+    { "headword": "\u0434\u043e\u043c", "definition": "Russian for house." },
+    {
+      "headword": "\u0451\u0436",
+      "definition": "Russian for hedgehog.",
+      "synonyms": ["\u0451\u0436\u0438\u043a"]
+    },
+    {
+      "headword": "\u041f\u0440\u0438\u0432\u0435\u0442",
+      "definition": "A Russian greeting."
+    },
+    { "headword": "4th", "definition": "Coming after the third." },
+    { "headword": "mp3", "definition": "A format of sound files." },
+    {
+      "headword": "colour",
+      "definition": "Red, blue or another hue.",
+      "synonyms": ["color"]
+    },
+    {
+      "headword": "cat",
+      "definition": "A small animal that purrs.",
+      "synonyms": ["kitty"]
+    },
+    { "headword": "dog", "definition": "An animal that barks." },
+    { "headword": "go", "definition": "To move from place to place." },
+    { "headword": "child", "definition": "A young person." },
+    { "headword": "sun", "definition": "The star that warms the day." },
+    { "headword": "flower", "definition": "The bright part of a plant." },
+    { "headword": "sunflower", "definition": "A tall plant, yellow on top." },
+    { "headword": "rain", "definition": "Water that falls from clouds." },
+    { "headword": "fall", "definition": "To drop down." },
+    { "headword": "look", "definition": "To turn your eyes to a thing." },
+    { "headword": "up", "definition": "Towards a higher place." },
+    { "headword": "book", "definition": "Pages bound together." }
+  ],
+  "typed": [
+    {
+      "headword": "bell",
+      "synonyms": ["chime"],
+      "fields": [
+        { "type": "t", "text": "/bel/" },
+        { "type": "m", "text": "A hollow thing that rings." },
+        { "type": "W", "text": "not a real\u0000sound" }
+      ]
+    },
+    {
+      "headword": "tree",
+      "fields": [
+        { "type": "h", "text": "<p>A <b>tall</b> plant.</p>" },
+        { "type": "m", "text": "A plant with a trunk." }
+      ]
+    },
+    {
+      "headword": "leaf",
+      "fields": [
+        { "type": "x", "text": "<k>leaf</k> A flat green part." },
+        { "type": "g", "text": "<b>leaf</b>: a part of a plant." }
+      ]
+    },
+    {
+      "headword": "stone",
+      "fields": [
+        { "type": "W", "text": "\u0000\u0001not a real sound" },
+        { "type": "m", "text": "A small piece of rock." }
+      ]
+    },
+    {
+      "headword": "river",
+      "synonyms": ["stream"],
+      "fields": [
+        { "type": "g", "text": "<i>river</i>: water that flows." },
+        { "type": "t", "text": "/river/" },
+        { "type": "m", "text": "A wide stream." }
+      ]
+    }
+  ],
+  "shared": [
+    {
+      "headwords": ["colour", "color"],
+      "html": "<p>What light looks like: <i>red</i>, <i>blue</i>.</p>"
+    },
+    {
+      "headwords": ["grey", "gray"],
+      "html": "<p>Between <b>black</b> and white.</p>"
+    },
+    { "headwords": ["axe", "ax"], "html": "<p>A tool that cuts wood.</p>" }
+  ]
+}

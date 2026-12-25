@@ -125,6 +125,18 @@ describe("Change encoding of a mark", () => {
   );
 });
 
+describe("a mark about a file that another one with the same problem replaces", () => {
+  it("names the new file (ERR-4)", async () => {
+    const harness = await renderMenu();
+    await loadBroken(harness, 1, "sub.unparsable", "old");
+    await expect.element(marks(1)).toMatchTextContent(/“old\.srt”/);
+
+    await loadBroken(harness, 1, "sub.unparsable", "new");
+
+    await expect.element(marks(1)).toMatchTextContent(/“new\.srt”/);
+  });
+});
+
 /** The warning Notice that names the file of a track. */
 const warningAbout = (track: TrackNumber) =>
   page.getByRole("status").filter({ hasText: `track-${track}.srt` });

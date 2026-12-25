@@ -24,6 +24,19 @@ describe("actionsOf", () => {
     },
   );
 
+  it("runs the actions of a failed import on its dictionary (DICT-8)", () => {
+    const params = {
+      dictionary: "a",
+      name: "cs-en",
+      reason: "damaged",
+    } as const;
+
+    expect(actionsOf({ code: "dict.import-failed", params })).toStrictEqual([
+      { id: "dict.pick-again", args: { dictionary: "a" } },
+      { id: "dict.dismiss-failed", args: { dictionary: "a" } },
+    ]);
+  });
+
   it("gives the commands of a report about no track no arguments", () => {
     expect(actionsOf({ code: "play.failed", params: {} })).toStrictEqual([
       { id: "play.retry" },
@@ -44,6 +57,10 @@ describe("CodeActionId", () => {
       "play.retry",
       "sub.open-encoding",
       "sub.unload",
+      "dict.pick-again",
+      "dict.dismiss-failed",
+      // @ts-expect-error dict.cancel-import is no action of a code.
+      "dict.cancel-import",
       // @ts-expect-error play.toggle-mute is no action of a code.
       "play.toggle-mute",
       // @ts-expect-error play.seek-to needs a position.
@@ -54,7 +71,7 @@ describe("CodeActionId", () => {
       "sub.set-encoding",
     ];
 
-    expect(actions).toHaveLength(9);
+    expect(actions).toHaveLength(12);
   });
 });
 
@@ -71,6 +88,21 @@ describe("CODES", () => {
     ];
 
     expect([...aboutNoTrack, ...aboutATrack]).toHaveLength(3);
+  });
+
+  // The same for the dictionary.
+  it("lets only a code about a dictionary name an action of a dictionary", () => {
+    const aboutATrack: (typeof CODES)["sub.unparsable"]["actions"] = [
+      // @ts-expect-error sub.unparsable has no dictionary to dismiss.
+      "dict.dismiss-failed",
+    ];
+    const aboutADictionary: (typeof CODES)["dict.import-failed"]["actions"] = [
+      "dict.dismiss-failed",
+      // @ts-expect-error dict.import-failed has no track to unload.
+      "sub.unload",
+    ];
+
+    expect([...aboutATrack, ...aboutADictionary]).toHaveLength(3);
   });
 
   // Compared with a literal copied from Appendix A, whose "yes" is "always".
@@ -147,6 +179,31 @@ describe("CODES", () => {
         notice: "always",
         inline: "track-row",
         actions: ["sub.open-encoding"],
+      },
+      "dict.not-enough-space": {
+        level: "error",
+        notice: "always",
+        inline: "none",
+        actions: [],
+      },
+      "dict.import-failed": {
+        level: "error",
+        notice: "always",
+        inline: "dictionary-row",
+        actions: ["dict.pick-again", "dict.dismiss-failed"],
+      },
+      "dict.unavailable": {
+        level: "error",
+        notice: "never",
+        inline: "dictionary-settings-and-pop-up",
+        actions: [],
+      },
+      // Its condition for a Notice is up to the one who reports it.
+      "store.not-persisted": {
+        level: "warning",
+        notice: "always",
+        inline: "dictionary-settings",
+        actions: [],
       },
       "store.settings-not-saved": {
         level: "error",

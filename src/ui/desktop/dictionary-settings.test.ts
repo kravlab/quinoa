@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
-import type { AppHarness } from "../../core/testing/app-harness.ts";
 import { at } from "../shared/testing/words.ts";
+import { openSettings, settings } from "./testing/dictionary-settings.ts";
 import {
   panelShown,
   pass,
@@ -23,9 +23,6 @@ import {
   renderWithCues,
 } from "./testing/translation-pop-up.ts";
 
-/** The open dictionary settings. */
-const settings = page.getByRole("region", { name: "Dictionaries" });
-
 /** Where the open dictionary settings are in the window. */
 const settingsBox = () => settings.element().getBoundingClientRect();
 
@@ -34,12 +31,6 @@ const closeButton = settings.getByRole("button", {
   name: "Close",
   exact: true,
 });
-
-/** Opens the dictionary settings, as the app menu of a later ticket will. */
-async function openSettings({ app }: AppHarness): Promise<void> {
-  app.commands.run({ id: "dict.open-settings" });
-  await expect.element(settings).toBeVisible();
-}
 
 describe("the dictionary settings", () => {
   it("open from the pop-up, which goes, and the video stays paused", async () => {
@@ -220,13 +211,17 @@ describe("the keyboard", () => {
 });
 
 describe("the look of the dictionary settings", () => {
-  it("has a title that can be read (UI-11)", async () => {
+  it("has a title and a button that can be read (UI-11)", async () => {
     const harness = await renderPlayer();
 
     await openSettings(harness);
 
     const contrasts = textContrasts(settings.element());
-    expect(Object.keys(contrasts)).toEqual(["Dictionaries"]);
+    expect(Object.keys(contrasts)).toEqual([
+      "Dictionaries",
+      "Add dictionaries",
+    ]);
     expect(contrasts["Dictionaries"]).toBeGreaterThanOrEqual(4.5);
+    expect(contrasts["Add dictionaries"]).toBeGreaterThanOrEqual(4.5);
   });
 });

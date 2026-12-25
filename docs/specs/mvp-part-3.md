@@ -243,6 +243,8 @@ Each command has a name that describes it, an id with arguments (UI-10) and, whe
 | Open file | `app.open-file` | none | Open button, "Open file" button in the empty video area, app menu item Open file (UI-9), Notice and inline actions |
 | Retry playback | `play.retry` | none | Inline action |
 | Retry lookup | `pop.retry-lookup` `{dictionary}` | none | Tab action |
+| Import dictionaries (DICT-26) | `dict.import` | none | "Add dictionaries" button in the dictionary settings |
+| Cancel the import of a dictionary (DICT-7) | `dict.cancel-import` `{dictionary}` | none | Dictionary row action while it is imported |
 | Pick dictionary files again | `dict.pick-again` `{dictionary}` | none | Dictionary row action |
 | Dismiss failed import | `dict.dismiss-failed` `{dictionary}` | none | Dictionary row action |
 | Open the dictionary settings | `dict.open-settings` | none | Translation pop-up buttons "Connect a dictionary" and "Dictionary settings", app menu item Dictionaries |

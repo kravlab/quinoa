@@ -7,12 +7,13 @@ import type { AppSettings, StoredRecord, VideoState } from "../records.ts";
 import type { RecordKind } from "../schema.ts";
 
 /**
- * A deep copy of a value made of plain objects and bytes, which is what records
- * are; core has no structuredClone.
+ * A deep copy of a value made of plain objects, arrays and bytes, which is what
+ * records are; core has no structuredClone.
  */
 function copyOf(value: unknown): unknown {
   if (typeof value !== "object" || value === null) return value;
   if (value instanceof Uint8Array) return value.slice();
+  if (Array.isArray(value)) return value.map(copyOf);
   return Object.fromEntries(
     Object.entries(value).map(([name, part]) => [name, copyOf(part)]),
   );

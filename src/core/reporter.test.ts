@@ -57,6 +57,17 @@ describe("createReporter", () => {
     expect(codesShown(notices)).toEqual(["open.no-single-video"]);
   });
 
+  it("only logs a report when it is told so, as any other in the log (ERR-17)", () => {
+    const { logger, notices, reporter } = setUp();
+
+    reporter.logOnly({ code: "store.not-persisted", params: {} });
+
+    expect(codesShown(notices)).toEqual([]);
+    expect(logger.entries).toEqual([
+      { code: "store.not-persisted", level: "warning", params: {} },
+    ]);
+  });
+
   it("gives a once-per-series code one Notice and logs every failure", () => {
     const { logger, notices, reporter } = setUp();
 

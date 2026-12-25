@@ -1,7 +1,18 @@
 // Turns the codes of core into text (ARCH-8), the same in every place that shows
 // one.
 import type { Report } from "../../core/codes.ts";
+import type { ImportFailedReport } from "../../core/dictionaries/dictionaries.ts";
 import { t } from "./messages.ts";
+
+/** A megabyte as disks and file managers count it, not a mebibyte. */
+const BYTES_PER_MB = 1_000_000;
+
+/**
+ * What the row of a dictionary says about its failed import (DICT-8): shorter
+ * than the Notice, since the name stands beside it.
+ */
+export const importFailedText = ({ params }: ImportFailedReport): string =>
+  t(`dictionaries.import-failed.${params.reason}`);
 
 /** What the user reads about `report` (ERR-16). */
 export function reportText({ code, params }: Report): string {
@@ -11,6 +22,8 @@ export function reportText({ code, params }: Report): string {
     case "open.state-unavailable":
     case "app.unexpected-error":
     case "play.failed":
+    case "dict.unavailable":
+    case "store.not-persisted":
     case "store.settings-not-saved":
       return t(`code.${code}`);
     case "open.files-ignored": {
@@ -45,6 +58,14 @@ export function reportText({ code, params }: Report): string {
             count: String(count),
           });
     }
+    case "dict.not-enough-space":
+      // Rounded apart, or a refusal could show two equal numbers.
+      return t(`code.${code}`, {
+        needed: String(Math.ceil(params.neededBytes / BYTES_PER_MB)),
+        free: String(Math.floor(params.freeBytes / BYTES_PER_MB)),
+      });
+    case "dict.import-failed":
+      return t(`code.${code}.${params.reason}`, { name: params.name });
     case "store.state-not-saved":
       return t(`code.${code}.${params.reason}`);
   }

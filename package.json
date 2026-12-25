@@ -10,6 +10,8 @@
     "format": "prettier --write .",
     "fixtures:video": "node scripts/video-fixtures.ts",
     "fixtures:srt": "node scripts/srt-fixtures.ts",
+    "fixtures:stardict": "node scripts/stardict-fixtures.ts",
+    "fixtures:stardict:check": "node scripts/stardict-cross-check.ts",
     "gate": "pnpm run --sequential \"/^gate:/\"",
     "gate:format": "prettier --check .",
     "gate:lint": "eslint .",
@@ -29,6 +31,7 @@
     "@playwright/test": "^1.66.1",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^24.19.5",
+    "@unicode/unicode-17.0.0": "2.1.1",
     "@vitest/browser-playwright": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "dependency-cruiser": "^18.9.1",
@@ -49,6 +52,7 @@
     "vitest-browser-svelte": "^3.1.0"
   },
   "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "chardet": "2.2.1"
   }
 }

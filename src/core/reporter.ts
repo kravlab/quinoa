@@ -1,5 +1,5 @@
 // The one way core announces a code: it is always logged (ERR-17), and whether a
-// Notice is added follows the code catalog (ERR-2).
+// Notice is added follows the code catalog (ERR-2) unless the caller wants none.
 import { CODES, type CodeId, type Report } from "./codes.ts";
 import type { Logger } from "./logger.ts";
 import type { Notices } from "./notices.ts";
@@ -11,6 +11,11 @@ export interface Reporter {
    * if the code catalog gives it one now (ERR-2, ERR-9).
    */
   report(report: Report, cause?: unknown): void;
+  /**
+   * The same without a Notice, for an occurrence that the specification keeps
+   * from giving the one that its code has otherwise (STORE-18).
+   */
+  logOnly(report: Report, cause?: unknown): void;
   /** Call it when an operation that may end the series of `code` begins. */
   attempt(code: CodeId): Attempt;
 }
@@ -38,12 +43,17 @@ export function createReporter({
   const openSeries = new Set<CodeId>();
   /** How many times each code has been reported. */
   const reports = new Map<CodeId, number>();
+  /** Logs a report and counts it. */
+  const logOnly = ({ code, params }: Report, cause?: unknown) => {
+    reports.set(code, (reports.get(code) ?? 0) + 1);
+    logger.log({ code, level: CODES[code].level, params, cause });
+  };
   return {
+    logOnly,
     report(report, cause) {
-      const { code, params } = report;
-      reports.set(code, (reports.get(code) ?? 0) + 1);
-      const { level, notice } = CODES[code];
-      logger.log({ code, level, params, cause });
+      logOnly(report, cause);
+      const { code } = report;
+      const { notice } = CODES[code];
       if (notice === "never" || openSeries.has(code)) return;
       if (notice === "once-per-series") openSeries.add(code);
       notices.add(report);

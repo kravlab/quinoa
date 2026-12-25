@@ -1,7 +1,7 @@
 <!--
-@component What a Notice and a mark on a track row show about a report: the sign
-of its level, its sentence and a button for each of its actions (ERR-4). The
-parts stand side by side in the flex box of the owner.
+@component What a Notice and an inline error or warning show about a report: the
+sign of its level, its sentence and a button for each of its actions (ERR-4).
+The parts stand side by side in the flex box of the owner.
 -->
 <script lang="ts">
   import {
@@ -17,8 +17,14 @@ parts stand side by side in the flex box of the owner.
 
   let {
     report,
+    text,
     onaction,
-  }: { report: Report; onaction: (call: ActionCall) => void } = $props();
+  }: {
+    report: Report;
+    /** Instead of the sentence, where what it names stands beside it. */
+    text?: string;
+    onaction: (call: ActionCall) => void;
+  } = $props();
   const isError = $derived(CODES[report.code].level === "error");
 </script>
 
@@ -26,7 +32,7 @@ parts stand side by side in the flex box of the owner.
   <Icon name={isError ? "error" : "warning"} />
 </span>
 <div class="content">
-  <span>{reportText(report)}</span>
+  <span>{text ?? reportText(report)}</span>
   {#each actionsOf(report) as call (call.id)}
     <Button onclick={() => onaction(call)}>{t(`command.${call.id}`)}</Button>
   {/each}

@@ -47,6 +47,18 @@ export interface AppSettings {
   readonly muted: boolean;
   /** The size last chosen for each track; null when none was. */
   readonly fontSizePercent: Readonly<Record<TrackNumber, number | null>>;
+  /**
+   * In the order of their Tabs. One whose dictionary is not available stays, as
+   * that dictionary may be there again at a later visit (STORE-19).
+   */
+  readonly dictionaries: readonly DictionaryEntry[];
+}
+
+/** What the user has chosen for one imported dictionary (STORE-2). */
+export interface DictionaryEntry {
+  /** The id the DictionaryStore keeps the dictionary under. */
+  readonly id: string;
+  readonly enabled: boolean;
 }
 
 /** The key of the one App settings record there is. */

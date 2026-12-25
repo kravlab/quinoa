@@ -6,8 +6,10 @@ import { createApp } from "../core/app.ts";
 import { read } from "../core/observable.ts";
 import { FakeAppStorage } from "../core/testing/fake-app-storage.ts";
 import { FakeClock } from "../core/testing/fake-clock.ts";
+import { FakeDictionaryStore } from "../core/testing/fake-dictionary-store.ts";
 import { FakeFullscreen } from "../core/testing/fake-fullscreen.ts";
 import { FakeIdGenerator } from "../core/testing/fake-id-generator.ts";
+import { FakeStorageQuota } from "../core/testing/fake-storage-quota.ts";
 import { RecordingLogger } from "../core/testing/recording-logger.ts";
 import { srtText } from "../core/testing/srt-text.ts";
 import { createCharsetDetector } from "./charset-detector.ts";
@@ -68,6 +70,8 @@ async function openClip() {
     textDecoding: createTextDecoding(),
     charsetDetector: createCharsetDetector(),
     translationSourceTypes: [],
+    dictionaryStore: new FakeDictionaryStore(),
+    storageQuota: new FakeStorageQuota(),
     fullscreen: new FakeFullscreen(),
     storage: new FakeAppStorage(),
     hasher: createHasher(),

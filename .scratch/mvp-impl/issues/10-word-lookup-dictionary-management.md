@@ -8,6 +8,7 @@ Source: the MVP specification (docs/specs/mvp.md); the rules cited below are nor
 
 **Status:** ready-for-agent
 
+- [ ] Before a dictionary is used, the `KeyNormalizer` version stored in its `meta` is compared with the app's, and a dictionary whose version differs is imported again before it is used; how it is shown is decided together with version 2 (DICT-13, version check, moved here from 09).
 - [ ] Each enabled dictionary (each Tab) is searched with the lookup steps below in order, stopping at the first step that finds anything (DICT-14).
 - [ ] Step 1, primary key: the results within the Tab are ordered with a Headword identical to the Word including case first, then other Headwords, then synonyms, then generated forms (DICT-15).
 - [ ] Step 2, secondary key: when the primary key misses, the lookup tries the secondary key (DICT-16).

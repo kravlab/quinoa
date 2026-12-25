@@ -1,4 +1,5 @@
 // The clickable Words of a Cue (POP-1 to POP-5, POP-20).
+import { APOSTROPHES, HYPHENS } from "../word-marks.ts";
 import type { Cue, StyledRun } from "./model.ts";
 import type { TrackNumber } from "./track-number.ts";
 
@@ -24,17 +25,6 @@ export interface CuePart {
 
 /** A letter or digit with the combining marks that follow it (POP-20). */
 const UNIT = String.raw`[\p{L}\p{N}]\p{M}*`;
-/**
- * The apostrophes of DICT-10: apostrophe, right and left single quotation
- * marks, acute accent, grave accent, prime, fullwidth apostrophe. The eighth,
- * U+02BC, is a letter and so part of a Word without being listed.
- */
-const APOSTROPHES = String.raw`\u0027\u2019\u2018\u00b4\u0060\u2032\uff07`;
-/**
- * The hyphens of DICT-10: hyphen-minus, hyphen, non-breaking hyphen, figure
- * dash, en dash, minus sign, small and fullwidth hyphen-minus. Not the em dash.
- */
-const HYPHENS = String.raw`\u002d\u2010\u2011\u2012\u2013\u2212\ufe63\uff0d`;
 /** ZWNJ and ZWJ (POP-20). */
 const JOIN_CONTROLS = String.raw`\u200c\u200d`;
 /** One of these between two letters or digits does not split a Word. */

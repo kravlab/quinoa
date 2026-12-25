@@ -23,9 +23,18 @@ function scriptHolding(text: string): string {
   return `/assets/${found[0]}`;
 }
 
-/** The script of the Worker that looks for createSyncAccessHandle. */
+/**
+ * The script of the Worker that looks for createSyncAccessHandle. Found by its
+ * name, as the scripts of the dictionary store hold that text too.
+ */
 export function probeWorkerScript(): string {
-  return scriptHolding("createSyncAccessHandle");
+  const found = readdirSync(buildFile("assets/")).filter((name) =>
+    /^sync-access-probe-.*\.js$/.test(name),
+  );
+  if (found.length !== 1) {
+    throw new Error(`${found.length} scripts of the build are the probe`);
+  }
+  return `/assets/${found[0]}`;
 }
 
 /** The chunk of one UI, found by the markup only that UI renders. */

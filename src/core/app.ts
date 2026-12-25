@@ -5,6 +5,12 @@ import { UNEXPECTED_ERROR } from "./codes.ts";
 import { createCommands, type Commands } from "./commands.ts";
 import type { CharsetDetector } from "./charset-detector.ts";
 import type { Clock } from "./clock.ts";
+import {
+  createDictionaries,
+  type DictionariesView,
+  type PickFiles,
+} from "./dictionaries/dictionaries.ts";
+import type { DictionaryStore } from "./dictionaries/dictionary-store.ts";
 import type { FileAccess, PickedFile } from "./file-access.ts";
 import type { Fullscreen } from "./fullscreen.ts";
 import type { Hasher } from "./hasher.ts";
@@ -18,6 +24,7 @@ import { createReporter } from "./reporter.ts";
 import { createSaving } from "./saving.ts";
 import type { PlaybackSessionControls } from "./session.ts";
 import { setVolume, stepVolume, toggleMute } from "./sound.ts";
+import type { StorageQuota } from "./storage-quota.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 import type { TextDecoding } from "./text-decoding.ts";
 import type { TranslationSourceType } from "./translation/translation-source.ts";
@@ -38,6 +45,10 @@ export interface AppDependencies {
   readonly charsetDetector: CharsetDetector;
   /** The registry of ARCH-16, in the order of the Tabs. */
   readonly translationSourceTypes: readonly TranslationSourceType[];
+  /** Imports dictionaries and keeps them between visits (ARCH-24). */
+  readonly dictionaryStore: DictionaryStore;
+  /** What the browser lets the app keep (ARCH-19). */
+  readonly storageQuota: StorageQuota;
   readonly fullscreen: Fullscreen;
   /** Where the app records are kept between visits (STORE-1). */
   readonly storage: AppStorage;
@@ -61,6 +72,7 @@ export interface App {
   readonly fullscreen: Pick<Fullscreen, "available" | "active">;
   /** The panel open over the video (UI-9); null while there is none. */
   readonly openPanel: Observable<PanelId | null>;
+  readonly dictionaries: DictionariesView;
   readonly notices: {
     readonly visible: Observable<readonly Notice[]>;
     /** Removes the Notice the user closed; an unknown id changes nothing. */
@@ -97,11 +109,8 @@ export function createApp(
   const notices = createNotices();
   const reporter = createReporter({ logger, notices });
   const saving = createSaving({ storage, reporter, notices });
-  const { sound, changeSound, fontSizes } = createAppSettings({
-    saving,
-    clock,
-    idGenerator,
-  });
+  const { sound, changeSound, fontSizes, dictionaryEntries } =
+    createAppSettings({ saving, clock, idGenerator });
   const { player, open, current } = createPlayer({
     createEngine: (file) => dependencies.createEngine(file),
     sound,
@@ -148,8 +157,20 @@ export function createApp(
     }
     await use(chosen);
   };
+  /** Shows the dialog that takes several files. */
+  const pickFiles: PickFiles = (use) =>
+    inOneDialog(() => fileAccess.pick(), use);
   /** Lets the user pick files and opens the video among them. */
-  const openFile = () => inOneDialog(() => fileAccess.pick(), open);
+  const openFile = () => pickFiles(open);
+  const dictionaries = createDictionaries({
+    store: dependencies.dictionaryStore,
+    entries: dictionaryEntries,
+    pickFiles,
+    storageQuota: dependencies.storageQuota,
+    idGenerator,
+    reporter,
+    notices,
+  });
   /**
    * Saves the session and reloads once that has ended, in success or not
    * (ERR-15). A write that hangs must not keep the user from reloading.
@@ -229,6 +250,12 @@ export function createApp(
         current()?.popUp.abandon();
         openPanel.set("dictionaries");
       },
+      "dict.import": dictionaries.importPicked,
+      "dict.cancel-import": ({ dictionary }) =>
+        dictionaries.cancelImport(dictionary),
+      "dict.pick-again": ({ dictionary }) => dictionaries.pickAgain(dictionary),
+      "dict.dismiss-failed": ({ dictionary }) =>
+        dictionaries.dismissFailed(dictionary),
       "sub.set-frame-rate": ({ track, side, fps }) =>
         placeOf(track)?.setFrameRate(side, fps),
       "sub.offset-step": ({ track, ms }) => placeOf(track)?.stepOffset(ms),
@@ -258,6 +285,7 @@ export function createApp(
       active: fullscreen.active,
     },
     openPanel,
+    dictionaries: dictionaries.view,
     notices,
     reportUnexpectedError,
     pageHidden: () => void current()?.save(),

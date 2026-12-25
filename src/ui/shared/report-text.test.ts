@@ -1,7 +1,27 @@
 // The text of every code: what happened, and what to do about it (ERR-16).
 import { describe, expect, it } from "vitest";
 
-import { reportText } from "./report-text.ts";
+import { importFailedText, reportText } from "./report-text.ts";
+
+describe("importFailedText", () => {
+  it.each([
+    ["incomplete", "Import failed: some of the files are missing"],
+    ["damaged", "Import failed: the files are damaged"],
+    ["unsupported-version", "Import failed: the version is not supported"],
+    ["unreadable", "Import failed: a file cannot be read"],
+    ["storage-full", "Import failed: storage full"],
+  ] as const)(
+    "says on the row of a dictionary: %s (DICT-8)",
+    (reason, text) => {
+      expect(
+        importFailedText({
+          code: "dict.import-failed",
+          params: { dictionary: "id-1", name: "cs-en", reason },
+        }),
+      ).toBe(text);
+    },
+  );
+});
 
 describe("reportText", () => {
   it("says that not exactly one video was picked", () => {
@@ -108,6 +128,63 @@ describe("reportText", () => {
       }),
     ).toBe(
       "3 broken blocks of “a.srt” in Track 2 were skipped, the first at line 7.",
+    );
+  });
+
+  it.each([
+    {
+      reason: "incomplete",
+      text: "“cs-en” was not imported: some of its files are missing. Pick its .ifo, .idx and .dict files together.",
+    },
+    {
+      reason: "damaged",
+      text: "“cs-en” was not imported: its files are damaged. Get a new copy of them.",
+    },
+    {
+      reason: "unsupported-version",
+      text: "“cs-en” was not imported: the version of its format is not supported. Pick a StarDict dictionary of version 2.4.2 or 3.0.0.",
+    },
+    {
+      reason: "unreadable",
+      text: "“cs-en” was not imported: one of its files cannot be read. Check that it was not moved or deleted.",
+    },
+    {
+      reason: "storage-full",
+      text: "“cs-en” was not imported: storage full. Free up some disk space.",
+    },
+  ] as const)(
+    "says why a dictionary was not imported: $reason (DICT-8)",
+    ({ reason, text }) => {
+      const params = { dictionary: "id-1", name: "cs-en", reason };
+      expect(reportText({ code: "dict.import-failed", params })).toBe(text);
+    },
+  );
+
+  // A megabyte is a million bytes. The needed space is rounded up and the free
+  // space down, so that a refusal never shows two equal numbers.
+  it.each([
+    { neededBytes: 40_000_000, freeBytes: 12_000_000, needed: 40, free: 12 },
+    { neededBytes: 5_000_000, freeBytes: 4_999_999, needed: 5, free: 4 },
+    { neededBytes: 4_000_001, freeBytes: 4_000_000, needed: 5, free: 4 },
+    { neededBytes: 300, freeBytes: 0, needed: 1, free: 0 },
+  ])(
+    "says that $neededBytes bytes are needed and $freeBytes free (ERR-20)",
+    ({ needed, free, ...params }) => {
+      expect(reportText({ code: "dict.not-enough-space", params })).toBe(
+        `Not enough space to import the picked dictionaries: ${needed} MB needed, ${free} MB free. Free up some disk space.`,
+      );
+    },
+  );
+
+  it("says that there are no dictionaries and what may help (STORE-19)", () => {
+    expect(reportText({ code: "dict.unavailable", params: {} })).toBe(
+      "Dictionaries are unavailable: their storage cannot be opened. Close other Quinoa windows, then reload the page.",
+    );
+  });
+
+  it("says that data can be deleted, and hints to install the app (STORE-18)", () => {
+    expect(reportText({ code: "store.not-persisted", params: {} })).toBe(
+      "The browser may delete the dictionaries and saved progress when disk space is low. Install the app to help keep them.",
     );
   });
 

@@ -4,8 +4,10 @@ import { createApp, type App } from "../core/app.ts";
 import { findMissingApis } from "../core/start-check.ts";
 import { chooseUi, type UiKind } from "../core/ui-choice.ts";
 import { createApiDetector } from "../platform/api-detector.ts";
+import { createStorageQuota } from "../platform/browser-storage-quota.ts";
 import { createCharsetDetector } from "../platform/charset-detector.ts";
 import { createConsoleLogger } from "../platform/console-logger.ts";
+import { WorkerDictionaryStore } from "../platform/dictionary-store.ts";
 import { createDocumentFullscreen } from "../platform/document-fullscreen.ts";
 import { createIndexedDbStorage } from "../platform/indexed-db-storage.ts";
 import { watchPageHidden, watchPageUnload } from "../platform/page-hidden.ts";
@@ -53,6 +55,11 @@ if (missing.length > 0) {
     translationSourceTypes: [],
     fullscreen: createDocumentFullscreen(),
     storage: createIndexedDbStorage(),
+    dictionaryStore: new WorkerDictionaryStore({
+      // `app` is not there yet, but an error arrives only as a later message.
+      onUncaughtError: (cause) => app.reportUnexpectedError(cause),
+    }),
+    storageQuota: createStorageQuota(),
     hasher: createHasher(),
     clock: createSystemClock(),
     idGenerator: createIdGenerator(),

@@ -8,6 +8,8 @@ const messages = {
   // The commands an action of a code can run, under their ids.
   "command.app.open-file": "Open file",
   "command.app.reload": "Reload",
+  "command.dict.dismiss-failed": "Dismiss",
+  "command.dict.pick-again": "Pick files again",
   "command.play.retry": "Retry",
   "command.sub.open-encoding": "Change encoding",
   "command.sub.unload": "Unload",
@@ -93,6 +95,19 @@ const messages = {
   // The dictionary settings.
   "dictionaries.title": "Dictionaries",
   "dictionaries.close": "Close",
+  "dictionaries.add": "Add dictionaries",
+  "dictionaries.progress": "Import progress",
+  "dictionaries.cancel": "Cancel",
+  // The row of a failed import, beside the name, under the reasons of core
+  // (DICT-8).
+  "dictionaries.import-failed.incomplete":
+    "Import failed: some of the files are missing",
+  "dictionaries.import-failed.damaged": "Import failed: the files are damaged",
+  "dictionaries.import-failed.unsupported-version":
+    "Import failed: the version is not supported",
+  "dictionaries.import-failed.unreadable":
+    "Import failed: a file cannot be read",
+  "dictionaries.import-failed.storage-full": "Import failed: storage full",
   // What stands between the items of a list inside a text.
   "list.separator": ", ",
   // The times of the panel, as assistive technology reads them.
@@ -130,6 +145,22 @@ const messages = {
     "One broken block of “{file}” in Track {track} was skipped, at line {line}.",
   "code.sub.partly-skipped.several":
     "{count} broken blocks of “{file}” in Track {track} were skipped, the first at line {line}.",
+  "code.dict.not-enough-space":
+    "Not enough space to import the picked dictionaries: {needed} MB needed, {free} MB free. Free up some disk space.",
+  "code.dict.import-failed.incomplete":
+    "“{name}” was not imported: some of its files are missing. Pick its .ifo, .idx and .dict files together.",
+  "code.dict.import-failed.damaged":
+    "“{name}” was not imported: its files are damaged. Get a new copy of them.",
+  "code.dict.import-failed.unsupported-version":
+    "“{name}” was not imported: the version of its format is not supported. Pick a StarDict dictionary of version 2.4.2 or 3.0.0.",
+  "code.dict.import-failed.unreadable":
+    "“{name}” was not imported: one of its files cannot be read. Check that it was not moved or deleted.",
+  "code.dict.import-failed.storage-full":
+    "“{name}” was not imported: storage full. Free up some disk space.",
+  "code.dict.unavailable":
+    "Dictionaries are unavailable: their storage cannot be opened. Close other Quinoa windows, then reload the page.",
+  "code.store.not-persisted":
+    "The browser may delete the dictionaries and saved progress when disk space is low. Install the app to help keep them.",
   "code.store.settings-not-saved": "Settings and progress will not be saved.",
   "code.store.state-not-saved.storage-full":
     "The latest change was not saved: storage full. Free up some disk space.",

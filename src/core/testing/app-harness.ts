@@ -1,5 +1,6 @@
 import { createApp, type App } from "../app.ts";
 import type { Report } from "../codes.ts";
+import type { DictionaryRow } from "../dictionaries/dictionaries.ts";
 import type { PickedFile } from "../file-access.ts";
 import { read } from "../observable.ts";
 import type { OpenFailure, PlaybackSession } from "../player.ts";
@@ -10,11 +11,13 @@ import { FINGERPRINT_RULES } from "../video-fingerprint.ts";
 import { FakeAppStorage } from "./fake-app-storage.ts";
 import { FakeCharsetDetector } from "./fake-charset-detector.ts";
 import { FakeClock } from "./fake-clock.ts";
+import { FakeDictionaryStore } from "./fake-dictionary-store.ts";
 import { FakeFileAccess } from "./fake-file-access.ts";
 import { FakeFullscreen } from "./fake-fullscreen.ts";
 import { FakeHasher } from "./fake-hasher.ts";
 import { FakeIdGenerator } from "./fake-id-generator.ts";
 import { FakePlayerEngine, type OpenOutcome } from "./fake-player-engine.ts";
+import { FakeStorageQuota } from "./fake-storage-quota.ts";
 import { FakeTextDecoding } from "./fake-text-decoding.ts";
 import { RecordingLogger } from "./recording-logger.ts";
 import { trackOf, trackOrNullOf } from "./tracks-harness.ts";
@@ -40,6 +43,8 @@ export class AppHarness {
   readonly storage: FakeAppStorage;
   readonly clock: FakeClock;
   readonly idGenerator: FakeIdGenerator;
+  readonly dictionaryStore: FakeDictionaryStore;
+  readonly storageQuota: FakeStorageQuota;
   #reloads = 0;
   readonly #outcomes: OpenOutcome[] = [];
 
@@ -47,8 +52,9 @@ export class AppHarness {
    * Wires the app to the fakes; each engine takes the outcome queued next. A
    * test about a browser without fullscreen gives its own `fullscreen`, and one
    * about translations the types of their sources. A harness on the `storage` of
-   * another one is a later visit of the same user; with its `clock` and
-   * `idGenerator` too, time goes on and no id comes twice. One with a newer rule
+   * another one is a later visit of the same user; with its `dictionaryStore` too,
+   * the imported dictionaries are there, and with its `clock` and `idGenerator`,
+   * time goes on and no id comes twice. One with a newer rule
    * in `fingerprintRules` is a visit after an update of the app.
    */
   constructor({
@@ -58,10 +64,14 @@ export class AppHarness {
     clock = new FakeClock(),
     idGenerator = new FakeIdGenerator(),
     fingerprintRules = FINGERPRINT_RULES,
+    dictionaryStore = new FakeDictionaryStore(),
+    storageQuota = new FakeStorageQuota(),
   }: {
     fullscreen?: FakeFullscreen;
     translationSourceTypes?: readonly TranslationSourceType[];
     storage?: FakeAppStorage;
+    dictionaryStore?: FakeDictionaryStore;
+    storageQuota?: FakeStorageQuota;
     clock?: FakeClock;
     idGenerator?: FakeIdGenerator;
     fingerprintRules?: typeof FINGERPRINT_RULES;
@@ -70,8 +80,12 @@ export class AppHarness {
     this.storage = storage;
     this.clock = clock;
     this.idGenerator = idGenerator;
+    this.dictionaryStore = dictionaryStore;
+    this.storageQuota = storageQuota;
     this.app = createApp(
       {
+        dictionaryStore,
+        storageQuota,
         fullscreen,
         translationSourceTypes,
         storage,
@@ -123,6 +137,11 @@ export class AppHarness {
     return read(this.app.player.openFailure);
   }
 
+  /** The list of the dictionaries. */
+  get dictionaries(): readonly DictionaryRow[] {
+    return read(this.app.dictionaries.list);
+  }
+
   /** The visible Notices without their ids, newest first. */
   get notices(): Report[] {
     return read(this.app.notices.visible).map(
@@ -152,6 +171,13 @@ export class AppHarness {
       files.map((file) => (typeof file === "string" ? namedFile(file) : file)),
     );
     this.app.commands.run({ id: "app.open-file" });
+    await settled();
+  }
+
+  /** Runs the command that imports dictionaries, as `open` runs the Open command. */
+  async importDictionaries(...files: PickedFile[]): Promise<void> {
+    this.fileAccess.nextPick(files);
+    this.app.commands.run({ id: "dict.import" });
     await settled();
   }
 

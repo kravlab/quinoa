@@ -1,0 +1,100 @@
+// What a test of the DictionaryStore contract is given. In a file of its own, so
+// that no part of the contract imports the file that puts the parts together.
+import { expect } from "vitest";
+import type { PickedFile } from "../file-access.ts";
+import {
+  starDictFiles,
+  type StarDictContents,
+} from "../testing/stardict-files.ts";
+import type {
+  DictionaryStore,
+  ImportOptions,
+  StoredDictionary,
+} from "./dictionary-store.ts";
+
+/** A storage without dictionaries, with what the contract needs. */
+export interface DictionaryStoreHarness {
+  /**
+   * Ends the store given before, as closing the page does, and gives a new one on
+   * the same storage, which is not opened yet.
+   */
+  visit(): Promise<DictionaryStore>;
+  /** A file as the FileAccess of the implementation picks it. */
+  pickedFile(name: string, bytes: Uint8Array): PickedFile;
+  /** Such a file that was deleted after the pick. */
+  unreadableFile(name: string): Promise<PickedFile>;
+  /**
+   * Leaves the storage no room for a dictionary of 2 MiB, until the returned
+   * function is called.
+   */
+  fillStorage(): Promise<() => Promise<void>>;
+  /**
+   * Makes the storage refuse the store given last, which is not open yet, until
+   * the returned function is called.
+   */
+  makeUnavailable(): Promise<() => Promise<void>>;
+  /** Frees and removes everything; called after every test. */
+  dispose(): void | Promise<void>;
+}
+
+/** Gives a harness that is disposed of when the test ends. */
+export type StartHarness = () => Promise<DictionaryStoreHarness>;
+
+/** An opened store of a new storage, with its harness. */
+export interface OpenedStore {
+  readonly harness: DictionaryStoreHarness;
+  readonly store: DictionaryStore;
+}
+
+/** Gives such a store, whose harness is disposed of when the test ends. */
+export type StartStore = () => Promise<OpenedStore>;
+
+/** Gives a store that has one imported dictionary, "kept". */
+export async function withKept(open: StartStore): Promise<OpenedStore> {
+  const opened = await open();
+  const files = await pickedFiles(opened.harness);
+  await importStarDict(opened.store, "kept", files);
+  return opened;
+}
+
+/**
+ * Expects that nothing is left of an import "a" that did not succeed, in this
+ * visit and in a later one, and that "kept" of `withKept` is as it was.
+ */
+export async function expectOnlyKept({
+  harness,
+  store,
+}: OpenedStore): Promise<void> {
+  await expect(store.find("a", "primary", "ab")).rejects.toThrow();
+  expect(await store.find("kept", "primary", "ab")).toHaveLength(1);
+  const later = await harness.visit();
+  expect(await later.open()).toEqual([
+    { id: "kept", name: "Small", keyNormalizerVersion: 1 },
+  ]);
+  expect(await later.find("kept", "primary", "ab")).toHaveLength(1);
+}
+
+/** The files of `starDictFiles` as the harness picks them. */
+export function pickedFiles(
+  harness: DictionaryStoreHarness,
+  contents?: StarDictContents,
+): Promise<PickedFile[]> {
+  return Promise.all(
+    starDictFiles(contents).map(async (file) =>
+      harness.pickedFile(file.name, await file.read(0, file.size)),
+    ),
+  );
+}
+
+/** Imports the StarDict dictionary in `files`; by default nothing cancels it. */
+export function importStarDict(
+  store: DictionaryStore,
+  id: string,
+  files: readonly PickedFile[],
+  options: Partial<ImportOptions> = {},
+): Promise<StoredDictionary> {
+  return store.import(
+    { id, format: "stardict", files },
+    { signal: new AbortController().signal, onProgress() {}, ...options },
+  );
+}

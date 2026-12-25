@@ -1,6 +1,7 @@
 // The App settings of the running app (STORE-2): the stored ones once they are
 // there, with what the user changes, each change written at once (STORE-10).
 import type { Clock } from "./clock.ts";
+import type { DictionaryEntries } from "./dictionaries/dictionaries.ts";
 import type { IdGenerator } from "./id-generator.ts";
 import { liveRecord } from "./live-record.ts";
 import { createValue, type Observable } from "./observable.ts";
@@ -17,6 +18,7 @@ const NOTHING_CHOSEN: AppSettings = {
   volume: null,
   muted: DEFAULT_SOUND.muted,
   fontSizePercent: { 1: null, 2: null },
+  dictionaries: [],
 };
 
 /** Whether nobody could hear a difference between the two. */
@@ -38,6 +40,8 @@ export interface AppSettingsController {
   changeSound(change: (sound: Sound) => Partial<Sound>): void;
   /** The size last chosen for each track, for the tracks to come (STORE-2). */
   readonly fontSizes: FontSizeMemory;
+  /** What is kept about each imported dictionary (STORE-2). */
+  readonly dictionaryEntries: DictionaryEntries;
 }
 
 /** The App settings that `saving` has stored, as soon as it has read them. */
@@ -89,7 +93,7 @@ export function createAppSettings({
     else early.push(change);
   };
 
-  void saving.opened.then((storage) => {
+  const arrival = saving.opened.then((storage) => {
     arrived = true;
     const stored = storage?.appSettings;
     if (stored) {
@@ -114,6 +118,15 @@ export function createAppSettings({
         make((current) => ({
           ...current,
           fontSizePercent: { ...current.fontSizePercent, [track]: percent },
+        }));
+      },
+    },
+    dictionaryEntries: {
+      atStart: arrival.then(() => settings.dictionaries),
+      imported(id) {
+        make((current) => ({
+          ...current,
+          dictionaries: [...current.dictionaries, { id, enabled: true }],
         }));
       },
     },

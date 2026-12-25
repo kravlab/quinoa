@@ -7,6 +7,8 @@ docs/
 lefthook.yml
 skills-lock.json
 pnpm-lock.yaml
+# Written by scripts/stardict-fixtures.ts, whose test holds it to its output.
+tests/fixtures/stardict/expected.json
 
 # Build and test output.
 dist/

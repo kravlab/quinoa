@@ -29,6 +29,7 @@ export const BUTTONS = {
   fullscreen: { id: "play.toggle-fullscreen" },
   closePopUp: { id: "pop.close" },
   dictionarySettings: { id: "dict.open-settings" },
+  addDictionaries: { id: "dict.import" },
   closePanel: { id: "app.close-panel" },
 } as const satisfies Readonly<Record<string, CommandCall>>;
 
@@ -95,6 +96,12 @@ export const frameRateCommand = (
   side: FrameRateSide,
   fps: FrameRate | null,
 ): CommandCall => ({ id: "sub.set-frame-rate", args: { track, side, fps } });
+
+/** The command of the Cancel button on the row of a dictionary. */
+export const cancelImportCommand = (dictionary: string): CommandCall => ({
+  id: "dict.cancel-import",
+  args: { dictionary },
+});
 
 /**
  * The commands of the keys, by modifiers and the `code` of the key ("Ctrl+KeyA"),
