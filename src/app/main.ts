@@ -44,6 +44,8 @@ if (missing.length > 0) {
     createEngine: () => new VideoElementEngine(),
     textDecoding: createTextDecoding(),
     charsetDetector: createCharsetDetector(),
+    // The imported dictionary type comes with the import of dictionaries.
+    translationSourceTypes: [],
     fullscreen: createDocumentFullscreen(),
     logger: createConsoleLogger(),
     reloadPage: () => location.reload(),

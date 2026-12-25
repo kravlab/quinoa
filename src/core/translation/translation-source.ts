@@ -1,0 +1,61 @@
+// The seam between core and whatever translates a Word or a sentence (ARCH-16,
+// ARCH-17).
+import type { Report } from "../codes.ts";
+import type { Observable } from "../observable.ts";
+
+/** What a request asks to translate. */
+export type TranslationKind = "word" | "sentence";
+
+/** One thing to translate. */
+export interface TranslationRequest {
+  readonly text: string;
+  readonly kind: TranslationKind;
+  /** The text of the Cue that `text` came from. */
+  readonly context: string;
+}
+
+/** One entry a source has for a request. */
+export interface Article {
+  /** May differ from the text of the request. */
+  readonly headword: string;
+  /** Says how `body` is to be read. */
+  readonly contentType: string;
+  readonly body: string;
+}
+
+/** How a lookup that was not cancelled ends. */
+export type TranslationResult =
+  | { readonly kind: "not-found" }
+  /** The error code with its parameters, which the UI turns into text. */
+  | { readonly kind: "failed"; readonly report: Report }
+  /** `articles` is never empty: a source with none answers "not-found". */
+  | { readonly kind: "found"; readonly articles: readonly Article[] };
+
+/** One configured place a translation comes from. */
+export interface TranslationSource {
+  /** Unique among all sources, and stable. */
+  readonly id: string;
+  /** The title of its Tab. */
+  readonly name: string;
+  readonly translates: readonly TranslationKind[];
+  /**
+   * The result appears inside the Tab, or behind a button that opens a URL in a
+   * new browser tab.
+   */
+  readonly shownIn: "tab" | "browser-tab";
+  /**
+   * Rejects with `signal.reason` when `signal` fires, also if it already has
+   * (ARCH-23), and otherwise only for a bug: an expected failure is a result.
+   */
+  lookUp(
+    request: TranslationRequest,
+    signal: AbortSignal,
+  ): Promise<TranslationResult>;
+}
+
+/** One kind of Translation source, such as the imported dictionary. */
+export interface TranslationSourceType {
+  readonly id: string;
+  /** The configured sources of this type, in the order of their Tabs. */
+  readonly sources: Observable<readonly TranslationSource[]>;
+}

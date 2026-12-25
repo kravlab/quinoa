@@ -124,6 +124,18 @@ describe("FakePlayerEngine", () => {
     });
   });
 
+  it("stops a playing video further on once told to, and not a paused one", async () => {
+    const engine = new FakePlayerEngine();
+    await engine.open(file, new AbortController().signal);
+    await engine.play();
+    engine.pauseLate(300);
+
+    engine.pause();
+    engine.pause();
+
+    expect(read(engine.playback)).toMatchObject({ timeMs: 300, paused: true });
+  });
+
   it("gives up a pending opening when the signal fires", async () => {
     const engine = new FakePlayerEngine("pending");
     const controller = new AbortController();

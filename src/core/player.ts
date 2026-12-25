@@ -16,6 +16,7 @@ import type { Reporter } from "./reporter.ts";
 import { DEFAULT_SOUND, type Sound } from "./sound.ts";
 import type { SubtitleDecoding } from "./subtitles/decoding.ts";
 import { findSameNameSrt } from "./subtitles/same-name.ts";
+import type { TranslationSourceType } from "./translation/translation-source.ts";
 import { isVideoFile } from "./video-files.ts";
 
 export type { PlaybackSession };
@@ -54,11 +55,13 @@ export interface PlayerController {
 export function createPlayer({
   createEngine,
   subtitleDecoding,
+  translationSourceTypes,
   reporter,
   notices,
 }: {
   createEngine: (file: PickedFile) => PlayerEngine;
   subtitleDecoding: SubtitleDecoding;
+  translationSourceTypes: readonly TranslationSourceType[];
   reporter: Reporter;
   notices: Notices;
 }): PlayerController {
@@ -109,6 +112,7 @@ export function createPlayer({
           // changed while the video loaded.
           sound,
           subtitleDecoding,
+          translationSourceTypes,
           reporter,
           notices,
         });

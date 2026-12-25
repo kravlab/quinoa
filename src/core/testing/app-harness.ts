@@ -5,6 +5,7 @@ import { read } from "../observable.ts";
 import type { OpenFailure, PlaybackSession } from "../player.ts";
 import type { SubtitleTrack } from "../subtitles/subtitle-track.ts";
 import type { TrackNumber } from "../subtitles/track-number.ts";
+import type { TranslationSourceType } from "../translation/translation-source.ts";
 import { FakeCharsetDetector } from "./fake-charset-detector.ts";
 import { FakeFileAccess } from "./fake-file-access.ts";
 import { FakeFullscreen } from "./fake-fullscreen.ts";
@@ -35,12 +36,20 @@ export class AppHarness {
 
   /**
    * Wires the app to the fakes; each engine takes the outcome queued next. A
-   * test about a browser without fullscreen gives its own `fullscreen`.
+   * test about a browser without fullscreen gives its own `fullscreen`, and one
+   * about translations the types of their sources.
    */
-  constructor({ fullscreen = new FakeFullscreen() } = {}) {
+  constructor({
+    fullscreen = new FakeFullscreen(),
+    translationSourceTypes = [],
+  }: {
+    fullscreen?: FakeFullscreen;
+    translationSourceTypes?: readonly TranslationSourceType[];
+  } = {}) {
     this.fullscreen = fullscreen;
     this.app = createApp({
       fullscreen,
+      translationSourceTypes,
       fileAccess: this.fileAccess,
       textDecoding: this.textDecoding,
       charsetDetector: this.charsetDetector,

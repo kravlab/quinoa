@@ -56,6 +56,7 @@ export class TracksHarness {
         textDecoding: new FakeTextDecoding(),
         charsetDetector: this.charsetDetector,
       },
+      translationSourceTypes: [],
       reporter: createReporter({ logger: this.logger, notices: this.#notices }),
       notices: this.#notices,
     });

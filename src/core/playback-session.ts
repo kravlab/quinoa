@@ -19,6 +19,12 @@ import {
   createSessionTracks,
   type SessionTracks,
 } from "./subtitles/session-tracks.ts";
+import {
+  createPopUp,
+  type PopUpControls,
+  type PopUpController,
+} from "./translation/pop-up.ts";
+import type { TranslationSourceType } from "./translation/translation-source.ts";
 
 /** Why the video of a Playback session stopped working (PLAY-19). */
 export type PlaybackFailure = Extract<Report, { code: "play.failed" }>;
@@ -41,6 +47,8 @@ export interface PlaybackSession {
   readonly tracks: SessionTracks["tracks"];
   /** Which Encoding item the user asked for last, to open it (ERR-12). */
   readonly encodingRequest: SessionTracks["encodingRequest"];
+  /** The open Translation pop-up; null while it is closed (POP-7). */
+  readonly popUp: PopUpController["popUp"];
   /** Shows the picture in `container`, or moves it there (ARCH-10). */
   showIn(container: EngineContainer): void;
 }
@@ -72,6 +80,7 @@ export interface PlaybackSessionControls {
   retry(): Promise<void>;
   /** What can be done with each Subtitle track; nothing once it is closed. */
   readonly trackPlaces: SessionTracks["trackPlaces"];
+  readonly popUp: PopUpControls;
 }
 
 /** A Playback session as the player, which owns it, sees it. */
@@ -92,6 +101,7 @@ export function createPlaybackSession({
   createEngine,
   sound,
   subtitleDecoding,
+  translationSourceTypes,
   reporter,
   notices,
 }: {
@@ -101,6 +111,7 @@ export function createPlaybackSession({
   /** The volume and mute, which belong to the app. */
   sound: Observable<Sound>;
   subtitleDecoding: SubtitleDecoding;
+  translationSourceTypes: readonly TranslationSourceType[];
   reporter: Reporter;
   notices: Notices;
 }): PlaybackSessionController {
@@ -129,6 +140,7 @@ export function createPlaybackSession({
    * alone: only the position the session reports moves, for Retry (PLAY-24).
    */
   const seekTo = (ms: number) => {
+    popUp.abandon();
     const { durationMs } = playback.get();
     const timeMs = Math.max(0, Math.min(ms, durationMs ?? Infinity));
     if (!failure.get()) return engine.seekTo(timeMs);
@@ -177,6 +189,18 @@ export function createPlaybackSession({
     reporter,
     notices,
   });
+  const popUp = createPopUp({
+    playback,
+    tracks: sessionTracks.tracks,
+    sourceTypes: translationSourceTypes,
+    reporter,
+    // Not the user's seek, which closes the pop-up (POP-8).
+    pauseAt(timeMs) {
+      engine.pause();
+      engine.seekTo(timeMs);
+    },
+    resume: () => engine.play(),
+  });
 
   return {
     session: {
@@ -186,6 +210,7 @@ export function createPlaybackSession({
       failure,
       tracks: sessionTracks.tracks,
       encodingRequest: sessionTracks.encodingRequest,
+      popUp: popUp.popUp,
       showIn(next) {
         container = next;
         engine.showIn(next);
@@ -194,10 +219,12 @@ export function createPlaybackSession({
     toggle() {
       // A broken engine cannot play; Retry comes first (PLAY-24).
       if (failure.get()) return;
+      popUp.abandon();
       if (playback.get().paused) return engine.play();
       engine.pause();
     },
     stop() {
+      popUp.abandon();
       if (!failure.get()) engine.pause();
       seekTo(0);
     },
@@ -219,8 +246,11 @@ export function createPlaybackSession({
       }
     },
     trackPlaces: sessionTracks.trackPlaces,
+    popUp,
     close() {
       retrying?.abort(new Superseded());
+      // Before the tracks: a Word that goes with its track plays the video on.
+      popUp.abandon();
       sessionTracks.close();
       unfollow();
       unfollowSound();

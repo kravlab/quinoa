@@ -3,6 +3,7 @@
 import type { Speed } from "./speed.ts";
 import type { Encoding } from "./subtitles/encodings.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
+import type { ClickedWord } from "./subtitles/words.ts";
 
 /** The arguments of each command; undefined for a command that takes none. */
 export interface CommandArgs {
@@ -18,6 +19,7 @@ export interface CommandArgs {
   "play.toggle-fullscreen": undefined;
   "play.retry": undefined;
   "app.escape": undefined;
+  "app.close-panel": undefined;
   "app.open-file": undefined;
   "app.reload": undefined;
   "sub.pick-file": { readonly track: TrackNumber };
@@ -32,6 +34,9 @@ export interface CommandArgs {
     readonly encoding: Encoding | "auto";
   };
   "sub.open-encoding": { readonly track: TrackNumber };
+  "pop.open": { readonly word: ClickedWord };
+  "pop.close": undefined;
+  "dict.open-settings": undefined;
 }
 
 /** The id of a command, `<area>.<kebab-name>` (UI-10). */

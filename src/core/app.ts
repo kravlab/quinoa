@@ -5,13 +5,14 @@ import type { FileAccess, PickedFile } from "./file-access.ts";
 import type { Fullscreen } from "./fullscreen.ts";
 import type { Logger } from "./logger.ts";
 import { createNotices, type Notice } from "./notices.ts";
-import { read, type Observable } from "./observable.ts";
+import { createValue, read, type Observable } from "./observable.ts";
 import type { PlayerEngine } from "./player-engine.ts";
 import { createPlayer, type Player } from "./player.ts";
 import { createReporter } from "./reporter.ts";
 import { setVolume, stepVolume, toggleMute } from "./sound.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 import type { TextDecoding } from "./text-decoding.ts";
+import type { TranslationSourceType } from "./translation/translation-source.ts";
 
 /** What core needs from outside. */
 export interface AppDependencies {
@@ -22,11 +23,16 @@ export interface AppDependencies {
   readonly textDecoding: TextDecoding;
   /** Guesses the encoding of a subtitle file (ARCH-15). */
   readonly charsetDetector: CharsetDetector;
+  /** The registry of ARCH-16, in the order of the Tabs. */
+  readonly translationSourceTypes: readonly TranslationSourceType[];
   readonly fullscreen: Fullscreen;
   readonly logger: Logger;
   /** Loads the app anew, which drops all of its state. */
   reloadPage(): void;
 }
+
+/** A panel over the video: the dictionary settings. */
+export type PanelId = "dictionaries";
 
 /** Everything the UI reads and does goes through this (ARCH-7). */
 export interface App {
@@ -34,6 +40,8 @@ export interface App {
   readonly player: Player;
   /** What the UI may read of it: entering and leaving go through commands. */
   readonly fullscreen: Pick<Fullscreen, "available" | "active">;
+  /** The panel open over the video (UI-9); null while there is none. */
+  readonly openPanel: Observable<PanelId | null>;
   readonly notices: {
     readonly visible: Observable<readonly Notice[]>;
     /** Removes the Notice the user closed; an unknown id changes nothing. */
@@ -52,6 +60,7 @@ export function createApp(dependencies: AppDependencies): App {
   const { player, open, current, changeSound } = createPlayer({
     createEngine: (file) => dependencies.createEngine(file),
     subtitleDecoding: { textDecoding, charsetDetector },
+    translationSourceTypes: dependencies.translationSourceTypes,
     reporter,
     notices,
   });
@@ -59,6 +68,10 @@ export function createApp(dependencies: AppDependencies): App {
   /** Reports a failure without a typed code (ERR-14). */
   const reportUnexpectedError = (cause: unknown) =>
     reporter.report({ code: "app.unexpected-error", params: {} }, cause);
+
+  const openPanel = createValue<PanelId | null>(null);
+  /** Closes the panel, whichever is open. */
+  const closePanel = () => openPanel.set(null);
 
   let dialogOpen = false;
   /**
@@ -106,9 +119,14 @@ export function createApp(dependencies: AppDependencies): App {
           ? fullscreen.leave()
           : fullscreen.enter();
       },
-      // Closing what lies over the video will come before this (PLAY-16).
-      "app.escape": () =>
-        read(fullscreen.active) ? fullscreen.leave() : undefined,
+      // One press does only the first of these that there is to do (PLAY-16).
+      "app.escape": () => {
+        const popUp = current()?.popUp;
+        if (popUp?.isOpen()) return popUp.close();
+        if (read(openPanel)) return closePanel();
+        if (read(fullscreen.active)) return fullscreen.leave();
+      },
+      "app.close-panel": closePanel,
       "app.open-file": openFile,
       "app.reload": () => dependencies.reloadPage(),
       "sub.pick-file": ({ track }) => {
@@ -128,6 +146,12 @@ export function createApp(dependencies: AppDependencies): App {
       "sub.set-encoding": ({ track, encoding }) =>
         placeOf(track)?.setEncoding(encoding),
       "sub.open-encoding": ({ track }) => placeOf(track)?.openEncoding(),
+      "pop.open": ({ word }) => current()?.popUp.open(word),
+      "pop.close": () => current()?.popUp.close(),
+      "dict.open-settings": () => {
+        current()?.popUp.abandon();
+        openPanel.set("dictionaries");
+      },
     },
     {
       started: () => {
@@ -149,6 +173,7 @@ export function createApp(dependencies: AppDependencies): App {
       available: fullscreen.available,
       active: fullscreen.active,
     },
+    openPanel,
     notices,
     reportUnexpectedError,
   };

@@ -22,6 +22,7 @@ function handlers(own: Partial<CommandHandlers> = {}): CommandHandlers {
     "play.toggle-fullscreen": () => {},
     "play.retry": () => {},
     "app.escape": () => {},
+    "app.close-panel": () => {},
     "app.open-file": () => {},
     "app.reload": () => {},
     "sub.pick-file": () => {},
@@ -30,6 +31,9 @@ function handlers(own: Partial<CommandHandlers> = {}): CommandHandlers {
     "sub.set-font-size": () => {},
     "sub.set-encoding": () => {},
     "sub.open-encoding": () => {},
+    "pop.open": () => {},
+    "pop.close": () => {},
+    "dict.open-settings": () => {},
     ...own,
   };
 }

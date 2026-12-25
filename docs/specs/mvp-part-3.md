@@ -204,7 +204,7 @@ Rationale: [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-me
 
 ## Appendix B: command catalog and key bindings
 
-Each command has a name that describes it, an id with arguments (UI-10) and, where used, a desktop key. Arguments in braces are fixed by the binding tables (UI-6), except those that name a value given by the control (the slider, a menu choice, the row of a dictionary or a Tab). Desktop keys are the fixed defaults of PLAY-15. Each is a physical key, named by what it types on a US keyboard, so that it keeps its place in every keyboard layout, also one without Latin letters. "Panel" means a control panel or menu control in both UIs unless stated.
+Each command has a name that describes it, an id with arguments (UI-10) and, where used, a desktop key. Arguments in braces are fixed by the binding tables (UI-6), except those that name a value given by the control (the slider, a menu choice, the clicked Word, the row of a dictionary or a Tab). Desktop keys are the fixed defaults of PLAY-15. Each is a physical key, named by what it types on a US keyboard, so that it keeps its place in every keyboard layout, also one without Latin letters. "Panel" means a control panel or menu control in both UIs unless stated.
 
 | Command | Id and arguments | Desktop key | Panel or menu |
 |---|---|---|---|
@@ -222,6 +222,7 @@ Each command has a name that describes it, an id with arguments (UI-10) and, whe
 | Mute | `play.toggle-mute` | M | Mute button |
 | Fullscreen | `play.toggle-fullscreen` | F | Fullscreen button |
 | Close pop-up, otherwise close the open panel, otherwise leave fullscreen (PLAY-16) | `app.escape` | Esc | none |
+| Open the Translation pop-up for a Word | `pop.open` `{word}` with the clicked Word: its track, its Cue and its place in the text of the Cue | none | None: a click (desktop UI) or a tap (mobile UI) on the Word, handled by the subtitle layer (UI-5) |
 | Close the Translation pop-up | `pop.close` | none | Close button, click outside (desktop UI); tap outside, swipe down, system Back (mobile UI) |
 | Show/hide Track 1 | `sub.toggle-visible` `{track: 1}` | 1 | Subtitles menu |
 | Show/hide Track 2 | `sub.toggle-visible` `{track: 2}` | 2 | Subtitles menu |

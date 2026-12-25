@@ -16,8 +16,10 @@ This file continues [mvp.md](mvp.md) and holds sections 7 to 11. It is followed 
 
 ### Opening and playback
 
-- **POP-7** A click on a Word MUST pause the video and open the Translation pop-up for it. The pop-up MUST open also when no dictionary has the Word.
-- **POP-8** Closing the pop-up MUST resume playback only if the video was playing at the moment of the first click. A click on another Word while the pop-up is open MUST replace its content, cancel the running lookups (ARCH-17) and keep the original "was playing" state. When the user presses play or seeks while the pop-up is open, the pop-up MUST close and playback MUST NOT resume automatically.
+- **POP-7** A click on a Word MUST pause the video and open the Translation pop-up for it. After the pause the video MUST stand at the time of the click. The pop-up MUST open also when no dictionary has the Word.
+- **POP-8** Closing the pop-up MUST resume playback only if the video was playing at the moment of the first click. A click on another Word while the pop-up is open MUST replace its content, cancel the running lookups (ARCH-17) and keep the original "was playing" state. When the user presses play or seeks while the pop-up is open, the pop-up MUST close and playback MUST NOT resume automatically. Stop counts as a seek, and playback started by a media key counts as pressing play.
+- **POP-23** When the clicked Word is no longer on the screen while the pop-up is open, because its Subtitle track was hidden, unloaded, replaced or read in another encoding or because its Cue is no longer an Active Cue, the pop-up MUST close and playback MUST resume as POP-8 states. When the user's play or seek took the Word off the screen, playback MUST NOT resume (POP-8).
+- **POP-24** Opening the dictionary settings from the pop-up, with its "connect a dictionary" button (POP-12) or its "Dictionary settings" button (POP-21), MUST close the pop-up and leave the video paused.
 - **POP-9** In the mobile UI a tap on a Word MUST be the click; there is no long press.
 
 ### Tabs
@@ -40,9 +42,9 @@ This file continues [mvp.md](mvp.md) and holds sections 7 to 11. It is followed 
 ### Desktop pop-up
 
 - **POP-15** In the desktop UI, the Word under the pointer MUST be highlighted (no hover tooltip), and the clicked Word MUST stay highlighted while the pop-up is open.
-- **POP-16** The desktop pop-up MUST be a panel anchored to the clicked Word, inside the video area, with a bounded size, a scrolling article and Tabs on top: above the line of its Cue for a Word of Track 1, below its line (towards the centre of the video) for a Word of Track 2. A click on another Word, also of the other track, MUST move it to that Word.
-- **POP-22** The desktop panel MUST be as wide as min(400 px, 90% of the video area width). Its height MUST fit its content, but be at most 50% of the video area height and at most the space between the Cue's line and the area's edge on the side where the panel opens (POP-16). The article MUST scroll, and the panel MUST shift horizontally to stay inside the area.
-- **POP-17** The desktop pop-up MUST close on Esc (PLAY-16), a click outside it, and its close button.
+- **POP-16** The desktop pop-up MUST be a panel anchored to the clicked Word, inside the video area, with a bounded size, a scrolling article and Tabs on top: above its Cue for a Word of Track 1, below its Cue (towards the centre of the video) for a Word of Track 2. A Cue of several lines counts as a whole, so the panel never covers its text. A click on another Word, also of the other track, MUST move it to that Word.
+- **POP-22** The desktop panel MUST be as wide as min(400 px, 90% of the video area width). Its height MUST fit its content, but be at most 50% of the video area height and at most the space between the Cue and the area's edge on the side where the panel opens (POP-16). The article MUST scroll, and the panel MUST shift horizontally to stay inside the area.
+- **POP-17** The desktop pop-up MUST close on Esc (PLAY-16), a click outside it, and its close button. A click on a button of the control panel MUST first run the command of the button and then close the pop-up.
 
 ### Mobile pop-up
 
@@ -206,7 +208,7 @@ Rationale: [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-me
 - **UI-2** At startup the composition root MUST pick the mobile UI when the primary pointer is coarse (`pointer: coarse`) and the desktop UI otherwise, unless the UI choice of the App settings (STORE-2) is desktop or mobile.
 - **UI-3** The settings MUST offer the UI choice Auto, Desktop and Mobile.
 - **UI-4** The About view MUST show the build version (BUILD-23); the items of the app menu are those of UI-9.
-- **UI-9** In both UIs the control panel MUST have an Open button, and the empty video area an "Open file" button. In both UIs the control panel, and a corner of the empty video area, MUST have an app menu button; the app menu MUST have the items Open file, Dictionaries (the dictionary settings), Settings (the UI choice of UI-3), Install (BUILD-19) and About (UI-4). The dictionary settings MUST be a panel over the video in the desktop UI and a full-screen view with Back in the mobile UI; opening them MUST NOT pause the video or close the Playback session.
+- **UI-9** In both UIs the control panel MUST have an Open button, and the empty video area an "Open file" button. In both UIs the control panel, and a corner of the empty video area, MUST have an app menu button; the app menu MUST have the items Open file, Dictionaries (the dictionary settings), Settings (the UI choice of UI-3), Install (BUILD-19) and About (UI-4). The dictionary settings MUST be a panel over the video, at its left edge, in the desktop UI and a full-screen view with Back in the mobile UI; opening them MUST NOT pause the video or close the Playback session.
 - **UI-5** Both UIs MUST bind panel buttons and keys to commands by command id (UI-8); a click or tap on a Word is handled by the subtitle layer, not by a binding.
 - **UI-6** Bindings MUST be data: one table from input event to command id for the desktop UI and one for the mobile UI, resolved in `ui/desktop` and `ui/mobile`. In the MVP the tables are the fixed defaults of Appendix B and MUST NOT be editable or persisted.
 - **UI-7** Every UI string MUST come from a message catalog in `ui/shared`, by key with parameters, never from markup. The MVP MUST ship English only, with no language switch.

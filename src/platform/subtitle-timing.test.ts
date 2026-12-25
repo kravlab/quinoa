@@ -63,6 +63,7 @@ async function openClip() {
     createEngine: () => engine,
     textDecoding: createTextDecoding(),
     charsetDetector: createCharsetDetector(),
+    translationSourceTypes: [],
     fullscreen: new FakeFullscreen(),
     logger,
     reloadPage: () => {},

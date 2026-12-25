@@ -56,6 +56,8 @@ export class FakePlayerEngine implements PlayerEngine {
   #closed = false;
   /** Why `play` is refused; null while it is not. */
   #refusal: { readonly cause: unknown } | null = null;
+  /** How far `pause` lets a playing video go on. */
+  #lateByMs = 0;
 
   /** Opens any file with `outcome`, or with what it gives for the file. */
   constructor(
@@ -122,9 +124,19 @@ export class FakePlayerEngine implements PlayerEngine {
     return Promise.resolve();
   }
 
+  /**
+   * Makes every later `pause` stop a playing video `ms` further on, as a browser
+   * may have gone on since its last report.
+   */
+  pauseLate(ms: number): void {
+    this.#lateByMs = ms;
+  }
+
   /** Makes `advance` do nothing. */
   pause(): void {
-    this.#report({ paused: true });
+    const { timeMs, paused } = this.#playback.get();
+    if (paused) return;
+    this.#report({ timeMs: timeMs + this.#lateByMs, paused: true });
   }
 
   /** Moves at once, also while paused. */
