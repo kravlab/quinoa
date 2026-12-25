@@ -1,29 +1,71 @@
 <!--
 @component The Active Cues of one Subtitle track over the picture of the video,
-drawn as text only, never as markup (ARCH-10, SUB-35, SUB-36, SUB-41). Its
-parent fills the video area and is a size container, which it measures.
+drawn as text only, never as markup (ARCH-10, SUB-35, SUB-36, SUB-41). A click
+on a Word opens the Translation pop-up for it (POP-7). Its parent fills the
+video area and is a size container, which it measures.
 -->
 <script lang="ts">
+  import type { Commands } from "../../core/commands.ts";
   import type { PictureSize } from "../../core/player-engine.ts";
+  import type { Cue, StyledRun } from "../../core/subtitles/model.ts";
   import type { SubtitleTrack } from "../../core/subtitles/subtitle-track.ts";
   import type { TrackNumber } from "../../core/subtitles/track-number.ts";
+  import {
+    splitWords,
+    type ClickedWord,
+    type CueWord,
+  } from "../../core/subtitles/words.ts";
 
   let {
     number,
     track,
     pictureSize,
     covered,
+    commands,
+    clicked,
   }: {
     number: TrackNumber;
     track: SubtitleTrack;
     pictureSize: PictureSize;
     /** How much of the video area something covers at the edge, in CSS px. */
     covered: number;
+    commands: Commands;
+    /** The Word of either track that the Translation pop-up is open for. */
+    clicked: ClickedWord | undefined;
   } = $props();
   const visible = $derived(track.visible);
   const activeCues = $derived(track.activeCues);
   const fontSizePercent = $derived(track.fontSizePercent);
+
+  /** Whether the Translation pop-up is open for this Word of `cue` (POP-15). */
+  const isClicked = (cue: Cue, word: CueWord) =>
+    clicked?.track === number &&
+    clicked.cue === cue &&
+    clicked.word.start === word.start;
+
+  /** Opens the Translation pop-up for a clicked Word of `cue`. */
+  function open(cue: Cue, word: CueWord) {
+    commands.run({
+      id: "pop.open",
+      args: { word: { track: number, cue, word } },
+    });
+  }
 </script>
+
+<!-- Runs of one style each. No space may come between two of them: it would be
+     text of the Cue. -->
+{#snippet styled(runs: readonly StyledRun[])}
+  {#each runs as run (run)}<span
+      class={{
+        italic: run.italic,
+        bold: run.bold,
+        underline: run.underline,
+      }}
+      style:color={run.colour}
+    >
+      {run.text}
+    </span>{/each}
+{/snippet}
 
 <!-- A hidden track draws nothing; its list stays current meanwhile (SUB-27).
      Track 1 is at the bottom and Track 2 at the top, not settable (SUB-34). -->
@@ -37,16 +79,16 @@ parent fills the video area and is a size container, which it measures.
   >
     {#each $activeCues as cue (cue)}
       <p>
-        {#each cue.runs as run (run)}<span
-            class={{
-              italic: run.italic,
-              bold: run.bold,
-              underline: run.underline,
-            }}
-            style:color={run.colour}
-          >
-            {run.text}
-          </span>{/each}
+        {#each splitWords(cue) as { word, runs } (runs)}{#if word}
+            <!-- Words are not reachable by keyboard in the MVP, so they have no
+                 role, tabindex or key handler. -->
+            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+            <span
+              class={["word", { clicked: isClicked(cue, word) }]}
+              onclick={() => open(cue, word)}
+            >
+              {@render styled(runs)}
+            </span>{:else}{@render styled(runs)}{/if}{/each}
       </p>
     {/each}
   </div>
@@ -67,6 +109,8 @@ parent fills the video area and is a size container, which it measures.
       (100cqh - var(--picture-height)) / 2 + var(--picture-height) * 0.05,
       var(--covered) + 0.08em
     );
+    /* The translucent background behind a highlighted Word (SUB-41). */
+    --highlight: rgb(255 255 255 / 0.3);
 
     position: absolute;
     left: calc((100cqw - var(--picture-width) * 0.9) / 2);
@@ -112,6 +156,39 @@ parent fills the video area and is a size container, which it measures.
     /* The line breaks of the text are breaks on the screen; a space where a
        line wraps takes no room. */
     white-space: pre-line;
+  }
+
+  /* Only Words take the pointer; the rest of the layer leaves it to the
+     picture. */
+  .word {
+    pointer-events: auto;
+    /* A double click is two clicks on the Word, not a selection of it. */
+    user-select: none;
+  }
+
+  /* `:where` keeps the weight low, so that a UI that hides the pointer wins. */
+  :where(.word) {
+    cursor: pointer;
+  }
+
+  /* The highlight of SUB-41, behind the whole Word, across its style runs. The
+     anchors are for the desktop Translation pop-up, which lies beside the Cue
+     and at the Word (POP-16). */
+  .clicked {
+    background-color: var(--highlight);
+    anchor-name: --clicked-word;
+  }
+
+  p:has(> .clicked) {
+    anchor-name: --clicked-cue;
+  }
+
+  /* The same for the Word under the pointer (POP-15). Where nothing can hover,
+     a tap would leave it behind. */
+  @media (hover: hover) {
+    .word:hover {
+      background-color: var(--highlight);
+    }
   }
 
   .italic {

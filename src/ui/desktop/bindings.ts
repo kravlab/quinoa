@@ -19,6 +19,9 @@ export const BUTTONS = {
   seekForward: { id: "play.seek-step", args: { ms: 5_000 } },
   mute: { id: "play.toggle-mute" },
   fullscreen: { id: "play.toggle-fullscreen" },
+  closePopUp: { id: "pop.close" },
+  dictionarySettings: { id: "dict.open-settings" },
+  closePanel: { id: "app.close-panel" },
 } as const satisfies Readonly<Record<string, CommandCall>>;
 
 /** The command of the time slider, which gives the time it is set to. */

@@ -23,7 +23,10 @@ async function renderLayer(srt: string, pictureSize?: PictureSize | null) {
   }
   await harness.open("a.mp4", srtFile("a.srt", srt));
   const playbackSession = harness.playbackSession!;
-  const screen = await render(SubtitleLayer, { playbackSession });
+  const screen = await render(SubtitleLayer, {
+    playbackSession,
+    commands: harness.app.commands,
+  });
   harness.engine.seekTo(1_500);
   return { harness, screen };
 }
@@ -187,9 +190,14 @@ function colourOfName(name: string): string {
   return color;
 }
 
+/** The runs of the first Cue: the spans in it that hold no other, as a Word does. */
+const runsOfFirstCue = () => [
+  ...cueBlocks()[0]!.querySelectorAll("span:not(:has(span))"),
+];
+
 /** How each run of the first Cue looks, by its text. */
 function runStyles(): Record<string, string[]> {
-  const runs = [...cueBlocks()[0]!.querySelectorAll("span")];
+  const runs = runsOfFirstCue();
   return Object.fromEntries(
     runs.map((run) => {
       const { fontStyle, fontWeight, textDecorationLine, color } =
@@ -268,7 +276,7 @@ describe("the style of Track 1", () => {
     await renderLayer(block(1, 2, lines.join("\n")));
     await expect.poll(cueBlocks).toHaveLength(1);
 
-    const drawn = [...cueBlocks()[0]!.querySelectorAll("span")]
+    const drawn = runsOfFirstCue()
       .filter((run) => run.textContent.trim() !== "")
       .map((run) => [run.textContent, getComputedStyle(run).color]);
 

@@ -15,6 +15,7 @@ import {
 } from "../shared/testing/cues.ts";
 import { panelShown, pass, useFakeTime } from "./testing/hiding-panel.ts";
 import { panelElement } from "./testing/locators.ts";
+import { measured } from "./testing/looks.ts";
 import { renderDesktop } from "./testing/render-desktop.ts";
 
 /** The desktop UI with a video open whose Track 1 holds `srt`, at 1.5 s of it. */
@@ -40,17 +41,6 @@ describe("the subtitles of the desktop UI", () => {
     await expect.poll(cueTexts).toEqual(["Other"]);
   });
 });
-
-/**
- * Lets the size of the panel be observed, which happens once a frame, and the UI
- * follow. Frames go on while the time of the tests is fake.
- */
-async function measured(): Promise<void> {
-  await new Promise((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(resolve)),
-  );
-  await tick();
-}
 
 /** Where the panel begins, from the top of the window. */
 const topOfPanel = () => panelElement().getBoundingClientRect().top;
@@ -98,6 +88,36 @@ describe("Track 1 and the control panel (PLAY-11)", () => {
     expect(topOfPanel()).toBeLessThan(261);
     // The outline of the 9 px font.
     expect(gapAbovePanel()).toBeCloseTo(0.72, 0);
+  });
+});
+
+describe("a Word while the panel is hidden (PLAY-10)", () => {
+  useFakeTime();
+
+  /** The cursors of the elements that the text of the Cue is made of. */
+  const cursors = () => [
+    ...new Set(
+      [...cueBlocks()[0]!.querySelectorAll("*")].map(
+        (element) => getComputedStyle(element).cursor,
+      ),
+    ),
+  ];
+
+  it("has no pointer either, and the hand again with the panel", async () => {
+    await page.viewport(800, 450);
+    const harness = await renderWithTrack();
+    await expect.poll(cueTexts).toEqual(["Hello"]);
+    expect(cursors()).toEqual(["pointer"]);
+
+    await harness.engine.play();
+    await tick();
+    await pass(3_000);
+    expect(panelShown()).toBe(false);
+    expect(cursors()).toEqual(["none"]);
+
+    harness.engine.pause();
+    await tick();
+    expect(cursors()).toEqual(["pointer"]);
   });
 });
 
@@ -183,9 +203,10 @@ describe("Track 2 and the Notices (ERR-8)", () => {
 const WALL_OF_TEXT = `1\n00:00:01,000 --> 00:00:02,000\n${"word ".repeat(400)}\n`;
 
 describe("Track 1 among what lies over the picture", () => {
-  it("leaves the pointer to the picture", async () => {
+  it("leaves the pointer to the picture off its Words", async () => {
     await page.viewport(800, 450);
-    await renderWithTrack();
+    await renderWithTrack("1\n00:00:01,000 --> 00:00:02,000\n1999 ... !\n");
+    await expect.poll(cueTexts).toEqual(["1999 ... !"]);
     await measured();
 
     const hit = document.elementFromPoint(...centreOf(cueBlocks()[0]!));

@@ -65,6 +65,16 @@ const messages = {
   "panel.position": "Playback position",
   "panel.times": "{time} / {duration}",
   "notice.close": "Close",
+  // The Translation pop-up.
+  "pop-up.close": "Close",
+  "pop-up.no-dictionary": "No dictionary is connected",
+  "pop-up.connect-dictionary": "Connect a dictionary",
+  "pop-up.tabs": "Dictionaries",
+  "pop-up.looking-up": "Looking up…",
+  "pop-up.not-found": "Not found",
+  // The dictionary settings.
+  "dictionaries.title": "Dictionaries",
+  "dictionaries.close": "Close",
   // What stands between the items of a list inside a text.
   "list.separator": ", ",
   // The times of the panel, as assistive technology reads them.

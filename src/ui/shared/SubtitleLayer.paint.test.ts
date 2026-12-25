@@ -43,7 +43,10 @@ it("paints an underline in the colour of its run, not covered by the outline", a
   const srt = `1\n00:00:01,000 --> 00:00:02,000\n${text}\n`;
   await harness.open("a.mp4", srtFile("a.srt", srt));
   harness.engine.seekTo(1_500);
-  await render(SubtitleLayer, { playbackSession: harness.playbackSession! });
+  await render(SubtitleLayer, {
+    playbackSession: harness.playbackSession!,
+    commands: harness.app.commands,
+  });
 
   await expect.poll(async () => greenBands(await screenPixels())).toBe(2);
 });

@@ -35,7 +35,10 @@ async function renderTracks(
   await harness.open("a.mp4", srtFile("a.srt", srtText(one)));
   await harness.pickFile(2, srtFile("b.srt", srtText(two)));
   const playbackSession = harness.playbackSession!;
-  const screen = await render(SubtitleLayer, { playbackSession });
+  const screen = await render(SubtitleLayer, {
+    playbackSession,
+    commands: harness.app.commands,
+  });
   harness.engine.seekTo(1_500);
   return { harness, screen };
 }

@@ -1,4 +1,16 @@
 // What the tests about the layout and the colours of the desktop UI measure.
+import { tick } from "svelte";
+
+/**
+ * Lets the sizes that the UI follows be observed, which happens once a frame, and
+ * the UI follow. Frames go on while the time of the tests is fake.
+ */
+export async function measured(): Promise<void> {
+  await new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve)),
+  );
+  await tick();
+}
 
 /** Whether the pointer would hit `element` where it is, once scrolled to. */
 export function reachable(element: Element): boolean {

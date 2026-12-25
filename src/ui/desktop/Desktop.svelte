@@ -5,12 +5,14 @@
   import SubtitleLayer from "../shared/SubtitleLayer.svelte";
   import { commandOfKey, repeatsWhileHeld } from "./bindings.ts";
   import ControlPanel from "./ControlPanel.svelte";
+  import DictionarySettings from "./DictionarySettings.svelte";
   import EmptyArea from "./EmptyArea.svelte";
   import Notice from "./Notice.svelte";
   import { PanelVisibility } from "./panel-visibility.svelte.ts";
   import Picture from "./Picture.svelte";
   import PlaybackFailure from "./PlaybackFailure.svelte";
   import { SubtitlesMenuState } from "./subtitles-menu.svelte.ts";
+  import TranslationPopUp from "./TranslationPopUp.svelte";
 
   let { app }: { app: App } = $props();
   const playbackSession = $derived(app.player.playbackSession);
@@ -19,6 +21,8 @@
   const notices = $derived(app.notices.visible);
   const playback = $derived($playbackSession?.playback);
   const playing = $derived($playback?.paused === false);
+  const popUp = $derived($playbackSession?.popUp);
+  const openPanel = $derived(app.openPanel);
 
   const panel = new PanelVisibility();
   const subtitlesMenu = new SubtitlesMenuState();
@@ -35,9 +39,11 @@
   const coveredTop = $derived(
     $notices.length > 0 ? (noticesSize?.[0]?.blockSize ?? 0) : 0,
   );
-  // A video that is paused, ended or failed keeps its panel (PLAY-10).
+  // A video that is paused, ended or failed keeps its panel, and so does an open
+  // Translation pop-up, also until the browser reports its pause (PLAY-10).
+  const mayHide = $derived(playing && !$popUp);
   $effect(() => {
-    if (playing) return panel.whilePlaying();
+    if (mayHide) return panel.whilePlaying();
   });
   // Opens the Encoding item that core was asked for (ERR-12). What is there
   // when the UI begins to follow a session was asked for before: it is old.
@@ -83,13 +89,20 @@
       <Picture playbackSession={$playbackSession} />
       <SubtitleLayer
         playbackSession={$playbackSession}
+        commands={app.commands}
         {coveredBottom}
         {coveredTop}
       />
+      {#if $popUp}
+        <TranslationPopUp popUp={$popUp} commands={app.commands} />
+      {/if}
     {:else}
       <EmptyArea failure={$openFailure} commands={app.commands} />
     {/if}
   </div>
+  {#if $openPanel === "dictionaries"}
+    <DictionarySettings commands={app.commands} />
+  {/if}
   <!-- What the app has to say, after the picture to lie over it, and above the
        panel, which never covers it. -->
   <div class="messages">
