@@ -220,3 +220,10 @@ skipped. Left out:
 
 `code-review`, `review-feedback`, `code-quality`, `svelte-core-bestpractices`,
 `playwright-best-practices`, `vitest`, `debugging`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `3909edd`
+- Reviewed commit: `f3ea913`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `5213f8c`
