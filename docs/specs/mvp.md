@@ -140,11 +140,11 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 
 - **PLAY-7** Cue navigation MUST follow Track 1, or Track 2 when Track 1 is not loaded or hidden, and MUST work on mapped times (SUB-24, SUB-25). With a reference Cue defined as the Active Cue with the latest start (the last Active Cue in model order) or, when no Cue is active, the last Cue that ended (largest mapped end at or before the current time, ties to the later in model order):
   - "start of the current Cue" MUST seek to the reference Cue, and MUST do nothing when there is none;
-  - "previous Cue" MUST seek to the Cue before the reference Cue in model order;
-  - "next Cue" MUST seek to the first Cue whose mapped start is after the current time;
+  - "previous Cue" MUST seek to the last Cue before the reference Cue in model order whose mapped start is more than 1 ms before the mapped start of the reference Cue, and MUST do nothing when there is none;
+  - "next Cue" MUST seek to the first Cue whose mapped start is after the current time, and MUST do nothing when there is none or when that start is at or past the end of the video (SUB-38);
   - Cues whose mapped end is at or before 0 MUST be skipped;
-  - every seek MUST target the target Cue's mapped start plus 1 ms.
-  Why: a floating-point round trip through `currentTime` in seconds otherwise lands before the Cue.
+  - every seek MUST target the target Cue's mapped start plus 1 ms, or the middle of the Cue when its mapped length is less than 2 ms.
+  Why: a floating-point round trip through `currentTime` in seconds otherwise lands before the Cue, and "previous Cue" would otherwise return to the same place for ever among Cues that start together; a Cue that short would otherwise be over at the time sought.
 
 ### Volume
 
@@ -164,7 +164,7 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 - **PLAY-15** The desktop UI MUST bind the fixed keys of Appendix B; the key table MUST NOT be editable in the MVP.
 - **PLAY-16** Esc MUST close the Translation pop-up when it is open, otherwise close the open panel (the dictionary settings, Settings or the app menu), and otherwise leave fullscreen. Esc MUST NOT close Notices.
 - **PLAY-25** While the Speed menu is open, Up and Down MUST move between its items, Enter MUST choose the item and Esc MUST close only the menu. Space MUST stay play/pause.
-- **PLAY-27** In the Subtitles menu the file dialog of a track MUST take one file, and a track that is not loaded MUST have only the item to pick a file. The font size MUST be changed with - and + buttons, one step each. In the desktop UI the menu MUST go together with the control panel; while its Encoding list is open, Up and Down MUST move between the encodings, Enter MUST choose one and Esc MUST close only the list; otherwise Esc MUST close only the menu. Space MUST stay play/pause.
+- **PLAY-27** In the Subtitles menu the file dialog of a track MUST take one file, and a track that is not loaded MUST have only the item to pick a file. The font size MUST be changed with - and + buttons, one step each. In the desktop UI the menu MUST go together with the control panel; while its Encoding list or a frame rate list is open, Up and Down MUST move between the items of the list, Enter MUST choose one and Esc MUST close only the list; otherwise Esc MUST close only the menu. Space MUST stay play/pause.
 - **PLAY-17** The mobile UI MUST have no gestures on the video; a tap on a Word is a click (POP-9).
 
 ### Engine errors
@@ -259,9 +259,9 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
 
 ### Frame rate correction and Subtitle offset
 
-- **SUB-28** Each Subtitle track MUST have its own Frame rate correction: a source frame rate and a target frame rate, each picked by hand from 23.976, 24, 25, 29.97, 30, 50, 59.94 and 60, where 23.976, 29.97 and 59.94 are exactly 24000/1001, 30000/1001 and 60000/1001. The app MUST NOT read the video's frame rate from the engine.
+- **SUB-28** Each Subtitle track MUST have its own Frame rate correction: a source frame rate and a target frame rate, each picked by hand from 23.976, 24, 25, 29.97, 30, 50, 59.94 and 60, where 23.976, 29.97 and 59.94 are exactly 24000/1001, 30000/1001 and 60000/1001. Each of the two lists MUST have "Not set" first, and the correction MUST act only while both frame rates are picked. The app MUST NOT read the video's frame rate from the engine.
 - **SUB-29** Frame rate correction MUST apply before Subtitle offset; the offset is in video time and MUST NOT change when the frame rate pair changes.
-- **SUB-30** By default Frame rate correction MUST be off (factor 1.0) and Subtitle offset 0.
+- **SUB-30** By default Frame rate correction MUST be off (factor 1.0), with both frame rates not set, and Subtitle offset 0.
 - **SUB-31** Each Subtitle track MUST have its own Subtitle offset, stored in milliseconds, changed in steps of 100 ms, positive showing Cues later, with no range limit. It MUST be shown in seconds with one decimal and a sign (`+1.3 s`).
 - **SUB-32** The SRT file MUST never be rewritten.
   Why: corrections are a time mapping over the kept bytes.

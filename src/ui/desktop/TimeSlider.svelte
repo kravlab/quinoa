@@ -35,8 +35,10 @@
   }
 </script>
 
-<!-- `max` comes before `value`, which the browser limits to it. With a step the
-     arrow keys would move by one; without one they move by 1 % of the video. -->
+<!-- `max` comes before `value`, which the browser limits to it. With `any` as
+     the step the value is not rounded to whole milliseconds, and an arrow key
+     that the app leaves to the browser, as with Shift, moves by 1 % of the video
+     and not by 1 ms. -->
 <input
   type="range"
   min="0"

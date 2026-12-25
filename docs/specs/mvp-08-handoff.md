@@ -74,8 +74,6 @@ article view and the "Dictionary settings" button (10) belong to later tickets.
 - **The click area of a Word** is its inline text box, not the height of the line.
 - **A lookup that fails with `app.unexpected-error`** shows in its Tab and as a Notice.
 - **A dictionary imported while the pop-up is open** adds no Tab (ticket 10).
-- **Cue navigation (ticket 06) must go through `seekTo` of the session,** or the pop-up
-  stays open after it.
 - **`shownIn: "browser-tab"`** is only declared; the seam has no URL for it yet.
 - **Esc in fullscreen** is tested on the fake only, not in a real browser.
 
@@ -120,9 +118,31 @@ and this file written after these runs.
 
 Left out:
 
-- **`gate:test-webkit`: not run,** no WebKit. The task changed none of the files that its
-  six test files import. CI installs WebKit and runs it after a push: check its result;
+- **`gate:test-webkit`: not run,** no WebKit. Its six test files import no changed file;
+  they reach `commands.ts` only through type imports, which do not exist at run time. CI
+  installs WebKit and runs it after a push: check its result;
 - the Svelte autofixer, which the session was not allowed to run; svelte-check is clean.
+
+## Merge with ticket 06
+
+Ticket 06 was pushed to `feat/mvp` while this one was being implemented, from the same
+fixed point, so a merge commit joins them. The work of this ticket alone is in the two
+commits before the merge, `4b22479` and `08b2cce`.
+
+- Five files had conflicts: `app.ts`, `commands.ts`, `commands.test.ts` and
+  `playback-session.ts` of `src/core`, and `Desktop.svelte`. Both sides had added lines
+  in the same place, and all of them were kept.
+- Cue navigation is a seek of the user: it closes the pop-up and plays nothing (POP-8).
+- A Subtitle offset or Frame rate correction that moves the Cue of the Word away closes
+  the pop-up, and playback resumes (POP-23).
+- `src/core/app.pop-up-playback.test.ts` has new tests for both. "Leaves the pop-up open
+  while the Cue is still shown" was not seen failing.
+- The feedback message lies over the pop-up for its 2 s and lets the pointer through. No
+  test covers the two together.
+
+On the merged tree every step of `pnpm gate` but `gate:test-webkit` passed: 1948 tests of
+Vitest, 98.71 % statements and 96.3 % branches; 123 tests of Playwright passed, 55 were
+skipped.
 
 ## Suggested skills for the next session
 

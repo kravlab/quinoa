@@ -72,7 +72,8 @@ describe("the Subtitles menu", () => {
         panelElement().getBoundingClientRect().top,
       );
       const buttons = subtitlesMenu.getByRole("button").elements();
-      expect(buttons).toHaveLength(12);
+      // Eleven in the row of each track.
+      expect(buttons).toHaveLength(22);
       expect(buttons.map(reachable)).toEqual(buttons.map(() => true));
       expect(menu.scrollWidth).toBe(menu.clientWidth);
     },

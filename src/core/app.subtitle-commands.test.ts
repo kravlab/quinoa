@@ -8,12 +8,7 @@ import type { TrackNumber } from "./subtitles/track-number.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { playbackSessionOf, withVideo } from "./testing/open-video.ts";
 import { srtFile } from "./testing/srt-file.ts";
-
-/** Each track with the one that a command for it leaves alone. */
-const TRACKS = [
-  { track: 1, other: 2 },
-  { track: 2, other: 1 },
-] as const;
+import { TRACKS } from "./testing/tracks.ts";
 
 /** The app with a video open and both tracks loaded. */
 async function withTracks(): Promise<AppHarness> {
@@ -101,6 +96,60 @@ describe("sub.set-encoding", () => {
   );
 });
 
+describe("sub.set-frame-rate", () => {
+  it.each(TRACKS)(
+    "picks a frame rate of Track $track and not of Track $other",
+    async ({ track, other }) => {
+      const harness = await withTracks();
+
+      harness.app.commands.run({
+        id: "sub.set-frame-rate",
+        args: { track, side: "source", fps: "25" },
+      });
+
+      expect(read(harness.track(track).frameRates).source).toBe("25");
+      expect(read(harness.track(other).frameRates).source).toBeNull();
+    },
+  );
+});
+
+describe("sub.offset-step", () => {
+  it.each(TRACKS)(
+    "shifts Track $track by the step and not Track $other",
+    async ({ track, other }) => {
+      const harness = await withTracks();
+
+      harness.app.commands.run({
+        id: "sub.offset-step",
+        args: { track, ms: -100 },
+      });
+
+      expect(read(harness.track(track).offsetMs)).toBe(-100);
+      expect(read(harness.track(other).offsetMs)).toBe(0);
+    },
+  );
+});
+
+describe("sub.offset-reset", () => {
+  it.each(TRACKS)(
+    "takes the offset of Track $track and not of Track $other back to 0",
+    async ({ track, other }) => {
+      const harness = await withTracks();
+      for (const stepped of [track, other]) {
+        harness.app.commands.run({
+          id: "sub.offset-step",
+          args: { track: stepped, ms: 100 },
+        });
+      }
+
+      harness.app.commands.run({ id: "sub.offset-reset", args: { track } });
+
+      expect(read(harness.track(track).offsetMs)).toBe(0);
+      expect(read(harness.track(other).offsetMs)).toBe(100);
+    },
+  );
+});
+
 /** Every request for an Encoding item that the open session makes, and before. */
 function encodingRequestsOf(harness: AppHarness): unknown[] {
   const requests: unknown[] = [];
@@ -136,6 +185,9 @@ const commandsFor = (track: TrackNumber): CommandCall[] => [
   { id: "sub.set-font-size", args: { track, percent: 8 } },
   { id: "sub.set-encoding", args: { track, encoding: "windows-1252" } },
   { id: "sub.open-encoding", args: { track } },
+  { id: "sub.set-frame-rate", args: { track, side: "source", fps: "25" } },
+  { id: "sub.offset-step", args: { track, ms: 100 } },
+  { id: "sub.offset-reset", args: { track } },
 ];
 
 describe("a command of a Subtitle track", () => {

@@ -1,8 +1,10 @@
 // The mute button and the volume slider of the desktop UI (PLAY-8). How volume
 // and mute behave is tested in core.
 import { describe, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
+import { read } from "../../core/observable.ts";
+import { srtFile } from "../../core/testing/srt-file.ts";
 import { button, outlineOf } from "./testing/locators.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 
@@ -34,6 +36,29 @@ describe("the volume slider", () => {
 
     expect(engine).toMatchObject({ volume: 0.65, muted: false });
     await expect.element(slider).toHaveAttribute("aria-valuetext", "65 %");
+  });
+
+  it("leaves Left and Right to Cue navigation while focused (PLAY-15)", async () => {
+    const harness = await renderPlayer(100_000);
+    await harness.pickFile(1, srtFile("a.srt"));
+    harness.app.commands.run({
+      id: "play.set-volume",
+      args: { volume: 0.5 },
+    });
+    // The slider shows the volume a tick after the app has it.
+    await expect.element(slider).toHaveValue("0.5");
+    slider.element().focus();
+
+    await userEvent.keyboard("[ArrowRight]");
+    expect(read(harness.engine.playback).timeMs).toBe(1_001);
+    // Checked after each key, since a step there and back would hide both.
+    expect(harness.engine.volume).toBe(0.5);
+    harness.engine.seekTo(50_000);
+    await userEvent.keyboard("[ArrowLeft]");
+
+    expect(read(harness.engine.playback).timeMs).toBe(1_001);
+    expect(harness.engine.volume).toBe(0.5);
+    await expect.element(slider).toHaveValue("0.5");
   });
 
   it("follows the volume of the app, also while muted", async () => {

@@ -6,27 +6,16 @@ import { textFile } from "./fixtures/file-dialog.ts";
 import { loggedError } from "./fixtures/logged.ts";
 import { openVideo } from "./fixtures/player.ts";
 import { boxOf, srt } from "./fixtures/subtitle-text.ts";
+import {
+  cuesOf,
+  openMenu,
+  openTracks,
+  rowButton,
+  trackRow,
+} from "./fixtures/subtitles-menu.ts";
 import { expect, test } from "./fixtures/test.ts";
 
 test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
-
-/** The row of one track in the open Subtitles menu. */
-const trackRow = (page: Page, track: 1 | 2) =>
-  page
-    .getByRole("dialog", { name: "Subtitles" })
-    .getByRole("group", { name: `Track ${track}`, exact: true });
-
-/** The button with exactly this name in the row of one track. */
-const rowButton = (page: Page, track: 1 | 2, name: string) =>
-  trackRow(page, track).getByRole("button", { name, exact: true });
-
-/** The Cues of one track on the screen, one element for each. */
-const cuesOf = (page: Page, track: 1 | 2) =>
-  page.getByTestId(`track-${track}`).locator("p");
-
-/** Opens the Subtitles menu with its button of the control panel. */
-const openMenu = (page: Page) =>
-  page.getByRole("button", { name: "Subtitles", exact: true }).click();
 
 /** The button of the Encoding item of a track, named after its encoding. */
 const encodingButton = (page: Page, track: 1 | 2) =>
@@ -46,19 +35,13 @@ const choose = (page: Page, track: 1 | 2, name: string) =>
 const oneCue = (name: string, text: string) =>
   textFile(name, srt([0, 6, text]));
 
-/**
- * Opens the video with a file of its name as Track 1, then picks another file
- * for Track 2 in the Subtitles menu, which stays open.
- */
+/** Opens the video with a file of one Cue for each track, the menu open. */
 async function openBothTracks(page: Page) {
-  const dialog = await openVideo(
+  const dialog = await openTracks(
     page,
-    "timecode.mp4",
     oneCue("timecode.srt", "Bottom text"),
+    oneCue("second.srt", "Top text"),
   );
-  await openMenu(page);
-  await dialog.willPick(oneCue("second.srt", "Top text"));
-  await rowButton(page, 2, "Pick file").click();
   await expect(cuesOf(page, 2)).toHaveText(["Top text"]);
   return dialog;
 }

@@ -234,7 +234,7 @@ Each command has a name that describes it, an id with arguments (UI-10) and, whe
 | Track 2 offset -100 ms | `sub.offset-step` `{track: 2, ms: -100}` | Shift+Z | Subtitles menu |
 | Track 2 offset +100 ms | `sub.offset-step` `{track: 2, ms: 100}` | Shift+X | Subtitles menu |
 | Reset Track 1 or Track 2 offset | `sub.offset-reset` `{track}` | none | Subtitles menu |
-| Set source or target frame rate of a track | `sub.set-frame-rate` `{track, side, fps}` with `side` `source` or `target` | none | Subtitles menu |
+| Set source or target frame rate of a track | `sub.set-frame-rate` `{track, side, fps}` with `side` `source` or `target` and `fps` null for "Not set" | none | Subtitles menu |
 | Set Subtitle encoding of a track | `sub.set-encoding` `{track, encoding}` | none | Subtitles menu |
 | Change encoding (open the Encoding item of a track) | `sub.open-encoding` `{track}` | none | Notice and inline actions |
 | Set font size of a track | `sub.set-font-size` `{track, percent}` | none | Subtitles menu |

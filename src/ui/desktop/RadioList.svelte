@@ -1,7 +1,7 @@
 <!--
 @component A list of radio items that a button opens. The focus goes to the
-checked item when it opens. The owner places the list, by its role, and has the
-keys go to `takeListKey`.
+checked item when it opens. ListButton has the keys go to `takeListKey`; its
+owner places the list, by its role.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";

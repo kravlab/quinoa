@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
-import { srtFile } from "../../core/testing/srt-file.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
-import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
+import {
+  renderDesktop,
+  renderPlayerWithTracks,
+} from "./testing/render-desktop.ts";
 import {
   rowButton,
   subtitlesButton,
@@ -20,9 +22,7 @@ const TRACKS = [
 
 /** The desktop UI with a video open whose two tracks have a Cue at 1.5 s. */
 async function renderTwoTracks() {
-  const harness = await renderPlayer();
-  await harness.pickFile(1, srtFile("a.srt"));
-  await harness.pickFile(2, srtFile("b.srt"));
+  const harness = await renderPlayerWithTracks();
   harness.engine.seekTo(1_500);
   return harness;
 }

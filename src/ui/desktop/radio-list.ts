@@ -1,5 +1,5 @@
 // The keys and the focus of an open list of radio items: the Speed menu and the
-// Encoding list (PLAY-25, PLAY-27).
+// lists of the Subtitles menu (PLAY-25, PLAY-27).
 
 /** How far down the list each key moves the focus. */
 const MOVES: Readonly<Record<string, number>> = {

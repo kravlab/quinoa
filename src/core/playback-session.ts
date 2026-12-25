@@ -14,6 +14,7 @@ import {
 import type { Reporter } from "./reporter.ts";
 import type { Sound } from "./sound.ts";
 import { stepSpeed, type Speed } from "./speed.ts";
+import type { CueMove } from "./subtitles/cue-navigation.ts";
 import type { SubtitleDecoding } from "./subtitles/decoding.ts";
 import {
   createSessionTracks,
@@ -49,6 +50,8 @@ export interface PlaybackSession {
   readonly encodingRequest: SessionTracks["encodingRequest"];
   /** The open Translation pop-up; null while it is closed (POP-7). */
   readonly popUp: PopUpController["popUp"];
+  /** The last change to tell the user about, to show it (SUB-37). */
+  readonly feedback: SessionTracks["feedback"];
   /** Shows the picture in `container`, or moves it there (ARCH-10). */
   showIn(container: EngineContainer): void;
 }
@@ -67,6 +70,8 @@ export interface PlaybackSessionControls {
   seekTo(ms: number): void;
   /** Moves `ms` on from where the video is, or back for a negative number. */
   seekStep(ms: number): void;
+  /** Seeks to where a move of Cue navigation goes, if anywhere (PLAY-7). */
+  moveToCue(move: CueMove): void;
   /** Plays the video at `speed` from now on. */
   setSpeed(speed: Speed): void;
   /** Goes `steps` speeds faster, or slower for a negative number (PLAY-22). */
@@ -211,6 +216,7 @@ export function createPlaybackSession({
       tracks: sessionTracks.tracks,
       encodingRequest: sessionTracks.encodingRequest,
       popUp: popUp.popUp,
+      feedback: sessionTracks.feedback,
       showIn(next) {
         container = next;
         engine.showIn(next);
@@ -230,6 +236,10 @@ export function createPlaybackSession({
     },
     seekTo,
     seekStep: (ms) => seekTo(playback.get().timeMs + ms),
+    moveToCue(move) {
+      const target = sessionTracks.cueTarget(move);
+      if (target !== null) seekTo(target);
+    },
     setSpeed,
     stepSpeed: (steps) => setSpeed(stepSpeed(speed.get(), steps)),
     async retry() {

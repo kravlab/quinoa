@@ -1,8 +1,8 @@
 // Which Cues are active at a time of the video (SUB-19, SUB-25, SUB-26, SUB-38).
 import { describe, expect, it } from "vitest";
+import { DEFAULT_TIMING } from "../testing/default-timing.ts";
 import { createCueIndex } from "./cue-index.ts";
 import type { Cue } from "./model.ts";
-import { DEFAULT_TIMING } from "./timing.ts";
 
 /** A Cue without text: only its times matter here. */
 const cue = (startMs: number, endMs: number): Cue => ({

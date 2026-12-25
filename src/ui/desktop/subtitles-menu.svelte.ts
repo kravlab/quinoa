@@ -1,6 +1,10 @@
-// Whether the Subtitles menu of the desktop UI is open, and which Encoding list
-// in it (PLAY-13, PLAY-27).
+// Whether the Subtitles menu of the desktop UI is open, and which list in it
+// (PLAY-13, PLAY-27).
+import type { FrameRateSide } from "../../core/subtitles/frame-rate.ts";
 import type { TrackNumber } from "../../core/subtitles/track-number.ts";
+
+/** An item of a track in the menu that opens a list. */
+export type ListItem = "encoding" | FrameRateSide;
 
 /**
  * The open state of the Subtitles menu. It belongs to the whole desktop UI, not
@@ -9,10 +13,10 @@ import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 export class SubtitlesMenuState {
   #open = $state(false);
   /**
-   * The track whose Encoding list is open, one at a time; null when none is. It
+   * The open list, one at a time in the whole menu; null when none is. It
    * changes only through the methods, so a list is never open in a closed menu.
    */
-  #encodingOf = $state<TrackNumber | null>(null);
+  #list = $state.raw<{ track: TrackNumber; item: ListItem } | null>(null);
 
   /** Whether the menu is open. */
   get open(): boolean {
@@ -22,22 +26,22 @@ export class SubtitlesMenuState {
   /** Closing the menu closes its list too. */
   set open(open: boolean) {
     this.#open = open;
-    if (!open) this.#encodingOf = null;
+    if (!open) this.#list = null;
   }
 
-  /** The track whose Encoding list is open; null when none is. */
-  get encodingOf(): TrackNumber | null {
-    return this.#encodingOf;
+  /** Whether the list of the `item` of `track` is open. */
+  isListOpen(track: TrackNumber, item: ListItem): boolean {
+    return this.#list?.track === track && this.#list.item === item;
   }
 
-  /** Opens the menu with the Encoding list of `track`, closing any other. */
-  openEncodingOf(track: TrackNumber): void {
+  /** Opens the menu with the list of the `item` of `track`, closing any other. */
+  openList(track: TrackNumber, item: ListItem): void {
     this.#open = true;
-    this.#encodingOf = track;
+    this.#list = { track, item };
   }
 
-  /** Closes the list of `track`; the list of another track stays. */
-  closeEncodingOf(track: TrackNumber): void {
-    if (this.#encodingOf === track) this.#encodingOf = null;
+  /** Closes the list of the `item` of `track`; any other list stays. */
+  closeList(track: TrackNumber, item: ListItem): void {
+    if (this.isListOpen(track, item)) this.#list = null;
   }
 }

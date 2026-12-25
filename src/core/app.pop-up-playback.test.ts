@@ -42,6 +42,9 @@ describe("a seek of the user", () => {
     { call: { id: "play.seek-step", args: { ms: 5000 } }, timeMs: 7000 },
     // Stop counts as one.
     { call: { id: "play.stop" }, timeMs: 0 },
+    // Out of the Cue, and within it.
+    { call: { id: "cue.next" }, timeMs: 4001 },
+    { call: { id: "cue.start-of-current" }, timeMs: 1001 },
   ] as const)("may be $call.id", async ({ call, timeMs }) => {
     const harness = await withPopUp();
 
@@ -128,6 +131,45 @@ describe("a command that neither plays nor moves the video", () => {
     const before = popUpOf(harness);
 
     harness.app.commands.run(call);
+
+    expect(before).not.toBeNull();
+    expect(popUpOf(harness)).toBe(before);
+  });
+});
+
+describe("a change of the time mapping of the track (POP-23)", () => {
+  it.each([
+    { id: "sub.offset-step", args: { track: 1, ms: 1500 } },
+    { id: "sub.set-frame-rate", args: { track: 1, side: "source", fps: "60" } },
+  ] as const)(
+    "closes the pop-up and plays on when it moves the Cue away: $id",
+    async (call) => {
+      const harness = await withPopUp();
+      // Alone it changes no time: the correction needs both sides (SUB-28).
+      harness.app.commands.run({
+        id: "sub.set-frame-rate",
+        args: { track: 1, side: "target", fps: "24" },
+      });
+      expect(popUpOf(harness)).not.toBeNull();
+
+      harness.app.commands.run(call);
+
+      expect(popUpOf(harness)).toBeNull();
+      expect(playbackOf(harness)).toMatchObject({
+        timeMs: 2000,
+        paused: false,
+      });
+    },
+  );
+
+  it("leaves the pop-up open while the Cue is still shown", async () => {
+    const harness = await withPopUp();
+    const before = popUpOf(harness);
+
+    harness.app.commands.run({
+      id: "sub.offset-step",
+      args: { track: 1, ms: 100 },
+    });
 
     expect(before).not.toBeNull();
     expect(popUpOf(harness)).toBe(before);

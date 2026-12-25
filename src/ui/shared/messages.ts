@@ -17,6 +17,9 @@ const messages = {
   "panel.stop": "Stop",
   "panel.seek-back": "Seek back 5 s",
   "panel.seek-forward": "Seek forward 5 s",
+  "panel.previous-cue": "Previous cue",
+  "panel.cue-start": "Start of current cue",
+  "panel.next-cue": "Next cue",
   "panel.mute": "Mute",
   "panel.unmute": "Unmute",
   "panel.volume": "Volume",
@@ -34,11 +37,26 @@ const messages = {
   "subtitles.smaller": "Decrease font size",
   "subtitles.larger": "Increase font size",
   "subtitles.font-size": "{percent} %",
+  // The Subtitle offset item of a track.
+  "subtitles.offset-earlier": "Decrease subtitle offset",
+  "subtitles.offset-later": "Increase subtitle offset",
+  "subtitles.offset-reset": "Reset offset",
+  // The frame rate items of a track and their lists (SUB-28), under the sides
+  // of core.
+  "subtitles.frame-rate.source": "Source frame rate: {fps}",
+  "subtitles.frame-rate.target": "Target frame rate: {fps}",
+  "subtitles.frame-rate-list.source": "Source frame rate",
+  "subtitles.frame-rate-list.target": "Target frame rate",
+  "subtitles.not-set": "Not set",
   // The Encoding item of a track and the list it opens.
   "subtitles.encoding": "Encoding: {encoding}",
   "subtitles.auto-chosen": "Auto ({encoding})",
   "subtitles.auto": "Auto",
   "subtitles.encoding-list": "Encoding",
+  // The on-screen feedback about a change just made (SUB-37).
+  "feedback.offset": "Track {track} offset {offset}",
+  "feedback.frame-rate": "Track {track} frame rate {source} → {target}",
+  "feedback.not-set": "not set",
   // The groups of the list, under the ids of the scripts of core (SUB-39).
   "encoding-group.unicode": "Unicode",
   "encoding-group.western-european": "Western European",
@@ -81,6 +99,8 @@ const messages = {
   "time.position": "{time} of {duration}",
   "time.position-only": "{time}, duration unknown",
   "time.unknown": "--:--",
+  // A Subtitle offset; `seconds` has its sign (SUB-31).
+  "time.offset": "{seconds} s",
   // One sentence about what happened and, where it helps, one about what to do
   // (ERR-16), under the ids of the code catalog of core.
   "code.open.no-single-video":

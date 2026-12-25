@@ -1,5 +1,6 @@
 // One of the two places for Subtitle tracks in a Playback session, and what can
 // be done with the track in it (PLAY-14).
+import type { Feedback } from "../feedback.ts";
 import type { PickedFile } from "../file-access.ts";
 import type { Notices } from "../notices.ts";
 import {
@@ -14,6 +15,8 @@ import type { Reporter } from "../reporter.ts";
 import { decodeSubtitles, type SubtitleDecoding } from "./decoding.ts";
 import type { Encoding } from "./encodings.ts";
 import { DEFAULT_FONT_SIZE_PERCENT, toFontSize } from "./font-size.ts";
+import type { CueMove } from "./cue-navigation.ts";
+import type { FrameRate, FrameRateSide } from "./frame-rate.ts";
 import { loadTrackSource } from "./load.ts";
 import { readSource, type TrackProblem, type TrackSource } from "./reading.ts";
 import {
@@ -55,6 +58,15 @@ export interface TrackPlaceControls {
    */
   setEncoding(encoding: Encoding | "auto"): void;
   /**
+   * Picks one frame rate of the Frame rate correction; null unsets it. A change
+   * of it, or of the offset, is told as feedback (SUB-37).
+   */
+  setFrameRate(side: FrameRateSide, fps: FrameRate | null): void;
+  /** Shows the Cues `ms` later than now, or earlier for a negative number. */
+  stepOffset(ms: number): void;
+  /** Takes the Subtitle offset back to 0. */
+  resetOffset(): void;
+  /**
    * Asks the UI to open the Encoding item of the track (ERR-12). Every call is a
    * request of its own.
    */
@@ -66,6 +78,11 @@ export interface TrackPlace {
   /** null while no file is loaded. */
   readonly track: Observable<SubtitleTrack | null>;
   readonly controls: TrackPlaceControls;
+  /**
+   * The video time a move among the Cues of its track seeks to; null when the
+   * move does nothing, also while no track is loaded (PLAY-7).
+   */
+  cueTarget(move: CueMove): number | null;
   /** Unloads the track, for good. */
   close(): void;
 }
@@ -80,6 +97,8 @@ export interface TrackPlaceDependencies {
   readonly notices: Notices;
   /** Where a place puts its request for an Encoding item. */
   readonly encodingRequest: Value<EncodingRequest | null>;
+  /** Where a place says what it has changed. */
+  readonly feedback: Value<Feedback | null>;
 }
 
 /** The empty place `number`. */
@@ -91,6 +110,7 @@ export function createTrackPlace(
     reporter,
     notices,
     encodingRequest,
+    feedback,
   }: TrackPlaceDependencies,
 ): TrackPlace {
   const track = createValue<SubtitleTrack | null>(null);
@@ -128,9 +148,26 @@ export function createTrackPlace(
     loading?.abort(new Superseded());
     replaceWith(null);
   };
+  /**
+   * Sets the offset of the track to what `change` makes of it, and says so when
+   * that is another one (SUB-37).
+   */
+  const changeOffset = (change: (offsetMs: number) => number) => {
+    if (!loaded) return;
+    const { controller } = loaded;
+    const before = read(controller.track.offsetMs);
+    const offsetMs = change(before);
+    if (offsetMs === before) return;
+    controller.setOffset(offsetMs);
+    feedback.set({
+      code: "sub.offset-changed",
+      params: { track: number, offsetMs },
+    });
+  };
 
   return {
     track,
+    cueTarget: (move) => loaded?.controller.cueTarget(move) ?? null,
     controls: {
       async load(file) {
         if (closed) return;
@@ -175,6 +212,25 @@ export function createTrackPlace(
         closeNotices(controller.track);
         controller.setReading(reading);
         reportAll(reading.problems);
+      },
+      setFrameRate(side, fps) {
+        if (!loaded) return;
+        const { controller } = loaded;
+        const before = read(controller.track.frameRates);
+        controller.setFrameRate(side, fps);
+        const after = read(controller.track.frameRates);
+        // The same object while nothing else was picked.
+        if (after === before) return;
+        feedback.set({
+          code: "sub.frame-rate-changed",
+          params: { track: number, ...after },
+        });
+      },
+      stepOffset(ms) {
+        changeOffset((offsetMs) => offsetMs + ms);
+      },
+      resetOffset() {
+        changeOffset(() => 0);
       },
       openEncoding() {
         if (loaded) encodingRequest.set({ track: number });

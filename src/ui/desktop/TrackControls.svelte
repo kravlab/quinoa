@@ -15,7 +15,9 @@ picking another file (PLAY-13). Its items stand in the row of the track.
   import { fontSizeCommand, trackCommand } from "./bindings.ts";
   import Button from "./Button.svelte";
   import EncodingItem from "./EncodingItem.svelte";
-  import Icon from "./Icon.svelte";
+  import FrameRateItem from "./FrameRateItem.svelte";
+  import OffsetItem from "./OffsetItem.svelte";
+  import Stepper from "./Stepper.svelte";
   import type { SubtitlesMenuState } from "./subtitles-menu.svelte.ts";
 
   let {
@@ -46,44 +48,25 @@ picking another file (PLAY-13). Its items stand in the row of the track.
 >
   {t("subtitles.show")}
 </Button>
-<!-- At an end of the range a button is only marked as unusable: a disabled one
-     would drop the focus. The command keeps the size within the range. -->
-<div class="font-size">
-  <Button
-    label={t("subtitles.smaller")}
-    aria-disabled={$fontSize <= MIN_FONT_SIZE_PERCENT}
-    onclick={() => stepFontSize(-1)}
-  >
-    <Icon name="minus" />
-  </Button>
-  <span>
-    {t("subtitles.font-size", { percent: $fontSize.toFixed(1) })}
-  </span>
-  <Button
-    label={t("subtitles.larger")}
-    aria-disabled={$fontSize >= MAX_FONT_SIZE_PERCENT}
-    onclick={() => stepFontSize(1)}
-  >
-    <Icon name="plus" />
-  </Button>
-</div>
+<!-- A click on a button marked at an end of the range is safe: the command keeps
+     the size within the range. -->
+<Stepper
+  minus={{
+    label: t("subtitles.smaller"),
+    unusable: $fontSize <= MIN_FONT_SIZE_PERCENT,
+    onclick: () => stepFontSize(-1),
+  }}
+  value={t("subtitles.font-size", { percent: $fontSize.toFixed(1) })}
+  plus={{
+    label: t("subtitles.larger"),
+    unusable: $fontSize >= MAX_FONT_SIZE_PERCENT,
+    onclick: () => stepFontSize(1),
+  }}
+/>
 <Button onclick={() => commands.run(trackCommand("sub.unload", number))}>
   {t("command.sub.unload")}
 </Button>
+<FrameRateItem {number} side="source" {track} {menu} {commands} />
+<FrameRateItem {number} side="target" {track} {menu} {commands} />
+<OffsetItem {number} {track} {commands} />
 <EncodingItem {number} {track} {menu} {commands} />
-
-<style>
-  .font-size {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-  }
-
-  /* One width for every size, so the buttons around it do not move. */
-  span {
-    min-width: 4rem;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-</style>

@@ -15,10 +15,13 @@ the menu, a popup over the video (PLAY-13, PLAY-27).
     menu,
     playbackSession,
     commands,
+    coveredTop,
   }: {
     menu: SubtitlesMenuState;
     playbackSession: PlaybackSession;
     commands: Commands;
+    /** The height of the stack of Notices; 0 without one. */
+    coveredTop: number;
   } = $props();
 
   // The menu goes with the panel and does not come back with it (PLAY-27). Its
@@ -93,6 +96,7 @@ the menu, a popup over the video (PLAY-13, PLAY-27).
       role="dialog"
       tabindex="-1"
       aria-label={t("panel.subtitles")}
+      style:--covered-top="{coveredTop}px"
       {@attach focusFirst}
     >
       <TrackRow number={1} {playbackSession} {menu} {commands} />
@@ -119,8 +123,12 @@ the menu, a popup over the video (PLAY-13, PLAY-27).
     box-sizing: border-box;
     width: min(22rem, 100% - 1rem);
     /* 100 % is the height of the panel area: a low window scrolls the menu
-       instead of cutting it off. */
-    max-height: calc(100dvh - 100% - 0.5rem);
+       instead of cutting it off. It also stays below the stack of Notices
+       (ERR-8), but keeps 8rem where the window has them. */
+    max-height: min(
+      100dvh - 100% - 0.5rem,
+      max(8rem, 100dvh - 100% - var(--covered-top))
+    );
     padding: 0.75rem;
     overflow-y: auto;
     border: 1px solid var(--line);

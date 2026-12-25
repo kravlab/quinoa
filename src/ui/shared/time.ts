@@ -1,5 +1,17 @@
-// Playback times as text, for every place that shows one.
+// Playback times and Subtitle offsets as text, for every place that shows one.
 import { t } from "./messages.ts";
+
+/**
+ * A Subtitle offset in seconds with one decimal and a sign, as `+1.3 s`
+ * (SUB-31). Zero, and what rounds to it, is `+0.0 s`.
+ */
+export function formatOffset(ms: number): string {
+  const tenths = Math.round(ms / 100);
+  const sign = tenths < 0 ? "-" : "+";
+  return t("time.offset", {
+    seconds: `${sign}${(Math.abs(tenths) / 10).toFixed(1)}`,
+  });
+}
 
 /** A number of minutes or seconds after a larger unit. */
 const twoDigits = (value: number) => String(value).padStart(2, "0");

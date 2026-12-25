@@ -5,6 +5,7 @@ import { page } from "vitest/browser";
 
 import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
+import { TRACKS } from "../../core/testing/tracks.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
 import { openList } from "./testing/encoding-menu.ts";
 import { encodingItem, encodingList } from "./testing/encoding.ts";
@@ -15,11 +16,6 @@ import {
   subtitlesMenu,
 } from "./testing/subtitles-menu.ts";
 import { loadBroken, markButton, marks } from "./testing/track-marks.ts";
-
-const TRACKS = [
-  { track: 1, other: 2 },
-  { track: 2, other: 1 },
-] as const;
 
 /** Each code a track can have, with what its mark shows (Appendix A). */
 const CASES = [

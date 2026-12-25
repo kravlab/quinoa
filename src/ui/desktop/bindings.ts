@@ -8,6 +8,11 @@ import type {
 import { VOLUME_STEP } from "../../core/sound.ts";
 import type { Speed } from "../../core/speed.ts";
 import type { Encoding } from "../../core/subtitles/encodings.ts";
+import type {
+  FrameRate,
+  FrameRateSide,
+} from "../../core/subtitles/frame-rate.ts";
+import { OFFSET_STEP_MS } from "../../core/subtitles/timing.ts";
 import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 
 /** The commands of the buttons that always run the same one. */
@@ -17,6 +22,9 @@ export const BUTTONS = {
   stop: { id: "play.stop" },
   seekBack: { id: "play.seek-step", args: { ms: -5_000 } },
   seekForward: { id: "play.seek-step", args: { ms: 5_000 } },
+  previousCue: { id: "cue.previous" },
+  nextCue: { id: "cue.next" },
+  cueStart: { id: "cue.start-of-current" },
   mute: { id: "play.toggle-mute" },
   fullscreen: { id: "play.toggle-fullscreen" },
   closePopUp: { id: "pop.close" },
@@ -63,6 +71,31 @@ export const encodingCommand = (
   encoding: Encoding | "auto",
 ): CommandCall => ({ id: "sub.set-encoding", args: { track, encoding } });
 
+/** Which way a step of the Subtitle offset moves the Cues in time. */
+export type OffsetDirection = "earlier" | "later";
+
+/** What one step of a button or a key adds to the Subtitle offset. */
+const OFFSET_STEPS_MS: Readonly<Record<OffsetDirection, number>> = {
+  earlier: -OFFSET_STEP_MS,
+  later: OFFSET_STEP_MS,
+};
+
+/** The command of a button or a key that shifts the Subtitle offset of a track. */
+export const offsetStepCommand = (
+  track: TrackNumber,
+  direction: OffsetDirection,
+): CommandCall => ({
+  id: "sub.offset-step",
+  args: { track, ms: OFFSET_STEPS_MS[direction] },
+});
+
+/** The command of an item of a frame rate list of a track; null is "Not set". */
+export const frameRateCommand = (
+  track: TrackNumber,
+  side: FrameRateSide,
+  fps: FrameRate | null,
+): CommandCall => ({ id: "sub.set-frame-rate", args: { track, side, fps } });
+
 /**
  * The commands of the keys, by modifiers and the `code` of the key ("Ctrl+KeyA"),
  * so that a key keeps its place in every keyboard layout.
@@ -72,6 +105,9 @@ const KEYS: Readonly<Record<string, CommandCall>> = {
   KeyS: BUTTONS.stop,
   "Ctrl+ArrowLeft": BUTTONS.seekBack,
   "Ctrl+ArrowRight": BUTTONS.seekForward,
+  ArrowLeft: BUTTONS.previousCue,
+  ArrowRight: BUTTONS.nextCue,
+  Backspace: BUTTONS.cueStart,
   ArrowUp: { id: "play.volume-step", args: { delta: VOLUME_STEP } },
   ArrowDown: { id: "play.volume-step", args: { delta: -VOLUME_STEP } },
   KeyM: BUTTONS.mute,
@@ -81,15 +117,23 @@ const KEYS: Readonly<Record<string, CommandCall>> = {
   Escape: { id: "app.escape" },
   Digit1: trackCommand("sub.toggle-visible", 1),
   Digit2: trackCommand("sub.toggle-visible", 2),
+  KeyZ: offsetStepCommand(1, "earlier"),
+  KeyX: offsetStepCommand(1, "later"),
+  "Shift+KeyZ": offsetStepCommand(2, "earlier"),
+  "Shift+KeyX": offsetStepCommand(2, "later"),
 };
 
 /**
- * The commands that a held key runs again and again: a step along a range. Any
- * other command runs once, or a held key would toggle back and forth.
+ * The commands that a held key runs again and again: a step along a range or
+ * through the Cues. Any other command runs once, or a held key would toggle back
+ * and forth.
  */
 const REPEATABLE: ReadonlySet<CommandId> = new Set<CommandId>([
   "play.seek-step",
   "play.volume-step",
+  "sub.offset-step",
+  "cue.previous",
+  "cue.next",
 ]);
 
 /** Whether the repeats of a held key run the command `id` again. */
