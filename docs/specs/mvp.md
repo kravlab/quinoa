@@ -1,7 +1,7 @@
 # Quinoa MVP specification
 
 Status: draft for review
-Last changed: 2026-12-24
+Last changed: 2026-12-25
 
 Sections 7 to 11 are in [mvp-part-2.md](mvp-part-2.md); sections 12 to 15 and Appendices A and B are in [mvp-part-3.md](mvp-part-3.md). The three files (this one, mvp-part-2.md and mvp-part-3.md) are one specification.
 
@@ -115,7 +115,8 @@ Rationale: [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues
 - **OPEN-10** The Playback session MUST accept commands (play, seek, loading tracks) only once the fingerprint is computed and the Video state is found and applied, or found missing.
   Why: an early play or seek would overwrite the remembered position.
 - **OPEN-11** The rule version MUST be the key prefix. When a later rule version exists, `core` MUST compute the current key on opening and, on a miss, the keys of older versions; a Video state found under an older key MUST be moved to the current key. The MVP has only v1.
-- **OPEN-12** When `PickedFile.read()` or `Hasher.digest()` rejects, the video MUST still open from 0, a Video state MUST NOT be loaded or written in that Playback session, and a warning "video state unavailable" MUST be reported. An engine error is handled by PLAY-19, not by this rule.
+- **OPEN-12** When `PickedFile.read()` or `Hasher.digest()` rejects, or the stored Video state cannot be read, the video MUST still open from 0, a Video state MUST NOT be loaded or written in that Playback session, and a warning "video state unavailable" MUST be reported. An engine error is handled by PLAY-19, not by this rule.
+  Why: a write in such a session would overwrite a Video state that only could not be read.
 - **OPEN-13** Two different files with the same size and the same first and last 64 KiB share one Video state, and the same video with other bytes gets a new key; the MVP MUST NOT add protection against either.
 
 Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerprint-rule.md), [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-model.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).

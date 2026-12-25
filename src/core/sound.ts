@@ -38,7 +38,10 @@ export function setVolume(volume: number): Sound {
   return { volume: clampVolume(volume), muted: false };
 }
 
-/** The sound turned off, or on again with the volume it had. */
-export function toggleMute(sound: Sound): Sound {
-  return { ...sound, muted: !sound.muted };
+/**
+ * The mute turned on, or off again. It says nothing about the volume, which the
+ * user has not chosen by this (PLAY-21).
+ */
+export function toggleMute({ muted }: Sound): Pick<Sound, "muted"> {
+  return { muted: !muted };
 }

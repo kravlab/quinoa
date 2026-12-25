@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findFormat, SUBTITLE_FORMATS } from "./formats.ts";
+import { findFormat, formatOf, SUBTITLE_FORMATS } from "./formats.ts";
 import { srt } from "./srt/srt.ts";
 
 /** A text with a valid timing line, and one without. */
@@ -32,4 +32,8 @@ describe("subtitle format registry", () => {
       expect(findFormat(name, OTHER_TEXT)).toBeNull();
     },
   );
+
+  it("gives the format of a stored id", () => {
+    expect(formatOf("srt")).toBe(srt);
+  });
 });

@@ -1,0 +1,217 @@
+import type {
+  AppStorage,
+  RecordRepository,
+  Repositories,
+} from "../app-storage.ts";
+import type { AppSettings, StoredRecord, VideoState } from "../records.ts";
+import type { RecordKind } from "../schema.ts";
+
+/**
+ * A deep copy of a value made of plain objects and bytes, which is what records
+ * are; core has no structuredClone.
+ */
+function copyOf(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) return value;
+  if (value instanceof Uint8Array) return value.slice();
+  return Object.fromEntries(
+    Object.entries(value).map(([name, part]) => [name, copyOf(part)]),
+  );
+}
+
+/** The same for a record: a copy has the type of what it was made of. */
+const copyRecord = <Stored extends StoredRecord<unknown>>(record: Stored) =>
+  copyOf(record) as Stored;
+
+/** The records of one kind, which every connection shares. */
+class RecordTable<Content> {
+  /** By key, with the place of each in the order of all writes. */
+  readonly rows = new Map<
+    string,
+    { readonly record: StoredRecord<Content>; readonly revision: number }
+  >();
+
+  /** How many writes were called, also those that failed. */
+  writes = 0;
+  #revision = 0;
+
+  /** Puts a copy of `record` in the place of the one with its key. */
+  store(record: StoredRecord<Content>): void {
+    this.#revision += 1;
+    this.rows.set(record.key, {
+      record: copyRecord(record),
+      revision: this.#revision,
+    });
+  }
+}
+
+/** A promise that waits, and the function that ends the wait. */
+function hold(): { held: Promise<void>; letGo: () => void } {
+  let letGo!: () => void;
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  return { held, letGo };
+}
+
+/** What can be made to fail. */
+type Operation = "open" | "read" | "write";
+
+/**
+ * Stands in for the storage of the browser in unit tests, in memory. It keeps
+ * its records for as long as it lives, so that apps started one after another on
+ * the same one are like visits of the same user.
+ */
+export class FakeAppStorage implements AppStorage {
+  readonly #appSettings = new RecordTable<AppSettings>();
+  readonly #videoStates = new RecordTable<VideoState>();
+  readonly #failures = new Map<Operation, unknown>();
+
+  /** What an opening waits for; settled as long as none is held back. */
+  #gate: Promise<void> = Promise.resolve();
+  /** The same for the end of a write. */
+  #writeGate: Promise<void> = Promise.resolve();
+  /** The same for the end of a `find`. */
+  #readGate: Promise<void> = Promise.resolve();
+
+  #connections = 0;
+
+  /** How many connections are open now. */
+  get connections(): number {
+    return this.#connections;
+  }
+
+  /** How many writes were called for each kind, also those that failed. */
+  get writes(): Readonly<Record<RecordKind, number>> {
+    return {
+      appSettings: this.#appSettings.writes,
+      videoStates: this.#videoStates.writes,
+    };
+  }
+
+  /** Makes every later `open` reject with `cause`. */
+  failOpen(cause: unknown): void {
+    this.#failures.set("open", cause);
+  }
+
+  /** Makes every later read of both kinds reject with `cause`. */
+  failReads(cause: unknown): void {
+    this.#failures.set("read", cause);
+  }
+
+  /** Makes every later write of both kinds reject with `cause`. */
+  failWrites(cause: unknown): void {
+    this.#failures.set("write", cause);
+  }
+
+  /** Ends every failure. */
+  restore(): void {
+    this.#failures.clear();
+  }
+
+  /** Holds every later `open` back until the returned function is called. */
+  holdOpen(): () => void {
+    const { held, letGo } = hold();
+    this.#gate = held;
+    return letGo;
+  }
+
+  /**
+   * Holds the end of every later write back until the returned function is
+   * called, as a browser that is slow to commit does. A write told to fail still
+   * rejects at once, so that it can end before an older one.
+   */
+  holdWrites(): () => void {
+    const { held, letGo } = hold();
+    this.#writeGate = held;
+    return letGo;
+  }
+
+  /** Holds the end of every later `find` back until the function is called. */
+  holdReads(): () => void {
+    const { held, letGo } = hold();
+    this.#readGate = held;
+    return letGo;
+  }
+
+  /** Opens one more connection to the same records. */
+  async open(): Promise<Repositories> {
+    await this.#gate;
+    this.#failIfTold("open");
+    let closed = false;
+    this.#connections += 1;
+    /** Throws when an operation called now is to reject. */
+    const check = (operation: Operation) => {
+      if (closed) throw new Error("The connection is closed.");
+      this.#failIfTold(operation);
+    };
+    return {
+      appSettings: this.#connect(this.#appSettings, check),
+      videoStates: this.#connect(this.#videoStates, check),
+      close: () => {
+        if (!closed) this.#connections -= 1;
+        closed = true;
+      },
+    };
+  }
+
+  /** Throws the cause when the test told this operation to fail. */
+  #failIfTold(operation: Operation): void {
+    if (this.#failures.has(operation)) throw this.#failures.get(operation);
+  }
+
+  /**
+   * The repository of one connection over `table`. Its functions are async so
+   * that what `check` throws rejects, and do all of their work at the call.
+   */
+  #connect<Content>(
+    table: RecordTable<Content>,
+    check: (operation: Operation) => void,
+  ): RecordRepository<Content> {
+    /** Counts a write, and does it unless it is to fail. */
+    const write = async (work: () => void) => {
+      table.writes += 1;
+      check("write");
+      work();
+      await this.#writeGate;
+    };
+    return {
+      find: async (key) => {
+        check("read");
+        const record = table.rows.get(key)?.record;
+        const found = record && !record.deleted ? copyRecord(record) : null;
+        await this.#readGate;
+        return found;
+      },
+      async put(record) {
+        await write(() => table.store(record));
+      },
+      async rekey(from, record) {
+        await write(() => {
+          table.rows.delete(from);
+          table.store(record);
+        });
+      },
+      async changesAfter(cursor) {
+        check("read");
+        const rows = [...table.rows.values()]
+          .filter(({ revision }) => revision > (cursor?.revision ?? 0))
+          .toSorted((a, b) => a.revision - b.revision);
+        const last = rows.at(-1);
+        return {
+          records: rows.map(({ record }) => copyRecord(record)),
+          cursor: last ? { revision: last.revision } : cursor,
+        };
+      },
+      async applyExternal(records) {
+        await write(() => {
+          for (const record of records) {
+            const local = table.rows.get(record.key)?.record;
+            if (!local || record.modifiedAt > local.modifiedAt) {
+              table.store(record);
+            }
+          }
+        });
+      },
+    };
+  }
+}

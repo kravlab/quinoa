@@ -65,12 +65,19 @@ export function createSubtitleTrack({
   fileName,
   reading,
   fontSizePercent: initialFontSizePercent,
+  visible: initialVisible = true,
+  frameRates: initialFrameRates = DEFAULT_FRAME_RATES,
+  offsetMs: initialOffsetMs = 0,
   playback,
 }: {
   fileName: string;
   reading: TrackReading;
   /** The one it starts with. */
   fontSizePercent: number;
+  /** What it starts with: shown, and with the times of its file. */
+  visible?: boolean;
+  frameRates?: FrameRateCorrection;
+  offsetMs?: number;
   playback: Observable<Playback>;
 }): SubtitleTrackController {
   let cues = reading.cues;
@@ -78,9 +85,9 @@ export function createSubtitleTrack({
   const encoding = createValue(reading.encoding);
   const problems = createValue(reading.problems);
   const activeCues = createValue<readonly Cue[]>([]);
-  const visible = createValue(true);
-  const frameRates = createValue(DEFAULT_FRAME_RATES);
-  const offsetMs = createValue(0);
+  const visible = createValue(initialVisible);
+  const frameRates = createValue(initialFrameRates);
+  const offsetMs = createValue(initialOffsetMs);
   const fontSizePercent = createValue(initialFontSizePercent);
   /** The mapping of its times as picked now. */
   const timing = () => toTrackTiming(frameRates.get(), offsetMs.get());

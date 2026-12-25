@@ -14,17 +14,20 @@ import type { Playback } from "../player-engine.ts";
 import type { Reporter } from "../reporter.ts";
 import { decodeSubtitles, type SubtitleDecoding } from "./decoding.ts";
 import type { Encoding } from "./encodings.ts";
-import { DEFAULT_FONT_SIZE_PERCENT, toFontSize } from "./font-size.ts";
+import { toFontSize, type FontSizeMemory } from "./font-size.ts";
 import type { CueMove } from "./cue-navigation.ts";
 import type { FrameRate, FrameRateSide } from "./frame-rate.ts";
 import { loadTrackSource } from "./load.ts";
-import { readSource, type TrackProblem, type TrackSource } from "./reading.ts";
+import { readSource, type TrackProblem } from "./reading.ts";
 import {
-  createSubtitleTrack,
-  type SubtitleTrack,
-  type SubtitleTrackController,
-} from "./subtitle-track.ts";
+  isMadeOf,
+  restoreTrack,
+  stateOf,
+  type LoadedTrack,
+} from "./stored-track.ts";
+import { createSubtitleTrack, type SubtitleTrack } from "./subtitle-track.ts";
 import type { TrackNumber } from "./track-number.ts";
+import type { TrackState } from "./track-state.ts";
 
 /** A wish of the user to choose the encoding of a track (ERR-12). */
 export interface EncodingRequest {
@@ -83,6 +86,13 @@ export interface TrackPlace {
    * move does nothing, also while no track is loaded (PLAY-7).
    */
   cueTarget(move: CueMove): number | null;
+  /**
+   * Loads the SRT file picked together with the video as `controls.load` does,
+   * but a track of the same bytes stays, with all of its state (STORE-9).
+   */
+  loadWithVideo(file: PickedFile): Promise<void>;
+  /** What a Video state holds of its track now; null while it is empty. */
+  state(): TrackState | null;
   /** Unloads the track, for good. */
   close(): void;
 }
@@ -92,6 +102,8 @@ export interface TrackPlaceDependencies {
   /** What the video of the session reports. */
   readonly playback: Observable<Playback>;
   readonly subtitleDecoding: SubtitleDecoding;
+  /** Where the font size of a place comes from, and where a chosen one goes. */
+  readonly fontSizes: FontSizeMemory;
   readonly reporter: Reporter;
   /** Where the Notices of `reporter` are, to close them. */
   readonly notices: Notices;
@@ -99,28 +111,39 @@ export interface TrackPlaceDependencies {
   readonly encodingRequest: Value<EncodingRequest | null>;
   /** Where a place says what it has changed. */
   readonly feedback: Value<Feedback | null>;
+  /**
+   * Called after every change of what a Video state holds of a track
+   * (STORE-10), and after nothing else: restoring or closing is no change.
+   */
+  onChange(): void;
 }
 
-/** The empty place `number`. */
+/**
+ * The place `number`, with the track that was remembered for it, or empty when
+ * there is none.
+ */
 export function createTrackPlace(
   number: TrackNumber,
   {
     playback,
     subtitleDecoding,
+    fontSizes,
     reporter,
     notices,
     encodingRequest,
     feedback,
+    onChange,
   }: TrackPlaceDependencies,
+  remembered: TrackState | null,
 ): TrackPlace {
-  const track = createValue<SubtitleTrack | null>(null);
   /** The track with what it is made of, which the UI does not see (SUB-6). */
-  let loaded: {
-    readonly source: TrackSource;
-    readonly controller: SubtitleTrackController;
-  } | null = null;
+  let loaded: LoadedTrack | null =
+    remembered &&
+    restoreTrack(remembered, { track: number, subtitleDecoding, playback });
+  const track = createValue(loaded && loaded.controller.track);
   /** What the next track starts with, also after an unload (SUB-43). */
-  let fontSizePercent = DEFAULT_FONT_SIZE_PERCENT;
+  let fontSizePercent =
+    remembered?.fontSizePercent ?? fontSizes.initial(number);
   /** Cancels the load begun last; does nothing once that one has ended. */
   let loading: AbortController | null = null;
   let closed = false;
@@ -136,7 +159,7 @@ export function createTrackPlace(
     for (const problem of problems) reporter.report(problem);
   };
   /** Closes the track in the place and puts `next` there; null leaves it empty. */
-  const replaceWith = (next: typeof loaded) => {
+  const replaceWith = (next: LoadedTrack | null) => {
     if (loaded) {
       closeNotices(loaded.controller.track);
       loaded.controller.close();
@@ -144,7 +167,8 @@ export function createTrackPlace(
     loaded = next;
     track.set(next && next.controller.track);
   };
-  const unload = () => {
+  /** Gives up a load and leaves the place without a track. */
+  const empty = () => {
     loading?.abort(new Superseded());
     replaceWith(null);
   };
@@ -163,43 +187,64 @@ export function createTrackPlace(
       code: "sub.offset-changed",
       params: { track: number, offsetMs },
     });
+    onChange();
+  };
+
+  /**
+   * The load of `controls.load`; with `keepsSameBytes`, a file that holds what
+   * the track there is made of leaves that track as it is.
+   */
+  const load = async (file: PickedFile, keepsSameBytes = false) => {
+    if (closed) return;
+    loading?.abort(new Superseded());
+    loading = new AbortController();
+    const { signal } = loading;
+    const next = await loadTrackSource(file, {
+      track: number,
+      subtitleDecoding,
+      reporter,
+      signal,
+    });
+    // It may have fired after the file was read but before this line.
+    if (!next || signal.aborted) return;
+    const { source, reading } = next;
+    if (keepsSameBytes && loaded && isMadeOf(loaded, source.bytes)) return;
+    const controller = createSubtitleTrack({
+      fileName: source.fileName,
+      reading,
+      fontSizePercent,
+      playback,
+    });
+    replaceWith({ source, controller });
+    reportAll(reading.problems);
+    onChange();
   };
 
   return {
     track,
     cueTarget: (move) => loaded?.controller.cueTarget(move) ?? null,
+    loadWithVideo: (file) => load(file, true),
+    state: () => loaded && stateOf(loaded),
     controls: {
-      async load(file) {
-        if (closed) return;
-        loading?.abort(new Superseded());
-        loading = new AbortController();
-        const { signal } = loading;
-        const next = await loadTrackSource(file, {
-          track: number,
-          subtitleDecoding,
-          reporter,
-          signal,
-        });
-        // It may have fired after the file was read but before this line.
-        if (!next || signal.aborted) return;
-        const { source, reading } = next;
-        const controller = createSubtitleTrack({
-          fileName: source.fileName,
-          reading,
-          fontSizePercent,
-          playback,
-        });
-        replaceWith({ source, controller });
-        reportAll(reading.problems);
+      load: (file) => load(file),
+      unload() {
+        const held = loaded;
+        empty();
+        if (held) onChange();
       },
-      unload,
       toggleVisible() {
-        loaded?.controller.toggleVisible();
+        if (!loaded) return;
+        loaded.controller.toggleVisible();
+        onChange();
       },
       setFontSize(percent) {
         if (!loaded) return;
-        fontSizePercent = toFontSize(percent);
+        const next = toFontSize(percent);
+        if (next === fontSizePercent) return;
+        fontSizePercent = next;
         loaded.controller.setFontSize(fontSizePercent);
+        fontSizes.chosen(number, fontSizePercent);
+        onChange();
       },
       setEncoding(encoding) {
         if (!loaded) return;
@@ -209,9 +254,12 @@ export function createTrackPlace(
           source,
           decodeSubtitles(source.bytes, subtitleDecoding, manual),
         );
+        const before = stateOf(loaded).encoding;
         closeNotices(controller.track);
         controller.setReading(reading);
         reportAll(reading.problems);
+        // Only the encoding chosen by hand is kept.
+        if (stateOf(loaded).encoding !== before) onChange();
       },
       setFrameRate(side, fps) {
         if (!loaded) return;
@@ -225,6 +273,7 @@ export function createTrackPlace(
           code: "sub.frame-rate-changed",
           params: { track: number, ...after },
         });
+        onChange();
       },
       stepOffset(ms) {
         changeOffset((offsetMs) => offsetMs + ms);
@@ -238,7 +287,7 @@ export function createTrackPlace(
     },
     close() {
       closed = true;
-      unload();
+      empty();
     },
   };
 }

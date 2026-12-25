@@ -1,10 +1,10 @@
 // One open Playback session: the engine that plays its video and what can be
 // done with it. Which video becomes the session is the player's business.
-import type { Report } from "./codes.ts";
 import type { PickedFile } from "./file-access.ts";
 import type { Notices } from "./notices.ts";
 import { createValue, read, type Observable } from "./observable.ts";
 import { openWithNewEngine, Superseded } from "./open-engine.ts";
+import type { VideoState } from "./records.ts";
 import {
   VideoOpenError,
   type EngineContainer,
@@ -12,88 +12,17 @@ import {
   type PlayerEngine,
 } from "./player-engine.ts";
 import type { Reporter } from "./reporter.ts";
+import type { SavedSession, SessionSaver } from "./session-saver.ts";
+import type { PlaybackFailure, PlaybackSessionController } from "./session.ts";
 import type { Sound } from "./sound.ts";
 import { stepSpeed, type Speed } from "./speed.ts";
-import type { CueMove } from "./subtitles/cue-navigation.ts";
 import type { SubtitleDecoding } from "./subtitles/decoding.ts";
-import {
-  createSessionTracks,
-  type SessionTracks,
-} from "./subtitles/session-tracks.ts";
-import {
-  createPopUp,
-  type PopUpControls,
-  type PopUpController,
-} from "./translation/pop-up.ts";
+import type { FontSizeMemory } from "./subtitles/font-size.ts";
+import { createSessionTracks } from "./subtitles/session-tracks.ts";
+import { createPopUp } from "./translation/pop-up.ts";
 import type { TranslationSourceType } from "./translation/translation-source.ts";
 
-/** Why the video of a Playback session stopped working (PLAY-19). */
-export type PlaybackFailure = Extract<Report, { code: "play.failed" }>;
-
 const PLAY_FAILED: PlaybackFailure = { code: "play.failed", params: {} };
-
-/**
- * The Playback session as the UI sees it. What changes playback is missing here:
- * that goes through the commands (ARCH-7).
- */
-export interface PlaybackSession {
-  readonly fileName: string;
-  /** After a failure it holds the position that Retry reopens at (PLAY-24). */
-  readonly playback: Observable<Playback>;
-  /** Every newly opened video starts at 1 (PLAY-20). */
-  readonly speed: Observable<Speed>;
-  /** What the video area shows inline (ERR-4); null while the video works. */
-  readonly failure: Observable<PlaybackFailure | null>;
-  /** null until a subtitle file is loaded as that track (OPEN-3, PLAY-14). */
-  readonly tracks: SessionTracks["tracks"];
-  /** Which Encoding item the user asked for last, to open it (ERR-12). */
-  readonly encodingRequest: SessionTracks["encodingRequest"];
-  /** The open Translation pop-up; null while it is closed (POP-7). */
-  readonly popUp: PopUpController["popUp"];
-  /** The last change to tell the user about, to show it (SUB-37). */
-  readonly feedback: SessionTracks["feedback"];
-  /** Shows the picture in `container`, or moves it there (ARCH-10). */
-  showIn(container: EngineContainer): void;
-}
-
-/** What the commands may do with the open Playback session. */
-export interface PlaybackSessionControls {
-  /**
-   * Plays a paused video and pauses a playing one. When it plays, it gives the
-   * engine's promise, so that the command waits and a refusal fails it; a pause
-   * is done at once. It does nothing while the video has failed (PLAY-24).
-   */
-  toggle(): void | Promise<void>;
-  /** Pauses and returns to the start; the session stays open (PLAY-2). */
-  stop(): void;
-  /** Moves the video to the nearest time it has. */
-  seekTo(ms: number): void;
-  /** Moves `ms` on from where the video is, or back for a negative number. */
-  seekStep(ms: number): void;
-  /** Seeks to where a move of Cue navigation goes, if anywhere (PLAY-7). */
-  moveToCue(move: CueMove): void;
-  /** Plays the video at `speed` from now on. */
-  setSpeed(speed: Speed): void;
-  /** Goes `steps` speeds faster, or slower for a negative number (PLAY-22). */
-  stepSpeed(steps: number): void;
-  /**
-   * Opens the file of a failed video again with a new engine, at the position
-   * the session reports and paused (PLAY-24); does nothing while the video
-   * works. A newer Retry or `close` gives it up (ARCH-23). It rejects only for a
-   * bug: a file that cannot be reopened leaves the failure shown.
-   */
-  retry(): Promise<void>;
-  /** What can be done with each Subtitle track; nothing once it is closed. */
-  readonly trackPlaces: SessionTracks["trackPlaces"];
-  readonly popUp: PopUpControls;
-}
-
-/** A Playback session as the player, which owns it, sees it. */
-export interface PlaybackSessionController extends PlaybackSessionControls {
-  readonly session: PlaybackSession;
-  /** Ends the session and frees its file. */
-  close(): void;
-}
 
 /**
  * The session of the video that `engine` has opened from `file`; it owns the
@@ -106,9 +35,12 @@ export function createPlaybackSession({
   createEngine,
   sound,
   subtitleDecoding,
+  fontSizes,
   translationSourceTypes,
   reporter,
   notices,
+  start,
+  createSaver,
 }: {
   file: PickedFile;
   engine: PlayerEngine;
@@ -116,9 +48,14 @@ export function createPlaybackSession({
   /** The volume and mute, which belong to the app. */
   sound: Observable<Sound>;
   subtitleDecoding: SubtitleDecoding;
+  fontSizes: FontSizeMemory;
   translationSourceTypes: readonly TranslationSourceType[];
   reporter: Reporter;
   notices: Notices;
+  /** What is remembered of the video; null when nothing is. */
+  start: VideoState | null;
+  /** Gives what writes the state of the session (STORE-10, STORE-11). */
+  createSaver: (session: SavedSession) => SessionSaver;
 }): PlaybackSessionController {
   let engine = openedEngine;
   /** What the session shows of its engine; a broken one changes it no more. */
@@ -141,11 +78,10 @@ export function createPlaybackSession({
   let unfollow = follow();
 
   /**
-   * Seeks within the video, whose end may not be known. A broken engine is left
+   * Moves within the video, whose end may not be known. A broken engine is left
    * alone: only the position the session reports moves, for Retry (PLAY-24).
    */
-  const seekTo = (ms: number) => {
-    popUp.abandon();
+  const moveTo = (ms: number) => {
     const { durationMs } = playback.get();
     const timeMs = Math.max(0, Math.min(ms, durationMs ?? Infinity));
     if (!failure.get()) return engine.seekTo(timeMs);
@@ -162,12 +98,7 @@ export function createPlaybackSession({
   /** Where the UI last showed the picture; null before it did. */
   let container: EngineContainer | null = null;
 
-  const speed = createValue<Speed>(1);
-  /** Changes the speed the UI sees and the one the engine plays at. */
-  const setSpeed = (next: Speed) => {
-    speed.set(next);
-    engine.setSpeed(next);
-  };
+  const speed = createValue<Speed>(start?.speed ?? 1);
 
   /** Puts `next`, which has opened the file, in the place of the engine. */
   const swapIn = (next: PlayerEngine) => {
@@ -188,12 +119,46 @@ export function createPlaybackSession({
   let retrying: AbortController | null = null;
 
   // They follow the session's playback, which a Retry does not replace.
-  const sessionTracks = createSessionTracks({
+  const sessionTracks = createSessionTracks(
+    {
+      playback,
+      subtitleDecoding,
+      fontSizes,
+      reporter,
+      notices,
+      onChange: () => void saver.save(),
+    },
+    start && start.tracks,
+  );
+
+  // Before anyone sees the session (OPEN-10).
+  engine.setSpeed(speed.get());
+  if (start) moveTo(start.positionMs);
+  const saver = createSaver({
     playback,
-    subtitleDecoding,
-    reporter,
-    notices,
+    state() {
+      const { timeMs, ended } = playback.get();
+      return {
+        speed: speed.get(),
+        // A video watched to its end opens at the start again (STORE-6).
+        positionMs: ended ? 0 : timeMs,
+        tracks: sessionTracks.trackStates(),
+      };
+    },
   });
+  /** Moves to where the user wants to be, and saves that. */
+  const seekTo = (ms: number) => {
+    popUp.abandon();
+    moveTo(ms);
+    void saver.save();
+  };
+  /** Sets the speed that the user chose, and saves it if it is another one. */
+  const changeSpeed = (next: Speed) => {
+    if (next === speed.get()) return;
+    speed.set(next);
+    engine.setSpeed(next);
+    void saver.save();
+  };
   const popUp = createPopUp({
     playback,
     tracks: sessionTracks.tracks,
@@ -203,6 +168,9 @@ export function createPlaybackSession({
     pauseAt(timeMs) {
       engine.pause();
       engine.seekTo(timeMs);
+      // The write at the pause may hold a later time, where the engine stopped,
+      // and no other follows the seek back (STORE-11).
+      void saver.save();
     },
     resume: () => engine.play(),
   });
@@ -239,15 +207,20 @@ export function createPlaybackSession({
       const target = sessionTracks.cueTarget(move);
       if (target !== null) seekTo(target);
     },
-    setSpeed,
-    stepSpeed: (steps) => setSpeed(stepSpeed(speed.get(), steps)),
+    setSpeed: changeSpeed,
+    stepSpeed: (steps) => changeSpeed(stepSpeed(speed.get(), steps)),
     async retry() {
       if (!failure.get()) return;
       retrying?.abort(new Superseded());
       retrying = new AbortController();
       const { signal } = retrying;
       try {
-        await openWithNewEngine({ createEngine, file, signal }, swapIn);
+        // All that the new engine needs is known.
+        const alongside = () => Promise.resolve();
+        await openWithNewEngine(
+          { createEngine, file, signal, alongside },
+          swapIn,
+        );
       } catch (cause) {
         if (signal.aborted) return;
         if (!(cause instanceof VideoOpenError)) throw cause;
@@ -255,11 +228,15 @@ export function createPlaybackSession({
       }
     },
     trackPlaces: sessionTracks.trackPlaces,
+    loadWithVideo: sessionTracks.loadWithVideo,
+    save: () => saver.save(),
     popUp,
     close() {
       retrying?.abort(new Superseded());
       // Before the tracks: a Word that goes with its track plays the video on.
       popUp.abandon();
+      // While its tracks are still there.
+      saver.close();
       sessionTracks.close();
       unfollow();
       unfollowSound();

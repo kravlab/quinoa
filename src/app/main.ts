@@ -7,6 +7,11 @@ import { createApiDetector } from "../platform/api-detector.ts";
 import { createCharsetDetector } from "../platform/charset-detector.ts";
 import { createConsoleLogger } from "../platform/console-logger.ts";
 import { createDocumentFullscreen } from "../platform/document-fullscreen.ts";
+import { createIndexedDbStorage } from "../platform/indexed-db-storage.ts";
+import { watchPageHidden, watchPageUnload } from "../platform/page-hidden.ts";
+import { createIdGenerator } from "../platform/random-id-generator.ts";
+import { createHasher } from "../platform/subtle-hasher.ts";
+import { createSystemClock } from "../platform/system-clock.ts";
 import { createSystemFileAccess } from "../platform/system-file-access.ts";
 import { createTextDecoding } from "../platform/text-decoding.ts";
 import { watchUncaughtErrors } from "../platform/uncaught-errors.ts";
@@ -47,6 +52,10 @@ if (missing.length > 0) {
     // The imported dictionary type comes with the import of dictionaries.
     translationSourceTypes: [],
     fullscreen: createDocumentFullscreen(),
+    storage: createIndexedDbStorage(),
+    hasher: createHasher(),
+    clock: createSystemClock(),
+    idGenerator: createIdGenerator(),
     logger: createConsoleLogger(),
     reloadPage: () => location.reload(),
   });
@@ -54,5 +63,8 @@ if (missing.length > 0) {
   // reject this module, so that these handlers log it; with no UI, no Notice
   // can show it.
   watchUncaughtErrors((cause) => app.reportUnexpectedError(cause));
+  // Both, because either one alone misses some of the ways a page ends.
+  watchPageHidden(() => app.pageHidden());
+  watchPageUnload(() => app.pageHidden());
   await startUi(app);
 }

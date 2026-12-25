@@ -1,23 +1,25 @@
-// The one Playback session, the sound of the app, and the policy of opening a
-// video (OPEN-1 to OPEN-7).
+// The one Playback session and the policy of opening a video (OPEN-1 to OPEN-7).
 import type { Report } from "./codes.ts";
 import type { PickedFile } from "./file-access.ts";
 import type { Notices } from "./notices.ts";
 import { createValue, type Observable } from "./observable.ts";
 import { openWithNewEngine, Superseded } from "./open-engine.ts";
-import {
-  createPlaybackSession,
-  type PlaybackSession,
-  type PlaybackSessionControls,
-  type PlaybackSessionController,
-} from "./playback-session.ts";
+import { createPlaybackSession } from "./playback-session.ts";
 import { VideoOpenError, type PlayerEngine } from "./player-engine.ts";
 import type { Reporter } from "./reporter.ts";
-import { DEFAULT_SOUND, type Sound } from "./sound.ts";
+import type {
+  PlaybackSession,
+  PlaybackSessionControls,
+  PlaybackSessionController,
+} from "./session.ts";
+import type { Sound } from "./sound.ts";
 import type { SubtitleDecoding } from "./subtitles/decoding.ts";
+import type { FontSizeMemory } from "./subtitles/font-size.ts";
 import { findSameNameSrt } from "./subtitles/same-name.ts";
 import type { TranslationSourceType } from "./translation/translation-source.ts";
+import { untilAborted } from "./until-aborted.ts";
 import { isVideoFile } from "./video-files.ts";
+import type { FoundVideo, VideoStates } from "./video-states.ts";
 
 export type { PlaybackSession };
 
@@ -44,30 +46,32 @@ export interface PlayerController {
   open(files: readonly PickedFile[]): Promise<void>;
   /** The open Playback session for the commands; null while no video is open. */
   current(): PlaybackSessionControls | null;
-  /**
-   * Replaces the sound with what `change` makes of it, also while no video is
-   * open; the engine of the open one gets it at once.
-   */
-  changeSound(change: (sound: Sound) => Sound): void;
 }
 
 /** A player without a Playback session. */
 export function createPlayer({
   createEngine,
+  sound,
   subtitleDecoding,
+  fontSizes,
   translationSourceTypes,
   reporter,
   notices,
+  videoStates,
 }: {
   createEngine: (file: PickedFile) => PlayerEngine;
+  /** The volume and mute, which belong to the App settings. */
+  sound: Observable<Sound>;
   subtitleDecoding: SubtitleDecoding;
+  fontSizes: FontSizeMemory;
   translationSourceTypes: readonly TranslationSourceType[];
   reporter: Reporter;
   notices: Notices;
+  /** What is remembered of the videos, and what saves the open one. */
+  videoStates: VideoStates;
 }): PlayerController {
   const playbackSession = createValue<PlaybackSession | null>(null);
   const openFailure = createValue<OpenFailure | null>(null);
-  const sound = createValue(DEFAULT_SOUND);
   /** The open Playback session. */
   let current: PlaybackSessionController | null = null;
   /** Cancels the opening begun last; does nothing once that one has ended. */
@@ -76,9 +80,6 @@ export function createPlayer({
   return {
     player: { playbackSession, openFailure, sound },
     current: () => current,
-    changeSound(change) {
-      sound.set(change(sound.get()));
-    },
     async open(files) {
       // The user closed the dialog.
       if (files.length === 0) return;
@@ -102,7 +103,7 @@ export function createPlayer({
       opening = new AbortController();
       const { signal } = opening;
       /** Makes the video that `engine` has opened the Playback session. */
-      const adopt = (engine: PlayerEngine) => {
+      const adopt = (engine: PlayerEngine, found: FoundVideo) => {
         const previous = current;
         const next = createPlaybackSession({
           file: video,
@@ -112,26 +113,45 @@ export function createPlayer({
           // changed while the video loaded.
           sound,
           subtitleDecoding,
+          fontSizes,
           translationSourceTypes,
           reporter,
           notices,
+          start: found.start(),
+          createSaver: (session) => found.createSaver(session),
         });
         current = next;
-        playbackSession.set(next.session);
         // Its tracks take away the Notices about them. The new SRT file is not
-        // read yet, so the Notices about it are still to come.
+        // read yet, so the Notices about it are still to come. It is closed before
+        // anyone sees the new session: its last write may be to the same Video
+        // state, and must not come after one of the new session.
         previous?.close();
+        playbackSession.set(next.session);
         // A video is open now, so what kept one from opening is gone (ERR-6).
         openFailure.set(null);
         notices.closeAll("open.no-single-video");
         notices.closeAll("open.video-cannot-open");
+        notices.closeAll("open.state-unavailable");
+        if (found.failure) {
+          reporter.report(
+            { code: "open.state-unavailable", params: {} },
+            found.failure.cause,
+          );
+        }
         return next;
       };
       /** The session of this pick; null when its video does not open. */
       let opened: PlaybackSessionController | null = null;
       try {
         opened = await openWithNewEngine(
-          { createEngine, file: video, signal },
+          {
+            createEngine,
+            file: video,
+            signal,
+            // Reading or storing may hang, which must not keep a newer pick from
+            // taking over (OPEN-9 allows no timeout).
+            alongside: () => untilAborted(videoStates.find(video), signal),
+          },
           adopt,
         );
       } catch (cause) {
@@ -147,7 +167,7 @@ export function createPlayer({
       }
       // Only for a video that has opened (OPEN-7); it is playable by now. Out of
       // the `try`, so that a bug here is not taken for a cancelled opening.
-      if (subtitles) await opened?.trackPlaces[1].load(subtitles);
+      if (subtitles) await opened?.loadWithVideo(subtitles);
     },
   };
 }

@@ -1,19 +1,31 @@
 // Wires core together behind the seams it is given; the composition root calls it.
+import { createAppSettings } from "./app-settings.ts";
+import type { AppStorage } from "./app-storage.ts";
 import { UNEXPECTED_ERROR } from "./codes.ts";
 import { createCommands, type Commands } from "./commands.ts";
 import type { CharsetDetector } from "./charset-detector.ts";
+import type { Clock } from "./clock.ts";
 import type { FileAccess, PickedFile } from "./file-access.ts";
 import type { Fullscreen } from "./fullscreen.ts";
+import type { Hasher } from "./hasher.ts";
+import type { IdGenerator } from "./id-generator.ts";
 import type { Logger } from "./logger.ts";
 import { createNotices, type Notice } from "./notices.ts";
 import { createValue, read, type Observable } from "./observable.ts";
 import type { PlayerEngine } from "./player-engine.ts";
 import { createPlayer, type Player } from "./player.ts";
 import { createReporter } from "./reporter.ts";
+import { createSaving } from "./saving.ts";
+import type { PlaybackSessionControls } from "./session.ts";
 import { setVolume, stepVolume, toggleMute } from "./sound.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 import type { TextDecoding } from "./text-decoding.ts";
 import type { TranslationSourceType } from "./translation/translation-source.ts";
+import { FINGERPRINT_RULES } from "./video-fingerprint.ts";
+import { createVideoStates } from "./video-states.ts";
+
+/** How long a reload waits for the last write. */
+const LONGEST_SAVE_MS = 1000;
 
 /** What core needs from outside. */
 export interface AppDependencies {
@@ -27,6 +39,12 @@ export interface AppDependencies {
   /** The registry of ARCH-16, in the order of the Tabs. */
   readonly translationSourceTypes: readonly TranslationSourceType[];
   readonly fullscreen: Fullscreen;
+  /** Where the app records are kept between visits (STORE-1). */
+  readonly storage: AppStorage;
+  /** Digests what tells one video from another (OPEN-9). */
+  readonly hasher: Hasher;
+  readonly clock: Clock;
+  readonly idGenerator: IdGenerator;
   readonly logger: Logger;
   /** Loads the app anew, which drops all of its state. */
   reloadPage(): void;
@@ -50,20 +68,55 @@ export interface App {
   };
   /** For the global handlers of failures that no command caused (ERR-14). */
   reportUnexpectedError(cause: unknown): void;
+  /**
+   * Call it when the page becomes hidden or is about to be left, which may be the
+   * last that is heard of it: it saves the open video (STORE-11).
+   */
+  pageHidden(): void;
 }
 
-/** An app with no video open. */
-export function createApp(dependencies: AppDependencies): App {
-  const { fileAccess, textDecoding, charsetDetector, fullscreen, logger } =
-    dependencies;
+/**
+ * An app with no video open. The rules of the Video fingerprint are its own
+ * unless a test gives others (OPEN-11).
+ */
+export function createApp(
+  dependencies: AppDependencies,
+  fingerprintRules = FINGERPRINT_RULES,
+): App {
+  const {
+    fileAccess,
+    textDecoding,
+    charsetDetector,
+    fullscreen,
+    storage,
+    hasher,
+    clock,
+    idGenerator,
+    logger,
+  } = dependencies;
   const notices = createNotices();
   const reporter = createReporter({ logger, notices });
-  const { player, open, current, changeSound } = createPlayer({
+  const saving = createSaving({ storage, reporter, notices });
+  const { sound, changeSound, fontSizes } = createAppSettings({
+    saving,
+    clock,
+    idGenerator,
+  });
+  const { player, open, current } = createPlayer({
     createEngine: (file) => dependencies.createEngine(file),
+    sound,
     subtitleDecoding: { textDecoding, charsetDetector },
+    fontSizes,
     translationSourceTypes: dependencies.translationSourceTypes,
     reporter,
     notices,
+    videoStates: createVideoStates({
+      saving,
+      hasher,
+      clock,
+      idGenerator,
+      fingerprintRules,
+    }),
   });
 
   /** Reports a failure without a typed code (ERR-14). */
@@ -97,6 +150,20 @@ export function createApp(dependencies: AppDependencies): App {
   };
   /** Lets the user pick files and opens the video among them. */
   const openFile = () => inOneDialog(() => fileAccess.pick(), open);
+  /**
+   * Saves the session and reloads once that has ended, in success or not
+   * (ERR-15). A write that hangs must not keep the user from reloading.
+   */
+  const saveBeforeReload = async ({ save }: PlaybackSessionControls) => {
+    await new Promise<void>((resolve) => {
+      const cancel = clock.after(LONGEST_SAVE_MS, resolve);
+      void save().then(() => {
+        cancel();
+        resolve();
+      });
+    });
+    dependencies.reloadPage();
+  };
   /** The place of this track in the session open now; none without a session. */
   const placeOf = (track: TrackNumber) => current()?.trackPlaces[track];
 
@@ -110,7 +177,12 @@ export function createApp(dependencies: AppDependencies): App {
       "play.speed-step": ({ steps }) => current()?.stepSpeed(steps),
       "play.set-volume": ({ volume }) => changeSound(() => setVolume(volume)),
       "play.volume-step": ({ delta }) =>
-        changeSound((sound) => stepVolume(sound, delta)),
+        changeSound((sound) => {
+          const { volume, muted } = stepVolume(sound, delta);
+          // Only a step up says something about mute (PLAY-23). The App settings
+          // must know, as the stored mute may not be there yet.
+          return delta > 0 ? { volume, muted } : { volume };
+        }),
       "play.toggle-mute": () => changeSound(toggleMute),
       "play.retry": () => current()?.retry(),
       // No await before `enter`: a browser allows it only during a user gesture.
@@ -129,7 +201,11 @@ export function createApp(dependencies: AppDependencies): App {
       },
       "app.close-panel": closePanel,
       "app.open-file": openFile,
-      "app.reload": () => dependencies.reloadPage(),
+      "app.reload": () => {
+        const session = current();
+        if (!session) return dependencies.reloadPage();
+        return saveBeforeReload(session);
+      },
       "sub.pick-file": ({ track }) => {
         // The place of the session open now: once that one is replaced, its
         // places load nothing.
@@ -184,5 +260,6 @@ export function createApp(dependencies: AppDependencies): App {
     openPanel,
     notices,
     reportUnexpectedError,
+    pageHidden: () => void current()?.save(),
   };
 }

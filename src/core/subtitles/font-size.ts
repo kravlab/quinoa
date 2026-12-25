@@ -1,5 +1,14 @@
 // The font size of a Subtitle track, in percent of the height of the picture
 // (SUB-36, SUB-40).
+import type { TrackNumber } from "./track-number.ts";
+
+/** The font sizes that outlive a Playback session (STORE-2). */
+export interface FontSizeMemory {
+  /** What the place `track` of a new Playback session starts with. */
+  initial(track: TrackNumber): number;
+  /** Takes the size that the user has just chosen for this track. */
+  chosen(track: TrackNumber, percent: number): void;
+}
 
 /** What both tracks have until the user changes it. */
 export const DEFAULT_FONT_SIZE_PERCENT = 5;

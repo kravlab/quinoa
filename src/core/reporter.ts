@@ -20,9 +20,10 @@ export interface Attempt {
   /**
    * The operation has succeeded, which ends the series: the next failure gives a
    * Notice again (ERR-9). Unless the code was reported since the attempt began:
-   * this success says nothing about that failure (ERR-21).
+   * this success says nothing about that failure (ERR-21), and it gives false,
+   * so that the caller leaves the Notice about that failure alone.
    */
-  succeeded(): void;
+  succeeded(): boolean;
 }
 
 /** A reporter that writes to `logger` and `notices`. */
@@ -51,7 +52,9 @@ export function createReporter({
       const reportsBefore = reports.get(code);
       return {
         succeeded() {
-          if (reports.get(code) === reportsBefore) openSeries.delete(code);
+          if (reports.get(code) !== reportsBefore) return false;
+          openSeries.delete(code);
+          return true;
         },
       };
     },

@@ -1,0 +1,128 @@
+// The App settings of the running app (STORE-2): the stored ones once they are
+// there, with what the user changes, each change written at once (STORE-10).
+import type { Clock } from "./clock.ts";
+import type { IdGenerator } from "./id-generator.ts";
+import { createValue, type Observable } from "./observable.ts";
+import {
+  APP_SETTINGS_KEY,
+  type AppSettings,
+  type LiveRecord,
+} from "./records.ts";
+import type { Saving } from "./saving.ts";
+import { SCHEMA_VERSION } from "./schema.ts";
+import { DEFAULT_SOUND, type Sound } from "./sound.ts";
+import {
+  DEFAULT_FONT_SIZE_PERCENT,
+  type FontSizeMemory,
+} from "./subtitles/font-size.ts";
+
+/** What holds until the user has chosen anything. */
+const NOTHING_CHOSEN: AppSettings = {
+  volume: null,
+  muted: DEFAULT_SOUND.muted,
+  fontSizePercent: { 1: null, 2: null },
+};
+
+/** Whether nobody could hear a difference between the two. */
+const isSameSound = (one: Sound, other: Sound) =>
+  one.volume === other.volume && one.muted === other.muted;
+
+/** The settings with what the user chose put in. */
+type Change = (settings: AppSettings) => AppSettings;
+
+/** The App settings as the app uses them. */
+export interface AppSettingsController {
+  /** The volume and mute that every video is played with (PLAY-26). */
+  readonly sound: Observable<Sound>;
+  /**
+   * Sets those parts of the sound that `change` gives, also while no video is
+   * open; the engine of the open one gets it at once. A sound that stays the
+   * same is no choice: it is neither kept nor written.
+   */
+  changeSound(change: (sound: Sound) => Partial<Sound>): void;
+  /** The size last chosen for each track, for the tracks to come (STORE-2). */
+  readonly fontSizes: FontSizeMemory;
+}
+
+/** The App settings that `saving` has stored, as soon as it has read them. */
+export function createAppSettings({
+  saving,
+  clock,
+  idGenerator,
+}: {
+  saving: Saving;
+  clock: Clock;
+  idGenerator: IdGenerator;
+}): AppSettingsController {
+  let settings = NOTHING_CHOSEN;
+  /** The id of the record, which it keeps; null before the first write ever. */
+  let id: string | null = null;
+  const sound = createValue(DEFAULT_SOUND);
+
+  /** Makes `next` the settings that hold now. */
+  const use = (next: AppSettings) => {
+    settings = next;
+    const { volume, muted } = next;
+    const heard = { volume: volume ?? DEFAULT_SOUND.volume, muted };
+    // A copy with the same content would be told as a change.
+    if (!isSameSound(heard, sound.get())) sound.set(heard);
+  };
+  /** Writes all of the settings as they are now. */
+  const save = () => {
+    id ??= idGenerator.newId();
+    const record: LiveRecord<AppSettings> = {
+      id,
+      key: APP_SETTINGS_KEY,
+      schemaVersion: SCHEMA_VERSION,
+      modifiedAt: clock.now(),
+      deleted: false,
+      content: settings,
+    };
+    void saving.write(({ appSettings }) => appSettings.put(record));
+  };
+
+  /** Whether it is known by now what is stored. */
+  let arrived = false;
+  /**
+   * What the user changed before that. A change only sets the values that the
+   * user chose, so that made again on the stored settings it leaves the others
+   * as they are.
+   */
+  const early: Change[] = [];
+  /** Makes a change of the user, and writes it as soon as that is possible. */
+  const make = (change: Change) => {
+    use(change(settings));
+    if (arrived) save();
+    else early.push(change);
+  };
+
+  void saving.opened.then((storage) => {
+    arrived = true;
+    const stored = storage?.appSettings;
+    if (stored) {
+      id = stored.id;
+      use(early.reduce((next, change) => change(next), stored.content));
+    }
+    if (early.length > 0) save();
+  });
+
+  return {
+    sound,
+    changeSound(change) {
+      const before = sound.get();
+      const chosen = change(before);
+      if (isSameSound({ ...before, ...chosen }, before)) return;
+      make((current) => ({ ...current, ...chosen }));
+    },
+    fontSizes: {
+      initial: (track) =>
+        settings.fontSizePercent[track] ?? DEFAULT_FONT_SIZE_PERCENT,
+      chosen(track, percent) {
+        make((current) => ({
+          ...current,
+          fontSizePercent: { ...current.fontSizePercent, [track]: percent },
+        }));
+      },
+    },
+  };
+}

@@ -47,6 +47,12 @@ describe("reportText", () => {
     );
   });
 
+  it("says what is missing without the saved state of a video", () => {
+    expect(reportText({ code: "open.state-unavailable", params: {} })).toBe(
+      "The saved state of this video could not be used. Its position and subtitles are not restored and will not be saved.",
+    );
+  });
+
   it("says that playback failed and what may be wrong with the file", () => {
     expect(reportText({ code: "play.failed", params: {} })).toBe(
       "Playback of this video failed. Its file may be damaged or no longer readable.",
@@ -104,6 +110,27 @@ describe("reportText", () => {
       "3 broken blocks of “a.srt” in Track 2 were skipped, the first at line 7.",
     );
   });
+
+  it("says that nothing will be saved", () => {
+    expect(reportText({ code: "store.settings-not-saved", params: {} })).toBe(
+      "Settings and progress will not be saved.",
+    );
+  });
+
+  it.each([
+    {
+      reason: "storage-full",
+      text: "The latest change was not saved: storage full. Free up some disk space.",
+    },
+    { reason: "other", text: "The latest change was not saved." },
+  ] as const)(
+    "says that a change was not saved, for the reason $reason",
+    ({ reason, text }) => {
+      expect(
+        reportText({ code: "store.state-not-saved", params: { reason } }),
+      ).toBe(text);
+    },
+  );
 
   it("says no more about an unexpected error than that there was one", () => {
     expect(reportText({ code: "app.unexpected-error", params: {} })).toBe(

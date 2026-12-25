@@ -6,18 +6,23 @@ import type { OpenFailure, PlaybackSession } from "../player.ts";
 import type { SubtitleTrack } from "../subtitles/subtitle-track.ts";
 import type { TrackNumber } from "../subtitles/track-number.ts";
 import type { TranslationSourceType } from "../translation/translation-source.ts";
+import { FINGERPRINT_RULES } from "../video-fingerprint.ts";
+import { FakeAppStorage } from "./fake-app-storage.ts";
 import { FakeCharsetDetector } from "./fake-charset-detector.ts";
+import { FakeClock } from "./fake-clock.ts";
 import { FakeFileAccess } from "./fake-file-access.ts";
 import { FakeFullscreen } from "./fake-fullscreen.ts";
-import { FakePickedFile } from "./fake-picked-file.ts";
+import { FakeHasher } from "./fake-hasher.ts";
+import { FakeIdGenerator } from "./fake-id-generator.ts";
 import { FakePlayerEngine, type OpenOutcome } from "./fake-player-engine.ts";
 import { FakeTextDecoding } from "./fake-text-decoding.ts";
 import { RecordingLogger } from "./recording-logger.ts";
 import { trackOf, trackOrNullOf } from "./tracks-harness.ts";
+import { namedFile } from "./video-file.ts";
 
 /** Lets everything that waits only for settled promises run (core has no timers). */
 export async function settled(): Promise<void> {
-  for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+  for (let turn = 0; turn < 100; turn++) await Promise.resolve();
 }
 
 /** The app on fakes, with what a test needs to drive it and to see its state. */
@@ -26,41 +31,66 @@ export class AppHarness {
   readonly textDecoding = new FakeTextDecoding();
   /** Has no idea unless a test gives it labels. */
   readonly charsetDetector = new FakeCharsetDetector();
+  readonly hasher = new FakeHasher();
   readonly logger = new RecordingLogger();
   /** Every engine the app has asked for, oldest first. */
   readonly engines: FakePlayerEngine[] = [];
   readonly app: App;
   readonly fullscreen: FakeFullscreen;
+  readonly storage: FakeAppStorage;
+  readonly clock: FakeClock;
+  readonly idGenerator: FakeIdGenerator;
   #reloads = 0;
   readonly #outcomes: OpenOutcome[] = [];
 
   /**
    * Wires the app to the fakes; each engine takes the outcome queued next. A
    * test about a browser without fullscreen gives its own `fullscreen`, and one
-   * about translations the types of their sources.
+   * about translations the types of their sources. A harness on the `storage` of
+   * another one is a later visit of the same user; with its `clock` and
+   * `idGenerator` too, time goes on and no id comes twice. One with a newer rule
+   * in `fingerprintRules` is a visit after an update of the app.
    */
   constructor({
     fullscreen = new FakeFullscreen(),
     translationSourceTypes = [],
+    storage = new FakeAppStorage(),
+    clock = new FakeClock(),
+    idGenerator = new FakeIdGenerator(),
+    fingerprintRules = FINGERPRINT_RULES,
   }: {
     fullscreen?: FakeFullscreen;
     translationSourceTypes?: readonly TranslationSourceType[];
+    storage?: FakeAppStorage;
+    clock?: FakeClock;
+    idGenerator?: FakeIdGenerator;
+    fingerprintRules?: typeof FINGERPRINT_RULES;
   } = {}) {
     this.fullscreen = fullscreen;
-    this.app = createApp({
-      fullscreen,
-      translationSourceTypes,
-      fileAccess: this.fileAccess,
-      textDecoding: this.textDecoding,
-      charsetDetector: this.charsetDetector,
-      createEngine: () => {
-        const engine = new FakePlayerEngine(this.#outcomes.shift());
-        this.engines.push(engine);
-        return engine;
+    this.storage = storage;
+    this.clock = clock;
+    this.idGenerator = idGenerator;
+    this.app = createApp(
+      {
+        fullscreen,
+        translationSourceTypes,
+        storage,
+        clock,
+        idGenerator,
+        fileAccess: this.fileAccess,
+        textDecoding: this.textDecoding,
+        charsetDetector: this.charsetDetector,
+        hasher: this.hasher,
+        createEngine: () => {
+          const engine = new FakePlayerEngine(this.#outcomes.shift());
+          this.engines.push(engine);
+          return engine;
+        },
+        logger: this.logger,
+        reloadPage: () => void (this.#reloads += 1),
       },
-      logger: this.logger,
-      reloadPage: () => void (this.#reloads += 1),
-    });
+      fingerprintRules,
+    );
   }
 
   /** How many times the page was reloaded. */
@@ -114,13 +144,12 @@ export class AppHarness {
 
   /**
    * Runs the Open command, picking these files, and waits until nothing goes on
-   * but what the test holds up. A name stands for an empty file of that name.
+   * but what the test holds up. A name stands for a file of that name, whose
+   * bytes come from it: the same name is the same video.
    */
   async open(...files: (string | PickedFile)[]): Promise<void> {
     this.fileAccess.nextPick(
-      files.map((file) =>
-        typeof file === "string" ? new FakePickedFile(file) : file,
-      ),
+      files.map((file) => (typeof file === "string" ? namedFile(file) : file)),
     );
     this.app.commands.run({ id: "app.open-file" });
     await settled();

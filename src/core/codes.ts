@@ -13,6 +13,9 @@ export type Level = "error" | "warning" | "log-only";
 /** Why a picked video could not be opened (OPEN-7). */
 export type OpenFailureReason = "unsupported" | "unreadable";
 
+/** Why a write failed; the user can help against a full storage (STORE-15). */
+export type SaveFailureReason = "storage-full" | "other";
+
 /**
  * The parameters of each code: core returns no text, so the UI builds the
  * sentence from these (ARCH-8). The keys are the stable ids of ERR-18.
@@ -24,6 +27,7 @@ export interface CodeParams {
     readonly file: string;
     readonly reason: OpenFailureReason;
   };
+  "open.state-unavailable": Record<string, never>;
   "app.unexpected-error": Record<string, never>;
   "play.failed": Record<string, never>;
   "sub.file-not-readable": { readonly file: string };
@@ -39,6 +43,8 @@ export interface CodeParams {
     /** The 1-based line of the first of them. */
     readonly firstLine: number;
   };
+  "store.settings-not-saved": Record<string, never>;
+  "store.state-not-saved": { readonly reason: SaveFailureReason };
 }
 
 /** The id of one code. */
@@ -114,6 +120,12 @@ export const CODES: {
     inline: "video-area",
     actions: ["app.open-file"],
   },
+  "open.state-unavailable": {
+    level: "warning",
+    notice: "always",
+    inline: "none",
+    actions: [],
+  },
   "app.unexpected-error": {
     level: "error",
     notice: "once-per-series",
@@ -161,6 +173,19 @@ export const CODES: {
     notice: "always",
     inline: "track-row",
     actions: ["sub.open-encoding"],
+  },
+  // Raised at most once in a run of the app: the storage is opened only once.
+  "store.settings-not-saved": {
+    level: "error",
+    notice: "always",
+    inline: "none",
+    actions: [],
+  },
+  "store.state-not-saved": {
+    level: "error",
+    notice: "once-per-series",
+    inline: "none",
+    actions: [],
   },
 };
 

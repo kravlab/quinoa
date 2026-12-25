@@ -10,31 +10,36 @@ import type { PlayerEngine } from "./player-engine.ts";
 export class Superseded extends Error {}
 
 /**
- * Makes an engine, opens `file` with it and hands it to `adopt` at once: nothing
- * can cancel between the last look at `signal` and `adopt`. Resolves to what
- * `adopt` returns. When opening fails or is cancelled, the engine is closed,
- * `adopt` is not called and the rejection is thrown on.
+ * Makes an engine, opens `file` with it while `alongside` runs, and hands the
+ * engine and what `alongside` gave to `adopt` at once: nothing can cancel between
+ * the last look at `signal` and `adopt`. Resolves to what `adopt` returns. When
+ * either fails or is cancelled, the engine is closed without waiting for the
+ * other, `adopt` is not called and the rejection is thrown on.
  */
-export async function openWithNewEngine<T>(
+export async function openWithNewEngine<Found, T>(
   {
     createEngine,
     file,
     signal,
+    alongside,
   }: {
     createEngine: (file: PickedFile) => PlayerEngine;
     file: PickedFile;
     signal: AbortSignal;
+    /** What else `adopt` needs, begun at the same time (OPEN-9). */
+    alongside: () => Promise<Found>;
   },
-  adopt: (engine: PlayerEngine) => T,
+  adopt: (engine: PlayerEngine, found: Found) => T,
 ): Promise<T> {
   const engine = createEngine(file);
+  let found: Found;
   try {
-    await engine.open(file, signal);
-    // It may have fired after the engine was done but before this line.
+    [found] = await Promise.all([alongside(), engine.open(file, signal)]);
+    // It may have fired after both were done but before this line.
     signal.throwIfAborted();
   } catch (cause) {
     engine.close();
     throw cause;
   }
-  return adopt(engine);
+  return adopt(engine, found);
 }

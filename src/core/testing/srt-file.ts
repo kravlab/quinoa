@@ -2,7 +2,7 @@
 import { FakePickedFile } from "./fake-picked-file.ts";
 
 /** Two Cues: "Hello" from 1 s to 2 s and "World" from 3 s to 4 s. */
-const TWO_CUES = `1
+export const TWO_CUES = `1
 00:00:01,000 --> 00:00:02,000
 Hello
 
@@ -21,9 +21,12 @@ const utf8 = (text: string) =>
     ([plain, hex]) => (hex ? parseInt(hex, 16) : plain.charCodeAt(0)),
   );
 
+/** The bytes of a subtitle file holding `text` in UTF-8. */
+export const srtBytes = (text = TWO_CUES) => utf8(text);
+
 /** A picked subtitle file holding `text` in UTF-8. */
 export const srtFile = (name: string, text = TWO_CUES) =>
-  new FakePickedFile(name, utf8(text));
+  new FakePickedFile(name, srtBytes(text));
 
 /**
  * One holding `text`, whose characters are at most U+00FF, with a byte for each:

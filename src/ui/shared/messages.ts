@@ -111,6 +111,8 @@ const messages = {
     "“{file}” cannot be opened: the browser does not support its format.",
   "code.open.video-cannot-open.unreadable":
     "“{file}” cannot be opened: the file cannot be read. Check that it was not moved or deleted.",
+  "code.open.state-unavailable":
+    "The saved state of this video could not be used. Its position and subtitles are not restored and will not be saved.",
   "code.app.unexpected-error": "Something went wrong.",
   "code.play.failed":
     "Playback of this video failed. Its file may be damaged or no longer readable.",
@@ -128,6 +130,10 @@ const messages = {
     "One broken block of “{file}” in Track {track} was skipped, at line {line}.",
   "code.sub.partly-skipped.several":
     "{count} broken blocks of “{file}” in Track {track} were skipped, the first at line {line}.",
+  "code.store.settings-not-saved": "Settings and progress will not be saved.",
+  "code.store.state-not-saved.storage-full":
+    "The latest change was not saved: storage full. Free up some disk space.",
+  "code.store.state-not-saved.other": "The latest change was not saved.",
   // The static page shown instead of the app (ERR-13).
   "unsupported.title": "Browser not supported",
   "unsupported.reason": "This browser lacks features that Quinoa needs.",

@@ -8,8 +8,10 @@ export function reportText({ code, params }: Report): string {
   // No default, so that the type check rejects a code without a text.
   switch (code) {
     case "open.no-single-video":
+    case "open.state-unavailable":
     case "app.unexpected-error":
     case "play.failed":
+    case "store.settings-not-saved":
       return t(`code.${code}`);
     case "open.files-ignored": {
       const { names } = params;
@@ -43,5 +45,7 @@ export function reportText({ code, params }: Report): string {
             count: String(count),
           });
     }
+    case "store.state-not-saved":
+      return t(`code.${code}.${params.reason}`);
   }
 }

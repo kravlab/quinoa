@@ -94,6 +94,12 @@ describe("CODES", () => {
         inline: "video-area",
         actions: ["app.open-file"],
       },
+      "open.state-unavailable": {
+        level: "warning",
+        notice: "always",
+        inline: "none",
+        actions: [],
+      },
       "app.unexpected-error": {
         level: "error",
         notice: "once-per-series",
@@ -141,6 +147,18 @@ describe("CODES", () => {
         notice: "always",
         inline: "track-row",
         actions: ["sub.open-encoding"],
+      },
+      "store.settings-not-saved": {
+        level: "error",
+        notice: "always",
+        inline: "none",
+        actions: [],
+      },
+      "store.state-not-saved": {
+        level: "error",
+        notice: "once-per-series",
+        inline: "none",
+        actions: [],
       },
     });
   });

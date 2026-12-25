@@ -92,6 +92,17 @@ describe("createReporter", () => {
     expect(codesShown(notices)).toEqual([]);
   });
 
+  it("tells an attempt whether its code was reported since it began", () => {
+    const { reporter } = setUp();
+    reporter.report({ code: "app.unexpected-error", params: {} });
+    const older = reporter.attempt("app.unexpected-error");
+    reporter.report({ code: "app.unexpected-error", params: {} });
+    const newer = reporter.attempt("app.unexpected-error");
+
+    expect(older.succeeded()).toBe(false);
+    expect(newer.succeeded()).toBe(true);
+  });
+
   it("keeps a series open when another code succeeds", () => {
     const { notices, reporter } = setUp();
     reporter.report({ code: "app.unexpected-error", params: {} });

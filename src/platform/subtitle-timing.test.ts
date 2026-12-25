@@ -4,11 +4,15 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { createApp } from "../core/app.ts";
 import { read } from "../core/observable.ts";
+import { FakeAppStorage } from "../core/testing/fake-app-storage.ts";
+import { FakeClock } from "../core/testing/fake-clock.ts";
 import { FakeFullscreen } from "../core/testing/fake-fullscreen.ts";
+import { FakeIdGenerator } from "../core/testing/fake-id-generator.ts";
 import { RecordingLogger } from "../core/testing/recording-logger.ts";
 import { srtText } from "../core/testing/srt-text.ts";
 import { createCharsetDetector } from "./charset-detector.ts";
 import { LocalFile } from "./local-file.ts";
+import { createHasher } from "./subtle-hasher.ts";
 import { videoFixture } from "./testing/video-files.ts";
 import { reach, startEngine } from "./testing/video-harness.ts";
 import { createTextDecoding } from "./text-decoding.ts";
@@ -65,6 +69,10 @@ async function openClip() {
     charsetDetector: createCharsetDetector(),
     translationSourceTypes: [],
     fullscreen: new FakeFullscreen(),
+    storage: new FakeAppStorage(),
+    hasher: createHasher(),
+    clock: new FakeClock(),
+    idGenerator: new FakeIdGenerator(),
     logger,
     reloadPage: () => {},
   });

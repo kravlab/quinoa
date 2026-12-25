@@ -22,7 +22,8 @@ function inModelOrder(cues: readonly Cue[]): Cue[] {
 
 /** The SRT entry of the format registry (ARCH-13). */
 export const srt = {
-  id: "srt",
+  // Narrow, because the registry knows its formats by this id.
+  id: "srt" as const,
 
   /** Whether the name ends in `.srt` in any case (SUB-9). */
   matchesName(name: string): boolean {

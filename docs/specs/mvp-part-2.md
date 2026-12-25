@@ -135,8 +135,8 @@ Rationale: [StarDict format, parsers, and a fast lookup representation](../../.s
 ### Writing
 
 - **STORE-10** App settings and a track's state MUST be written at once on every change; loading and unloading a track count as changes. Unloading a track MUST remove it and its bytes from the Video state.
-- **STORE-11** The position MUST be written every 5 s during playback, scheduled through `Clock.after` and rescheduled after each write, and on pause, seek, Stop, closing the Playback session and `visibilitychange` to `hidden`.
-  Why: a closed or killed tab can end without running a closing write.
+- **STORE-11** The position MUST be written every 5 s during playback, scheduled through `Clock.after` and rescheduled after each write, and on pause, seek, Stop, closing the Playback session, `visibilitychange` to `hidden` and `beforeunload`, which MUST NOT ask the user anything.
+  Why: a closed or killed tab can end without running a closing write. A reload hides the page only when it is being destroyed, so a write begun then can be lost; `beforeunload` comes earlier, but not every page that ends gets it.
 - **STORE-12** Each Playback session MUST write the whole Video state record, and the last writer MUST win; an open session MUST NOT pick up another tab's changes. App settings MUST work the same way.
 - **STORE-13** Video states MUST NOT be removed in the MVP. A later removal MUST delete the bytes and turn the record into a tombstone.
 
@@ -147,7 +147,7 @@ Rationale: [StarDict format, parsers, and a fast lookup representation](../../.s
 ### Failures
 
 - **STORE-15** When a write to IndexedDB fails, the error "state not saved" MUST be reported; the first failure gives an error Notice, further failures are only logged until a write succeeds, and after that the next failure gives a Notice again (ERR-9). A `QuotaExceededError` MUST be shown as "storage full". The next regular write is the retry; there is no Retry action.
-- **STORE-16** When IndexedDB does not open (for example, a failed schema migration), the player MUST work without saving and show one error Notice "Settings and progress will not be saved".
+- **STORE-16** When IndexedDB does not open (for example, a failed schema migration) or the App settings cannot be read, the player MUST work without saving and show one error Notice "Settings and progress will not be saved".
 
 ### Persistent storage
 
