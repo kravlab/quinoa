@@ -20,21 +20,21 @@ Source: the MVP specification (docs/specs/mvp.md); the rules cited below are nor
 - [x] A Video state is one record per Video fingerprint holding the playback speed, the position and each loaded Subtitle track (STORE-3).
 - [x] For each loaded Subtitle track a Video state holds the original SRT bytes and file name, its place, its Frame rate correction, Subtitle offset, font size, the manually chosen Subtitle encoding if any, and whether it is shown (STORE-4).
 - [x] Every IndexedDB record has a stable UUID from `IdGenerator`, a modification time from `Clock` and a tombstone instead of a hard delete; repositories can return changes after a cursor and accept external changes (STORE-5, SEAM-10).
-- [ ] A video that has a Video state opens paused at the remembered position without a question; when its last Playback session reached the end from the engine it opens at 0; there is no threshold before the end (STORE-6).
-- [ ] Remembered tracks are rebuilt from the stored bytes, decoded with the manual Subtitle encoding when one was chosen, and parsed again; a remembered track never needs its file (STORE-7).
-- [ ] A track rebuilt from a Video state shows its problems only as inline marks, with no Notice (STORE-8).
+- [x] A video that has a Video state opens paused at the remembered position without a question; when its last Playback session reached the end from the engine it opens at 0; there is no threshold before the end (STORE-6).
+- [x] Remembered tracks are rebuilt from the stored bytes, decoded with the manual Subtitle encoding when one was chosen, and parsed again; a remembered track never needs its file (STORE-7).
+- [x] A track rebuilt from a Video state shows its problems only as inline marks, with no Notice (STORE-8).
 - [x] An SRT picked together with the video replaces the remembered Track 1 with its state reset, unless its bytes equal the remembered track's bytes, in which case the remembered track and its state stay; a remembered Track 2 stays when no file is picked for it (STORE-9, SUB-13 exception).
 - [x] App settings and a track's state are written at once on every change; loading and unloading a track count as changes; unloading a track removes it and its bytes from the Video state (STORE-10).
 - [x] The position is written every 5 s during playback, scheduled through `Clock` and rescheduled after each write, and on pause, seek, Stop, closing the Playback session and the page becoming hidden (STORE-11).
 - [x] Each Playback session writes the whole Video state record and the last writer wins; an open session does not pick up another tab's changes; App settings work the same way; the multi-tab test comes in 14 (STORE-12, single-tab behaviour).
 - [x] Video states are not removed in the MVP; a later removal would delete the bytes and turn the record into a tombstone (STORE-13).
-- [ ] A video with a Video state restores its playback speed; a video without one still opens at speed 1.0 (PLAY-20, with Video state part).
-- [ ] The stored volume and mute are applied when the app starts, and the default of 03 holds until App settings hold a volume (PLAY-21, stored volume part).
-- [ ] When a write to IndexedDB fails the error "state not saved" (`store.state-not-saved`) is reported: the first failure gives an error Notice, further failures are only logged until a write succeeds, and after that the next failure gives a Notice again; a quota failure is shown as "storage full"; the next regular write is the retry and there is no Retry action (STORE-15).
-- [ ] When IndexedDB does not open (for example a failed schema migration) the player works without saving and shows one error Notice "Settings and progress will not be saved" (`store.settings-not-saved`) (STORE-16).
-- [ ] "Reload" of the "unexpected error" Notice saves the position before reloading (ERR-15).
+- [x] A video with a Video state restores its playback speed; a video without one still opens at speed 1.0 (PLAY-20, with Video state part).
+- [x] The stored volume and mute are applied when the app starts, and the default of 03 holds until App settings hold a volume (PLAY-21, stored volume part).
+- [x] When a write to IndexedDB fails the error "state not saved" (`store.state-not-saved`) is reported: the first failure gives an error Notice, further failures are only logged until a write succeeds, and after that the next failure gives a Notice again; a quota failure is shown as "storage full"; the next regular write is the retry and there is no Retry action (STORE-15).
+- [x] When IndexedDB does not open (for example a failed schema migration) the player works without saving and shows one error Notice "Settings and progress will not be saved" (`store.settings-not-saved`) (STORE-16).
+- [x] "Reload" of the "unexpected error" Notice saves the position before reloading (ERR-15).
 - [x] Video states are keyed only by the Video fingerprint, never by a handle or a path, and the fingerprint rule stays versioned by its key prefix; the reads stay the first and last 64 KiB (SEAM-8).
 - [x] The 5 s position write is tested with a fake `Clock` that advances `now()` and timers together; the 3 s wait comes in 14 (QA-3, 5 s write part).
 - [x] Fingerprint unit tests check fixed expected v1 keys with a real SHA-256 `Hasher` on generated bytes: an empty file, exactly 128 KiB, 128 KiB plus 1 byte and a large file, including one above 4 GiB through a fake `PickedFile`; the expected keys change only with a new rule version (QA-27).
-- [ ] Tests at the levels QA-1 requires cover this ticket's rules, every new `platform` implementation passes a contract suite that also checks its fake (QA-2), and test data follows QA-20 and QA-21 (QA-1, QA-2, QA-20, QA-21).
-- [ ] The gate as it exists at this point passes (QA-8).
+- [x] Tests at the levels QA-1 requires cover this ticket's rules, every new `platform` implementation passes a contract suite that also checks its fake (QA-2), and test data follows QA-20 and QA-21 (QA-1, QA-2, QA-20, QA-21).
+- [x] The gate as it exists at this point passes (QA-8).
