@@ -123,3 +123,10 @@ The skipped tests are those of the player in the mobile project, which has none 
 
 `code-review`, `review-feedback`, `code-quality`, `debugging`, `tdd`, `svelte-core-bestpractices`,
 `playwright-best-practices`, `vitest`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `3cff36a`
+- Reviewed commit: `55fcfe9`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `2725c23`
