@@ -114,8 +114,8 @@ describe("the contrast of the pop-up", () => {
     expect(contrast(chosen!, other!)).toBeGreaterThanOrEqual(3);
   });
 
-  // The shared code that lightens them reckons with a panel of its own, which this
-  // holds against the real one.
+  // The shared code that lightens them is told the colour of the panel; this measures
+  // the contrast on the panel as it is drawn.
   it("keeps the dark colours of an article readable", async () => {
     const colours = ["black", "navy", "darkgreen"];
     const body = colours

@@ -9,7 +9,7 @@ import { list, paragraph } from "./testing/blocks.ts";
 
 /** Draws these blocks on a page of their own. */
 const renderBlocks = (...blocks: ArticleBlock[]) =>
-  render(ArticleBlocks, { blocks });
+  render(ArticleBlocks, { blocks, ground: "#1b1d22" });
 
 /** How the text of exactly this run is drawn. */
 const styleOf = (text: string) =>
@@ -90,6 +90,7 @@ describe("a list of an article", () => {
       "ul",
     ]);
     expect(lists.nth(0).getByRole("listitem").elements()).toHaveLength(3);
+    /** Where the text of exactly this element begins. */
     const leftOf = (text: string) =>
       page.getByText(text, { exact: true }).element().getBoundingClientRect()
         .left;

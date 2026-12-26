@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { blocksOf, paragraph } from "./testing/blocks.ts";
 
 describe("a plain text (m, l, y)", () => {
-  it.each(["m", "l", "y"])(
+  it.each(["m", "l", "y"] as const)(
     "is one paragraph as it was written, with its line breaks: %s",
     (contentType) => {
       expect(blocksOf(contentType, "1. a <b>fear\n   2. a flight")).toEqual([

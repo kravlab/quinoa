@@ -8,7 +8,7 @@ import { blocksOf, paragraph } from "./testing/blocks.ts";
 const SOON = { timeout: 2_000 };
 
 describe("an article content with markup", () => {
-  it.each(["h", "g", "x"])(
+  it.each(["h", "g", "x"] as const)(
     "keeps its text when elements stand too deep in each other: %s",
     SOON,
     (contentType) => {

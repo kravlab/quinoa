@@ -1,5 +1,5 @@
 // Reads a look out of CSS that a dictionary holds, by letting the browser parse it.
-import { NAMED_COLOURS } from "../../../core/subtitles/srt/named-colours.ts";
+import { NAMED_COLOURS } from "../../../core/named-colours.ts";
 import type { ArticleLook } from "./article-tree.ts";
 
 /**

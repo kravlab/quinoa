@@ -66,7 +66,9 @@ export class WorkerDictionaryStore implements DictionaryStore {
    * Worker of an earlier call is waited for, as it frees the pool a moment after
    * its end.
    */
-  async open(): Promise<StoredDictionaries> {
+  async open(
+    onCrash: (cause: LookupFailure) => void = () => {},
+  ): Promise<StoredDictionaries> {
     const waitMs = this.#client ? REOPENING_MS : 0;
     const client = new DictionaryWorkerClient(this.#onUncaughtError);
     this.#client = client;
@@ -79,6 +81,7 @@ export class WorkerDictionaryStore implements DictionaryStore {
         );
         throw cause;
       });
+    client.onCrash = onCrash;
     return {
       dictionaries,
       damaged: damaged.map(({ id, cause }) => ({

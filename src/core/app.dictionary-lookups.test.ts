@@ -155,6 +155,27 @@ describe("a crash during a lookup", () => {
       { ...report, cause: { reason: "crashed", cause } },
     ]);
   });
+
+  it("fails every lookup it ended together when the store does not open again (DICT-20)", async () => {
+    const { harness } = await withCzech();
+    await harness.importDictionaries(...panicIn("German"));
+    await harness.importDictionaries(...panicIn("Polish"));
+    const { dictionaryStore } = harness;
+    const opensBefore = dictionaryStore.opens;
+    dictionaryStore.holdFinds();
+    clickWord(harness, "panic");
+    await settled();
+    dictionaryStore.failOpen(new Error("in use"));
+
+    dictionaryStore.crash();
+    await settled();
+
+    expect(shownIn(harness)).toMatchObject(
+      Array.from({ length: 3 }, () => ({ lookup: { kind: "failed" } })),
+    );
+    // They share one try, which may take seconds.
+    expect(dictionaryStore.opens).toBe(opensBefore + 1);
+  });
 });
 
 describe("a cancelled lookup in a dictionary", () => {

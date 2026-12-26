@@ -46,9 +46,10 @@ export interface DictionaryStoreHarness {
   damageForSearch(id: string): Promise<DictionaryStore>;
   /**
    * As `visit`, but gives an open store with a function that has it crash: at the
-   * next search at the latest, and before an import that runs has ended.
+   * next search at the latest, and before an import that runs has ended. `onCrash`
+   * is what its `open` is given.
    */
-  visitAndCrash(): Promise<{
+  visitAndCrash(onCrash?: (cause: unknown) => void): Promise<{
     readonly store: DictionaryStore;
     crash(): Promise<void>;
   }>;

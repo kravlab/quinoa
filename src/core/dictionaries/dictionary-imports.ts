@@ -116,8 +116,7 @@ export function createDictionaryImports({
   };
 
   /** Whether there is a row of a failed import with this id. */
-  const hasFailed = (id: string) =>
-    list.get().some((row) => row.id === id && row.state === "failed");
+  const hasFailed = (id: string) => list.find(id)?.state === "failed";
   /** Takes away such a row, and the Notice about it (ERR-6). */
   const dismissFailed = (id: string) => {
     if (!hasFailed(id)) return;
@@ -217,9 +216,8 @@ export function createDictionaryImports({
         if (!isUnavailable()) await pickFiles((files) => accept(files));
       },
       async pickAgain(id) {
-        const isDamaged = list
-          .get()
-          .some((row) => row.id === id && "damaged" in row && row.damaged);
+        const row = list.find(id);
+        const isDamaged = row && "damaged" in row && row.damaged;
         if (hasFailed(id) || isDamaged) {
           await pickFiles((files) => accept(files, id));
         }

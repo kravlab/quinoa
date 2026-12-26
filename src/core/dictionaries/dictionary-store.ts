@@ -116,8 +116,13 @@ export interface DictionaryStore {
    * the storage is free. What the crash left of an import is gone afterwards.
    * When it rejects, no dictionary is available, and nothing was taken away: a
    * later call or visit may find all of them (STORE-19).
+   *
+   * `onCrash` is told once, with the LookupFailure "crashed", when what this
+   * opening started crashes, whether or not a call waits for it, and before any
+   * call rejects because of the crash. It is not told when `open` itself rejects,
+   * nor when the store is closed.
    */
-  open(): Promise<StoredDictionaries>;
+  open(onCrash?: (cause: LookupFailure) => void): Promise<StoredDictionaries>;
   /**
    * Imports one dictionary in full or not at all (DICT-8). To be called when no
    * other import runs; `find` may be called at any time.

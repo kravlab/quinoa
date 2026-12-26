@@ -139,6 +139,7 @@ export function startPool(): PoolHarness {
     store?.close();
     await untilFree(pool);
   };
+  /** Gives a new store on the pool, which is not opened, in place of the last. */
   const visit = async () => {
     await close();
     store = new WorkerDictionaryStore({
@@ -180,9 +181,9 @@ export function startPool(): PoolHarness {
       await damaged.open();
       return damaged;
     },
-    async visitAndCrash() {
+    async visitAndCrash(onCrash) {
       const crashing = await visit();
-      const failFiles = await openWithFailingFiles(crashing);
+      const failFiles = await openWithFailingFiles(crashing, onCrash);
       return { store: crashing, crash: () => failFiles("trap") };
     },
     async dispose() {
@@ -213,7 +214,11 @@ export function moduleWith(code: string): string {
 }
 
 /** Opens the store with the script at `url` in place of that of its Worker. */
-export function openWith(url: string | URL, store: WorkerDictionaryStore) {
+export function openWith(
+  url: string | URL,
+  store: WorkerDictionaryStore,
+  onCrash?: (cause: unknown) => void,
+) {
   const BrowserWorker = Worker;
   vi.stubGlobal(
     "Worker",
@@ -224,7 +229,7 @@ export function openWith(url: string | URL, store: WorkerDictionaryStore) {
     },
   );
   try {
-    return store.open();
+    return store.open(onCrash);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -236,11 +241,12 @@ export function openWith(url: string | URL, store: WorkerDictionaryStore) {
  */
 export async function openWithFailingFiles(
   store: WorkerDictionaryStore,
+  onCrash?: (cause: unknown) => void,
 ): Promise<(how: FileFailure) => Promise<void>> {
   const channel = new BroadcastChannel("failing-files");
   onTestFinished(() => channel.close());
   const url = new URL("../worker/testing/failing-files.ts", import.meta.url);
-  await openWith(url, store);
+  await openWith(url, store, onCrash);
   return (how) =>
     new Promise((resolve) => {
       channel.addEventListener("message", () => resolve(), { once: true });

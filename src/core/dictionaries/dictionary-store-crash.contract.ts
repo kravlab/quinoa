@@ -1,6 +1,6 @@
 // The part of the DictionaryStore contract about a crash of what does the work, and
 // about opening the store again after it.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { idxRecord } from "../testing/stardict-files.ts";
 import {
   findIn,
@@ -15,9 +15,9 @@ import { LookupFailure } from "./dictionary-store.ts";
 export function describeCrashes(start: StartHarness): void {
   describe("a crash", () => {
     /** An open store that has "kept", with the function that crashes it. */
-    async function withKept() {
+    async function withKept(onCrash?: (cause: unknown) => void) {
       const harness = await start();
-      const { store, crash } = await harness.visitAndCrash();
+      const { store, crash } = await harness.visitAndCrash(onCrash);
       await importStarDict(store, "kept", await pickedFiles(harness));
       return { harness, store, crash };
     }
@@ -44,6 +44,49 @@ export function describeCrashes(start: StartHarness): void {
         damaged: [],
       });
       expect(await findIn(store, "kept", "primary", "ab")).toHaveLength(1);
+    });
+
+    it("is told to `open`'s callback once, also when only a cancelled search meets it", async () => {
+      const told: unknown[] = [];
+      const { store, crash } = await withKept((cause) => told.push(cause));
+      await findIn(store, "kept", "primary", "ab");
+      expect(told).toEqual([]);
+      await crash();
+      const controller = new AbortController();
+
+      const found = findIn(store, "kept", "primary", "ab", controller.signal);
+      controller.abort({ because: "cancelled" });
+
+      await expect(found).rejects.toBeDefined();
+      await vi.waitFor(() => expect(told).toHaveLength(1));
+      await expectCrashed(findIn(store, "kept", "primary", "ab"));
+      expect(told).toMatchObject([
+        { name: "LookupFailure", reason: "crashed" },
+      ]);
+    });
+
+    it("is told to that callback before a call rejects with it", async () => {
+      const order: string[] = [];
+      const { store, crash } = await withKept(() => order.push("told"));
+      await crash();
+
+      await findIn(store, "kept", "primary", "ab").catch(() =>
+        order.push("rejected"),
+      );
+
+      expect(order).toEqual(["told", "rejected"]);
+    });
+
+    it("is not told when the store is closed, nor when `open` rejects", async () => {
+      const told = vi.fn();
+      const { harness } = await withKept(told);
+      const next = await harness.visit();
+      const release = await harness.makeUnavailable();
+
+      await expect(next.open(told)).rejects.toThrow();
+
+      await release();
+      expect(told).not.toHaveBeenCalled();
     });
 
     it("rejects a cancelled call with the reason all the same (ARCH-23)", async () => {

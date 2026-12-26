@@ -42,6 +42,11 @@ export class DictionaryWorkerClient {
   #calls = 0;
   /** Why no call can succeed any more. */
   #ended: Error | null = null;
+  /**
+   * Told when the Worker crashes, before the calls that wait reject. Set once
+   * there is something to lose, so that a crash before that tells nobody.
+   */
+  onCrash: (cause: LookupFailure) => void = () => {};
 
   /**
    * Starts the Worker. Its uncaught errors go to `onUncaughtError`; when it
@@ -93,6 +98,8 @@ export class DictionaryWorkerClient {
     if (this.#ended) return;
     this.#ended = cause;
     this.#worker.terminate();
+    // Only a crash is a LookupFailure; closing the store is none.
+    if (cause instanceof LookupFailure) this.onCrash(cause);
     for (const { reject } of this.#pending.values()) reject(cause);
     this.#pending.clear();
   }

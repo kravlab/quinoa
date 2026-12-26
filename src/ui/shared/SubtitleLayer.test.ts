@@ -6,7 +6,7 @@ import { render } from "vitest-browser-svelte";
 
 import { read } from "../../core/observable.ts";
 import type { PictureSize } from "../../core/player-engine.ts";
-import { NAMED_COLOURS } from "../../core/subtitles/srt/named-colours.ts";
+import { NAMED_COLOURS } from "../../core/named-colours.ts";
 import { AppHarness } from "../../core/testing/app-harness.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import SubtitleLayer from "./SubtitleLayer.svelte";

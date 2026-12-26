@@ -1,5 +1,5 @@
 // The color attribute of an SRT <font> tag (SUB-21).
-import { NAMED_COLOURS } from "./named-colours.ts";
+import { NAMED_COLOURS } from "../../named-colours.ts";
 
 // One attribute after another, so that nothing inside a name or a value is
 // read as an attribute. A value is in double, single or no quotes.

@@ -89,10 +89,18 @@ export function createPopUp({
   const popUp = createValue<PopUp | null>(null);
   /** Whether the video played at the first click of the open pop-up (POP-8). */
   let wasPlaying = false;
+  /**
+   * The Tabs of the open pop-up, and what ends the following of its Word; null
+   * while it is closed.
+   */
+  let opened: { tabs: OpenTabs; unfollow: () => void } | null = null;
+
   /** Stops following the Word opened last and cancels its lookups (ARCH-23). */
-  let releaseWord = (): void => {};
-  /** The Tabs of the open pop-up. */
-  let openedTabs: OpenTabs | null = null;
+  const releaseWord = (): void => {
+    opened?.unfollow();
+    opened?.tabs.close();
+    opened = null;
+  };
 
   /** Whether the user can see `word` now (POP-23). */
   const isOnScreen = ({ track: number, cue }: ClickedWord): boolean => {
@@ -179,17 +187,12 @@ export function createPopUp({
       }
       releaseWord();
       const unfollow = follow(word);
-      const opened = openTabs(word, { sourceTypes, reporter });
-      openedTabs = opened;
-      releaseWord = () => {
-        unfollow();
-        opened.close();
-        openedTabs = null;
-      };
-      const { tabs, openTab } = opened;
+      const newTabs = openTabs(word, { sourceTypes, reporter });
+      opened = { tabs: newTabs, unfollow };
+      const { tabs, openTab } = newTabs;
       popUp.set({ word, tabs, openTab });
     },
-    retryLookup: (id) => openedTabs?.retry(id),
+    retryLookup: (id) => opened?.tabs.retry(id),
     close,
     abandon,
   };

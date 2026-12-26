@@ -2,9 +2,9 @@
 // the app (DICT-8, DICT-26, ERR-6).
 import { describe, expect, it } from "vitest";
 import { ImportFailure } from "./dictionaries/dictionary-importer.ts";
-import type { PickedFile } from "./file-access.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { ID_1, ID_2, ID_3 } from "./testing/fake-id-generator.ts";
+import { pickAgain, runSettled } from "./testing/managed-dictionaries.ts";
 import {
   dictionaryFiles,
   dictionaryNamed,
@@ -175,17 +175,6 @@ describe("dict.dismiss-failed", () => {
   });
 });
 
-/** Runs the command that picks the files of a failed dictionary again. */
-async function pickAgain(
-  harness: AppHarness,
-  dictionary: string,
-  files: readonly PickedFile[],
-): Promise<void> {
-  harness.fileAccess.nextPick(files);
-  harness.app.commands.run({ id: "dict.pick-again", args: { dictionary } });
-  await settled();
-}
-
 describe("dict.pick-again", () => {
   it("imports the new pick in place of the failed row and its Notice", async () => {
     const harness = await withTwoFailed();
@@ -218,7 +207,11 @@ describe("dict.pick-again", () => {
     await settled();
     await harness.importDictionaries(...dictionaryNamed("one", "One"));
 
-    await pickAgain(harness, ID_1, dictionaryNamed("two", "Two"));
+    harness.fileAccess.nextPick(dictionaryNamed("two", "Two"));
+    await runSettled(harness, {
+      id: "dict.pick-again",
+      args: { dictionary: ID_1 },
+    });
 
     expect(harness.fileAccess.dialogsShown).toBe(1);
     expect(harness.dictionaries).toMatchObject([{ name: "One" }]);

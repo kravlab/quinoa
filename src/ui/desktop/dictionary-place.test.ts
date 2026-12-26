@@ -8,13 +8,16 @@ import {
 import { IMPORTED } from "../../core/testing/picked-dictionaries.ts";
 import { placeAmongImported } from "./dictionary-place.ts";
 
+/** The row of an import under way. */
 const importing = (id: string): DictionaryRow => ({
   id,
   name: id,
   state: "importing",
   progress: 0,
 });
+/** The row of an imported dictionary. */
 const imported = (id: string): DictionaryRow => ({ id, name: id, ...IMPORTED });
+/** The row of a dictionary that could not be opened. */
 const damaged = (id: string): DictionaryRow => ({
   id,
   name: null,

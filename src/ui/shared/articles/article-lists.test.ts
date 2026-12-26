@@ -53,11 +53,13 @@ describe("a list", () => {
   });
 
   it("goes no deeper than the sixth level, on which the items of deeper ones stand", () => {
+    /** Markup whose lists stand in each other from this level down to the eighth. */
     const deep = (level: number): string =>
       level > 8
         ? "<li>last</li>"
         : `<li>${level}<ul>${deep(level + 1)}</ul></li><li>after ${level}</li>`;
 
+    /** The list that is to be drawn of it at this level. */
     const level = (at: number): ArticleBlock =>
       at < 6
         ? list(

@@ -14,7 +14,6 @@ import {
 import {
   createDictionaryList,
   damagedReport,
-  damagedRow,
   importedRow,
   isStored,
   type DictionaryRow,
@@ -27,6 +26,7 @@ import type {
   StoredDictionary,
 } from "./dictionary-store.ts";
 import { inOrder } from "./in-order.ts";
+import { listStored } from "./list-stored.ts";
 
 /** What the UI can follow about dictionaries. */
 export interface DictionariesView {
@@ -53,7 +53,7 @@ export interface DictionariesView {
   readonly storageNotPersisted: Observable<boolean>;
 }
 
-/** The dictionaries together with what only the commands may do. */
+/** The dictionaries, with what the commands and the Translation sources need. */
 export interface DictionariesController extends ImportControls {
   readonly view: DictionariesView;
   /** The imported dictionaries that are enabled, in the order of their Tabs. */
@@ -127,56 +127,16 @@ export function createDictionaries({
       .finish(id)
       .catch((cause: unknown) => reporter.report(UNEXPECTED_ERROR, cause));
 
-  /**
-   * Lists what earlier visits have imported, also what is damaged by now, before
-   * what was picked since.
-   */
-  const listStored = async ({ dictionaries, damaged }: StoredDictionaries) => {
+  /** Gives what earlier visits have left its rows and Tabs. */
+  const showStored = async (stored: StoredDictionaries) => {
     const atStart = await entries.atStart;
-    const order = atStart.map(({ id }) => id);
-    /**
-     * The place among the entries; behind all of them without one, which such a
-     * dictionary then gets there.
-     */
-    const placeOf = ({ id }: DictionaryRow) =>
-      order.includes(id) ? order.indexOf(id) : order.length;
-    // One without an entry gets an enabled one.
-    const isEnabled = (id: string) =>
-      atStart.find((entry) => entry.id === id)?.enabled ?? true;
-    const startList = [
-      ...dictionaries.map((one) => importedRow(one, isEnabled(one.id))),
-      ...damaged.map((one) => damagedRow(one, isEnabled(one.id))),
-    ].toSorted((a, b) => placeOf(a) - placeOf(b));
-    for (const one of dictionaries) known.set(one.id, one);
-    let rows: readonly DictionaryRow[] = startList;
-    // What is stored holds nothing that this visit has imported.
-    for (const row of startList) {
-      if (order.includes(row.id)) continue;
-      const withEntry = rows.filter(({ id }) =>
-        order.includes(replacements.entryOf(id)),
-      );
-      const older = replacements.sameAs(row.id, withEntry);
-      if (older && row.state === "imported") {
-        // A page that ended before the older one was deleted.
-        rows = replacements.replace(rows, older, row);
-      } else {
-        // One that ended before the App settings were written (STORE-2).
-        entries.imported(row.id);
-      }
-    }
-    // What is listed by now was picked in this visit, so it stays at the end.
-    rows = [...rows, ...list.get()];
-    for (const row of list.get()) {
-      const older = replacements.sameAs(row.id, rows);
-      if (!older || row.state !== "imported") continue;
-      // An import that ended already, and so has an entry behind all others.
-      entries.removed(replacements.entryOf(row.id));
-      rows = replacements.replace(rows, older, row);
-      if (!row.enabled) {
-        entries.setEnabled(replacements.entryOf(row.id), false);
-      }
-    }
-    list.set(rows);
+    const rows = listStored(stored, {
+      atStart,
+      entries,
+      list,
+      replacements,
+      known,
+    });
     updateEnabled();
     // Last, so that nobody takes them for missing before they have their Tabs.
     storedKnown.set(true);
@@ -198,7 +158,7 @@ export function createDictionaries({
     // The App settings are not waited for.
     hasStored: store.open().then(
       (stored) => {
-        void listStored(stored);
+        void showStored(stored);
         for (const { id, cause } of stored.damaged) {
           reporter.report(damagedReport(id, null), cause);
         }
@@ -249,7 +209,7 @@ export function createDictionaries({
     },
     enabled,
     setEnabled(id, isEnabled) {
-      const row = list.get().find((one) => one.id === id);
+      const row = list.find(id);
       if (row?.state !== "imported" || row.enabled === isEnabled) return;
       update({ ...row, enabled: isEnabled });
       updateEnabled();
@@ -271,7 +231,8 @@ export function createDictionaries({
       entries.order(after.map(replacements.entryOf));
     },
     async remove(id) {
-      if (!list.get().some((row) => row.id === id && isStored(row))) return;
+      const row = list.find(id);
+      if (!row || !isStored(row)) return;
       list.remove(id);
       known.delete(id);
       // Before the file goes: this cancels the lookups in it.
@@ -285,7 +246,7 @@ export function createDictionaries({
       entries.removed(id);
     },
     foundDamaged(id, cause) {
-      const row = list.get().find((one) => one.id === id);
+      const row = list.find(id);
       if (row?.state !== "imported" || row.damaged) return;
       const damaged = damagedReport(id, row.name);
       update({ ...row, damaged });

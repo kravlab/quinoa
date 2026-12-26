@@ -14,10 +14,14 @@ export interface TranslationRequest {
   readonly context: string;
 }
 
+/** The StarDict types, one letter each, that an article is shown of (POP-14). */
+export type ArticleContentType =
+  "m" | "l" | "t" | "y" | "h" | "g" | "x" | "k" | "w" | "n";
+
 /** One piece of an article. */
 export interface ArticleContent {
   /** The StarDict type, one letter, which says how `body` is to be read (POP-14). */
-  readonly contentType: string;
+  readonly contentType: ArticleContentType;
   readonly body: string;
 }
 

@@ -97,6 +97,8 @@ export const isStored = (row: DictionaryRow): row is StoredRow =>
 
 /** The rows with the changes of a single one. */
 export interface DictionaryList extends Value<readonly DictionaryRow[]> {
+  /** The row with this id; undefined without one. */
+  find(id: string): DictionaryRow | undefined;
   /** Puts `row` in the place of the one with its id. */
   update(row: DictionaryRow): void;
   /** Takes the row with this id out of the list. */
@@ -108,6 +110,7 @@ export function createDictionaryList(): DictionaryList {
   const rows = createValue<readonly DictionaryRow[]>([]);
   return {
     ...rows,
+    find: (id) => rows.get().find((row) => row.id === id),
     update: (row) =>
       rows.set(rows.get().map((one) => (one.id === row.id ? row : one))),
     remove: (id) => rows.set(rows.get().filter((row) => row.id !== id)),

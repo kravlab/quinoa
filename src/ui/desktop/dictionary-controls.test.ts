@@ -15,6 +15,7 @@ import { button, outlineOf } from "./testing/locators.ts";
 describe("Enabled on the row of a dictionary", () => {
   it("is pressed while the dictionary is enabled, and changes that (DICT-25)", async () => {
     const harness = await renderDictionaries("One", "Two");
+    /** Which rows are enabled, in their order. */
     const isEnabled = () =>
       harness.dictionaries.map((row) => "enabled" in row && row.enabled);
     const enabled = rowButton("Two", "Enabled");
@@ -72,6 +73,7 @@ describe("Move up and Move down on the row of a dictionary", () => {
 
   it("are marked as unusable at the ends, where they do nothing", async () => {
     const harness = await renderDictionaries("One", "Two", "Three");
+    /** The `aria-disabled` of "Move up" and "Move down" of every row. */
     const unusable = () =>
       ["One", "Two", "Three"].map((name) =>
         ["Move up", "Move down"].map((label) =>

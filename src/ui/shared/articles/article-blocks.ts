@@ -37,7 +37,9 @@ export function articleBlocks({
       return plain(wikiText(body));
     case "n":
       return plain(xmlLines(body));
-    default:
+    case "m":
+    case "l":
+    case "y":
       return plain(body);
   }
 }

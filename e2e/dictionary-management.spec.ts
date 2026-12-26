@@ -110,6 +110,7 @@ test("replaces a dictionary that is imported again, in its place", async ({
   page,
 }) => {
   const bookname = "Quinoa test: editions";
+  /** The files of the dictionary, whose article is this text. */
   const edition = (text: string) =>
     htmlDictionaryFiles(bookname, { polish: `<p>${text}</p>` });
   const dialog = await openSettings(page, { text: TEXT });

@@ -14,6 +14,7 @@ flex column of the owner, which bounds their height; the second scrolls.
   import ArticleBlocks from "../shared/articles/ArticleBlocks.svelte";
   import { t } from "../shared/messages.ts";
   import { handFocusOn } from "./focus.ts";
+  import { PANEL_COLOUR } from "./panel-colour.ts";
   import ReportContent from "./ReportContent.svelte";
   import TranslationTab from "./TranslationTab.svelte";
 
@@ -143,7 +144,7 @@ flex column of the owner, which bounds their height; the second scrolls.
         {#if article.headword !== word || blocks.length === 0}
           <h3>{article.headword}</h3>
         {/if}
-        <ArticleBlocks {blocks} />
+        <ArticleBlocks {blocks} ground={PANEL_COLOUR} />
       </article>
     {/each}
   {:else if $lookup.kind === "failed"}

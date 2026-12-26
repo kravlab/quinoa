@@ -1,4 +1,4 @@
-// The CSS named colours, as <font color> may name them (SUB-21).
+// The CSS named colours, for whatever may name one.
 
 /** Every name in lower case, and its `#rrggbb`. */
 export const NAMED_COLOURS: Readonly<Record<string, string>> = {

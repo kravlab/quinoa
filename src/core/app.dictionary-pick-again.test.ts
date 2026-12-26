@@ -1,29 +1,15 @@
 // "Pick files again" of a damaged dictionary, through the app (DICT-20, DICT-31).
 import { describe, expect, it } from "vitest";
-import type { PickedFile } from "./file-access.ts";
-import { settled, type AppHarness } from "./testing/app-harness.ts";
+import { settled } from "./testing/app-harness.ts";
 import { clickWord } from "./testing/clicked-word.ts";
 import { storedEntries } from "./testing/dictionary-entries.ts";
 import {
   nextVisit,
+  pickAgain,
   runSettled,
   withDictionaries,
 } from "./testing/managed-dictionaries.ts";
 import { dictionaryNamed, IMPORTED } from "./testing/picked-dictionaries.ts";
-
-/** Runs the command of a row, picking `files`, and lets it go as far as it can. */
-async function pickAgain(
-  harness: AppHarness,
-  dictionary: string,
-  files: readonly PickedFile[],
-): Promise<void> {
-  const { dialogsShown } = harness.fileAccess;
-  harness.fileAccess.nextPick(files);
-  harness.app.commands.run({ id: "dict.pick-again", args: { dictionary } });
-  // At once: a browser shows a dialog only during a user gesture.
-  expect(harness.fileAccess.dialogsShown).toBe(dialogsShown + 1);
-  await settled();
-}
 
 describe("dict.pick-again for a dictionary found damaged at the start", () => {
   /** A visit that finds "One", which is disabled before "Two", damaged. */

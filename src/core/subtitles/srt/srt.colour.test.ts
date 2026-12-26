@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NAMED_COLOURS } from "./named-colours.ts";
+import { NAMED_COLOURS } from "../../named-colours.ts";
 import { cuesOf, run, runsOf } from "./testing/runs.ts";
 
 const red = { colour: "#ff0000" };

@@ -9,6 +9,7 @@
   import DictionarySettings from "./DictionarySettings.svelte";
   import EmptyArea from "./EmptyArea.svelte";
   import Notice from "./Notice.svelte";
+  import { PANEL_COLOUR } from "./panel-colour.ts";
   import { PanelVisibility } from "./panel-visibility.svelte.ts";
   import Picture from "./Picture.svelte";
   import PlaybackFailure from "./PlaybackFailure.svelte";
@@ -89,7 +90,11 @@
   onwheelcapture={panel.onwheel}
 />
 
-<main data-ui="desktop" class={{ idle: !panel.shown }}>
+<main
+  data-ui="desktop"
+  class={{ idle: !panel.shown }}
+  style:--panel={PANEL_COLOUR}
+>
   <div class="video-area" data-testid="video-area">
     {#if $playbackSession}
       <Picture playbackSession={$playbackSession} />
@@ -164,7 +169,6 @@
   /* The dark theme is the only one (UI-11). */
   main {
     --screen: #000000;
-    --panel: #1b1d22;
     --raised: #2a2d34;
     --line: #4a4f5a;
     --text: #f1f1ee;

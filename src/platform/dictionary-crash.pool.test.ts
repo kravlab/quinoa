@@ -1,6 +1,6 @@
 // What the contract of DictionaryStore cannot see of a crash: what counts as one
 // in the Worker, and how the store gets hold of its pool again.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   findIn,
   importStarDict,
@@ -41,6 +41,22 @@ describe("a crash of the Worker of WorkerDictionaryStore", () => {
     await openWith(script, store);
 
     expect(await failureOf(store)).toEqual(crashBy("broken"));
+    expectNothingUncaught(harness);
+  });
+
+  it("is told to `open`'s callback although no call waits for the Worker", async () => {
+    const harness = usePool();
+    const store = await harness.visit();
+    const script = moduleWith(`onmessage = ({ data: { call } }) => {
+      const result = { dictionaries: [], damaged: [] };
+      postMessage({ type: "done", call, result });
+      setTimeout(() => { throw new Error("broken"); });
+    }`);
+    const told: unknown[] = [];
+
+    await openWith(script, store, (cause) => told.push(cause));
+
+    await vi.waitFor(() => expect(told).toEqual([crashBy("broken")]));
     expectNothingUncaught(harness);
   });
 

@@ -1,13 +1,21 @@
 <!--
 @component The blocks of an article, one below another (POP-14). Everything a
-dictionary wrote is a text here, never markup. The owner is a dark panel, on which
-the colours of the dictionary are drawn so that they can be read (UI-11).
+dictionary wrote is a text here, never markup. The owner is a dark panel, whose
+colour it gives as `ground`, so that the colours of the dictionary can be read on it
+(UI-11).
 -->
 <script lang="ts">
   import type { ArticleBlock } from "./article-tree.ts";
   import { readableColour } from "./readable-colour.ts";
 
-  let { blocks }: { blocks: readonly ArticleBlock[] } = $props();
+  let {
+    blocks,
+    ground,
+  }: {
+    blocks: readonly ArticleBlock[];
+    /** The "#rrggbb" of what the blocks lie on. */
+    ground: string;
+  } = $props();
 </script>
 
 <!-- It calls itself for the lists, which are only a few levels deep. -->
@@ -24,7 +32,7 @@ the colours of the dictionary are drawn so that they can be read (UI-11).
               phonetic: run.phonetic,
             }}
             lang={run.phonetic ? "und-fonipa" : undefined}
-            style:color={run.colour && readableColour(run.colour)}
+            style:color={run.colour && readableColour(run.colour, ground)}
           >
             {run.text}
           </span>{/each}

@@ -51,6 +51,8 @@ export class FakeDictionaryStore implements DictionaryStore {
     null;
   /** What searches wait for before they begin. */
   #heldFinds: Promise<void> | null = null;
+  /** The ids of the dictionaries whose searches crash it. */
+  #crashing: ReadonlySet<string> = new Set();
 
   /** The ids of the dictionaries it holds, the damaged ones among them. */
   get ids(): readonly string[] {
@@ -70,6 +72,11 @@ export class FakeDictionaryStore implements DictionaryStore {
   /** Damages the file of this dictionary for good (DICT-20). */
   damage(id: string): void {
     this.#damaged.add(id);
+  }
+
+  /** Has every later search in one of these dictionaries crash it as it runs. */
+  crashAt(...ids: string[]): void {
+    this.#crashing = new Set(ids);
   }
 
   /** Makes every later `open` reject with `cause`; the dictionaries stay. */
@@ -151,11 +158,21 @@ export class FakeDictionaryStore implements DictionaryStore {
   }
 
   /** Lists what was imported, also by an app before. */
-  async open(): Promise<StoredDictionaries> {
+  async open(
+    onCrash: (cause: LookupFailure) => void = () => {},
+  ): Promise<StoredDictionaries> {
     this.#opens += 1;
     if (this.#heldOpen) await this.#heldOpen;
     if (this.#openFailure) throw this.#openFailure.cause;
     this.#crash = new AbortController();
+    const { signal } = this.#crash;
+    // The first listener of the signal, so that it is told before a call rejects.
+    // Only `crash` fires it.
+    signal.addEventListener(
+      "abort",
+      () => onCrash(signal.reason as LookupFailure),
+      { once: true },
+    );
     this.#unopened = new Set(this.#damaged);
     return {
       dictionaries: Array.from(this.#files)
@@ -212,6 +229,10 @@ export class FakeDictionaryStore implements DictionaryStore {
     this.#finds.push({ dictionary, by, key });
     crash.throwIfAborted();
     const found = untilAborted(this.#search(dictionary, by, key), crash);
+    // After every call made now, so that the crash ends those as well.
+    if (this.#crashing.has(dictionary)) {
+      void Promise.resolve().then(() => this.crash());
+    }
     return untilAborted(found, signal);
   }
 

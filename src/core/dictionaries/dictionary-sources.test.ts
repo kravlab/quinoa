@@ -40,6 +40,7 @@ describeTranslationSourceContract("An imported dictionary", async (known) => {
     dictionaries: createValue([dictionary]),
     store,
     textDecoding: new FakeTextDecoding(),
+    /** Takes no note of a damaged one. */
     onDamaged() {},
   });
   return { source: read(sources)[0]!, holdLookups: () => store.holdFinds() };
@@ -52,6 +53,7 @@ describe("the sources of the imported dictionaries", () => {
       dictionaries,
       store: new FakeDictionaryStore(),
       textDecoding: new FakeTextDecoding(),
+      /** Takes no note of a damaged one. */
       onDamaged() {},
     });
 

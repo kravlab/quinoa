@@ -70,6 +70,7 @@ describe("the rows of the dictionary settings", () => {
     async (width) => {
       await renderDictionaries("a");
       await page.viewport(width, 450);
+      /** Where this button of the row is on the page. */
       const boxOf = (name: string) =>
         rowButton("a", name).element().getBoundingClientRect().toJSON();
       const before = boxOf("Remove");

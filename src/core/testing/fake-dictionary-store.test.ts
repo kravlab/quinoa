@@ -28,8 +28,8 @@ describeDictionaryStoreContract("FakeDictionaryStore", () => {
       store.damage(id);
       return store;
     },
-    async visitAndCrash() {
-      await store.open();
+    async visitAndCrash(onCrash) {
+      await store.open(onCrash);
       return { store, crash: async () => store.crash() };
     },
     dispose() {},
@@ -191,6 +191,19 @@ describe("FakeDictionaryStore", () => {
     expect(await ended).toHaveLength(1);
     expect(await findIn(store, "a", "primary", "ab")).toHaveLength(1);
   });
+
+  it("crashes during every search in the dictionaries it was told to", async () => {
+    const store = await storeWithOne();
+    store.crashAt("b");
+    expect(await findIn(store, "a", "primary", "ab")).toHaveLength(1);
+    store.crashAt("a");
+    const ended = findIn(store, "a", "primary", "ab");
+
+    await expect(ended).rejects.toMatchObject({ reason: "crashed" });
+    await store.open();
+    const again = findIn(store, "a", "primary", "ab");
+    await expect(again).rejects.toMatchObject({ reason: "crashed" });
+  }, 1000);
 
   it("ends a held search when it crashes", async () => {
     const store = await storeWithOne();

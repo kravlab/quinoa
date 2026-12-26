@@ -83,7 +83,7 @@ describe("the lookups", () => {
     const fast = new FakeTranslationSource({ id: "b" });
     const article = {
       headword: "panic",
-      contents: [{ contentType: "m", body: "Angst" }],
+      contents: [{ contentType: "m" as const, body: "Angst" }],
     };
     slow.setArticles("panic", [article]);
     const release = slow.holdLookups();

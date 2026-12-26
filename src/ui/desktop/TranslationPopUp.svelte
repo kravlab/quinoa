@@ -31,8 +31,9 @@ beside its Cue (POP-16).
   const list = $derived(dictionaries.list);
   const unavailable = $derived(dictionaries.unavailable);
   const storedKnown = $derived(dictionaries.storedKnown);
-  // Without Tabs none of the stored ones is enabled, or can be read (POP-21).
-  const noneEnabled = $derived($list.some(isStored));
+  // Whether any is stored: without Tabs, none of those is enabled, or can be read
+  // (POP-21).
+  const hasStored = $derived($list.some(isStored));
   const tabs = $derived(popUp.tabs);
   const openTab = $derived(popUp.openTab);
   const hasTabs = $derived($tabs.length > 0);
@@ -129,11 +130,11 @@ beside its Cue (POP-16).
     {:else}
       <div class="empty">
         <p>
-          {t(noneEnabled ? "pop-up.none-enabled" : "pop-up.no-dictionary")}
+          {t(hasStored ? "pop-up.none-enabled" : "pop-up.no-dictionary")}
         </p>
         <Button onclick={() => commands.run(BUTTONS.dictionarySettings)}>
           {t(
-            noneEnabled
+            hasStored
               ? "pop-up.dictionary-settings"
               : "pop-up.connect-dictionary",
           )}
