@@ -44,8 +44,8 @@ The user decided each of these. Where a rule is named, the specification says so
 
 One defect in shared code was found by the end-to-end tests and fixed: a tap on a Word right above the sheet went to
 the sheet. `SubtitleTrackCues.svelte` now has its click handler on the Word itself (`onclickcapture`), where Svelte would
-delegate a plain one to the root. That Chrome's touch adjustment causes it is an inference from the event log. The test
-that failed first is in `translation-sheet.test.ts` and taps through the DevTools protocol.
+delegate a plain one to the root. That Chrome's touch adjustment causes it is an inference from the event log. The first
+test of `e2e/mobile-pop-up.spec.ts` fails with a plain handler.
 
 ## Decisions made on the way
 
@@ -114,24 +114,30 @@ Left out, as no input of theirs changed: Vitest `core`, `platform-pool`, `platfo
 tests, with them the coverage thresholds, which only `src/core` has; `gate:hunspell-tests`. The type checks of `core` and
 the Worker ran as well, without need, and are clean.
 
-## The first CI run
+## The CI runs
 
-The run for `4b9840e` failed in `gate:test` with 2 of 3420 tests, so CI ran neither the build nor Playwright.
+`gate:test` failed in the runs for `4b9840e` (2 of 3420 tests) and `9eda99c` (1 of 3420), so CI ran neither the build
+nor Playwright.
 
 - **`src/ui/mobile/layout.test.ts`, the buttons on 360x740 took 3 rows, not 2.** Root cause: the width of a text button
   follows the font of the system. With DejaVu Sans, the second row needs 356 px of the 352 px there are; with the other
   fonts tried, about 340 px. Fixed in `ControlPanel.svelte`: "Subtitles" and "Open" have less room beside their text.
-  The test failed with DejaVu Sans before the fix and passes after it. It uses the font of the machine, so only a
-  machine with a wide one guards this.
-- **`src/ui/shared/SubtitleLayer.words.test.ts`, a Word under the pointer had no highlight. Cause not found.** It did
-  not come back in about 75 local runs of the test, among them 3 runs of the CI command under extra load. An unproven
-  guess: `(hover: hover)` was false, left so by the touch emulation of another test. Attempts to provoke that in a
-  separate page failed. The test now checks this condition first, so a repeat tells whether the guess is right.
+  The test failed with DejaVu Sans before the fix and passes after it, in CI too. It uses the font of the machine, so
+  only a machine with a wide one guards this.
+- **`src/ui/shared/SubtitleLayer.words.test.ts`, a Word under the pointer had no highlight.** The second run showed that
+  `(hover: hover)` was false before the test hovered anything. The likely cause: `translation-sheet.test.ts`, which ran
+  earlier both times, emulated a touch screen for one tap, and the browser in CI did not give the page its mouse back
+  afterwards. This is an inference. It never came back locally, neither with one page at a time for all files nor with
+  the stable build of Chrome, so only CI can confirm the fix.
+- **The fix:** that component test and `testing/real-finger.ts` are gone. Without the emulation the test no longer
+  caught its defect. `e2e/mobile-pop-up.spec.ts` catches it: with the old handler put back, its first test fails.
+- **What is left:** the last test of `SubtitleLayer.words.test.ts` emulates a touch screen as well. It is older than this
+  ticket, and a test of `(hover: hover)` in a file that runs after it could fail in CI the same way.
 
-Checked after the fix: the tests of `src/ui/mobile` with three fonts (206 of 206 each), the seven tests of
-`SubtitleLayer.words.test.ts`, Prettier, ESLint, the type check of the app, the build, and Playwright for mobile (107
-passed, 13 skipped). Left out: the desktop project of Playwright, as only `ControlPanel.svelte` of the mobile UI and one
-test changed.
+Checked after the fixes: the tests of `src/ui/mobile` with three fonts, the build and Playwright for mobile (107 passed,
+13 skipped) for the panel; the two changed test files, Prettier, ESLint, the type check of the app and
+`e2e/mobile-pop-up.spec.ts` for the rest. Left out: the desktop project of Playwright, as no code of the desktop UI
+changed.
 
 ## Suggested skills for the next session
 

@@ -20,7 +20,6 @@ import {
   popUpWord,
 } from "../shared/testing/translation-pop-up.ts";
 import { systemBack, watchBelow } from "./testing/back.ts";
-import { tapAt } from "./testing/real-finger.ts";
 import {
   openSheet,
   renderLongArticle,
@@ -53,20 +52,6 @@ describe("a tap on another Word while the sheet is open", () => {
     await expect.element(popUpWord).toHaveTextContent(word);
     expect(highlighted()).toEqual([word]);
     expect(read(engine.playback).paused).toBe(true);
-  });
-});
-
-describe("a finger on a Word right above the sheet", () => {
-  // The browser gives a tap to what it holds for the target near the finger, and
-  // it counts the sheet, which can take the focus, as one.
-  it("opens that Word, not the sheet beside it (POP-18)", async () => {
-    await renderLongArticle();
-    const word = page.getByTestId("track-1").getByText("Don't").element();
-    const { x, y, width, height } = word.getBoundingClientRect();
-
-    await tapAt({ x: x + width / 2, y: y + height / 2 });
-
-    await expect.element(popUpWord).toHaveTextContent("Don't");
   });
 });
 
