@@ -4,19 +4,23 @@ import { ImportFailure } from "../core/dictionaries/dictionary-importer.ts";
 import {
   LookupFailure,
   type DictionaryStore,
+  type ImportedDictionary,
   type ImportJob,
   type ImportOptions,
   type StoredArticle,
   type StoredDictionaries,
-  type StoredDictionary,
 } from "../core/dictionaries/dictionary-store.ts";
 import type { PickedFile } from "../core/file-access.ts";
 import { untilAborted } from "../core/until-aborted.ts";
 import { DictionaryWorkerClient } from "./dictionary-worker-client.ts";
 import { LocalFile } from "./local-file.ts";
 import { UnreadableFile } from "./unreadable-file.ts";
-import type { PoolPlace, SentFile } from "./worker/dictionary-protocol.ts";
-import { fromErrorData } from "./worker/error-data.ts";
+import type {
+  LostFile,
+  PoolPlace,
+  SentFile,
+} from "./worker/dictionary-protocol.ts";
+import { fromErrorData, toErrorData } from "./worker/error-data.ts";
 
 /** What the store needs from the app, and where its pool is. */
 export interface WorkerDictionaryStoreOptions extends Partial<PoolPlace> {
@@ -43,6 +47,16 @@ function sentFile(picked: PickedFile): SentFile {
   }
   const { file, name, size } = picked;
   return { file, name, size };
+}
+
+/**
+ * What the Worker needs of a file of a Hunspell pair. One without a File must not
+ * fail the import, so that the Worker is told why it cannot be read (DICT-24).
+ */
+function sentHunspellFile(picked: PickedFile): SentFile | LostFile {
+  return picked instanceof UnreadableFile
+    ? { name: picked.name, cause: toErrorData(picked.cause) }
+    : sentFile(picked);
 }
 
 /** Keeps the dictionaries in a pool of the origin private file system. */
@@ -93,12 +107,20 @@ export class WorkerDictionaryStore implements DictionaryStore {
 
   /** Imports in the Worker. */
   async import(
-    { id, format, files }: ImportJob,
+    { id, format, files, hunspell }: ImportJob,
     { signal, onProgress }: ImportOptions,
-  ): Promise<StoredDictionary> {
+  ): Promise<ImportedDictionary> {
     signal.throwIfAborted();
     const client = this.#started();
-    const job = { id, format, files: files.map(sentFile) };
+    const job = {
+      id,
+      format,
+      files: files.map(sentFile),
+      hunspell: hunspell && {
+        aff: sentHunspellFile(hunspell.aff),
+        dic: sentHunspellFile(hunspell.dic),
+      },
+    };
     /** Resolves once the Worker has nothing left of a cancelled import. */
     let cancelled: Promise<void> | null = null;
     /**
@@ -112,7 +134,15 @@ export class WorkerDictionaryStore implements DictionaryStore {
     };
     signal.addEventListener("abort", cancel, { once: true });
     try {
-      return await client.call("import", job, onProgress);
+      const { formsFailure, ...stored } = await client.call(
+        "import",
+        job,
+        onProgress,
+      );
+      return {
+        ...stored,
+        ...(formsFailure && { formsFailure: fromErrorData(formsFailure) }),
+      };
     } finally {
       signal.removeEventListener("abort", cancel);
       if (cancelled) {

@@ -21,6 +21,7 @@
     "gate:typecheck:app": "svelte-check --tsconfig ./tsconfig.app.json",
     "gate:typecheck:scripts": "tsc --noEmit --project tsconfig.scripts.json",
     "gate:typecheck:e2e": "tsc --noEmit --project tsconfig.e2e.json",
+    "gate:hunspell-tests": "node scripts/hunspell-tests.ts",
     "gate:test": "vitest run --coverage --project \"!platform-webkit\"",
     "gate:test-webkit": "vitest run --project platform-webkit",
     "gate:build": "vite build",

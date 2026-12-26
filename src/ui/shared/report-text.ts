@@ -68,6 +68,8 @@ export function reportText({ code, params }: Report): string {
       });
     case "dict.import-failed":
       return t(`code.${code}.${params.reason}`, { name: params.name });
+    case "dict.hunspell-unusable":
+      return t(`code.${code}.${params.reason}`, { name: params.name });
     case "store.state-not-saved":
       return t(`code.${code}.${params.reason}`);
   }

@@ -52,6 +52,28 @@ export function htmlDictionaryFiles(
   return [...files].map(([name, content]) => ({ name, content }));
 }
 
+/**
+ * The two Hunspell files of a pick, in UTF-8: an .aff of these lines and a .dic
+ * of these entries, which get their count as its first line.
+ */
+export const hunspellPair = (
+  aff: readonly string[],
+  entries: readonly string[],
+): TestFile[] => [
+  textFile("en.aff", [...aff, ""].join("\n")),
+  textFile("en.dic", [entries.length, ...entries, ""].join("\n")),
+];
+
+/**
+ * Every Notice on the screen but the one that the browser may delete what is
+ * stored, which the first import brings.
+ */
+export const otherNotices = (page: Page) =>
+  page
+    .getByRole("alert")
+    .or(page.getByRole("status"))
+    .filter({ hasNotText: "The browser may delete" });
+
 /** The dictionary settings. */
 export const settings = (page: Page) =>
   page.getByRole("region", { name: "Dictionaries" });

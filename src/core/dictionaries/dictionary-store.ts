@@ -1,6 +1,7 @@
 // The seam between core and the imported dictionaries, which one dedicated Worker
 // imports, keeps and searches (ARCH-24, DICT-1).
 import type { PickedFile } from "../file-access.ts";
+import type { FormsFailureReason } from "./forms-failure.ts";
 
 /** One imported dictionary. */
 export interface StoredDictionary {
@@ -17,6 +18,20 @@ export interface StoredDictionary {
    * means that it has to be imported again (DICT-13).
    */
   readonly keyNormalizerVersion: number;
+  /**
+   * Why it has no generated forms although it was imported with a Hunspell pair
+   * (DICT-24, DICT-29). Absent when nothing is wrong with them.
+   */
+  readonly withoutForms?: FormsFailureReason;
+}
+
+/** A dictionary that was just imported. */
+export interface ImportedDictionary extends StoredDictionary {
+  /**
+   * What `withoutForms` is the reason of, with its cause, for the log (ERR-17).
+   * No later visit knows it.
+   */
+  readonly formsFailure?: Error;
 }
 
 /** An imported dictionary whose file cannot be opened (DICT-20). */
@@ -38,6 +53,14 @@ export interface StoredDictionaries {
   readonly damaged: readonly DamagedDictionary[];
 }
 
+/** The two files of a Hunspell dictionary, which make inflected forms (DICT-21). */
+export interface HunspellPair {
+  /** The rules. */
+  readonly aff: PickedFile;
+  /** The words that take them. */
+  readonly dic: PickedFile;
+}
+
 /** One dictionary to import. */
 export interface ImportJob {
   /** What the dictionary is kept under: an id that no import had before. */
@@ -45,6 +68,8 @@ export interface ImportJob {
   /** The `format` of the DictionaryImporter that recognized the files. */
   readonly format: string;
   readonly files: readonly PickedFile[];
+  /** What makes its generated forms; without it there are none. */
+  readonly hunspell?: HunspellPair | undefined;
 }
 
 /** How an import is followed and cancelled. */
@@ -127,6 +152,9 @@ export interface DictionaryStore {
    * Imports one dictionary in full or not at all (DICT-8). To be called when no
    * other import runs; `find` may be called at any time.
    *
+   * A Hunspell pair that cannot be used is no failure: the dictionary is imported
+   * without generated forms, and the result says why (DICT-24, DICT-29).
+   *
    * Rejects with ImportFailure when the files or the storage are the reason, with
    * `signal.reason` once the signal has fired, whatever else went wrong, with
    * LookupFailure "crashed" after a crash, and with another error only for a bug.
@@ -134,7 +162,7 @@ export interface DictionaryStore {
    * succeeded, also when the signal fires after the last progress, as long as the
    * promise has not settled.
    */
-  import(job: ImportJob, options: ImportOptions): Promise<StoredDictionary>;
+  import(job: ImportJob, options: ImportOptions): Promise<ImportedDictionary>;
   /**
    * The articles that have a term whose primary or secondary key (DICT-11) is
    * `key`, each once, in the order in which they were imported. None when nothing

@@ -11,6 +11,13 @@ import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
 const filesOf = (base: string, size: number): PickedFile[] =>
   dictionaryNamed(base, base).map((file) => ({ ...file, size }));
 
+/** The files of a Hunspell pair, of `size` bytes each. */
+const pairOf = (base: string, size: number): PickedFile[] =>
+  [".aff", ".dic"].map(
+    (extension) =>
+      new FakePickedFile(`${base}${extension}`, new Uint8Array(size)),
+  );
+
 /** The app with a failed dictionary, which gets the first id. */
 async function withFailed(): Promise<AppHarness> {
   const harness = new AppHarness();
@@ -62,6 +69,26 @@ describe("a pick without enough free space", () => {
     ]);
   });
 
+  it("counts the Hunspell pair once, however many dictionaries take it (DICT-28)", async () => {
+    const harness = new AppHarness();
+    await settled();
+    // 6 files of the dictionaries and 2 of the pair, of 100 bytes each.
+    harness.storageQuota.setSpace({ usage: 0, quota: 3199 });
+
+    await harness.importDictionaries(
+      ...filesOf("one", 100),
+      ...filesOf("two", 100),
+      ...pairOf("en", 100),
+    );
+
+    expect(harness.notices).toEqual([
+      {
+        code: "dict.not-enough-space",
+        params: { neededBytes: 3200, freeBytes: 3199 },
+      },
+    ]);
+  });
+
   it("is said to have no free space when more is used than the quota allows", async () => {
     const harness = new AppHarness();
     await settled();
@@ -110,6 +137,48 @@ describe("a pick with exactly the free space it needs", () => {
       { id: ID_1, name: "one", state: "importing", progress: 0.5 },
     ]);
     expect(harness.notices).toEqual([]);
+  });
+
+  it.each([
+    {
+      title: "that counts its pair once for two dictionaries",
+      // 8 files of 100.
+      quota: 3200,
+      files: [
+        ...filesOf("one", 100),
+        ...filesOf("two", 100),
+        ...pairOf("en", 100),
+      ],
+    },
+    {
+      title: "that does not count a stray file beside its pair",
+      // 5 files of 100.
+      quota: 2000,
+      files: [
+        ...filesOf("one", 100),
+        ...pairOf("en", 100),
+        new FakePickedFile("de.dic", new Uint8Array(10_000)),
+      ],
+    },
+    {
+      title: "that does not count several pairs",
+      // 3 files of 100.
+      quota: 1200,
+      files: [
+        ...filesOf("one", 100),
+        ...pairOf("en", 100),
+        ...pairOf("de", 100),
+      ],
+    },
+  ])("is imported, also one $title (DICT-28)", async ({ quota, files }) => {
+    const harness = new AppHarness();
+    await settled();
+    harness.storageQuota.setSpace({ usage: 0, quota });
+    harness.dictionaryStore.holdImports(0.5);
+
+    await harness.importDictionaries(...files);
+
+    expect(harness.dictionaries[0]).toMatchObject({ state: "importing" });
   });
 });
 

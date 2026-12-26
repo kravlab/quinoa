@@ -1,7 +1,8 @@
 <!--
 @component One dictionary in the dictionary settings: its name, and how far its
 import is, or why it has failed (DICT-7, DICT-8); once it is imported, what can be
-done with it, and that it is damaged if it is (DICT-20, DICT-25, DICT-32).
+done with it, that it is damaged if it is, and that it has no word forms if they
+could not be made (DICT-20, DICT-24, DICT-25, DICT-32).
 -->
 <script lang="ts">
   import type { Commands } from "../../core/commands.ts";
@@ -54,6 +55,13 @@ done with it, and that it is damaged if it is (DICT-20, DICT-25, DICT-32).
   {:else}
     {#if row.damaged}
       <InlineReport report={row.damaged} {commands} />
+    {/if}
+    {#if row.state === "imported" && row.withoutForms}
+      <InlineReport
+        report={row.withoutForms}
+        text={t("dictionaries.without-forms")}
+        {commands}
+      />
     {/if}
     <div class="actions">
       <!-- One damaged at the start has no Tab, enabled or not (DICT-20). -->

@@ -6,6 +6,7 @@ import type {
   TrackCommandId,
 } from "./commands.ts";
 import type { ImportFailureReason } from "./dictionaries/dictionary-importer.ts";
+import type { FormsFailureReason } from "./dictionaries/forms-failure.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 
 /** How bad an event is; a log-only one is never shown (ERR-1). */
@@ -58,6 +59,13 @@ export interface CodeParams {
      */
     readonly name: string;
     readonly reason: ImportFailureReason;
+  };
+  "dict.hunspell-unusable": {
+    /** The id of its row. */
+    readonly dictionary: string;
+    /** The name the dictionary gives itself. */
+    readonly name: string;
+    readonly reason: FormsFailureReason;
   };
   /** `dictionary` is the id of the dictionary, which is the one of its Tab. */
   "dict.not-readable": { readonly dictionary: string };
@@ -236,6 +244,12 @@ export const CODES: {
     notice: "always",
     inline: "dictionary-row",
     actions: ["dict.pick-again", "dict.dismiss-failed"],
+  },
+  "dict.hunspell-unusable": {
+    level: "warning",
+    notice: "always",
+    inline: "dictionary-row",
+    actions: [],
   },
   "dict.not-readable": {
     level: "error",

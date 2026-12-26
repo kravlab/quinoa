@@ -3,16 +3,18 @@ import { dictionaryFormat } from "../dictionaries/dictionary-formats.ts";
 import {
   LookupFailure,
   type DictionaryStore,
+  type ImportedDictionary,
   type ImportJob,
   type ImportOptions,
   type StoredArticle,
   type StoredDictionaries,
-  type StoredDictionary,
 } from "../dictionaries/dictionary-store.ts";
+import { hunspellForms } from "../dictionaries/hunspell/hunspell-forms.ts";
 import { importDictionary } from "../dictionaries/import-dictionary.ts";
 import { untilAborted } from "../until-aborted.ts";
 import { hold } from "./fake-app-storage.ts";
 import { FakeDictionaryFile } from "./fake-dictionary-file.ts";
+import { fakeDecoderFor } from "./fake-text-decoding.ts";
 import { importTools } from "./import-tools.ts";
 
 /** What a call of `find` asked for. */
@@ -187,9 +189,9 @@ export class FakeDictionaryStore implements DictionaryStore {
 
   /** Imports with the fakes of what the importers need. */
   async import(
-    { id, format, files }: ImportJob,
+    { id, format, files, hunspell }: ImportJob,
     { signal, onProgress }: ImportOptions,
-  ): Promise<StoredDictionary> {
+  ): Promise<ImportedDictionary> {
     const { signal: crash } = this.#crash;
     signal.throwIfAborted();
     crash.throwIfAborted();
@@ -200,11 +202,12 @@ export class FakeDictionaryStore implements DictionaryStore {
     }
     if (this.#importFailure) throw this.#importFailure.cause;
     const target = new FakeDictionaryFile(() => this.#full);
-    await importDictionary({
+    const formsFailure = await importDictionary({
       format: dictionaryFormat(format),
       files,
       tools: importTools({ signal }),
       target,
+      forms: hunspell && hunspellForms(hunspell, fakeDecoderFor),
       onProgress(share) {
         // The number never falls, also not after the share it was held at.
         if (share > (held?.share ?? 0)) onProgress(share);
@@ -214,7 +217,10 @@ export class FakeDictionaryStore implements DictionaryStore {
     signal.throwIfAborted();
     crash.throwIfAborted();
     this.#files.set(id, target);
-    return describeDictionary(id, target.meta);
+    return {
+      ...describeDictionary(id, target.meta),
+      ...(formsFailure && { formsFailure }),
+    };
   }
 
   /** Searches one dictionary in memory. */

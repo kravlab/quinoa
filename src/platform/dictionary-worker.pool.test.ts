@@ -162,6 +162,37 @@ describe("the Worker of WorkerDictionaryStore", () => {
     await expect(ended).rejects.toMatchObject({ reason: "unreadable", cause });
   });
 
+  it.each(["aff", "dic"] as const)(
+    "imports without forms when the .%s was unreadable when it was picked",
+    async (part) => {
+      const harness = usePool();
+      const store = await harness.visit();
+      await store.open();
+      const files = await pickedFiles(harness);
+      const content = new TextEncoder().encode("1\nab\n");
+      const cause = new DOMException("It is gone.", "NotFoundError");
+      const hunspell = {
+        aff: harness.pickedFile("en.aff", content),
+        dic: harness.pickedFile("en.dic", content),
+        [part]: new UnreadableFile(`en.${part}`, cause),
+      };
+
+      const imported = await store.import(
+        { id: "a", format: "stardict", files, hunspell },
+        { signal: new AbortController().signal, onProgress() {} },
+      );
+
+      expect(imported).toMatchObject({
+        withoutForms: "unreadable",
+        formsFailure: {
+          cause: { name: "NotFoundError", message: "It is gone." },
+        },
+      });
+      expect(await findIn(store, "a", "primary", "ab")).toHaveLength(1);
+      expectNothingUncaught(harness);
+    },
+  );
+
   it("imports packed files, and finds what is in them", async () => {
     const harness = usePool();
     const store = await harness.visit();

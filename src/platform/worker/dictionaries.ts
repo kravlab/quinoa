@@ -4,17 +4,21 @@ import type {
   StoredArticle,
   StoredDictionary,
 } from "../../core/dictionaries/dictionary-store.ts";
+import type { DecoderFor } from "../../core/dictionaries/hunspell/encoding.ts";
+import { hunspellForms } from "../../core/dictionaries/hunspell/hunspell-forms.ts";
 import { importDictionary } from "../../core/dictionaries/import-dictionary.ts";
 import type { PickedFile } from "../../core/file-access.ts";
 import { DictionaryPool } from "./dictionary-pool.ts";
 import type {
   DictionaryCalls,
+  LostFile,
   PoolOpening,
   SentDictionaries,
   SentFile,
+  SentImport,
   SentJob,
 } from "./dictionary-protocol.ts";
-import { toErrorData } from "./error-data.ts";
+import { fromErrorData, toErrorData } from "./error-data.ts";
 import { isCrash } from "./is-crash.ts";
 import { readRange } from "./read-range.ts";
 import {
@@ -36,7 +40,28 @@ const pickedFile = ({ file, name, size }: SentFile): PickedFile => ({
   read: (offset, length) => readRange(file, offset, length),
 });
 
+/** A file of a Hunspell pair, whose reads reject when it is lost. */
+const hunspellFile = (sent: SentFile | LostFile): PickedFile =>
+  "file" in sent
+    ? pickedFile(sent)
+    : {
+        name: sent.name,
+        size: 0,
+        read: () => Promise.reject(fromErrorData(sent.cause)),
+      };
+
 const utf8 = new TextDecoder();
+
+/** The decoders for Hunspell files, which can have any encoding. */
+const decoderFor: DecoderFor = (label) => {
+  try {
+    const decoder = new TextDecoder(label);
+    return (bytes) => decoder.decode(bytes);
+  } catch {
+    // The only reason it has to throw is a label that it does not know.
+    return null;
+  }
+};
 
 /** Every dictionary of the pool, and the import that is under way. */
 export class Dictionaries {
@@ -48,7 +73,7 @@ export class Dictionaries {
   #running: {
     readonly id: string;
     readonly controller: AbortController;
-    readonly ended: Promise<StoredDictionary>;
+    readonly ended: Promise<SentImport>;
   } | null = null;
 
   /** Takes what SQLite logs, to tell the reasons of its errors. */
@@ -90,7 +115,7 @@ export class Dictionaries {
   async import(
     job: SentJob,
     onProgress: (share: number) => void,
-  ): Promise<StoredDictionary> {
+  ): Promise<SentImport> {
     const controller = new AbortController();
     const ended = this.#write(job, controller.signal, onProgress);
     this.#running = { id: job.id, controller, ended };
@@ -128,13 +153,22 @@ export class Dictionaries {
 
   /** Imports all of a dictionary or leaves nothing of it (DICT-8). */
   async #write(
-    { id, format, files }: SentJob,
+    { id, format, files, hunspell }: SentJob,
     signal: AbortSignal,
     onProgress: (share: number) => void,
-  ): Promise<StoredDictionary> {
+  ): Promise<SentImport> {
     const job = {
       format: dictionaryFormat(format),
       files: files.map(pickedFile),
+      forms:
+        hunspell &&
+        hunspellForms(
+          {
+            aff: hunspellFile(hunspell.aff),
+            dic: hunspellFile(hunspell.dic),
+          },
+          decoderFor,
+        ),
     };
     const pool = this.#pool;
     try {
@@ -143,7 +177,7 @@ export class Dictionaries {
       throw writeFailure(cause, this.#log);
     }
     const target = new SqliteDictionaryFile(pool, id, this.#log);
-    await importDictionary({
+    const formsFailure = await importDictionary({
       ...job,
       tools: {
         unpackGzip,
@@ -154,7 +188,10 @@ export class Dictionaries {
       onProgress,
     });
     try {
-      return this.#read(id);
+      return {
+        ...this.#read(id),
+        ...(formsFailure && { formsFailure: toErrorData(formsFailure) }),
+      };
     } catch (cause) {
       const failure = this.#log.explain(cause);
       target.discard();

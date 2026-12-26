@@ -8,7 +8,7 @@ import type { StoredArticle } from "../dictionaries/dictionary-store.ts";
 /** An article with the terms that lead to it. */
 interface Row {
   readonly article: Omit<ImportedArticle, "synonyms">;
-  readonly terms: Term[];
+  terms: Term[];
 }
 
 /** Stands in for the file of a dictionary in unit tests, in memory. */
@@ -21,7 +21,7 @@ export class FakeDictionaryFile implements DictionaryFile {
 
   readonly #isFull: () => boolean;
 
-  /** Takes every article unless `isFull` says that the storage is full. */
+  /** Takes every article and term unless `isFull` says that the storage is full. */
   constructor(isFull = () => false) {
     this.#isFull = isFull;
   }
@@ -49,7 +49,25 @@ export class FakeDictionaryFile implements DictionaryFile {
 
   /** Keeps the term with its article. */
   addTerm(term: Term): void {
+    if (this.#isFull()) throw new ImportFailure("storage-full", "A fake one.");
     this.#rows[term.article]!.terms.push(term);
+  }
+
+  /** Looks through the terms of every article. */
+  articlesOf(primaryKey: string): number[] {
+    return this.#rows.flatMap(({ terms }, article) => {
+      const isHeadword = terms.some(
+        ({ kind, keys }) => kind === "headword" && keys.primary === primaryKey,
+      );
+      return isHeadword ? [article] : [];
+    });
+  }
+
+  /** Keeps only the terms of the other kinds. */
+  removeForms(): void {
+    for (const row of this.#rows) {
+      row.terms = row.terms.filter(({ kind }) => kind !== "form");
+    }
   }
 
   /** Finds articles as `DictionaryStore.find` does. */

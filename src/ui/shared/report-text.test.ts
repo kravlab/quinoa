@@ -24,6 +24,21 @@ describe("importFailedText", () => {
 });
 
 describe("reportText", () => {
+  it.each([
+    ["too-many-forms", "too many forms"],
+    ["damaged", "the Hunspell files are damaged"],
+    ["unreadable", "the Hunspell files could not be read"],
+  ] as const)(
+    "says why a dictionary was imported without word forms: %s (ERR-20)",
+    (reason, why) => {
+      const params = { dictionary: "id-1", name: "Czech", reason };
+
+      expect(reportText({ code: "dict.hunspell-unusable", params })).toBe(
+        `“Czech” was imported without word forms: ${why}.`,
+      );
+    },
+  );
+
   it("says that not exactly one video was picked", () => {
     expect(reportText({ code: "open.no-single-video", params: {} })).toBe(
       "The picked files contain no video or more than one. Pick exactly one video.",

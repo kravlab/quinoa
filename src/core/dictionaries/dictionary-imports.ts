@@ -13,7 +13,11 @@ import {
   type ImportFailureReason,
 } from "./dictionary-importer.ts";
 import type { DictionaryList, ImportFailedReport } from "./dictionary-list.ts";
-import type { DictionaryStore, StoredDictionary } from "./dictionary-store.ts";
+import type {
+  DictionaryStore,
+  HunspellPair,
+  ImportedDictionary,
+} from "./dictionary-store.ts";
 import { createImportQueue, type Import } from "./import-queue.ts";
 import { lackOfSpace } from "./import-space.ts";
 import {
@@ -84,7 +88,7 @@ export function createDictionaryImports({
    * `insteadOf` is the id of the row whose files were picked again, when the pick
    * had this dictionary only.
    */
-  onImported: (dictionary: StoredDictionary, insteadOf?: string) => void;
+  onImported: (dictionary: ImportedDictionary, insteadOf?: string) => void;
   pickFiles: PickFiles;
   storageQuota: StorageQuota;
   idGenerator: IdGenerator;
@@ -163,11 +167,13 @@ export function createDictionaryImports({
   /** Gives every dictionary of a pick its row and begins to import them. */
   const start = (
     dictionaries: readonly RecognizedDictionary[],
+    hunspell: HunspellPair | null,
     again?: string,
   ) => {
     const imports = dictionaries.map((found) => ({
       ...found,
       id: idGenerator.newId(),
+      hunspell: hunspell ?? undefined,
     }));
     const [first, ...more] = imports;
     if (again && first && more.length === 0) {
@@ -192,13 +198,14 @@ export function createDictionaryImports({
   const accept = async (files: readonly PickedFile[], again?: string) => {
     // It may have become so while the dialog was open.
     if (isUnavailable()) return;
-    const { dictionaries, others } = recognizeDictionaries(files);
+    const { dictionaries, hunspell, others } = recognizeDictionaries(files);
     if (others.length > 0) {
       const names = others.map(({ name }) => name);
       reporter.report({ code: "open.files-ignored", params: { names } });
     }
     if (dictionaries.length === 0) return;
-    const lack = lackOfSpace(dictionaries, await storageQuota.estimate());
+    const space = await storageQuota.estimate();
+    const lack = lackOfSpace(dictionaries, hunspell, space);
     // It may have become so while the browser answered.
     if (isUnavailable()) return;
     if (lack) {
@@ -206,7 +213,7 @@ export function createDictionaryImports({
       return;
     }
     if (again) dismissFailed(again);
-    start(dictionaries, again);
+    start(dictionaries, hunspell, again);
   };
 
   return {

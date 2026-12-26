@@ -144,12 +144,15 @@ describe("importDictionary", () => {
 
   it("lets the form step add to the articles before the commit", async () => {
     const { target, told, ended } = start({
-      async addForms(file) {
-        expect(target.find("primary", "run")).toHaveLength(1);
-        expect(told).not.toContain(1);
-        await Promise.resolve();
-        const keys = { primary: "ran", secondary: "ran" };
-        file.addTerm({ article: 0, kind: "form", keys });
+      forms: {
+        files: [],
+        async add(file) {
+          expect(target.find("primary", "run")).toHaveLength(1);
+          expect(told).not.toContain(1);
+          await Promise.resolve();
+          const keys = { primary: "ran", secondary: "ran" };
+          file.addTerm({ article: 0, kind: "form", keys });
+        },
       },
     });
 
@@ -178,8 +181,11 @@ describe("importDictionary", () => {
           }),
       },
       tools: importTools({ signal: controller.signal }),
-      async addForms() {
-        formSteps += 1;
+      forms: {
+        files: [],
+        async add() {
+          formSteps += 1;
+        },
       },
     });
 

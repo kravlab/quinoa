@@ -2,20 +2,20 @@
 // cancellation (DICT-7, ARCH-23).
 import type {
   DictionaryStore,
+  ImportedDictionary,
   ImportJob,
-  StoredDictionary,
 } from "./dictionary-store.ts";
 import type { RecognizedDictionary } from "./recognize-dictionaries.ts";
 
-/** A dictionary to import, with the id of its row. */
-export type Import = RecognizedDictionary & Pick<ImportJob, "id">;
+/** A dictionary to import, with the id of its row and the Hunspell pair. */
+export type Import = RecognizedDictionary & Pick<ImportJob, "id" | "hunspell">;
 
 /** What the queue tells about an import, but never about a cancelled one. */
 export interface ImportEvents {
   /** It has come as far as `share`, from 0 to 1. */
   progress(one: Import, share: number): void;
   /** The store has it, as `stored`. */
-  imported(one: Import, stored: StoredDictionary): void;
+  imported(one: Import, stored: ImportedDictionary): void;
   /** Nothing is left of it, because of `cause`. */
   failed(one: Import, cause: unknown): void;
 }
@@ -60,12 +60,12 @@ export function createImportQueue({
 
   /** Imports one dictionary unless it was cancelled. */
   const run = async (one: Import, signal: AbortSignal) => {
-    const { id, format, files } = one;
+    const { id, format, files, hunspell } = one;
     // Cancelled while it waited for its turn.
     if (signal.aborted) return;
     try {
       const stored = await store.import(
-        { id, format, files },
+        { id, format, files, hunspell },
         { signal, onProgress: (share) => events.progress(one, share) },
       );
       events.imported(one, stored);

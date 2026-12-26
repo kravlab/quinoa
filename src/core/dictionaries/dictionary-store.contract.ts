@@ -15,6 +15,7 @@ import { describeCrashes } from "./dictionary-store-crash.contract.ts";
 import { describeDamage } from "./dictionary-store-damage.contract.ts";
 import { describeFailures } from "./dictionary-store-failure.contract.ts";
 import { describeFinding } from "./dictionary-store-find.contract.ts";
+import { describeForms } from "./dictionary-store-forms.contract.ts";
 import { describeImports } from "./dictionary-store-import.contract.ts";
 import { describeRemoving } from "./dictionary-store-remove.contract.ts";
 
@@ -45,6 +46,7 @@ export function describeDictionaryStoreContract(
     describeFailures(open);
     describeCancelling(open);
     describeFinding(open);
+    describeForms(open);
     describeDamage(open);
     describeRemoving(open);
     describeCrashes(start);

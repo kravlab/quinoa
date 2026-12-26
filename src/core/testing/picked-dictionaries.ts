@@ -15,12 +15,13 @@ export const dictionaryFiles = (
 
 /**
  * What the row of a dictionary has besides its id and name once it is imported and
- * nothing has been changed or found damaged.
+ * nothing has been changed or found damaged, and nothing is wrong with its forms.
  */
 export const IMPORTED = {
   state: "imported",
   enabled: true,
   damaged: null,
+  withoutForms: null,
 } as const;
 
 /** The files of a small dictionary that names itself `bookname`. */

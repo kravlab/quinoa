@@ -4,7 +4,7 @@ import type { ImportedArticle } from "./dictionary-importer.ts";
 import type { TermKind } from "./dictionary-store.ts";
 import type { LookupKeys } from "./key-normalizer.ts";
 
-/** The names in `meta` that every dictionary has, whatever its format. */
+/** The names in `meta` that mean the same in a dictionary of any format. */
 export const META = {
   /** The name the dictionary gives itself. */
   name: "name",
@@ -12,6 +12,11 @@ export const META = {
   format: "format",
   /** The version of the rules that made its keys (DICT-13). */
   keyNormalizerVersion: "key-normalizer-version",
+  /**
+   * Why it has no generated forms: a FormsFailureReason. Only a dictionary has it
+   * whose form-generation step failed (DICT-24).
+   */
+  withoutForms: "without-forms",
 } as const;
 
 /** One word that leads to an article. */
@@ -41,6 +46,13 @@ export interface DictionaryFile {
    * forms.
    */
   addTerm(term: Term): void;
+  /**
+   * The articles whose Headword has this primary key, in the order in which they
+   * were added; one that only a synonym or a form leads to is none of them.
+   */
+  articlesOf(primaryKey: string): readonly number[];
+  /** Removes every term of the kind "form"; the articles and other terms stay. */
+  removeForms(): void;
   /** Makes the dictionary complete and lasting; nothing may be added then. */
   commit(): void;
   /**

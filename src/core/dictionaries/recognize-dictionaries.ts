@@ -2,6 +2,8 @@
 import type { PickedFile } from "../file-access.ts";
 import { DICTIONARY_FORMATS } from "./dictionary-formats.ts";
 import type { DictionaryFiles } from "./dictionary-importer.ts";
+import type { HunspellPair } from "./dictionary-store.ts";
+import { recognizeHunspellPair } from "./hunspell/hunspell-pair.ts";
 
 /** The files of a dictionary, with the `format` that recognized them. */
 export interface RecognizedDictionary extends DictionaryFiles {
@@ -12,11 +14,19 @@ export interface RecognizedDictionary extends DictionaryFiles {
 export interface RecognizedPick {
   /** Those of one format in the order of the pick. */
   readonly dictionaries: readonly RecognizedDictionary[];
-  /** The files that no format uses, in the order of the pick (DICT-26). */
+  /** What makes the forms of all of them; null when they get none (DICT-30). */
+  readonly hunspell: HunspellPair | null;
+  /**
+   * The files that neither a format nor the Hunspell pair uses, in the order of
+   * the pick (DICT-26).
+   */
   readonly others: readonly PickedFile[];
 }
 
-/** Sorts the files of a pick; each format sees what those before it left. */
+/**
+ * Sorts the files of a pick; each format sees what those before it left, and
+ * Hunspell what all of them left.
+ */
 export function recognizeDictionaries(
   files: readonly PickedFile[],
 ): RecognizedPick {
@@ -29,5 +39,10 @@ export function recognizeDictionaries(
     );
     others = recognized.others;
   }
-  return { dictionaries, others };
+  // Without a dictionary there is nothing that a pair could make forms of.
+  if (dictionaries.length === 0) {
+    return { dictionaries, hunspell: null, others };
+  }
+  const { pair, others: unused } = recognizeHunspellPair(others);
+  return { dictionaries, hunspell: pair, others: unused };
 }

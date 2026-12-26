@@ -2,6 +2,7 @@
 // import it, so it uses nothing that only one of them has.
 import type {
   DictionaryStore,
+  HunspellPair,
   ImportJob,
   StoredArticle,
   StoredDictionaries,
@@ -33,9 +34,26 @@ export interface SentFile {
   readonly size: number;
 }
 
+/** A picked file of which there is nothing to send but why it cannot be read. */
+export interface LostFile {
+  readonly name: string;
+  readonly cause: ErrorData;
+}
+
+/** A HunspellPair that can be sent. The import goes on without a lost file. */
+export type SentPair = Readonly<
+  Record<keyof HunspellPair, SentFile | LostFile>
+>;
+
 /** An import whose files can be sent. */
-export interface SentJob extends Omit<ImportJob, "files"> {
+export interface SentJob extends Omit<ImportJob, "files" | "hunspell"> {
   readonly files: readonly SentFile[];
+  readonly hunspell?: SentPair | undefined;
+}
+
+/** An ImportedDictionary whose failure can be sent. */
+export interface SentImport extends StoredDictionary {
+  readonly formsFailure?: ErrorData;
 }
 
 /** What the Worker holds, with the causes as they can be sent. */
@@ -52,7 +70,7 @@ export interface DictionaryCalls {
     readonly args: PoolOpening;
     readonly result: SentDictionaries;
   };
-  import: { readonly args: SentJob; readonly result: StoredDictionary };
+  import: { readonly args: SentJob; readonly result: SentImport };
   /**
    * Cancels the import of the dictionary with this id. The result comes once
    * nothing is left of it, also when it was imported by then (ARCH-23).

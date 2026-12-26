@@ -1,3 +1,4 @@
+import type { DecoderFor } from "../dictionaries/hunspell/encoding.ts";
 import type { TextDecoding } from "../text-decoding.ts";
 
 /**
@@ -22,6 +23,13 @@ export class FakeTextDecoding implements TextDecoding {
     return valid ? text : null;
   }
 }
+
+/** Stands in for the decoders of Hunspell files, for the labels the fake knows. */
+export const fakeDecoderFor: DecoderFor = (label) => {
+  const decoding = new FakeTextDecoding();
+  const name = decoding.nameOf(label);
+  return name === null ? null : (bytes) => decoding.decode(bytes, name);
+};
 
 /** The labels the fake knows, in lower case, and the encoding of each. */
 const NAMES: ReadonlyMap<string, string> = new Map([

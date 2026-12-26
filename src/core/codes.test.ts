@@ -146,6 +146,12 @@ describe("CODES", () => {
         inline: "dictionary-row",
         actions: ["dict.pick-again", "dict.dismiss-failed"],
       },
+      "dict.hunspell-unusable": {
+        level: "warning",
+        notice: "always",
+        inline: "dictionary-row",
+        actions: [],
+      },
       "dict.not-readable": {
         level: "error",
         notice: "never",

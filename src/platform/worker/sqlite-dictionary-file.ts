@@ -39,6 +39,7 @@ export class SqliteDictionaryFile implements DictionaryFile {
   readonly #insertMeta: PreparedStatement;
   readonly #insertArticle: PreparedStatement;
   readonly #insertTerm: PreparedStatement;
+  readonly #selectArticles: PreparedStatement;
   #articles = 0;
 
   /**
@@ -62,6 +63,11 @@ export class SqliteDictionaryFile implements DictionaryFile {
       );
       this.#insertTerm = this.#db.prepare(
         "INSERT OR IGNORE INTO term VALUES (?, ?, ?, ?)",
+      );
+      this.#selectArticles = this.#db.prepare(
+        `SELECT article_id FROM term
+          WHERE key = ? AND kind = ${KINDS.indexOf("headword")}
+          ORDER BY article_id`,
       );
     } catch (cause) {
       const failure = writeFailure(cause, log);
@@ -93,6 +99,26 @@ export class SqliteDictionaryFile implements DictionaryFile {
     this.#run(() => this.#insertTerm.bind(row).stepReset());
   }
 
+  /** Searches `term` by its primary key, which starts with the key. */
+  articlesOf(primaryKey: string): number[] {
+    return this.#run(() => {
+      const articles: number[] = [];
+      this.#selectArticles.bind([primaryKey]);
+      while (this.#selectArticles.step()) {
+        articles.push(this.#selectArticles.getInt(0)!);
+      }
+      this.#selectArticles.reset();
+      return articles;
+    });
+  }
+
+  /** Deletes the rows: without a journal nothing can be rolled back. */
+  removeForms(): void {
+    this.#run(() => {
+      this.#db.exec(`DELETE FROM term WHERE kind = ${KINDS.indexOf("form")}`);
+    });
+  }
+
   /**
    * Builds the index, commits, marks the file as complete and closes it. The mark
    * has a transaction of its own: a COMMIT writes page 1, which holds the mark,
@@ -103,6 +129,7 @@ export class SqliteDictionaryFile implements DictionaryFile {
       this.#insertMeta.finalize();
       this.#insertArticle.finalize();
       this.#insertTerm.finalize();
+      this.#selectArticles.finalize();
       this.#db.exec(INDEXES);
       this.#db.exec("COMMIT");
       this.#db.exec(`PRAGMA user_version = ${DICTIONARY_FILE_VERSION}`);
@@ -123,10 +150,10 @@ export class SqliteDictionaryFile implements DictionaryFile {
     }
   }
 
-  /** Runs one step of the import and makes its error clear. */
-  #run(step: () => void): void {
+  /** Runs one step of the import, gives its result and makes its error clear. */
+  #run<T>(step: () => T): T {
     try {
-      step();
+      return step();
     } catch (cause) {
       throw writeFailure(cause, this.#log);
     }

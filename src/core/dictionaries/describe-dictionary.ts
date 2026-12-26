@@ -3,6 +3,7 @@
 import { META } from "./dictionary-file.ts";
 import { dictionaryFormat } from "./dictionary-formats.ts";
 import type { StoredDictionary } from "./dictionary-store.ts";
+import type { FormsFailureReason } from "./forms-failure.ts";
 
 /**
  * Describes the dictionary with this id by all of its `meta`. Throws when a value
@@ -22,6 +23,9 @@ export function describeDictionary(
   };
   const format = valueOf(META.format);
   const prefix = `${dictionaryFormat(format).metadataPrefix}.`;
+  // Only the shared writer sets it, to one of these.
+  const withoutForms = meta.get(META.withoutForms) as
+    FormsFailureReason | undefined;
   return {
     id,
     name: valueOf(META.name),
@@ -32,5 +36,6 @@ export function describeDictionary(
         .map(([name, value]) => [name.slice(prefix.length), value]),
     ),
     keyNormalizerVersion: Number(valueOf(META.keyNormalizerVersion)),
+    ...(withoutForms !== undefined && { withoutForms }),
   };
 }

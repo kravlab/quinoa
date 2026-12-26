@@ -15,6 +15,12 @@ export type ImportFailedReport = Extract<
 /** That a dictionary is damaged. */
 export type DamagedReport = Extract<Report, { code: "dict.damaged" }>;
 
+/** That a dictionary has no word forms although it should (DICT-24, DICT-29). */
+export type WithoutFormsReport = Extract<
+  Report,
+  { code: "dict.hunspell-unusable" }
+>;
+
 /** Says that the dictionary of this row is damaged. */
 export const damagedReport = (
   dictionary: string,
@@ -54,6 +60,11 @@ type NamedRow = {
       readonly enabled: boolean;
       /** That a lookup found its file damaged; null while none has (DICT-20). */
       readonly damaged: DamagedReport | null;
+      /**
+       * That it was imported without word forms, until it is imported again; null
+       * when nothing is wrong with them (ERR-20).
+       */
+      readonly withoutForms: WithoutFormsReport | null;
     }
   /** Waiting for its turn, or running; `progress` is from 0 to 1. */
   | { readonly state: "importing"; readonly progress: number }
@@ -66,9 +77,21 @@ export type ImportedRow = Extract<DictionaryRow, { state: "imported" }>;
 
 /** The row of a dictionary that the store has, as far as is known undamaged. */
 export const importedRow = (
-  { id, name }: StoredDictionary,
+  { id, name, withoutForms: reason }: StoredDictionary,
   enabled: boolean,
-): ImportedRow => ({ id, name, state: "imported", enabled, damaged: null });
+): ImportedRow => ({
+  id,
+  name,
+  state: "imported",
+  enabled,
+  damaged: null,
+  withoutForms: reason
+    ? {
+        code: "dict.hunspell-unusable",
+        params: { dictionary: id, name, reason },
+      }
+    : null,
+});
 
 /** The row of a dictionary that the store has, but could not open. */
 export const damagedRow = (

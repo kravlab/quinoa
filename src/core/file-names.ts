@@ -1,5 +1,12 @@
-// How files are told apart by name: which one has a wanted base name, and the
-// order of names (OPEN-15).
+// How files are told apart by name: which extension one has, which one has a
+// wanted base name, and the order of names (OPEN-15).
+
+/**
+ * Whether the name ends in the extension, in any case. The extension itself is
+ * in lower case and starts with its dot.
+ */
+export const hasExtension = (name: string, extension: string): boolean =>
+  name.toLowerCase().endsWith(extension);
 
 /** The code points of a text, one number for each. */
 const codePoints = (text: string) =>

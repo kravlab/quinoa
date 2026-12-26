@@ -1,7 +1,7 @@
 // Which picked files make up which StarDict dictionary (DICT-26). Only names are
 // looked at, never the content.
 import type { PickedFile } from "../../file-access.ts";
-import { findByBaseName } from "../../file-names.ts";
+import { findByBaseName, hasExtension } from "../../file-names.ts";
 import {
   ImportFailure,
   type DictionaryFiles,
@@ -20,10 +20,6 @@ const EXTENSIONS = {
 } as const;
 
 type Kind = keyof typeof EXTENSIONS;
-
-/** Whether the name ends in the extension, in any case. */
-const hasExtension = (name: string, extension: string) =>
-  name.toLowerCase().endsWith(extension);
 
 /** The extension among those above that the name has, or undefined. */
 const extensionOf = (name: string) =>

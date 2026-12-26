@@ -109,6 +109,8 @@ const messages = {
   "dictionaries.move-down": "Move down",
   "dictionaries.remove": "Remove",
   "dictionaries.confirm-remove": "Confirm remove",
+  // Shorter than the Notice, since the name stands beside it (ERR-20).
+  "dictionaries.without-forms": "Imported without word forms",
   // The row of a failed import, beside the name, under the reasons of core
   // (DICT-8).
   "dictionaries.import-failed.incomplete":
@@ -168,6 +170,12 @@ const messages = {
     "“{name}” was not imported: one of its files cannot be read. Check that it was not moved or deleted.",
   "code.dict.import-failed.storage-full":
     "“{name}” was not imported: storage full. Free up some disk space.",
+  "code.dict.hunspell-unusable.too-many-forms":
+    "“{name}” was imported without word forms: too many forms.",
+  "code.dict.hunspell-unusable.damaged":
+    "“{name}” was imported without word forms: the Hunspell files are damaged.",
+  "code.dict.hunspell-unusable.unreadable":
+    "“{name}” was imported without word forms: the Hunspell files could not be read.",
   // These two name no dictionary: its name stands on the Tab and on the row.
   "code.dict.not-readable": "Dictionary could not be read",
   "code.dict.damaged": "Damaged, import again",

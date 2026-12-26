@@ -5,9 +5,14 @@ import {
   clickWord,
   COMPRESSED,
   dictionaryWorker,
+  enabledButton,
   fixtureFiles,
+  htmlDictionaryFiles,
+  hunspellPair,
+  importDictionaries,
   openSettings,
   openWithText,
+  otherNotices,
   PLAIN,
   row,
   rows,
@@ -43,6 +48,41 @@ test("imports the picked dictionaries, which are still there after a reload", as
 
   const again = await clickWord(page, "panic");
   await expect(again.getByRole("tab")).toHaveText([PLAIN, COMPRESSED]);
+});
+
+test("imports a dictionary without word forms beside damaged Hunspell files, and says so on its row after a reload too", async ({
+  page,
+}) => {
+  const bookname = "Quinoa test: no forms";
+  const dialog = await openSettings(page);
+  // There is no such encoding (DICT-24).
+  const files = [
+    ...htmlDictionaryFiles(bookname, { panic: "<p>A sudden fear.</p>" }),
+    ...hunspellPair(["SET no-such-encoding"], ["panic"]),
+  ];
+  await importDictionaries(page, dialog, files, bookname);
+  const notice = page.getByRole("status").filter({
+    hasText: `“${bookname}” was imported without word forms: the Hunspell files are damaged.`,
+  });
+  await expect(notice).toBeVisible();
+  const note = row(page, bookname).getByText("Imported without word forms", {
+    exact: true,
+  });
+  await expect(note).toBeVisible();
+
+  // Only the pop-up of a page with no enabled dictionary leads to the settings.
+  await enabledButton(page, bookname).click();
+  await expect(enabledButton(page, bookname)).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await openWithText(page);
+
+  const none = await clickWord(page, "panic");
+  await none.getByRole("button", { name: "Dictionary settings" }).click();
+  await expect(note).toBeVisible();
+  // The row alone says it at a later visit (ERR-20).
+  await expect(otherNotices(page)).toHaveCount(0);
 });
 
 test("imports a dictionary beside a broken one, whose failure can be dismissed", async ({

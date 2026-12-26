@@ -9,15 +9,19 @@ import { DamagedGzip } from "../gzip.ts";
  */
 const CHUNK_BYTES = 1024 * 1024;
 
-/** The next bytes of the file, or an ImportFailure when it cannot be read. */
+/**
+ * The next bytes of the file, `length` of them at most, or an ImportFailure when
+ * it cannot be read.
+ */
 async function readChunk(
   file: PickedFile,
   offset: number,
+  length: number,
   signal: AbortSignal,
 ): Promise<Uint8Array> {
   signal.throwIfAborted();
   try {
-    return await file.read(offset, CHUNK_BYTES);
+    return await file.read(offset, length);
   } catch (cause) {
     throw new ImportFailure("unreadable", `${file.name} is gone.`, { cause });
   } finally {
@@ -53,17 +57,18 @@ export async function* chunksOf(
   }
 }
 
-/** The file as it is, in chunks. */
-async function* storedChunksOf(
+/** The file as it is, in chunks of `chunkBytes`, of which the last can be smaller. */
+export async function* storedChunksOf(
   file: PickedFile,
-  { signal, onRead }: ImportTools,
+  { signal, onRead }: Pick<ImportTools, "signal" | "onRead">,
+  chunkBytes = CHUNK_BYTES,
 ): AsyncGenerator<Uint8Array> {
   let offset = 0;
   let chunk: Uint8Array;
   // Once at least: a file that was gone at the pick already has the size 0. And
   // not on after nothing: a file can end before its size.
   do {
-    chunk = await readChunk(file, offset, signal);
+    chunk = await readChunk(file, offset, chunkBytes, signal);
     onRead(chunk.length);
     offset += chunk.length;
     yield chunk;

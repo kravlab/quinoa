@@ -7,8 +7,10 @@ import {
   dictionaryWorker,
   fixtureFiles,
   htmlDictionaryFiles,
+  hunspellPair,
   importDictionaries,
   openSettings,
+  otherNotices,
   PLAIN,
   TYPED,
 } from "./fixtures/dictionaries.ts";
@@ -79,6 +81,41 @@ test("shows the parts of a Word with an apostrophe or a hyphen that no dictionar
     "in",
     "law",
   ]);
+});
+
+test("shows the article of the base word for an inflected form that the Hunspell files make", async ({
+  page,
+}) => {
+  const dialog = await openSettings(page, {
+    text: "He carries what she carried",
+  });
+  const bookname = "Quinoa test: forms";
+  // After a consonant, "y" gives way to "ies" and "ied" (DICT-30).
+  const forms = hunspellPair(
+    [
+      "SET UTF-8",
+      "SFX S Y 1",
+      "SFX S y ies [^aeiou]y",
+      "SFX D Y 1",
+      "SFX D y ied [^aeiou]y",
+    ],
+    ["carry/SD"],
+  );
+  const files = htmlDictionaryFiles(bookname, {
+    carry: "<p>To take from one place to another.</p>",
+  });
+  await importDictionaries(page, dialog, [...files, ...forms], bookname);
+  // Neither a warning about the forms nor an ignored file.
+  await expect(otherNotices(page)).toHaveCount(0);
+
+  for (const word of ["carries", "carried"]) {
+    const article = (await clickWord(page, word)).getByRole("article");
+
+    // Under its own Headword, which the clicked Word is not (POP-11).
+    await expect(article).toHaveText(
+      "carry To take from one place to another.",
+    );
+  }
 });
 
 test("shows the looks of an HTML article under the policy of the server, and loads nothing for it", async ({

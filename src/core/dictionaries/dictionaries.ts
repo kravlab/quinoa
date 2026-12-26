@@ -71,9 +71,9 @@ export interface DictionariesController extends ImportControls {
   move(id: string, place: number): void;
   /**
    * Removes this imported dictionary, which may be damaged (DICT-32): its row, its
-   * Tab and its running lookups go at once, then its file and its entry. Rejects
-   * when the file cannot be deleted; the row stays away in this visit then. Does
-   * nothing for any other id.
+   * Tab, its Notice and its running lookups go at once, then its file and its
+   * entry. Rejects when the file cannot be deleted; the row stays away in this
+   * visit then. Does nothing for any other id.
    */
   remove(id: string): Promise<void>;
   /**
@@ -127,6 +127,10 @@ export function createDictionaries({
       .finish(id)
       .catch((cause: unknown) => reporter.report(UNEXPECTED_ERROR, cause));
 
+  /** Closes the Notice about a dictionary that goes, if it has one (ERR-6). */
+  const closeAbout = (dictionary: string) =>
+    notices.closeAll("dict.hunspell-unusable", { dictionary });
+
   /** Gives what earlier visits have left its rows and Tabs. */
   const showStored = async (stored: StoredDictionaries) => {
     const atStart = await entries.atStart;
@@ -171,7 +175,8 @@ export function createDictionaries({
     ),
     isUnavailable: unavailable.get,
     list,
-    onImported(dictionary, insteadOf) {
+    // The failure is for the log only, so nothing that is kept has it.
+    onImported({ formsFailure, ...dictionary }, insteadOf) {
       const { id } = dictionary;
       const row = importedRow(dictionary, true);
       known.set(id, dictionary);
@@ -185,12 +190,14 @@ export function createDictionaries({
           .find((one) => one.id === insteadOf);
       if (older) {
         list.set(replacements.replace(list.get(), older, row));
+        closeAbout(older.id);
       } else {
         entries.imported(id);
         update(row);
       }
       updateEnabled();
       void finishReplacing(id);
+      if (row.withoutForms) reporter.report(row.withoutForms, formsFailure);
     },
     pickFiles,
     storageQuota,
@@ -235,6 +242,7 @@ export function createDictionaries({
       if (!row || !isStored(row)) return;
       list.remove(id);
       known.delete(id);
+      closeAbout(id);
       // Before the file goes: this cancels the lookups in it.
       updateEnabled();
       // What it has replaced would come back in its place.
