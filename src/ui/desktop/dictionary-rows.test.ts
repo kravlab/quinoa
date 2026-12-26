@@ -11,7 +11,7 @@ import {
   progressOf,
   rowButton,
   rowOf,
-  rowTexts,
+  rowNames,
 } from "./testing/dictionary-settings.ts";
 import { renderDesktop } from "./testing/render-desktop.ts";
 
@@ -39,7 +39,7 @@ describe("the row of a dictionary that is being imported", () => {
     expect(progressOf("two")).toBe(0);
 
     letGo();
-    await expect.poll(rowTexts).toEqual(["First", "Second"]);
+    await expect.poll(rowNames).toEqual(["First", "Second"]);
     expect(dictionaryList.getByRole("progressbar").elements()).toEqual([]);
   });
 
@@ -50,7 +50,7 @@ describe("the row of a dictionary that is being imported", () => {
 
     await expect.element(rowOf("two")).not.toBeInTheDocument();
     harness.letGo();
-    await expect.poll(rowTexts).toEqual(["First"]);
+    await expect.poll(rowNames).toEqual(["First"]);
     expect(harness.notices).toEqual([]);
   });
 });
@@ -162,6 +162,6 @@ describe("Add dictionaries", () => {
 
     await addButton.click();
 
-    await expect.poll(rowTexts).toEqual(["Czech"]);
+    await expect.poll(rowNames).toEqual(["Czech"]);
   });
 });

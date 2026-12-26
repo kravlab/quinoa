@@ -21,8 +21,17 @@ export interface TranslationSourceHarness {
 export type KnownArticles = ReadonlyMap<string, readonly Article[]>;
 
 const BREAD: readonly Article[] = [
-  { headword: "bread", contentType: "m", body: "a food baked from dough" },
-  { headword: "bread", contentType: "h", body: "<i>slang</i> money" },
+  {
+    headword: "bread",
+    contents: [
+      { contentType: "t", body: "bred" },
+      { contentType: "m", body: "a food baked from dough" },
+    ],
+  },
+  {
+    headword: "Bread",
+    contents: [{ contentType: "h", body: "<i>slang</i> money" }],
+  },
 ];
 
 /** A request for the Word `text`. */

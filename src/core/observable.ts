@@ -14,6 +14,23 @@ export function read<T>(observable: Observable<T>): T {
   return current;
 }
 
+/**
+ * Calls `run` for every change of `observable`, but not for the value it holds
+ * now; returns the function that ends it. So `run` can end it by itself, which
+ * a callback that `subscribe` makes before it returns cannot.
+ */
+export function onChange<T>(
+  observable: Observable<T>,
+  run: (value: T) => void,
+): () => void {
+  let subscribed = false;
+  const unsubscribe = observable.subscribe((value) => {
+    if (subscribed) run(value);
+  });
+  subscribed = true;
+  return unsubscribe;
+}
+
 /** An observable value as its owner sees it. */
 export interface Value<T> extends Observable<T> {
   /** The value held now, without subscribing. */

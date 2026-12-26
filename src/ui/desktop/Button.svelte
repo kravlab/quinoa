@@ -5,7 +5,10 @@ Other attributes and attachments go to the button.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import type { HTMLButtonAttributes } from "svelte/elements";
+  import type {
+    HTMLButtonAttributes,
+    MouseEventHandler,
+  } from "svelte/elements";
 
   let {
     label,
@@ -16,7 +19,7 @@ Other attributes and attachments go to the button.
   }: Omit<HTMLButtonAttributes, "onclick"> & {
     label?: string;
     primary?: boolean;
-    onclick: () => void;
+    onclick: MouseEventHandler<HTMLButtonElement>;
     children: Snippet;
   } = $props();
 </script>

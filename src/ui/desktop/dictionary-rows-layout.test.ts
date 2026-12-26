@@ -4,7 +4,16 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
 import { dictionaryNamed } from "../../core/testing/picked-dictionaries.ts";
-import { openSettings, settings } from "./testing/dictionary-settings.ts";
+import {
+  renderDamagedAtStart,
+  renderFoundDamaged,
+} from "./testing/damaged-dictionaries.ts";
+import {
+  openSettings,
+  renderDictionaries,
+  rowButton,
+  settings,
+} from "./testing/dictionary-settings.ts";
 import { reachable, textContrasts } from "./testing/looks.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 
@@ -56,10 +65,52 @@ describe("the rows of the dictionary settings", () => {
     }
   });
 
+  it.each([320, 800])(
+    "keep Confirm remove in the place of Remove in a window of %i px",
+    async (width) => {
+      await renderDictionaries("a");
+      await page.viewport(width, 450);
+      const boxOf = (name: string) =>
+        rowButton("a", name).element().getBoundingClientRect().toJSON();
+      const before = boxOf("Remove");
+
+      await rowButton("a", "Remove").click();
+      await expect.element(rowButton("a", "Confirm remove")).toBeVisible();
+
+      expect(boxOf("Confirm remove")).toEqual(before);
+    },
+  );
+
+  it.each([
+    { found: "by a lookup", render: renderFoundDamaged },
+    { found: "at the start", render: renderDamagedAtStart },
+  ])(
+    "hold their controls in a narrow window, one found damaged $found",
+    async ({ render }) => {
+      await render("a", "b", "c".repeat(150));
+      await page.viewport(320, 450);
+      const panel = settings.element();
+      await expect.poll(() => panel.querySelectorAll("li").length).toBe(3);
+
+      const buttons = [...panel.querySelectorAll("li button")];
+      const outside = buttons.filter((button) => {
+        const row = button.closest("li")!.getBoundingClientRect();
+        return button.getBoundingClientRect().right > row.right;
+      });
+      expect(outside).toEqual([]);
+      expect(buttons.filter((each) => !reachable(each))).toEqual([]);
+      const lists = [...panel.querySelectorAll("li, li div")];
+      expect(
+        lists.filter((each) => each.scrollWidth > each.clientWidth),
+      ).toEqual([]);
+    },
+  );
+
   it("keep their texts readable in every state (UI-11)", async () => {
     const harness = await renderPlayer();
     await openSettings(harness);
     await harness.importDictionaries(...dictionaryNamed("a", "Imported"));
+    await rowButton("Imported", "Remove").click();
     harness.dictionaryStore.holdImports(0.5);
     await harness.importDictionaries(
       ...dictionaryNamed("importing", ""),
@@ -74,6 +125,8 @@ describe("the rows of the dictionary settings", () => {
       "Dictionaries",
       "Add dictionaries",
       "Imported",
+      "Enabled",
+      "Confirm remove",
       "importing",
       "Cancel",
       "failed",

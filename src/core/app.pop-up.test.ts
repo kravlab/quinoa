@@ -7,6 +7,7 @@ import {
   cues,
   popUpOf,
   runs,
+  tabsOf,
   withWords,
   wordOnScreen,
 } from "./testing/clicked-word.ts";
@@ -23,7 +24,8 @@ describe("pop.open", () => {
 
     const word = clickWord(harness, "panic");
 
-    expect(popUpOf(harness)).toEqual({ word, tabs: [] });
+    expect(popUpOf(harness)?.word).toBe(word);
+    expect(tabsOf(harness)).toEqual([]);
   });
 
   it("pauses a playing video", async () => {

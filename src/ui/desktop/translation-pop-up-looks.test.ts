@@ -113,4 +113,23 @@ describe("the contrast of the pop-up", () => {
     );
     expect(contrast(chosen!, other!)).toBeGreaterThanOrEqual(3);
   });
+
+  // The shared code that lightens them reckons with a panel of its own, which this
+  // holds against the real one.
+  it("keeps the dark colours of an article readable", async () => {
+    const colours = ["black", "navy", "darkgreen"];
+    const body = colours
+      .map((colour) => `<font color="${colour}">${colour}</font>`)
+      .join(" ");
+    const dictionary = new FakeTranslationSource({ name: "English" });
+    dictionary.setArticles("panic", [
+      { headword: "panic", contents: [{ contentType: "h", body }] },
+    ]);
+    await renderWithCues({}, connected(dictionary));
+
+    await clickText("panic");
+    await expect.element(tabPanel).toHaveTextContent(colours.join(" "));
+
+    expectReadable(colours);
+  });
 });

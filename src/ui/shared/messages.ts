@@ -11,6 +11,7 @@ const messages = {
   "command.dict.dismiss-failed": "Dismiss",
   "command.dict.pick-again": "Pick files again",
   "command.play.retry": "Retry",
+  "command.pop.retry-lookup": "Retry",
   "command.sub.open-encoding": "Change encoding",
   "command.sub.unload": "Unload",
   // The control panel.
@@ -89,6 +90,8 @@ const messages = {
   "pop-up.close": "Close",
   "pop-up.no-dictionary": "No dictionary is connected",
   "pop-up.connect-dictionary": "Connect a dictionary",
+  "pop-up.none-enabled": "No dictionary is enabled",
+  "pop-up.dictionary-settings": "Dictionary settings",
   "pop-up.tabs": "Dictionaries",
   "pop-up.looking-up": "Looking up…",
   "pop-up.not-found": "Not found",
@@ -98,6 +101,14 @@ const messages = {
   "dictionaries.add": "Add dictionaries",
   "dictionaries.progress": "Import progress",
   "dictionaries.cancel": "Cancel",
+  // The row of an imported dictionary (DICT-25, DICT-32).
+  "dictionaries.enabled": "Enabled",
+  // Instead of a name that cannot be read from the damaged file (DICT-20).
+  "dictionaries.unknown": "Unknown dictionary",
+  "dictionaries.move-up": "Move up",
+  "dictionaries.move-down": "Move down",
+  "dictionaries.remove": "Remove",
+  "dictionaries.confirm-remove": "Confirm remove",
   // The row of a failed import, beside the name, under the reasons of core
   // (DICT-8).
   "dictionaries.import-failed.incomplete":
@@ -157,6 +168,9 @@ const messages = {
     "“{name}” was not imported: one of its files cannot be read. Check that it was not moved or deleted.",
   "code.dict.import-failed.storage-full":
     "“{name}” was not imported: storage full. Free up some disk space.",
+  // These two name no dictionary: its name stands on the Tab and on the row.
+  "code.dict.not-readable": "Dictionary could not be read",
+  "code.dict.damaged": "Damaged, import again",
   "code.dict.unavailable":
     "Dictionaries are unavailable: their storage cannot be opened. Close other Quinoa windows, then reload the page.",
   "code.store.not-persisted":

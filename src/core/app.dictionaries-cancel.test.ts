@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { ID_1, ID_2 } from "./testing/fake-id-generator.ts";
-import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
+import { dictionaryNamed, IMPORTED } from "./testing/picked-dictionaries.ts";
 import { starDictFiles } from "./testing/stardict-files.ts";
 
 /** Runs the command that cancels an import and lets it go as far as it can. */
@@ -42,7 +42,7 @@ describe("dict.cancel-import", () => {
     letGo();
     await settled();
     expect(harness.dictionaries).toEqual([
-      { id: ID_2, name: "Two", state: "imported" },
+      { id: ID_2, name: "Two", ...IMPORTED },
     ]);
     expect(harness.notices).toEqual([]);
     expect(harness.logger.entries).toEqual([]);
@@ -68,7 +68,7 @@ describe("dict.cancel-import", () => {
     letGo();
     await settled();
     expect(harness.dictionaries).toEqual([
-      { id: ID_1, name: "One", state: "imported" },
+      { id: ID_1, name: "One", ...IMPORTED },
     ]);
     expect(started).not.toHaveBeenCalled();
     expect(queued.map(({ reads }) => reads)).toEqual([0, 0, 0]);

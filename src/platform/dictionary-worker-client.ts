@@ -1,5 +1,6 @@
 // The page's side of the protocol of the dictionary Worker (ARCH-24): it turns
 // calls into messages and the replies back into what the calls settle with.
+import { LookupFailure } from "../core/dictionaries/dictionary-store.ts";
 import type {
   CallName,
   DictionaryCalls,
@@ -23,6 +24,16 @@ function startFailure(event: Event): Error {
   return new Error(`The dictionary Worker did not start. ${message}`);
 }
 
+/** What ended a Worker that had started, as far as its `error` event tells. */
+function lateError(event: Event): Error {
+  const { message = "It gave no reason." } = event as ErrorEvent;
+  return new Error(message);
+}
+
+/** Why no call can succeed after a crash of the Worker. */
+const crash = (cause: Error) =>
+  new LookupFailure("crashed", "The dictionary Worker crashed.", { cause });
+
 /** One dictionary Worker with the calls to it that have not ended. */
 export class DictionaryWorkerClient {
   readonly #worker: Worker;
@@ -43,14 +54,20 @@ export class DictionaryWorkerClient {
       new URL("./worker/dictionary-worker.ts", import.meta.url),
       { type: "module" },
     );
-    this.#worker.addEventListener("message", ({ data }: MessageEvent<Reply>) =>
-      this.#receive(data),
+    let hasStarted = false;
+    this.#worker.addEventListener(
+      "message",
+      ({ data }: MessageEvent<Reply>) => {
+        hasStarted = true;
+        this.#receive(data);
+      },
     );
-    // Once the Worker has started, it ends the event of every error itself.
+    // Once the Worker has started, it ends the event of every error itself, so
+    // that one that still comes is a crash.
     this.#worker.addEventListener("error", (event) => {
       // The calls tell of it, so the window need not.
       event.preventDefault();
-      this.end(startFailure(event));
+      this.end(hasStarted ? crash(lateError(event)) : startFailure(event));
     });
   }
 
@@ -84,6 +101,10 @@ export class DictionaryWorkerClient {
   #receive(reply: Reply): void {
     if (reply.type === "uncaught") {
       this.#onUncaughtError(fromErrorData(reply.error));
+      return;
+    }
+    if (reply.type === "crashed") {
+      this.end(crash(fromErrorData(reply.error)));
       return;
     }
     const pending = this.#pending.get(reply.call);

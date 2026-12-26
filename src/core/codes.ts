@@ -1,7 +1,6 @@
 // The code catalog of ERR-2: every error, warning and log-only event of core,
 // with what Appendix A of the specification states about it.
 import type {
-  CommandCall,
   DictionaryCommandId,
   PlainCommandId,
   TrackCommandId,
@@ -60,6 +59,14 @@ export interface CodeParams {
     readonly name: string;
     readonly reason: ImportFailureReason;
   };
+  /** `dictionary` is the id of the dictionary, which is the one of its Tab. */
+  "dict.not-readable": { readonly dictionary: string };
+  "dict.damaged": {
+    /** The id of its row. */
+    readonly dictionary: string;
+    /** The name the dictionary gives itself; null when it cannot be read. */
+    readonly name: string | null;
+  };
   "dict.unavailable": Record<string, never>;
   "store.not-persisted": Record<string, never>;
   "store.settings-not-saved": Record<string, never>;
@@ -104,12 +111,10 @@ export type CodeActionId = Extract<
   | "dict.dismiss-failed"
   | "dict.pick-again"
   | "play.retry"
+  | "pop.retry-lookup"
   | "sub.open-encoding"
   | "sub.unload"
 >;
-
-/** The call of the command of an action. */
-export type ActionCall = Extract<CommandCall, { readonly id: CodeActionId }>;
 
 /** What core does with a code; `Action` is what its actions may name. */
 export interface CodeEntry<Action extends CodeActionId = CodeActionId> {
@@ -124,7 +129,8 @@ export interface CodeEntry<Action extends CodeActionId = CodeActionId> {
     | "dictionary-row"
     | "dictionary-settings"
     /** Both the dictionary settings and the Translation pop-up (STORE-19). */
-    | "dictionary-settings-and-pop-up";
+    | "dictionary-settings-and-pop-up"
+    | "tab";
   readonly actions: readonly Action[];
 }
 
@@ -231,6 +237,18 @@ export const CODES: {
     inline: "dictionary-row",
     actions: ["dict.pick-again", "dict.dismiss-failed"],
   },
+  "dict.not-readable": {
+    level: "error",
+    notice: "never",
+    inline: "tab",
+    actions: ["pop.retry-lookup"],
+  },
+  "dict.damaged": {
+    level: "error",
+    notice: "never",
+    inline: "dictionary-row",
+    actions: ["dict.pick-again"],
+  },
   "dict.unavailable": {
     level: "error",
     notice: "never",
@@ -258,33 +276,3 @@ export const CODES: {
     actions: [],
   },
 };
-
-/**
- * The call of the command `id` for a report, about `track` or `dictionary` if it
- * has one.
- */
-function actionCall(
-  id: CodeActionId,
-  track: TrackNumber | undefined,
-  dictionary: string | undefined,
-): ActionCall {
-  switch (id) {
-    case "sub.open-encoding":
-    case "sub.unload":
-      // CODES names these only for codes whose parameters have a track.
-      return { id, args: { track: track! } };
-    case "dict.pick-again":
-    case "dict.dismiss-failed":
-      // And these only for codes whose parameters have a dictionary.
-      return { id, args: { dictionary: dictionary! } };
-    default:
-      return { id };
-  }
-}
-
-/** The commands that the actions of a report run, in the order of the catalog. */
-export function actionsOf({ code, params }: Report): readonly ActionCall[] {
-  const track = "track" in params ? params.track : undefined;
-  const dictionary = "dictionary" in params ? params.dictionary : undefined;
-  return CODES[code].actions.map((id) => actionCall(id, track, dictionary));
-}

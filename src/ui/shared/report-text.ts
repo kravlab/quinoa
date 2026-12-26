@@ -1,7 +1,7 @@
 // Turns the codes of core into text (ARCH-8), the same in every place that shows
 // one.
 import type { Report } from "../../core/codes.ts";
-import type { ImportFailedReport } from "../../core/dictionaries/dictionaries.ts";
+import type { ImportFailedReport } from "../../core/dictionaries/dictionary-list.ts";
 import { t } from "./messages.ts";
 
 /** A megabyte as disks and file managers count it, not a mebibyte. */
@@ -22,6 +22,8 @@ export function reportText({ code, params }: Report): string {
     case "open.state-unavailable":
     case "app.unexpected-error":
     case "play.failed":
+    case "dict.not-readable":
+    case "dict.damaged":
     case "dict.unavailable":
     case "store.not-persisted":
     case "store.settings-not-saved":

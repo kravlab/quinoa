@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
-import { FakeTranslationSource } from "../../core/testing/fake-translation-source.ts";
+import {
+  FakeTranslationSource,
+  FakeTranslationSourceType,
+} from "../../core/testing/fake-translation-source.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import { srtText } from "../../core/testing/srt-text.ts";
 import {
@@ -11,6 +14,7 @@ import {
   clickText,
   connected,
   popUp,
+  popUpButton,
   popUpWord,
   renderWithCues,
   tab,
@@ -49,7 +53,7 @@ describe("the Tabs", () => {
       .toHaveTextContent("Panic, the");
     // The line break of the article is one on the screen.
     expect((articles.nth(0).element() as HTMLElement).innerText).toMatch(
-      /^panic\s+sudden fear\nand flight$/,
+      /^sudden fear\nand flight$/,
     );
   });
 
@@ -58,7 +62,7 @@ describe("the Tabs", () => {
     english.setArticles("panic", [article("panic", "sudden fear")]);
     german.setArticles("panic", [article("panic", "die Panik")]);
     await clickText("panic");
-    await expect.element(tabPanel).toHaveTextContent("panic sudden fear");
+    await expect.element(tabPanel).toHaveTextContent("sudden fear");
 
     await tab("German").click();
 
@@ -66,7 +70,50 @@ describe("the Tabs", () => {
       .element(tab("German"))
       .toHaveAttribute("aria-selected", "true");
     await expect.element(tabPanel).toHaveAccessibleName("German");
-    await expect.element(tabPanel).toHaveTextContent("panic die Panik");
+    await expect.element(tabPanel).toHaveTextContent("die Panik");
+  });
+});
+
+describe("a dictionary that goes while the pop-up is open", () => {
+  /** The desktop UI with "panic" clicked and the Tab "German" chosen. */
+  async function withGermanChosen() {
+    const english = new FakeTranslationSource({ id: "en", name: "English" });
+    const german = new FakeTranslationSource({ id: "de", name: "German" });
+    const type = new FakeTranslationSourceType([english, german]);
+    await renderWithCues({}, { translationSourceTypes: [type] });
+    await clickText("panic");
+    await tab("German").click();
+    await expect.element(tabPanel).toHaveAccessibleName("German");
+    return { type, english, german };
+  }
+
+  it("leaves the first Tab chosen when its own was", async () => {
+    const { type, english } = await withGermanChosen();
+
+    type.setSources([english]);
+
+    await expect.element(tab("German")).not.toBeInTheDocument();
+    await expect.element(tabPanel).toHaveAccessibleName("English");
+  });
+
+  it("leaves another chosen Tab as it is", async () => {
+    const { type, german } = await withGermanChosen();
+
+    type.setSources([german]);
+
+    await expect.element(tab("English")).not.toBeInTheDocument();
+    await expect.element(tabPanel).toHaveAccessibleName("German");
+  });
+
+  it("leaves the message about none when it was the last", async () => {
+    const { type } = await withGermanChosen();
+
+    type.setSources([]);
+
+    await expect
+      .element(popUpButton("Connect a dictionary"))
+      .toBeInTheDocument();
+    expect(tabPanel.elements()).toHaveLength(0);
   });
 });
 
@@ -77,7 +124,7 @@ describe("a click on another Word (POP-8)", () => {
     english.setArticles("Keine", [article("kein", "no")]);
     await clickText("panic");
     await tab("German").click();
-    await expect.element(tabPanel).toHaveTextContent("panic die Panik");
+    await expect.element(tabPanel).toHaveTextContent("die Panik");
 
     await clickText("Keine", 2);
 
@@ -97,7 +144,7 @@ describe("a Tab, each on its own", () => {
     await expect.element(tabPanel).toHaveTextContent("Looking up…");
 
     await tab("German").click();
-    await expect.element(tabPanel).toHaveTextContent("panic die Panik");
+    await expect.element(tabPanel).toHaveTextContent("die Panik");
 
     await tab("English").click();
     await expect.element(tabPanel).toHaveTextContent("Looking up…");
@@ -116,6 +163,32 @@ describe("a Tab, each on its own", () => {
       .toBeVisible();
     await tabPanel.getByRole("button", { name: "Reload" }).click();
     expect(harness.reloads).toBe(1);
+  });
+
+  it("looks up again on Retry when the dictionary was not readable (POP-13)", async () => {
+    const { harness, english, german } = await renderWithDictionaries();
+    for (const [dictionary, source] of [
+      ["en", english],
+      ["de", german],
+    ] as const) {
+      source.fail("panic", {
+        code: "dict.not-readable",
+        params: { dictionary },
+      });
+    }
+    await clickText("panic");
+    await tab("German").click();
+    await expect
+      .element(tabPanel.getByText("Dictionary could not be read"))
+      .toBeVisible();
+    german.setArticles("panic", [article("panic", "die Panik")]);
+
+    await tabPanel.getByRole("button", { name: "Retry" }).click();
+
+    await expect.element(tabPanel).toHaveTextContent("die Panik");
+    await expect.element(tabPanel).toHaveAccessibleName("German");
+    expect(english.lookups).toHaveLength(1);
+    expect(harness.notices).toEqual([]);
   });
 });
 

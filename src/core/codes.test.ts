@@ -1,52 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionsOf, CODES, type CodeActionId } from "./codes.ts";
-
-describe("actionsOf", () => {
-  it.each([1, 2] as const)(
-    "runs the actions of a report about Track %s on that track",
-    (track) => {
-      const open = { id: "sub.open-encoding", args: { track } };
-      const about = { track, file: "a.srt" };
-
-      expect(actionsOf({ code: "sub.unparsable", params: about })).toEqual([
-        open,
-        { id: "sub.unload", args: { track } },
-      ]);
-      expect(actionsOf({ code: "sub.wrong-encoding", params: about })).toEqual([
-        open,
-      ]);
-      expect(
-        actionsOf({
-          code: "sub.partly-skipped",
-          params: { ...about, count: 1, firstLine: 1 },
-        }),
-      ).toEqual([open]);
-    },
-  );
-
-  it("runs the actions of a failed import on its dictionary (DICT-8)", () => {
-    const params = {
-      dictionary: "a",
-      name: "cs-en",
-      reason: "damaged",
-    } as const;
-
-    expect(actionsOf({ code: "dict.import-failed", params })).toStrictEqual([
-      { id: "dict.pick-again", args: { dictionary: "a" } },
-      { id: "dict.dismiss-failed", args: { dictionary: "a" } },
-    ]);
-  });
-
-  it("gives the commands of a report about no track no arguments", () => {
-    expect(actionsOf({ code: "play.failed", params: {} })).toStrictEqual([
-      { id: "play.retry" },
-      { id: "app.open-file" },
-    ]);
-    expect(
-      actionsOf({ code: "open.no-single-video", params: {} }),
-    ).toStrictEqual([]);
-  });
-});
+import { CODES, type CodeActionId } from "./codes.ts";
 
 describe("CodeActionId", () => {
   // Checked by the type check: the UI has a button text for these only.
@@ -59,6 +12,7 @@ describe("CodeActionId", () => {
       "sub.unload",
       "dict.pick-again",
       "dict.dismiss-failed",
+      "pop.retry-lookup",
       // @ts-expect-error dict.cancel-import is no action of a code.
       "dict.cancel-import",
       // @ts-expect-error play.toggle-mute is no action of a code.
@@ -71,7 +25,7 @@ describe("CodeActionId", () => {
       "sub.set-encoding",
     ];
 
-    expect(actions).toHaveLength(12);
+    expect(actions).toHaveLength(13);
   });
 });
 
@@ -191,6 +145,19 @@ describe("CODES", () => {
         notice: "always",
         inline: "dictionary-row",
         actions: ["dict.pick-again", "dict.dismiss-failed"],
+      },
+      "dict.not-readable": {
+        level: "error",
+        notice: "never",
+        inline: "tab",
+        actions: ["pop.retry-lookup"],
+      },
+      // With the action that DICT-31 asks for.
+      "dict.damaged": {
+        level: "error",
+        notice: "never",
+        inline: "dictionary-row",
+        actions: ["dict.pick-again"],
       },
       "dict.unavailable": {
         level: "error",

@@ -8,6 +8,7 @@ import { ID_1, ID_2, ID_3 } from "./testing/fake-id-generator.ts";
 import {
   dictionaryFiles,
   dictionaryNamed,
+  IMPORTED,
 } from "./testing/picked-dictionaries.ts";
 import { namedFile } from "./testing/video-file.ts";
 
@@ -93,7 +94,7 @@ describe("an import that fails", () => {
     expect(harness.dictionaries).toMatchObject([
       { name: "one", state: "failed" },
       { name: "Small", state: "failed" },
-      { name: "Three", state: "imported" },
+      { name: "Three", ...IMPORTED },
     ]);
     expect(harness.notices).toMatchObject([
       { params: { name: "Small", reason: "damaged" } },
@@ -129,7 +130,7 @@ describe("an import that fails", () => {
     letSecondGo();
     await settled();
     expect(harness.dictionaries).toEqual([
-      { id: ID_2, name: "Two", state: "imported" },
+      { id: ID_2, name: "Two", ...IMPORTED },
     ]);
   });
 });
@@ -169,7 +170,7 @@ describe("dict.dismiss-failed", () => {
     });
 
     expect(harness.dictionaries).toEqual([
-      { id: ID_1, name: "One", state: "imported" },
+      { id: ID_1, name: "One", ...IMPORTED },
     ]);
   });
 });
@@ -193,7 +194,7 @@ describe("dict.pick-again", () => {
 
     expect(harness.dictionaries).toMatchObject([
       { id: ID_2, state: "failed" },
-      { id: ID_3, name: "One", state: "imported" },
+      { id: ID_3, name: "One", ...IMPORTED },
     ]);
     expect(harness.notices).toMatchObject([{ params: { dictionary: ID_2 } }]);
   });

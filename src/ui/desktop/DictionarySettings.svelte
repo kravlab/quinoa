@@ -3,6 +3,8 @@
 its left edge (UI-9).
 -->
 <script lang="ts">
+  import { tick } from "svelte";
+
   import {
     DICTIONARIES_UNAVAILABLE,
     STORAGE_NOT_PERSISTED,
@@ -14,7 +16,7 @@ its left edge (UI-9).
   import Button from "./Button.svelte";
   import CloseButton from "./CloseButton.svelte";
   import DictionaryRow from "./DictionaryRow.svelte";
-  import { handFocusOn } from "./focus.ts";
+  import { handFocusOn, keepFocusIn, successorOfFocused } from "./focus.ts";
   import InlineReport from "./InlineReport.svelte";
 
   let {
@@ -31,14 +33,20 @@ its left edge (UI-9).
   let add: HTMLElement;
 
   // A row has the same buttons only for as long as it has the same state, so the
-  // one with the focus may be about to go.
+  // one with the focus may be about to go. After a removal the next row can be
+  // removed in the same way; there it asks first as well.
   $effect.pre(() => {
     // Read first, so that the effect follows it also while there is no list.
     const states = new Map($list.map(({ id, state }) => [id, state]));
     for (const row of rows?.querySelectorAll("li") ?? []) {
       const { id = "", state } = row.dataset;
-      if (states.get(id) !== state) handFocusOn(row, () => add.focus());
+      if (states.get(id) === state) continue;
+      handFocusOn(row, () =>
+        (successorOfFocused(rows, "[data-remove]") ?? add).focus(),
+      );
     }
+    // A button with the focus may also move, together with its row.
+    void tick().then(keepFocusIn(rows));
   });
 </script>
 
@@ -70,7 +78,7 @@ its left edge (UI-9).
         <ul bind:this={rows}>
           {#each $list as row (row.id)}
             <li data-id={row.id} data-state={row.state}>
-              <DictionaryRow {row} {commands} />
+              <DictionaryRow {row} rows={$list} {commands} />
             </li>
           {/each}
         </ul>

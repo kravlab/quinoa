@@ -37,12 +37,21 @@ export interface CommandArgs {
   "sub.open-encoding": { readonly track: TrackNumber };
   "pop.open": { readonly word: ClickedWord };
   "pop.close": undefined;
+  /** `dictionary` is the id of the Tab. */
+  "pop.retry-lookup": { readonly dictionary: string };
   "dict.open-settings": undefined;
   "dict.import": undefined;
   /** `dictionary` is the id of a row in the list of dictionaries. */
   "dict.cancel-import": { readonly dictionary: string };
   "dict.pick-again": { readonly dictionary: string };
   "dict.dismiss-failed": { readonly dictionary: string };
+  "dict.remove": { readonly dictionary: string };
+  "dict.set-enabled": {
+    readonly dictionary: string;
+    readonly enabled: boolean;
+  };
+  /** `place` counts from 0 among the imported dictionaries. */
+  "dict.move": { readonly dictionary: string; readonly place: number };
   "sub.set-frame-rate": {
     readonly track: TrackNumber;
     readonly side: FrameRateSide;

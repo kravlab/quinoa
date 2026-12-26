@@ -5,6 +5,7 @@ import { cdp } from "vitest/browser";
 import type { DictionaryStoreHarness } from "../../core/dictionaries/dictionary-store.contract.ts";
 import { WorkerDictionaryStore } from "../dictionary-store.ts";
 import { LocalFile } from "../local-file.ts";
+import type { FileFailure } from "../worker/testing/file-failure.ts";
 import { temporaryDirectory, writeFile } from "./opfs.ts";
 
 /** Where a pool of a test is. */
@@ -73,6 +74,36 @@ export async function filesOf({
   return used;
 }
 
+/** A write of bytes that mean nothing, this far into a file of SQLite. */
+export const overwrite = (at: number): WriteParams => ({
+  type: "write",
+  position: NAME_BYTES + at,
+  data: new Uint8Array(64).fill(0xff),
+});
+
+/**
+ * Where the root page of `term` is in a file of SQLite: the fourth page, after the
+ * list of tables, `meta` and `article`, of 8 KiB each. Only a search reads it.
+ */
+const TERM_PAGE = 3 * 8192;
+
+/** Writes to the file of the dictionary with this id, which nobody has open. */
+async function writeInto(
+  pool: TestPool,
+  id: string,
+  change: WriteParams,
+): Promise<void> {
+  for (const handle of await filesOf(pool)) {
+    const name = await (await handle.getFile()).slice(0, NAME_BYTES).text();
+    if (!name.startsWith(`/${id}.`)) continue;
+    const writable = await handle.createWritable({ keepExistingData: true });
+    await writable.write(change);
+    await writable.close();
+    return;
+  }
+  throw new Error(`The pool has no file of "${id}".`);
+}
+
 /** A pool of its own, with the stores that a test opens on it. */
 export interface PoolHarness extends DictionaryStoreHarness {
   readonly pool: TestPool;
@@ -81,6 +112,8 @@ export interface PoolHarness extends DictionaryStoreHarness {
   /** As that of the contract, but leaves room for `spare` more bytes. */
   fillStorage(spare?: number): Promise<() => Promise<void>>;
   visit(): Promise<WorkerDictionaryStore>;
+  /** As that of the contract, which overwrites the list of tables by default. */
+  damage(id: string, change?: WriteParams): Promise<void>;
   /** Ends the last store and resolves once nobody has the pool open. */
   close(): Promise<void>;
 }
@@ -106,18 +139,19 @@ export function startPool(): PoolHarness {
     store?.close();
     await untilFree(pool);
   };
+  const visit = async () => {
+    await close();
+    store = new WorkerDictionaryStore({
+      ...pool,
+      onUncaughtError: (cause) => uncaught.push(cause),
+    });
+    return store;
+  };
   return {
     pool,
     uncaught,
     close,
-    async visit() {
-      await close();
-      store = new WorkerDictionaryStore({
-        ...pool,
-        onUncaughtError: (cause) => uncaught.push(cause),
-      });
-      return store;
-    },
+    visit,
     pickedFile: (fileName, bytes) =>
       new LocalFile(new File([new Uint8Array(bytes)], fileName)),
     async unreadableFile(fileName) {
@@ -135,6 +169,22 @@ export function startPool(): PoolHarness {
       return () => setQuota();
     },
     makeUnavailable: () => holdPool(pool),
+    async damage(id, change = overwrite(100)) {
+      await close();
+      await writeInto(pool, id, change);
+    },
+    async damageForSearch(id) {
+      await close();
+      await writeInto(pool, id, overwrite(TERM_PAGE));
+      const damaged = await visit();
+      await damaged.open();
+      return damaged;
+    },
+    async visitAndCrash() {
+      const crashing = await visit();
+      const failFiles = await openWithFailingFiles(crashing);
+      return { store: crashing, crash: () => failFiles("trap") };
+    },
     async dispose() {
       await close();
       const root = await navigator.storage.getDirectory();
@@ -153,6 +203,15 @@ export function usePool(): PoolHarness {
   return harness;
 }
 
+/** The URL of a module with this code. */
+export function moduleWith(code: string): string {
+  const url = URL.createObjectURL(
+    new Blob([code], { type: "text/javascript" }),
+  );
+  onTestFinished(() => URL.revokeObjectURL(url));
+  return url;
+}
+
 /** Opens the store with the script at `url` in place of that of its Worker. */
 export function openWith(url: string | URL, store: WorkerDictionaryStore) {
   const BrowserWorker = Worker;
@@ -169,6 +228,24 @@ export function openWith(url: string | URL, store: WorkerDictionaryStore) {
   } finally {
     vi.unstubAllGlobals();
   }
+}
+
+/**
+ * Opens the store with a Worker whose files work until the returned function is
+ * called, which says how they fail then.
+ */
+export async function openWithFailingFiles(
+  store: WorkerDictionaryStore,
+): Promise<(how: FileFailure) => Promise<void>> {
+  const channel = new BroadcastChannel("failing-files");
+  onTestFinished(() => channel.close());
+  const url = new URL("../worker/testing/failing-files.ts", import.meta.url);
+  await openWith(url, store);
+  return (how) =>
+    new Promise((resolve) => {
+      channel.addEventListener("message", () => resolve(), { once: true });
+      channel.postMessage(how);
+    });
 }
 
 /** Expects that no store reported an uncaught error. */

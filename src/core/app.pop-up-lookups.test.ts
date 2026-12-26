@@ -4,12 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import { read } from "./observable.ts";
 import { Superseded } from "./open-engine.ts";
 import { settled, type AppHarness } from "./testing/app-harness.ts";
-import { clickWord, popUpOf, runs, withWords } from "./testing/clicked-word.ts";
+import { clickWord, runs, tabsOf, withWords } from "./testing/clicked-word.ts";
 import {
   FakeTranslationSource,
   FakeTranslationSourceType,
 } from "./testing/fake-translation-source.ts";
-import type { PopUpTab, TabLookup } from "./translation/pop-up-tabs.ts";
+import type { TabLookup } from "./translation/pop-up-tabs.ts";
 import type { TranslationSource } from "./translation/translation-source.ts";
 
 /** The app of `withWords` with these sources, each list a type of its own. */
@@ -21,13 +21,6 @@ const withSources = (
       (sources) => new FakeTranslationSourceType(sources),
     ),
   });
-
-/** The Tabs of the pop-up, which the test expects to be open. */
-function tabsOf(harness: AppHarness): readonly PopUpTab[] {
-  const popUp = popUpOf(harness);
-  if (!popUp) throw new Error("The Translation pop-up is closed.");
-  return popUp.tabs;
-}
 
 describe("the Tabs", () => {
   it("are the sources of all types in order", async () => {
@@ -59,18 +52,6 @@ describe("the Tabs", () => {
 
     expect(tabsOf(harness).map(({ id }) => id)).toEqual(["c"]);
   });
-
-  it("are the sources there are at the click", async () => {
-    const type = new FakeTranslationSourceType();
-    const harness = await withWords({ translationSourceTypes: [type] });
-    clickWord(harness, "panic");
-
-    type.setSources([new FakeTranslationSource({ id: "a" })]);
-
-    expect(tabsOf(harness)).toEqual([]);
-    clickWord(harness, "panic");
-    expect(tabsOf(harness).map(({ id }) => id)).toEqual(["a"]);
-  });
 });
 
 /** What the Tabs show now. */
@@ -100,7 +81,10 @@ describe("the lookups", () => {
   it("fill each Tab on its own", async () => {
     const slow = new FakeTranslationSource({ id: "a" });
     const fast = new FakeTranslationSource({ id: "b" });
-    const article = { headword: "panic", contentType: "m", body: "Angst" };
+    const article = {
+      headword: "panic",
+      contents: [{ contentType: "m", body: "Angst" }],
+    };
     slow.setArticles("panic", [article]);
     const release = slow.holdLookups();
     const harness = await withSources([slow, fast]);
@@ -185,6 +169,22 @@ describe("a lookup that fails", () => {
     expect(harness.logger.entries).toMatchObject([report]);
     // As the catalog says about this code.
     expect(harness.notices).toEqual([]);
+  });
+
+  it("logs the cause the source gives, which its Tab does not have (ERR-17)", async () => {
+    const source = new FakeTranslationSource();
+    const report = { code: "play.failed", params: {} } as const;
+    const cause = new Error("why");
+    source.fail("panic", report, cause);
+    const harness = await withSources([source]);
+
+    clickWord(harness, "panic");
+    await settled();
+
+    expect(harness.logger.entries).toEqual([
+      { ...report, level: "error", cause },
+    ]);
+    expect(lookupsOf(harness)).toEqual([{ kind: "failed", report }]);
   });
 
   it("is an unexpected error when it rejects, also in its Tab", async () => {

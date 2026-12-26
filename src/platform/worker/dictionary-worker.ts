@@ -8,6 +8,7 @@ import type {
   Request,
 } from "./dictionary-protocol.ts";
 import { toErrorData } from "./error-data.ts";
+import { isCrash } from "./is-crash.ts";
 import { reportUncaughtErrors } from "./report-uncaught-errors.ts";
 import { SqliteLog } from "./sqlite-log.ts";
 
@@ -34,6 +35,8 @@ function carryOut({
       return dictionaries.cancel(args);
     case "find":
       return dictionaries.find(args);
+    case "remove":
+      return dictionaries.remove(args);
   }
 }
 
@@ -42,7 +45,12 @@ addEventListener("message", async ({ data }: MessageEvent<Request>) => {
   try {
     reply({ type: "done", call, result: await carryOut(data) });
   } catch (cause) {
-    reply({ type: "failed", call, error: toErrorData(log.explain(cause)) });
+    const error = toErrorData(log.explain(cause));
+    reply(
+      isCrash(cause)
+        ? { type: "crashed", error }
+        : { type: "failed", call, error },
+    );
   } finally {
     log.report();
   }

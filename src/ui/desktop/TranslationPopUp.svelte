@@ -3,36 +3,64 @@
 beside its Cue (POP-16).
 -->
 <script lang="ts">
+  import { tick } from "svelte";
+
   import { DICTIONARIES_UNAVAILABLE } from "../../core/codes.ts";
   import type { Commands } from "../../core/commands.ts";
+  import type { DictionariesView } from "../../core/dictionaries/dictionaries.ts";
+  import { isStored } from "../../core/dictionaries/dictionary-list.ts";
   import type { PopUp } from "../../core/translation/pop-up.ts";
   import { t } from "../shared/messages.ts";
   import { BUTTONS } from "./bindings.ts";
   import Button from "./Button.svelte";
   import CloseButton from "./CloseButton.svelte";
+  import { handFocusOn } from "./focus.ts";
   import InlineReport from "./InlineReport.svelte";
   import TranslationTabs from "./TranslationTabs.svelte";
 
   let {
     popUp,
-    dictionariesUnavailable,
+    dictionaries,
     commands,
   }: {
     popUp: PopUp;
-    /** Whether the store of the dictionaries did not open (STORE-19). */
-    dictionariesUnavailable: boolean;
+    dictionaries: DictionariesView;
     commands: Commands;
   } = $props();
   const id = $props.id();
+  const list = $derived(dictionaries.list);
+  const unavailable = $derived(dictionaries.unavailable);
+  const storedKnown = $derived(dictionaries.storedKnown);
+  // Without Tabs none of the stored ones is enabled, or can be read (POP-21).
+  const noneEnabled = $derived($list.some(isStored));
+  const tabs = $derived(popUp.tabs);
+  const openTab = $derived(popUp.openTab);
+  const hasTabs = $derived($tabs.length > 0);
   /** What a click is inside or outside of. */
-  let panel: HTMLElement;
+  let panel: HTMLElement | undefined;
   /** The pop-up that was open when the click began to be handled. */
   let openAtClick: PopUp | undefined;
   /** Whether the pointer was last pressed inside the panel. */
   let pressedInside = false;
 
+  /** Moves the focus to the panel if it was lost with what has just gone. */
+  async function keepFocus(): Promise<void> {
+    await tick();
+    // There is none any more when the pop-up has closed meanwhile.
+    if (!panel?.contains(document.activeElement)) panel?.focus();
+  }
+
+  // The Tabs and the message without them take each other's place, maybe with the
+  // focus in what goes.
+  $effect.pre(() => {
+    // Read, so that the effect follows it.
+    void hasTabs;
+    handFocusOn(panel, () => void keepFocus());
+  });
+
   /** Whether an event happened inside the panel. */
-  const isInside = (event: Event) => event.composedPath().includes(panel);
+  const isInside = (event: Event) =>
+    panel !== undefined && event.composedPath().includes(panel);
 
   /** Notes where the pointer is pressed. */
   function onpointerdowncapture(event: PointerEvent) {
@@ -63,7 +91,14 @@ beside its Cue (POP-16).
 
 <!-- Towards the centre of the video, from either edge. -->
 <div class={["place", popUp.word.track === 1 ? "above" : "below"]}>
-  <div class="panel" role="dialog" aria-labelledby={id} bind:this={panel}>
+  <!-- It can take the focus of a part that has gone. -->
+  <div
+    class="panel"
+    role="dialog"
+    aria-labelledby={id}
+    tabindex="-1"
+    bind:this={panel}
+  >
     <header>
       <!-- As written in the Cue (POP-11). -->
       <h2 {id}>{popUp.word.word.text}</h2>
@@ -72,20 +107,36 @@ beside its Cue (POP-16).
         onclick={() => commands.run(BUTTONS.closePopUp)}
       />
     </header>
-    {#if popUp.tabs.length > 0}
+    {#if hasTabs}
       <!-- Every click on a Word makes new Tabs, also for the same Word. -->
-      {#key popUp.tabs}
-        <TranslationTabs tabs={popUp.tabs} {commands} />
+      {#key tabs}
+        <TranslationTabs
+          word={popUp.word.word.text}
+          tabs={$tabs}
+          openTab={$openTab}
+          {commands}
+        />
       {/key}
-    {:else if dictionariesUnavailable}
+    {:else if $unavailable}
       <div class="unavailable">
         <InlineReport report={DICTIONARIES_UNAVAILABLE} {commands} />
       </div>
+    {:else if !$storedKnown}
+      <!-- There may be dictionaries, whose Tabs come in its place then. -->
+      <div class="empty">
+        <p>{t("pop-up.looking-up")}</p>
+      </div>
     {:else}
       <div class="empty">
-        <p>{t("pop-up.no-dictionary")}</p>
+        <p>
+          {t(noneEnabled ? "pop-up.none-enabled" : "pop-up.no-dictionary")}
+        </p>
         <Button onclick={() => commands.run(BUTTONS.dictionarySettings)}>
-          {t("pop-up.connect-dictionary")}
+          {t(
+            noneEnabled
+              ? "pop-up.dictionary-settings"
+              : "pop-up.connect-dictionary",
+          )}
         </Button>
       </div>
     {/if}

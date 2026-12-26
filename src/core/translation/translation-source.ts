@@ -14,20 +14,33 @@ export interface TranslationRequest {
   readonly context: string;
 }
 
+/** One piece of an article. */
+export interface ArticleContent {
+  /** The StarDict type, one letter, which says how `body` is to be read (POP-14). */
+  readonly contentType: string;
+  readonly body: string;
+}
+
 /** One entry a source has for a request. */
 export interface Article {
   /** May differ from the text of the request. */
   readonly headword: string;
-  /** Says how `body` is to be read. */
-  readonly contentType: string;
-  readonly body: string;
+  /** In the order in which they are to be shown; none when there is no more to show. */
+  readonly contents: readonly ArticleContent[];
 }
 
 /** How a lookup that was not cancelled ends. */
 export type TranslationResult =
   | { readonly kind: "not-found" }
-  /** The error code with its parameters, which the UI turns into text. */
-  | { readonly kind: "failed"; readonly report: Report }
+  /**
+   * The error code with its parameters, which the UI turns into text, and what
+   * caused it, which only the log gets.
+   */
+  | {
+      readonly kind: "failed";
+      readonly report: Report;
+      readonly cause?: unknown;
+    }
   /** `articles` is never empty: a source with none answers "not-found". */
   | { readonly kind: "found"; readonly articles: readonly Article[] };
 

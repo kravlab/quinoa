@@ -13,6 +13,16 @@ export const dictionaryFiles = (
     read: (offset, length) => file.read(offset, length),
   }));
 
+/**
+ * What the row of a dictionary has besides its id and name once it is imported and
+ * nothing has been changed or found damaged.
+ */
+export const IMPORTED = {
+  state: "imported",
+  enabled: true,
+  damaged: null,
+} as const;
+
 /** The files of a small dictionary that names itself `bookname`. */
 export const dictionaryNamed = (base: string, bookname: string): PickedFile[] =>
   dictionaryFiles(base, { ifo: { bookname } });

@@ -26,6 +26,8 @@ const RUN: ImportedArticle = {
 const FORMAT: DictionaryFormat = {
   format: "test",
   metadataPrefix: "info",
+  identityKeys: [],
+  readContents: () => [],
   recognize: () => ({ dictionaries: [], others: [] }),
   open: (files, { onRead }) => {
     files.slice(0, -1).forEach(({ size }) => onRead(size));

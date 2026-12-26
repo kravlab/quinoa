@@ -9,6 +9,7 @@ import {
 import type {
   DictionaryStore,
   ImportOptions,
+  StoredArticle,
   StoredDictionary,
 } from "./dictionary-store.ts";
 
@@ -33,6 +34,24 @@ export interface DictionaryStoreHarness {
    * the returned function is called.
    */
   makeUnavailable(): Promise<() => Promise<void>>;
+  /**
+   * Ends the store given last and damages this dictionary, so that no later store
+   * can open it.
+   */
+  damage(id: string): Promise<void>;
+  /**
+   * Damages this dictionary, but so that only a search finds it, and gives a store
+   * that is open and lists it.
+   */
+  damageForSearch(id: string): Promise<DictionaryStore>;
+  /**
+   * As `visit`, but gives an open store with a function that has it crash: at the
+   * next search at the latest, and before an import that runs has ended.
+   */
+  visitAndCrash(): Promise<{
+    readonly store: DictionaryStore;
+    crash(): Promise<void>;
+  }>;
   /** Frees and removes everything; called after every test. */
   dispose(): void | Promise<void>;
 }
@@ -48,6 +67,21 @@ export interface OpenedStore {
 
 /** Gives such a store, whose harness is disposed of when the test ends. */
 export type StartStore = () => Promise<OpenedStore>;
+
+/** What the store tells of the dictionary of `starDictFiles` under this id. */
+export const small = (id: string): StoredDictionary => ({
+  id,
+  name: "Small",
+  format: "stardict",
+  metadata: {
+    version: "2.4.2",
+    bookname: "Small",
+    wordcount: "1",
+    idxfilesize: "11",
+    sametypesequence: "m",
+  },
+  keyNormalizerVersion: 1,
+});
 
 /** Gives a store that has one imported dictionary, "kept". */
 export async function withKept(open: StartStore): Promise<OpenedStore> {
@@ -65,13 +99,14 @@ export async function expectOnlyKept({
   harness,
   store,
 }: OpenedStore): Promise<void> {
-  await expect(store.find("a", "primary", "ab")).rejects.toThrow();
-  expect(await store.find("kept", "primary", "ab")).toHaveLength(1);
+  await expect(findIn(store, "a", "primary", "ab")).rejects.toThrow();
+  expect(await findIn(store, "kept", "primary", "ab")).toHaveLength(1);
   const later = await harness.visit();
-  expect(await later.open()).toEqual([
-    { id: "kept", name: "Small", keyNormalizerVersion: 1 },
-  ]);
-  expect(await later.find("kept", "primary", "ab")).toHaveLength(1);
+  expect(await later.open()).toEqual({
+    dictionaries: [small("kept")],
+    damaged: [],
+  });
+  expect(await findIn(later, "kept", "primary", "ab")).toHaveLength(1);
 }
 
 /** The files of `starDictFiles` as the harness picks them. */
@@ -97,4 +132,15 @@ export function importStarDict(
     { id, format: "stardict", files },
     { signal: new AbortController().signal, onProgress() {}, ...options },
   );
+}
+
+/** Searches the dictionary with this id; by default nothing cancels it. */
+export function findIn(
+  store: DictionaryStore,
+  dictionary: string,
+  by: "primary" | "secondary",
+  key: string,
+  signal: AbortSignal = new AbortController().signal,
+): Promise<readonly StoredArticle[]> {
+  return store.find(dictionary, by, key, signal);
 }

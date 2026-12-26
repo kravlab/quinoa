@@ -1,10 +1,12 @@
 // The part of ERR-14 inside a Worker: what nothing there caught.
 import type { Reply } from "./dictionary-protocol.ts";
 import { toErrorData } from "./error-data.ts";
+import { isCrash } from "./is-crash.ts";
 
-/** Sends an error that belongs to no call to the page. */
+/** Sends an error that belongs to no call to the page; one of a crash as such. */
 function send(cause: unknown): void {
-  const reply: Reply = { type: "uncaught", error: toErrorData(cause) };
+  const type = isCrash(cause) ? "crashed" : "uncaught";
+  const reply: Reply = { type, error: toErrorData(cause) };
   postMessage(reply);
 }
 

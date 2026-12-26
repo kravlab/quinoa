@@ -4,12 +4,8 @@ sign of its level, its sentence and a button for each of its actions (ERR-4).
 The parts stand side by side in the flex box of the owner.
 -->
 <script lang="ts">
-  import {
-    actionsOf,
-    CODES,
-    type ActionCall,
-    type Report,
-  } from "../../core/codes.ts";
+  import { actionsOf, type ActionCall } from "../../core/code-actions.ts";
+  import { CODES, type Report } from "../../core/codes.ts";
   import { t } from "../shared/messages.ts";
   import { reportText } from "../shared/report-text.ts";
   import Button from "./Button.svelte";

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeDictionaryStoreContract } from "../dictionaries/dictionary-store.contract.ts";
+import { findIn } from "../dictionaries/dictionary-store-harness.contract.ts";
 import { FakeDictionaryStore } from "./fake-dictionary-store.ts";
 import { FakePickedFile } from "./fake-picked-file.ts";
 import { starDictFiles } from "./stardict-files.ts";
@@ -21,6 +22,15 @@ describeDictionaryStoreContract("FakeDictionaryStore", () => {
     makeUnavailable() {
       store.failOpen(new Error("In use."));
       return Promise.resolve(async () => store.restore());
+    },
+    damage: async (id) => store.damage(id),
+    async damageForSearch(id) {
+      store.damage(id);
+      return store;
+    },
+    async visitAndCrash() {
+      await store.open();
+      return { store, crash: async () => store.crash() };
     },
     dispose() {},
   });
@@ -47,11 +57,11 @@ describe("FakeDictionaryStore", () => {
     store.failImports(cause);
 
     await expect(startImport(store).ended).rejects.toBe(cause);
-    expect(await store.open()).toEqual([]);
+    expect(store.ids).toEqual([]);
 
     store.restore();
     await startImport(store).ended;
-    expect(await store.open()).toHaveLength(1);
+    expect(store.ids).toEqual(["a"]);
   });
 
   it("holds an import at a progress until it is let go", async () => {
@@ -62,13 +72,13 @@ describe("FakeDictionaryStore", () => {
     // Far more turns than an import that is not held takes.
     for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
     expect(told).toEqual([0.99]);
-    expect(await store.open()).toEqual([]);
+    expect(store.ids).toEqual([]);
 
     letGo();
     await ended;
     // The shares below, which the files really give, would fall.
     expect(told).toEqual([0.99, 1]);
-    expect(await store.open()).toHaveLength(1);
+    expect(store.ids).toEqual(["a"]);
   });
 
   it("gives up a held import when the signal fires", async () => {
@@ -80,6 +90,115 @@ describe("FakeDictionaryStore", () => {
     controller.abort(reason);
 
     await expect(ended).rejects.toBe(reason);
-    expect(await store.open()).toEqual([]);
+    expect(store.ids).toEqual([]);
+  }, 1000);
+
+  it("ends a held import when it crashes", async () => {
+    const store = new FakeDictionaryStore();
+    store.holdImports(0.5);
+    const { ended } = startImport(store);
+
+    store.crash();
+
+    await expect(ended).rejects.toMatchObject({ reason: "crashed" });
+    expect(store.ids).toEqual([]);
+  }, 1000);
+
+  /** An open store with the dictionary "a". */
+  async function storeWithOne() {
+    const store = new FakeDictionaryStore();
+    await store.open();
+    await startImport(store).ended;
+    return store;
+  }
+
+  it("fails every search once told to, until restored", async () => {
+    const store = await storeWithOne();
+    const cause = new Error("A bug.");
+    store.failFinds(cause);
+
+    await expect(findIn(store, "a", "primary", "ab")).rejects.toBe(cause);
+
+    store.restore();
+    expect(await findIn(store, "a", "primary", "ab")).toHaveLength(1);
+  });
+
+  it("fails every removal once told to, until restored", async () => {
+    const store = await storeWithOne();
+    const cause = new Error("A bug.");
+    store.failRemovals(cause);
+
+    await expect(store.remove("a")).rejects.toBe(cause);
+    expect(store.ids).toEqual(["a"]);
+
+    store.restore();
+    await store.remove("a");
+    expect(store.ids).toEqual([]);
+  });
+
+  it("counts how often it was opened", async () => {
+    const store = new FakeDictionaryStore();
+    expect(store.opens).toBe(0);
+    await store.open();
+    store.failOpen(new Error("In use."));
+
+    await expect(store.open()).rejects.toThrow();
+
+    expect(store.opens).toBe(2);
+  });
+
+  it("holds every opening until they are let go, also one that fails", async () => {
+    const store = new FakeDictionaryStore();
+    const letGo = store.holdOpen();
+    const ended: string[] = [];
+    const first = store.open().then(() => ended.push("opened"));
+    for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+    expect(ended).toEqual([]);
+
+    store.failOpen(new Error("In use."));
+    letGo();
+
+    await expect(first).rejects.toThrow("In use.");
+    store.restore();
+    await expect(store.open()).resolves.toBeDefined();
+  });
+
+  it("keeps what it was asked to search, in the order of the calls", async () => {
+    const store = await storeWithOne();
+    store.crash();
+    await expect(findIn(store, "a", "primary", "ab")).rejects.toThrow();
+    await store.open();
+    await findIn(store, "a", "secondary", "cd");
+
+    expect(store.finds).toEqual([
+      { dictionary: "a", by: "primary", key: "ab" },
+      { dictionary: "a", by: "secondary", key: "cd" },
+    ]);
+  });
+
+  it("holds every search until they are let go", async () => {
+    const store = await storeWithOne();
+    const letGo = store.holdFinds();
+    let found: unknown = null;
+
+    const ended = findIn(store, "a", "primary", "ab").then(
+      (articles) => (found = articles),
+    );
+    for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+    expect(found).toBeNull();
+
+    letGo();
+    expect(await ended).toHaveLength(1);
+    expect(await findIn(store, "a", "primary", "ab")).toHaveLength(1);
+  });
+
+  it("ends a held search when it crashes", async () => {
+    const store = await storeWithOne();
+    store.holdFinds();
+    const ended = findIn(store, "a", "primary", "ab");
+
+    store.crash();
+
+    await expect(ended).rejects.toMatchObject({ reason: "crashed" });
   }, 1000);
 });

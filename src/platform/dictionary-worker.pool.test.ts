@@ -1,23 +1,22 @@
 // What the contract of DictionaryStore cannot see: how the store of platform and
 // its Worker deal with errors, and with real files (ARCH-24, ERR-14).
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ImportFailure } from "../core/dictionaries/dictionary-importer.ts";
 import {
+  findIn,
   importStarDict,
   pickedFiles,
 } from "../core/dictionaries/dictionary-store-harness.contract.ts";
+import { LookupFailure } from "../core/dictionaries/dictionary-store.ts";
 import { LocalFile } from "./local-file.ts";
-import { openWith, usePool } from "./testing/dictionary-pools.ts";
+import {
+  expectNothingUncaught,
+  moduleWith,
+  openWith,
+  openWithFailingFiles,
+  usePool,
+} from "./testing/dictionary-pools.ts";
 import { UnreadableFile } from "./unreadable-file.ts";
-
-/** The URL of a module with this code. */
-function moduleWith(code: string): string {
-  const url = URL.createObjectURL(
-    new Blob([code], { type: "text/javascript" }),
-  );
-  onTestFinished(() => URL.revokeObjectURL(url));
-  return url;
-}
 
 /**
  * The fixtures of a dictionary in dictzip and gzip, as another writer made it, as
@@ -37,6 +36,15 @@ function compressed(): Promise<LocalFile[]> {
       return new LocalFile(new File([content], name));
     }),
   );
+}
+
+/** The names of the causes of an error, from the nearest one on. */
+function causesOf(error: Error): string[] {
+  const causes = [];
+  for (let { cause } = error; cause; { cause } = cause as Error) {
+    causes.push((cause as Error).name);
+  }
+  return causes;
 }
 
 describe("the Worker of WorkerDictionaryStore", () => {
@@ -85,7 +93,7 @@ describe("the Worker of WorkerDictionaryStore", () => {
     );
     const files = await pickedFiles(harness);
     await expect(importStarDict(store, "a", files)).rejects.toThrow();
-    await expect(store.find("a", "primary", "ab")).rejects.toThrow();
+    await expect(findIn(store, "a", "primary", "ab")).rejects.toThrow();
     expect(harness.uncaught).toEqual([]);
   });
 
@@ -118,11 +126,26 @@ describe("the Worker of WorkerDictionaryStore", () => {
     expect(failure.message).toBe(
       "The dictionary was not imported (storage-full): SQLite could not write.",
     );
-    const causes = [];
-    for (let { cause } = failure; cause; { cause } = cause as Error) {
-      causes.push((cause as Error).name);
-    }
-    expect(causes).toContain("QuotaExceededError");
+    expect(causesOf(failure)).toContain("QuotaExceededError");
+  });
+
+  it("tells why a file could not be read with what the browser reported", async () => {
+    const harness = usePool();
+    const store = await harness.visit();
+    const failFiles = await openWithFailingFiles(store);
+    await importStarDict(store, "a", await pickedFiles(harness));
+    await failFiles("read");
+
+    const ended = findIn(store, "a", "primary", "ab");
+
+    const failure = (await ended.catch((cause: unknown) => cause)) as Error;
+    expect(failure).toBeInstanceOf(LookupFailure);
+    expect(failure).toMatchObject({ reason: "unreadable" });
+    expect(failure.message).toBe(
+      "The dictionary was not searched (unreadable): SQLite could not read.",
+    );
+    expect(causesOf(failure)).toContain("NotReadableError");
+    expectNothingUncaught(harness);
   });
 
   // The FileAccess gives such a file when it is gone before the page has it.
@@ -147,7 +170,7 @@ describe("the Worker of WorkerDictionaryStore", () => {
     const imported = await importStarDict(store, "a", await compressed());
 
     expect(imported.name).toBe("Quinoa fixture: compressed");
-    const found = await store.find("a", "primary", "polish");
+    const found = await findIn(store, "a", "primary", "polish");
     const utf8 = new TextDecoder();
     expect(
       found.map(({ body, ...article }) => [article, utf8.decode(body)]),

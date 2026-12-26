@@ -1,21 +1,75 @@
 <!--
 @component The Tabs of the desktop Translation pop-up, and how the lookup of the
-chosen one stands (ARCH-17). There is at least one, and the first is chosen at
-the start: another click on a Word needs the component anew. The two parts stand
-in the flex column of the owner, which bounds their height; the second scrolls.
+open one stands (ARCH-17). There is at least one. Without a choice of the user, or
+once the chosen one has gone, `openTab` is open (POP-10); as the choice is for one
+Word, another click on a Word needs the component anew. The two parts stand in the
+flex column of the owner, which bounds their height; the second scrolls.
 -->
 <script lang="ts">
+  import { tick } from "svelte";
+
   import type { Commands } from "../../core/commands.ts";
   import type { PopUpTab } from "../../core/translation/pop-up-tabs.ts";
+  import { articleBlocks } from "../shared/articles/article-blocks.ts";
+  import ArticleBlocks from "../shared/articles/ArticleBlocks.svelte";
   import { t } from "../shared/messages.ts";
+  import { handFocusOn } from "./focus.ts";
   import ReportContent from "./ReportContent.svelte";
+  import TranslationTab from "./TranslationTab.svelte";
 
-  let { tabs, commands }: { tabs: readonly PopUpTab[]; commands: Commands } =
-    $props();
+  let {
+    word,
+    tabs,
+    openTab,
+    commands,
+  }: {
+    /** The clicked Word as written in the Cue. */
+    word: string;
+    tabs: readonly PopUpTab[];
+    /** As `PopUp.openTab` says; for a moment it may name a Tab that is gone. */
+    openTab: string | null;
+    commands: Commands;
+  } = $props();
   const id = $props.id();
-  let chosenAt = $state(0);
-  const chosen = $derived(tabs[chosenAt]!);
-  const lookup = $derived(chosen.lookup);
+  /** The id of the Tab the user chose last, which may be gone. */
+  let chosenId = $state<string>();
+  /** The place of the Tab with this id; -1 without one. */
+  const placeOf = (id: string | null | undefined) =>
+    tabs.findIndex((tab) => tab.id === id);
+  /** The place of the open Tab: the chosen one, if it is there. */
+  const openAt = $derived(
+    [placeOf(chosenId), placeOf(openTab)].find((at) => at >= 0) ?? 0,
+  );
+  const open = $derived(tabs[openAt]!);
+  const lookup = $derived(open.lookup);
+  /** What holds the Tabs; undefined until it is on the page. */
+  let list = $state<HTMLElement>();
+  /** What shows the lookup of the open Tab. */
+  let panel = $state<HTMLElement>();
+  /** What shows that this lookup has failed; undefined while it has not. */
+  let failed = $state<HTMLElement>();
+
+  /** Moves the focus to the Tab at this place, once the page has what changed. */
+  async function focusTab(at: number): Promise<void> {
+    await tick();
+    list?.querySelectorAll<HTMLElement>('[role="tab"]')[at]?.focus();
+  }
+
+  // The focus among the Tabs is always on the open one, whether a key, a lookup or
+  // a dictionary that has gone made it so: the keys go on from there.
+  $effect.pre(() => {
+    // Read first, so that the effect follows both.
+    const at = tabs.indexOf(open);
+    handFocusOn(list, () => void focusTab(at));
+  });
+
+  // The buttons of a failed lookup go with it, maybe the one with the focus: a
+  // click on "Retry" starts the next lookup.
+  $effect.pre(() => {
+    // Read, so that the effect follows it.
+    void $lookup;
+    handFocusOn(failed, () => panel?.focus());
+  });
 
   /**
    * The Tab that each key goes to, around the ends. With a modifier the arrows
@@ -31,9 +85,9 @@ in the flex column of the owner, which bounds their height; the second scrolls.
     if (ctrlKey || altKey || metaKey || shiftKey) return undefined;
     switch (code) {
       case "ArrowLeft":
-        return (chosenAt - 1 + tabs.length) % tabs.length;
+        return (openAt - 1 + tabs.length) % tabs.length;
       case "ArrowRight":
-        return (chosenAt + 1) % tabs.length;
+        return (openAt + 1) % tabs.length;
       case "Home":
         return 0;
       case "End":
@@ -41,18 +95,15 @@ in the flex column of the owner, which bounds their height; the second scrolls.
     }
   }
 
-  /** Chooses the Tab that a key goes to, and moves the focus to it. */
-  function onkeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
+  /** Chooses the Tab that a key goes to, which the focus follows. */
+  function onkeydown(event: KeyboardEvent) {
     const target = targetOf(event);
     if (target === undefined) return;
     event.preventDefault();
     // The window must not get the key: there Left and Right seek to another Cue,
     // which closes the pop-up (POP-8).
     event.stopPropagation();
-    chosenAt = target;
-    event.currentTarget
-      .querySelectorAll<HTMLElement>('[role="tab"]')
-      [target]?.focus();
+    chosenId = tabs[target]!.id;
   }
 </script>
 
@@ -63,19 +114,16 @@ in the flex column of the owner, which bounds their height; the second scrolls.
   tabindex="-1"
   aria-label={t("pop-up.tabs")}
   {onkeydown}
+  bind:this={list}
 >
   {#each tabs as tab, at (tab.id)}
-    <button
-      type="button"
-      role="tab"
+    <TranslationTab
+      {tab}
       id="{id}-{at}"
-      aria-selected={at === chosenAt}
-      aria-controls={at === chosenAt ? `${id}-panel` : undefined}
-      tabindex={at === chosenAt ? 0 : -1}
-      onclick={() => (chosenAt = at)}
-    >
-      {tab.name}
-    </button>
+      panelId="{id}-panel"
+      selected={at === openAt}
+      onclick={() => (chosenId = tab.id)}
+    />
   {/each}
 </div>
 <!-- It takes the focus for the keys that scroll it. -->
@@ -83,18 +131,23 @@ in the flex column of the owner, which bounds their height; the second scrolls.
   class="found"
   role="tabpanel"
   id="{id}-panel"
-  aria-labelledby="{id}-{chosenAt}"
+  aria-labelledby="{id}-{openAt}"
   tabindex="0"
+  bind:this={panel}
 >
   {#if $lookup.kind === "found"}
     {#each $lookup.articles as article (article)}
-      <article>
-        <h3>{article.headword}</h3>
-        <p>{article.body}</p>
+      {const blocks = $derived(article.contents.flatMap(articleBlocks))}
+      <article aria-label={article.headword}>
+        <!-- An article with nothing to see in it would leave the Tab empty (POP-11). -->
+        {#if article.headword !== word || blocks.length === 0}
+          <h3>{article.headword}</h3>
+        {/if}
+        <ArticleBlocks {blocks} />
       </article>
     {/each}
   {:else if $lookup.kind === "failed"}
-    <div class="failed">
+    <div class="failed" bind:this={failed}>
       <ReportContent
         report={$lookup.report}
         onaction={(call) => commands.run(call)}
@@ -124,33 +177,6 @@ in the flex column of the owner, which bounds their height; the second scrolls.
     border-bottom: 1px solid var(--line);
   }
 
-  button {
-    max-width: 100%;
-    padding: 0.1875rem 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.375rem;
-    background: var(--panel);
-    color: var(--text);
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 600;
-    /* The name of a dictionary may be one long word. */
-    overflow-wrap: anywhere;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  button:hover {
-    background: var(--line);
-  }
-
-  /* The choice, marked for sight. */
-  button[aria-selected="true"] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--screen);
-  }
-
   .found {
     /* A panel too low for this scrolls as a whole. */
     min-height: 3rem;
@@ -178,11 +204,6 @@ in the flex column of the owner, which bounds their height; the second scrolls.
 
   p {
     margin: 0;
-  }
-
-  /* The line breaks of the article are breaks on the screen. */
-  article p {
-    white-space: pre-wrap;
   }
 
   .failed {

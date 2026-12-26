@@ -1,10 +1,11 @@
 // The SQLite file of one dictionary (DICT-6): its schema, and how it is read.
 import type { Database } from "@sqlite.org/sqlite-wasm";
-import { META } from "../../core/dictionaries/dictionary-file.ts";
-import type {
-  StoredArticle,
-  StoredDictionary,
-  TermKind,
+import { describeDictionary } from "../../core/dictionaries/describe-dictionary.ts";
+import {
+  LookupFailure,
+  type StoredArticle,
+  type StoredDictionary,
+  type TermKind,
 } from "../../core/dictionaries/dictionary-store.ts";
 import type { DictionaryPool } from "./dictionary-pool.ts";
 import type { SqliteLog } from "./sqlite-log.ts";
@@ -42,8 +43,28 @@ export const INDEXES = `
  */
 export const DICTIONARY_FILE_VERSION = 1;
 
+/** The result code of SQLite for a file that is damaged somewhere. */
+const SQLITE_CORRUPT = 11;
 /** The result code of SQLite for a file that does not start as a database does. */
 const SQLITE_NOTADB = 26;
+
+/**
+ * What to throw for an error of a search: a LookupFailure when SQLite could not
+ * read the file (DICT-20), and otherwise the error itself, each with what SQLite
+ * logged as its cause.
+ */
+export function lookupFailure(thrown: unknown, log: SqliteLog): unknown {
+  const cause = log.explain(thrown);
+  const { resultCode } = cause as { resultCode?: number };
+  if (resultCode === undefined) return cause;
+  // The bits above say more than what kind of error it is.
+  const isDamaged = [SQLITE_CORRUPT, SQLITE_NOTADB].includes(resultCode & 0xff);
+  return new LookupFailure(
+    isDamaged ? "damaged" : "unreadable",
+    "SQLite could not read.",
+    { cause },
+  );
+}
 
 /**
  * Whether the file with this id has the mark of a complete import. One that was
@@ -90,11 +111,11 @@ export class SqliteDictionary {
   constructor(pool: DictionaryPool, id: string) {
     this.#db = pool.connect(id);
     try {
-      this.described = {
+      const meta = this.#db.selectArrays("SELECT name, value FROM meta");
+      this.described = describeDictionary(
         id,
-        name: this.#meta(META.name),
-        keyNormalizerVersion: Number(this.#meta(META.keyNormalizerVersion)),
-      };
+        new Map(meta as [string, string][]),
+      );
     } catch (cause) {
       this.close();
       throw cause;
@@ -109,7 +130,8 @@ export class SqliteDictionary {
       `SELECT headword, min(kind), content_type, body
          FROM term JOIN article ON article.id = article_id
         WHERE ${KEY_COLUMNS[by]} = ?
-        GROUP BY article_id`,
+        GROUP BY article_id
+        ORDER BY article_id`,
       [key],
     ) as [string, number, string, Uint8Array][];
     return rows.map(([headword, kind, contentType, body]) => ({
@@ -118,18 +140,6 @@ export class SqliteDictionary {
       contentType,
       body,
     }));
-  }
-
-  /** A value that every dictionary has. */
-  #meta(name: string): string {
-    const value = this.#db.selectValue(
-      "SELECT value FROM meta WHERE name = ?",
-      [name],
-    );
-    if (typeof value !== "string") {
-      throw new Error(`The dictionary has no "${name}".`);
-    }
-    return value;
   }
 
   /** Ends the connection; nothing may be read then. */

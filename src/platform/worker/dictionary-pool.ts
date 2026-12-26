@@ -4,11 +4,14 @@ import initSqlite, {
   type Database,
   type SAHPoolUtil,
 } from "@sqlite.org/sqlite-wasm";
-import type { PoolPlace } from "./dictionary-protocol.ts";
+import type { PoolOpening } from "./dictionary-protocol.ts";
 import type { SqliteLog } from "./sqlite-log.ts";
 
 /** What the file of a dictionary is called after its id. */
 const EXTENSION = ".sqlite3";
+
+/** The pause between two tries to open a pool that somebody else has open. */
+const RETRY_MS = 50;
 
 /** The file of a dictionary in the pool, whose names are absolute URL paths. */
 const pathOf = (id: string) => `/${encodeURIComponent(id)}${EXTENSION}`;
@@ -26,10 +29,11 @@ export class DictionaryPool {
 
   /**
    * Opens the pool, or makes it when there is none. Rejects when somebody else
-   * has it open, and never takes a file away then (STORE-19).
+   * has it open for longer than it may wait, and never takes a file away then
+   * (STORE-19).
    */
   static async open(
-    { poolName, directory }: PoolPlace,
+    { poolName, directory, waitMs }: PoolOpening,
     log: SqliteLog,
   ): Promise<DictionaryPool> {
     // SQLite takes its loggers from here once, while it starts.
@@ -37,12 +41,27 @@ export class DictionaryPool {
       sqlite3ApiConfig: { error: log.add, warn: log.add },
     });
     const sqlite = await initSqlite();
-    const files = await sqlite.installOpfsSAHPoolVfs({
+    const options = {
       name: poolName,
       directory,
       preserveOnInitFailure: true,
-    });
-    return new DictionaryPool(files);
+      // Without it every later try would give the failure of the first one. The
+      // types of the library do not have it.
+      forceReinitIfPreviouslyFailed: true,
+    };
+    const until = performance.now() + waitMs;
+    for (;;) {
+      try {
+        return new DictionaryPool(await sqlite.installOpfsSAHPoolVfs(options));
+      } catch (cause) {
+        const { name } = cause as DOMException;
+        const isHeld = name === "NoModificationAllowedError";
+        if (!isHeld || performance.now() >= until) throw cause;
+        // Takes from the log what belongs to this try, as nobody reports it.
+        log.explain(cause);
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+      }
+    }
   }
 
   /** The ids of all files, also of those whose import was never finished. */

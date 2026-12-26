@@ -2,8 +2,10 @@
 // it does not (DICT-4, DICT-7, DICT-8).
 import { describe, expect, it } from "vitest";
 import {
+  findIn,
   importStarDict,
   pickedFiles,
+  small,
   withKept,
   type StartHarness,
   type StartStore,
@@ -15,21 +17,20 @@ export function describeImports(start: StartHarness, open: StartStore): void {
     it("has no dictionaries at first", async () => {
       const store = await (await start()).visit();
 
-      expect(await store.open()).toEqual([]);
+      expect(await store.open()).toEqual({ dictionaries: [], damaged: [] });
     });
 
     it("keeps an imported dictionary for later visits", async () => {
       const { harness, store } = await open();
       const files = await pickedFiles(harness);
 
-      const small = await importStarDict(store, "a", files);
+      const imported = await importStarDict(store, "a", files);
 
-      expect(small).toEqual({
-        id: "a",
-        name: "Small",
-        keyNormalizerVersion: 1,
+      expect(imported).toEqual(small("a"));
+      expect(await (await harness.visit()).open()).toEqual({
+        dictionaries: [small("a")],
+        damaged: [],
       });
-      expect(await (await harness.visit()).open()).toEqual([small]);
     });
 
     it("keeps every dictionary under its id, also of the same files", async () => {
@@ -41,12 +42,10 @@ export function describeImports(start: StartHarness, open: StartStore): void {
       await importStarDict(store, "b", other);
       await importStarDict(store, "c", files);
 
-      const listed = await (await harness.visit()).open();
-      expect(listed.map(({ id, name }) => `${id}: ${name}`).sort()).toEqual([
-        "a: Small",
-        "b: Other",
-        "c: Small",
-      ]);
+      const { dictionaries } = await (await harness.visit()).open();
+      expect(
+        dictionaries.map(({ id, name }) => `${id}: ${name}`).sort(),
+      ).toEqual(["a: Small", "b: Other", "c: Small"]);
     });
 
     it("does not open an unavailable storage, and takes nothing from it", async () => {
@@ -58,8 +57,10 @@ export function describeImports(start: StartHarness, open: StartStore): void {
 
       await makeAvailable();
       const later = await harness.visit();
-      expect(await later.open()).toMatchObject([{ id: "kept" }]);
-      expect(await later.find("kept", "primary", "ab")).toHaveLength(1);
+      expect(await later.open()).toMatchObject({
+        dictionaries: [{ id: "kept" }],
+      });
+      expect(await findIn(later, "kept", "primary", "ab")).toHaveLength(1);
     });
 
     it("can be searched while an import runs", async () => {
@@ -67,7 +68,7 @@ export function describeImports(start: StartHarness, open: StartStore): void {
       let found: Promise<unknown> | null = null;
 
       await importStarDict(store, "a", await pickedFiles(harness), {
-        onProgress: () => (found ??= store.find("kept", "primary", "ab")),
+        onProgress: () => (found ??= findIn(store, "kept", "primary", "ab")),
       });
 
       expect(await found).toHaveLength(1);
@@ -84,7 +85,9 @@ export function describeImports(start: StartHarness, open: StartStore): void {
           { signal, onProgress() {} },
         ),
       ).rejects.toThrow('There is no dictionary format "other".');
-      expect(await (await harness.visit()).open()).toEqual([]);
+      expect(await (await harness.visit()).open()).toMatchObject({
+        dictionaries: [],
+      });
     });
 
     it("tells how far it is, up to 1", async () => {

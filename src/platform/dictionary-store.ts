@@ -1,18 +1,22 @@
 // The DictionaryStore of the app: a dedicated Worker, in which SQLite keeps every
 // dictionary in one pool of files (ARCH-24, DICT-1).
 import { ImportFailure } from "../core/dictionaries/dictionary-importer.ts";
-import type {
-  DictionaryStore,
-  ImportJob,
-  ImportOptions,
-  StoredArticle,
-  StoredDictionary,
+import {
+  LookupFailure,
+  type DictionaryStore,
+  type ImportJob,
+  type ImportOptions,
+  type StoredArticle,
+  type StoredDictionaries,
+  type StoredDictionary,
 } from "../core/dictionaries/dictionary-store.ts";
 import type { PickedFile } from "../core/file-access.ts";
+import { untilAborted } from "../core/until-aborted.ts";
 import { DictionaryWorkerClient } from "./dictionary-worker-client.ts";
 import { LocalFile } from "./local-file.ts";
 import { UnreadableFile } from "./unreadable-file.ts";
 import type { PoolPlace, SentFile } from "./worker/dictionary-protocol.ts";
+import { fromErrorData } from "./worker/error-data.ts";
 
 /** What the store needs from the app, and where its pool is. */
 export interface WorkerDictionaryStoreOptions extends Partial<PoolPlace> {
@@ -22,6 +26,9 @@ export interface WorkerDictionaryStoreOptions extends Partial<PoolPlace> {
    */
   onUncaughtError(cause: Error): void;
 }
+
+/** How long a new Worker waits for the pool of the one before it. */
+const REOPENING_MS = 5000;
 
 /** What the Worker needs of a picked file to read it. */
 function sentFile(picked: PickedFile): SentFile {
@@ -54,10 +61,31 @@ export class WorkerDictionaryStore implements DictionaryStore {
     this.#onUncaughtError = onUncaughtError;
   }
 
-  /** Starts the Worker and opens the pool, which nobody else may have open. */
-  async open(): Promise<readonly StoredDictionary[]> {
-    this.#client = new DictionaryWorkerClient(this.#onUncaughtError);
-    return this.#client.call("open", this.#place);
+  /**
+   * Starts a Worker and opens the pool, which nobody else may have open. Only the
+   * Worker of an earlier call is waited for, as it frees the pool a moment after
+   * its end.
+   */
+  async open(): Promise<StoredDictionaries> {
+    const waitMs = this.#client ? REOPENING_MS : 0;
+    const client = new DictionaryWorkerClient(this.#onUncaughtError);
+    this.#client = client;
+    const { dictionaries, damaged } = await client
+      .call("open", { ...this.#place, waitMs })
+      .catch((cause) => {
+        // A Worker without its pool is of no use to a later call either.
+        client.end(
+          new LookupFailure("crashed", "The pool did not open.", { cause }),
+        );
+        throw cause;
+      });
+    return {
+      dictionaries,
+      damaged: damaged.map(({ id, cause }) => ({
+        id,
+        cause: fromErrorData(cause),
+      })),
+    };
   }
 
   /** Imports in the Worker. */
@@ -91,13 +119,21 @@ export class WorkerDictionaryStore implements DictionaryStore {
     }
   }
 
-  /** Searches in the Worker. */
+  /** Searches in the Worker, which goes on unheeded after a cancellation. */
   async find(
     dictionary: string,
     by: "primary" | "secondary",
     key: string,
+    signal: AbortSignal,
   ): Promise<readonly StoredArticle[]> {
-    return this.#started().call("find", { dictionary, by, key });
+    signal.throwIfAborted();
+    const ended = this.#started().call("find", { dictionary, by, key });
+    return untilAborted(ended, signal);
+  }
+
+  /** Removes in the Worker. */
+  async remove(id: string): Promise<void> {
+    return this.#started().call("remove", { id });
   }
 
   /**

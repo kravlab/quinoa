@@ -7,6 +7,7 @@ import {
   type ImportFailureReason,
 } from "./dictionary-importer.ts";
 import {
+  findIn,
   expectOnlyKept,
   importStarDict,
   pickedFiles,
@@ -111,10 +112,10 @@ export function describeFailures(open: StartStore): void {
       expect(failure).toBeInstanceOf(ImportFailure);
       expect(failure).toMatchObject({ reason: "storage-full" });
       const next = await importStarDict(store, "b", files);
-      expect(await store.find("b", "primary", "ab")).toHaveLength(1);
-      const listed = await (await harness.visit()).open();
-      expect(listed).toHaveLength(2);
-      expect(listed).toContainEqual(next);
+      expect(await findIn(store, "b", "primary", "ab")).toHaveLength(1);
+      const { dictionaries } = await (await harness.visit()).open();
+      expect(dictionaries).toHaveLength(2);
+      expect(dictionaries).toContainEqual(next);
     });
   });
 }

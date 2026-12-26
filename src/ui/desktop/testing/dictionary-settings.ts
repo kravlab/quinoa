@@ -4,6 +4,8 @@ import { expect } from "vitest";
 import { page } from "vitest/browser";
 
 import type { AppHarness } from "../../../core/testing/app-harness.ts";
+import { dictionaryNamed } from "../../../core/testing/picked-dictionaries.ts";
+import { renderDesktop } from "./render-desktop.ts";
 
 /** The open dictionary settings. */
 export const settings = page.getByRole("region", { name: "Dictionaries" });
@@ -14,15 +16,34 @@ export async function openSettings({ app }: AppHarness): Promise<void> {
   await expect.element(settings).toBeVisible();
 }
 
+/** The open settings with imported dictionaries of these names, in this order. */
+export async function renderDictionaries(
+  ...names: string[]
+): Promise<AppHarness> {
+  await page.viewport(800, 450);
+  const harness = await renderDesktop();
+  await openSettings(harness);
+  for (const name of names) {
+    await harness.importDictionaries(...dictionaryNamed(name, name));
+  }
+  await expect
+    .poll(() => dictionaryList.getByRole("group").elements().length)
+    .toBe(names.length);
+  return harness;
+}
+
 /** The list of the dictionaries; there is none while it would be empty. */
 export const dictionaryList = settings.getByRole("list");
 
-/** What the rows of the list say, in their order. */
-export const rowTexts = () =>
+/** The accessible names of the rows of the list, in their order. */
+export const rowNames = () =>
   dictionaryList
-    .getByRole("listitem")
+    .getByRole("group")
     .elements()
-    .map((each) => each.textContent.trim());
+    .map((each) => {
+      const label = each.getAttribute("aria-labelledby")!;
+      return document.getElementById(label)?.textContent.trim();
+    });
 
 /** The row of the dictionary with exactly this name. */
 export const rowOf = (name: string) =>

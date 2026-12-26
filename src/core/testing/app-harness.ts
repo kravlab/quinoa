@@ -1,6 +1,6 @@
 import { createApp, type App } from "../app.ts";
 import type { Report } from "../codes.ts";
-import type { DictionaryRow } from "../dictionaries/dictionaries.ts";
+import type { DictionaryRow } from "../dictionaries/dictionary-list.ts";
 import type { PickedFile } from "../file-access.ts";
 import { read } from "../observable.ts";
 import type { OpenFailure, PlaybackSession } from "../player.ts";

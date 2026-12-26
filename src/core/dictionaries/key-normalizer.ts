@@ -17,9 +17,12 @@ export interface LookupKeys {
 }
 
 /** Every apostrophe of DICT-10, the modifier letter among them. */
-const ANY_APOSTROPHE = new RegExp(`[${APOSTROPHES}${LETTER_APOSTROPHE}]`, "gu");
+export const ANY_APOSTROPHE = new RegExp(
+  `[${APOSTROPHES}${LETTER_APOSTROPHE}]`,
+  "gu",
+);
 /** Every hyphen of DICT-10. */
-const ANY_HYPHEN = new RegExp(`[${HYPHENS}]`, "gu");
+export const ANY_HYPHEN = new RegExp(`[${HYPHENS}]`, "gu");
 const SOFT_HYPHEN = /\u00ad/g;
 const PERIOD = /\./g;
 /** Punctuation at the start or the end, except parentheses, which stay. */

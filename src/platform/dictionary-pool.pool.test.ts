@@ -1,7 +1,10 @@
 // What the contract of DictionaryStore cannot see: the files that the store of
 // platform leaves in its pool, and those it finds there (DICT-7, DICT-8).
 import { describe, expect, it, onTestFinished } from "vitest";
-import { importStarDict } from "../core/dictionaries/dictionary-store-harness.contract.ts";
+import {
+  findIn,
+  importStarDict,
+} from "../core/dictionaries/dictionary-store-harness.contract.ts";
 import {
   idxRecord,
   starDictFiles,
@@ -12,6 +15,7 @@ import {
   filesOf,
   NAME_BYTES,
   openWith,
+  overwrite,
   usePool,
   type PoolHarness,
 } from "./testing/dictionary-pools.ts";
@@ -104,7 +108,7 @@ describe("the pool of WorkerDictionaryStore", () => {
         await importStarDict(store, id, files);
       }
 
-      expect(await store.find("7", "primary", "ab")).toHaveLength(1);
+      expect(await findIn(store, "7", "primary", "ab")).toHaveLength(1);
       expectNothingUncaught(harness);
     },
   );
@@ -137,8 +141,8 @@ describe("the pool of WorkerDictionaryStore", () => {
       const later = await harness.visit();
       const listed = await later.open();
 
-      expect(listed).toMatchObject([{ id: "kept" }]);
-      expect(await later.find("kept", "primary", "ab")).toHaveLength(1);
+      expect(listed).toMatchObject({ dictionaries: [{ id: "kept" }] });
+      expect(await findIn(later, "kept", "primary", "ab")).toHaveLength(1);
       await harness.close();
       expect(await filesOf(harness.pool)).toHaveLength(1);
       expectNothingUncaught(harness);
@@ -166,18 +170,11 @@ describe("the pool of WorkerDictionaryStore", () => {
     const later = await harness.visit();
     const listed = await later.open();
 
-    expect(listed).toMatchObject([{ id: "kept" }]);
-    expect(await later.find("kept", "primary", "ab")).toHaveLength(1);
+    expect(listed).toMatchObject({ dictionaries: [{ id: "kept" }] });
+    expect(await findIn(later, "kept", "primary", "ab")).toHaveLength(1);
     await harness.close();
     expect(await filesOf(harness.pool)).toHaveLength(1);
     expectNothingUncaught(harness);
-  });
-
-  /** A write of bytes that mean nothing, this far into a file of SQLite. */
-  const overwrite = (at: number): WriteParams => ({
-    type: "write",
-    position: NAME_BYTES + at,
-    data: new Uint8Array(64).fill(0xff),
   });
 
   // What is overwritten: the start of the file, with the mark of a complete
@@ -204,25 +201,21 @@ describe("the pool of WorkerDictionaryStore", () => {
     async ({ damage, message }) => {
       const { harness, store } = await openPool();
       await importStarDict(store, "hurt", await picked(harness));
-      await harness.close();
-      const [hurt] = await filesOf(harness.pool);
-      const second = await harness.visit();
-      await second.open();
-      await importStarDict(second, "kept", await picked(harness));
-      await harness.close();
-      const writable = await hurt!.createWritable({ keepExistingData: true });
-      await writable.write(damage);
-      await writable.close();
+      await importStarDict(store, "kept", await picked(harness));
+      await harness.damage("hurt", damage);
 
       const later = await harness.visit();
       const listed = await later.open();
 
-      expect(listed).toMatchObject([{ id: "kept" }]);
-      expect(await later.find("kept", "primary", "ab")).toHaveLength(1);
-      await expect(later.find("hurt", "primary", "ab")).rejects.toThrow();
-      expect(harness.uncaught).toMatchObject([
-        { name: "SQLite3Error", message: expect.stringContaining(message) },
-      ]);
+      expect(listed.dictionaries).toMatchObject([{ id: "kept" }]);
+      expect(await findIn(later, "kept", "primary", "ab")).toHaveLength(1);
+      await expect(findIn(later, "hurt", "primary", "ab")).rejects.toThrow();
+      const cause = {
+        name: "SQLite3Error",
+        message: expect.stringContaining(message),
+      };
+      expect(listed.damaged).toMatchObject([{ id: "hurt", cause }]);
+      expectNothingUncaught(harness);
       await harness.close();
       expect(await filesOf(harness.pool)).toHaveLength(2);
     },

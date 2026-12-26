@@ -14,7 +14,8 @@
 </script>
 
 <script lang="ts">
-  import { CODES, type ActionCall } from "../../core/codes.ts";
+  import type { ActionCall } from "../../core/code-actions.ts";
+  import { CODES } from "../../core/codes.ts";
   import type { Commands } from "../../core/commands.ts";
   import { t } from "../shared/messages.ts";
   import CloseButton from "./CloseButton.svelte";

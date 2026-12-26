@@ -1,13 +1,12 @@
 // The Translation pop-up of a Playback session: the Word it is open for, and when
 // it closes and plays the video on (POP-7, POP-8, POP-23).
 import { UNEXPECTED_ERROR } from "../codes.ts";
-import { createValue, read, type Observable } from "../observable.ts";
-import { Superseded } from "../open-engine.ts";
+import { createValue, onChange, read, type Observable } from "../observable.ts";
 import type { Playback } from "../player-engine.ts";
 import type { Reporter } from "../reporter.ts";
 import type { SessionTracks } from "../subtitles/session-tracks.ts";
 import type { ClickedWord } from "../subtitles/words.ts";
-import { openTabs, type PopUpTab } from "./pop-up-tabs.ts";
+import { openTabs, type OpenTabs, type PopUpTab } from "./pop-up-tabs.ts";
 import type { TranslationSourceType } from "./translation-source.ts";
 
 /**
@@ -20,8 +19,17 @@ const SEEK_TOLERANCE_MS = 100;
 /** The open Translation pop-up. */
 export interface PopUp {
   readonly word: ClickedWord;
-  /** As the sources were at the click; empty when no dictionary has a Tab. */
-  readonly tabs: readonly PopUpTab[];
+  /**
+   * Follow the Translation sources there are, in their order; empty when none has
+   * a Tab. A Tab stays the same object as long as its source is there.
+   */
+  readonly tabs: Observable<readonly PopUpTab[]>;
+  /**
+   * The id of the Tab that is open until the user chooses one, which only the UI
+   * knows of: the first that has a result or still looks it up, otherwise the
+   * first (POP-10). So it may move on while the lookups run; null without Tabs.
+   */
+  readonly openTab: Observable<string | null>;
 }
 
 /** What the commands may do with the Translation pop-up. */
@@ -33,6 +41,11 @@ export interface PopUpControls {
    * the screen since the click (POP-23).
    */
   open(word: ClickedWord): void;
+  /**
+   * Looks the Word up again in the Tab with this id whose lookup has failed
+   * (POP-13); does nothing without such a Tab in an open pop-up.
+   */
+  retryLookup(id: string): void;
   /**
    * Closes the pop-up and plays on if the video was playing at the first click
    * (POP-8). It gives the promise of that, so that a refusal fails the command.
@@ -64,23 +77,6 @@ export interface PopUpDependencies {
   resume(): Promise<void>;
 }
 
-/**
- * Calls `run` for every change of `observable`, but not for the value it holds
- * now; returns the function that ends it. So `run` can end it by itself, which
- * a callback that `subscribe` makes before it returns cannot.
- */
-function onChange<T>(
-  observable: Observable<T>,
-  run: (value: T) => void,
-): () => void {
-  let subscribed = false;
-  const unsubscribe = observable.subscribe((value) => {
-    if (subscribed) run(value);
-  });
-  subscribed = true;
-  return unsubscribe;
-}
-
 /** The Translation pop-up of a session; it is closed. */
 export function createPopUp({
   playback,
@@ -95,6 +91,8 @@ export function createPopUp({
   let wasPlaying = false;
   /** Stops following the Word opened last and cancels its lookups (ARCH-23). */
   let releaseWord = (): void => {};
+  /** The Tabs of the open pop-up. */
+  let openedTabs: OpenTabs | null = null;
 
   /** Whether the user can see `word` now (POP-23). */
   const isOnScreen = ({ track: number, cue }: ClickedWord): boolean => {
@@ -181,15 +179,17 @@ export function createPopUp({
       }
       releaseWord();
       const unfollow = follow(word);
-      const lookups = new AbortController();
+      const opened = openTabs(word, { sourceTypes, reporter });
+      openedTabs = opened;
       releaseWord = () => {
         unfollow();
-        lookups.abort(new Superseded());
+        opened.close();
+        openedTabs = null;
       };
-      const { signal } = lookups;
-      const tabs = openTabs(word, { sourceTypes, reporter, signal });
-      popUp.set({ word, tabs });
+      const { tabs, openTab } = opened;
+      popUp.set({ word, tabs, openTab });
     },
+    retryLookup: (id) => openedTabs?.retry(id),
     close,
     abandon,
   };

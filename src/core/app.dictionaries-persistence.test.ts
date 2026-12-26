@@ -9,6 +9,7 @@ import { FakeStorageQuota } from "./testing/fake-storage-quota.ts";
 import {
   dictionaryFiles,
   dictionaryNamed,
+  IMPORTED,
 } from "./testing/picked-dictionaries.ts";
 
 /** Whether the app says that the browser may delete what is stored. */
@@ -93,7 +94,7 @@ describe("the request for persistent storage before an import", () => {
     letGo();
     await settled();
     expect(harness.dictionaries).toEqual([
-      { id: ID_1, name: "One", state: "imported" },
+      { id: ID_1, name: "One", ...IMPORTED },
     ]);
     const report = { code: "store.not-persisted", params: {} };
     expect(harness.notices).toEqual([report]);
@@ -155,9 +156,7 @@ describe("the request for persistent storage before an import", () => {
 
     await second.importDictionaries(...dictionaryNamed("two", "Two"));
 
-    expect(second.dictionaries).toMatchObject([
-      { name: "Two", state: "imported" },
-    ]);
+    expect(second.dictionaries).toMatchObject([{ name: "Two", ...IMPORTED }]);
     expect(storageQuota.persistRequests).toBe(3);
     expect(second.notices).toEqual([]);
   });
@@ -223,7 +222,7 @@ describe("the request for persistent storage before an import", () => {
 
     expect(harness.dictionaries).toMatchObject([
       { name: "Small", state: "failed" },
-      { name: "Two", state: "imported" },
+      { name: "Two", ...IMPORTED },
     ]);
     expect(harness.storageQuota.persistRequests).toBe(2);
   });
@@ -245,7 +244,7 @@ describe("the request for persistent storage before an import", () => {
     await settled();
 
     expect(harness.dictionaries).toEqual([
-      { id: ID_2, name: "Two", state: "imported" },
+      { id: ID_2, name: "Two", ...IMPORTED },
     ]);
     expect(imports.mock.calls.map(([job]) => job.id)).toEqual([ID_2]);
   });
@@ -258,7 +257,7 @@ describe("the request for persistent storage before an import", () => {
     await harness.importDictionaries(...dictionaryNamed("one", "One"));
 
     expect(harness.dictionaries).toEqual([
-      { id: ID_1, name: "One", state: "imported" },
+      { id: ID_1, name: "One", ...IMPORTED },
     ]);
     const report = { code: "app.unexpected-error", params: {} };
     expect(harness.notices).toEqual([report]);

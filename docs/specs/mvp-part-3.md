@@ -191,7 +191,7 @@ Each code has a quoted label that names it in this specification and a stable id
 | "dictionary import failed" (reason) | `dict.import-failed` | error | yes | dictionary row "Import failed: <reason>" | Pick files again, Dismiss | DICT-8, DICT-26, DICT-27 |
 | "hunspell data unusable" (dictionary, reason) | `dict.hunspell-unusable` | warning | yes | dictionary row note "Imported without word forms" | none | DICT-24, DICT-29, ERR-20 |
 | "dictionary could not be read" | `dict.not-readable` | error | no | Tab | Retry | POP-13, DICT-20 |
-| "dictionary damaged" | `dict.damaged` | error | no | dictionary row "Damaged, import again" | none | DICT-20 |
+| "dictionary damaged" | `dict.damaged` | error | no | dictionary row "Damaged, import again" | Pick files again | DICT-20, DICT-31 |
 | "dictionaries unavailable" | `dict.unavailable` | error | no | dictionary settings, Translation pop-up | none | STORE-19 |
 | "storage not persisted" | `store.not-persisted` | warning | only when the request before an import is denied | dictionary settings | Install (when available) | STORE-18 |
 | "settings not saved" | `store.settings-not-saved` | error | yes, once | none | none | STORE-16 |

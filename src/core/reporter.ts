@@ -13,7 +13,7 @@ export interface Reporter {
   report(report: Report, cause?: unknown): void;
   /**
    * The same without a Notice, for an occurrence that the specification keeps
-   * from giving the one that its code has otherwise (STORE-18).
+   * from giving the one that its code has otherwise (STORE-18, DICT-20).
    */
   logOnly(report: Report, cause?: unknown): void;
   /** Call it when an operation that may end the series of `code` begins. */

@@ -61,9 +61,12 @@ export class FakeTranslationSource implements TranslationSource {
     );
   }
 
-  /** Makes a lookup of `text` fail, as a source that cannot answer does. */
-  fail(text: string, report: Report): void {
-    this.#answers.set(text, () => ({ kind: "failed", report }));
+  /**
+   * Makes a lookup of `text` fail, as a source that cannot answer does; `cause` is
+   * for the log.
+   */
+  fail(text: string, report: Report, cause?: unknown): void {
+    this.#answers.set(text, () => ({ kind: "failed", report, cause }));
   }
 
   /** Makes a lookup of `text` reject with `cause`, which stands for a bug. */

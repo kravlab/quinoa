@@ -8,9 +8,12 @@ import type { Clock } from "./clock.ts";
 import {
   createDictionaries,
   type DictionariesView,
-  type PickFiles,
 } from "./dictionaries/dictionaries.ts";
+import { dictionaryCommands } from "./dictionaries/dictionary-commands.ts";
+import type { PickFiles } from "./dictionaries/dictionary-imports.ts";
+import { createDictionarySources } from "./dictionaries/dictionary-sources.ts";
 import type { DictionaryStore } from "./dictionaries/dictionary-store.ts";
+import { createRestartingStore } from "./dictionaries/restarting-store.ts";
 import type { FileAccess, PickedFile } from "./file-access.ts";
 import type { Fullscreen } from "./fullscreen.ts";
 import type { Hasher } from "./hasher.ts";
@@ -18,6 +21,7 @@ import type { IdGenerator } from "./id-generator.ts";
 import type { Logger } from "./logger.ts";
 import { createNotices, type Notice } from "./notices.ts";
 import { createValue, read, type Observable } from "./observable.ts";
+import { createOneDialog } from "./one-dialog.ts";
 import type { PlayerEngine } from "./player-engine.ts";
 import { createPlayer, type Player } from "./player.ts";
 import { createReporter } from "./reporter.ts";
@@ -43,7 +47,10 @@ export interface AppDependencies {
   readonly textDecoding: TextDecoding;
   /** Guesses the encoding of a subtitle file (ARCH-15). */
   readonly charsetDetector: CharsetDetector;
-  /** The registry of ARCH-16, in the order of the Tabs. */
+  /**
+   * What the registry of ARCH-16 has besides the imported dictionaries, whose Tabs
+   * come first; in the order of the Tabs.
+   */
   readonly translationSourceTypes: readonly TranslationSourceType[];
   /** Imports dictionaries and keeps them between visits (ARCH-24). */
   readonly dictionaryStore: DictionaryStore;
@@ -111,12 +118,39 @@ export function createApp(
   const saving = createSaving({ storage, reporter, notices });
   const { sound, changeSound, fontSizes, dictionaryEntries } =
     createAppSettings({ saving, clock, idGenerator });
+  const inOneDialog = createOneDialog();
+  /** Shows the dialog that takes several files. */
+  const pickFiles: PickFiles = (use) =>
+    inOneDialog(() => fileAccess.pick(), use);
+  const dictionaryStore = createRestartingStore({
+    store: dependencies.dictionaryStore,
+    // The user sees nothing of a crash that did not matter (DICT-20).
+    onCrash: (cause) => reporter.logOnly(UNEXPECTED_ERROR, cause),
+  });
+  const dictionaries = createDictionaries({
+    store: dictionaryStore,
+    entries: dictionaryEntries,
+    pickFiles,
+    storageQuota: dependencies.storageQuota,
+    idGenerator,
+    reporter,
+    notices,
+  });
+  const dictionarySources = createDictionarySources({
+    dictionaries: dictionaries.enabled,
+    store: dictionaryStore,
+    textDecoding,
+    onDamaged: dictionaries.foundDamaged,
+  });
   const { player, open, current } = createPlayer({
     createEngine: (file) => dependencies.createEngine(file),
     sound,
     subtitleDecoding: { textDecoding, charsetDetector },
     fontSizes,
-    translationSourceTypes: dependencies.translationSourceTypes,
+    translationSourceTypes: [
+      dictionarySources,
+      ...dependencies.translationSourceTypes,
+    ],
     reporter,
     notices,
     videoStates: createVideoStates({
@@ -136,41 +170,8 @@ export function createApp(
   /** Closes the panel, whichever is open. */
   const closePanel = () => openPanel.set(null);
 
-  let dialogOpen = false;
-  /**
-   * Shows the file dialog of `show` and hands what the user ends it with to
-   * `use`; does neither while a dialog is open already, since a browser shows one
-   * at a time. `use` gets the choice as soon as the dialog ends: an opening that
-   * a newer pick is to cancel must not get any further first.
-   */
-  const inOneDialog = async <T>(
-    show: () => Promise<T>,
-    use: (chosen: T) => void | Promise<void>,
-  ) => {
-    if (dialogOpen) return;
-    dialogOpen = true;
-    let chosen: T;
-    try {
-      chosen = await show();
-    } finally {
-      dialogOpen = false;
-    }
-    await use(chosen);
-  };
-  /** Shows the dialog that takes several files. */
-  const pickFiles: PickFiles = (use) =>
-    inOneDialog(() => fileAccess.pick(), use);
   /** Lets the user pick files and opens the video among them. */
   const openFile = () => pickFiles(open);
-  const dictionaries = createDictionaries({
-    store: dependencies.dictionaryStore,
-    entries: dictionaryEntries,
-    pickFiles,
-    storageQuota: dependencies.storageQuota,
-    idGenerator,
-    reporter,
-    notices,
-  });
   /**
    * Saves the session and reloads once that has ended, in success or not
    * (ERR-15). A write that hangs must not keep the user from reloading.
@@ -246,16 +247,13 @@ export function createApp(
       "sub.open-encoding": ({ track }) => placeOf(track)?.openEncoding(),
       "pop.open": ({ word }) => current()?.popUp.open(word),
       "pop.close": () => current()?.popUp.close(),
+      "pop.retry-lookup": ({ dictionary }) =>
+        current()?.popUp.retryLookup(dictionary),
       "dict.open-settings": () => {
         current()?.popUp.abandon();
         openPanel.set("dictionaries");
       },
-      "dict.import": dictionaries.importPicked,
-      "dict.cancel-import": ({ dictionary }) =>
-        dictionaries.cancelImport(dictionary),
-      "dict.pick-again": ({ dictionary }) => dictionaries.pickAgain(dictionary),
-      "dict.dismiss-failed": ({ dictionary }) =>
-        dictionaries.dismissFailed(dictionary),
+      ...dictionaryCommands(dictionaries),
       "sub.set-frame-rate": ({ track, side, fps }) =>
         placeOf(track)?.setFrameRate(side, fps),
       "sub.offset-step": ({ track, ms }) => placeOf(track)?.stepOffset(ms),

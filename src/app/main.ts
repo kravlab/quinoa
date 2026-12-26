@@ -51,7 +51,7 @@ if (missing.length > 0) {
     createEngine: () => new VideoElementEngine(),
     textDecoding: createTextDecoding(),
     charsetDetector: createCharsetDetector(),
-    // The imported dictionary type comes with the import of dictionaries.
+    // Only those from outside core, which adds the imported dictionaries itself.
     translationSourceTypes: [],
     fullscreen: createDocumentFullscreen(),
     storage: createIndexedDbStorage(),

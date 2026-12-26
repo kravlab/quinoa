@@ -12,6 +12,10 @@ describe("t", () => {
     expect(t("command.play.retry")).toBe("Retry");
   });
 
+  it("returns the text of the Retry action of a Tab (POP-13)", () => {
+    expect(t("command.pop.retry-lookup")).toBe("Retry");
+  });
+
   it("returns the title of the unsupported-browser page", () => {
     expect(t("unsupported.title")).toBe("Browser not supported");
   });

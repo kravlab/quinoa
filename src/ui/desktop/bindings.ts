@@ -103,6 +103,27 @@ export const cancelImportCommand = (dictionary: string): CommandCall => ({
   args: { dictionary },
 });
 
+/** The command of the Enabled button on the row of a dictionary. */
+export const setEnabledCommand = (
+  dictionary: string,
+  enabled: boolean,
+): CommandCall => ({ id: "dict.set-enabled", args: { dictionary, enabled } });
+
+/**
+ * The command of a move button on the row of a dictionary, which gives the place it
+ * moves to, counted from 0 among the imported dictionaries.
+ */
+export const moveCommand = (
+  dictionary: string,
+  place: number,
+): CommandCall => ({ id: "dict.move", args: { dictionary, place } });
+
+/** The command of the Confirm remove button on the row of a dictionary. */
+export const removeCommand = (dictionary: string): CommandCall => ({
+  id: "dict.remove",
+  args: { dictionary },
+});
+
 /**
  * The commands of the keys, by modifiers and the `code` of the key ("Ctrl+KeyA"),
  * so that a key keeps its place in every keyboard layout.

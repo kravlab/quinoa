@@ -4,6 +4,7 @@ import type {
   DictionaryStore,
   ImportJob,
   StoredArticle,
+  StoredDictionaries,
   StoredDictionary,
 } from "../../core/dictionaries/dictionary-store.ts";
 import type { ErrorData } from "./error-data.ts";
@@ -14,6 +15,15 @@ export interface PoolPlace {
   readonly poolName: string;
   /** Its directory in the origin private file system. */
   readonly directory: string;
+}
+
+/** Which pool to open, and how. */
+export interface PoolOpening extends PoolPlace {
+  /**
+   * How long to try again while somebody else has the pool open, in milliseconds;
+   * with 0 the first try is the only one.
+   */
+  readonly waitMs: number;
 }
 
 /** A picked file on its way to the Worker, as it was at the pick. */
@@ -28,11 +38,19 @@ export interface SentJob extends Omit<ImportJob, "files"> {
   readonly files: readonly SentFile[];
 }
 
+/** What the Worker holds, with the causes as they can be sent. */
+export interface SentDictionaries extends Omit<StoredDictionaries, "damaged"> {
+  readonly damaged: readonly {
+    readonly id: string;
+    readonly cause: ErrorData;
+  }[];
+}
+
 /** What the page can call in the Worker: the arguments and the result. */
 export interface DictionaryCalls {
   open: {
-    readonly args: PoolPlace;
-    readonly result: readonly StoredDictionary[];
+    readonly args: PoolOpening;
+    readonly result: SentDictionaries;
   };
   import: { readonly args: SentJob; readonly result: StoredDictionary };
   /**
@@ -48,6 +66,7 @@ export interface DictionaryCalls {
     };
     readonly result: readonly StoredArticle[];
   };
+  remove: { readonly args: { readonly id: string }; readonly result: void };
 }
 
 /** The name of a call. */
@@ -81,4 +100,6 @@ export type Reply =
       readonly error: ErrorData;
     }
   /** An error that belongs to no call (ERR-14). */
-  | { readonly type: "uncaught"; readonly error: ErrorData };
+  | { readonly type: "uncaught"; readonly error: ErrorData }
+  /** SQLite crashed, so that nothing this Worker does can be relied on. */
+  | { readonly type: "crashed"; readonly error: ErrorData };

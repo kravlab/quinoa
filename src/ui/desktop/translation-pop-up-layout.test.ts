@@ -91,7 +91,7 @@ describe("the height of the panel", () => {
     await renderWithCues({}, connected(dictionary));
 
     await clickText("panic");
-    await expect.element(tabPanel).toHaveTextContent("panic sudden fear");
+    await expect.element(tabPanel).toHaveTextContent("sudden fear");
 
     expect(popUpBox().height).toBeLessThan(200);
     const { scrollHeight, clientHeight } = tabPanel.element();

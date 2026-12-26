@@ -108,8 +108,8 @@ export function describeCancelling(open: StartStore): void {
         if (outcome === "imported") imported.push(id);
       }
 
-      const listed = await (await harness.visit()).open();
-      expect(listed.map(({ id }) => id).sort()).toEqual(imported.sort());
+      const { dictionaries } = await (await harness.visit()).open();
+      expect(dictionaries.map(({ id }) => id).sort()).toEqual(imported.sort());
     });
 
     // The .ifo is found damaged right after it was read.

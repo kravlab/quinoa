@@ -9,16 +9,23 @@ import type { PickedFile } from "../../core/file-access.ts";
 import { DictionaryPool } from "./dictionary-pool.ts";
 import type {
   DictionaryCalls,
-  PoolPlace,
+  PoolOpening,
+  SentDictionaries,
   SentFile,
   SentJob,
 } from "./dictionary-protocol.ts";
+import { toErrorData } from "./error-data.ts";
+import { isCrash } from "./is-crash.ts";
 import { readRange } from "./read-range.ts";
 import {
   SqliteDictionaryFile,
   writeFailure,
 } from "./sqlite-dictionary-file.ts";
-import { isComplete, SqliteDictionary } from "./sqlite-dictionary.ts";
+import {
+  isComplete,
+  lookupFailure,
+  SqliteDictionary,
+} from "./sqlite-dictionary.ts";
 import type { SqliteLog } from "./sqlite-log.ts";
 import { unpackGzip } from "./unpack-gzip.ts";
 
@@ -57,22 +64,26 @@ export class Dictionaries {
 
   /**
    * Opens the pool and every dictionary in it, and removes what interrupted
-   * imports have left there (DICT-8). A damaged dictionary stays where it is and
-   * is reported, and the others open all the same.
+   * imports have left there (DICT-8). A damaged dictionary stays where it is, and
+   * the others open all the same.
    */
-  async open(place: PoolPlace): Promise<StoredDictionary[]> {
-    const pool = await DictionaryPool.open(place, this.#log);
+  async open(opening: PoolOpening): Promise<SentDictionaries> {
+    const pool = await DictionaryPool.open(opening, this.#log);
     this.#opened = pool;
-    const found: StoredDictionary[] = [];
+    const dictionaries: StoredDictionary[] = [];
+    const damaged: SentDictionaries["damaged"][number][] = [];
     for (const id of pool.ids()) {
       try {
-        if (isComplete(pool, id, this.#log)) found.push(this.#read(id));
-        else pool.remove(id);
+        if (isComplete(pool, id, this.#log)) {
+          dictionaries.push(this.#read(id));
+        } else pool.remove(id);
       } catch (cause) {
-        reportError(this.#log.explain(cause));
+        // It says nothing about the file, and nothing works after it.
+        if (isCrash(cause)) throw cause;
+        damaged.push({ id, cause: toErrorData(this.#log.explain(cause)) });
       }
     }
-    return found;
+    return { dictionaries, damaged };
   }
 
   /** Imports a dictionary, which can be searched once this resolves. */
@@ -101,10 +112,17 @@ export class Dictionaries {
       // How it ended matters only to the call that imports.
       await this.#running.ended.catch(() => {});
     }
-    const imported = this.#dictionaries.get(id);
-    if (!imported) return;
+    if (this.#dictionaries.has(id)) await this.remove({ id });
+  }
+
+  /**
+   * Removes the dictionary with this id, if there is one. The file of the import
+   * that runs is none yet: only `cancel` takes it away.
+   */
+  async remove({ id }: DictionaryCalls["remove"]["args"]): Promise<void> {
+    if (this.#running?.id === id) return;
+    this.#dictionaries.get(id)?.close();
     this.#dictionaries.delete(id);
-    imported.close();
     this.#pool.remove(id);
   }
 
@@ -152,7 +170,11 @@ export class Dictionaries {
   }: DictionaryCalls["find"]["args"]): Promise<StoredArticle[]> {
     const found = this.#dictionaries.get(dictionary);
     if (!found) throw new Error(`There is no dictionary "${dictionary}".`);
-    return found.find(by, key);
+    try {
+      return found.find(by, key);
+    } catch (cause) {
+      throw lookupFailure(cause, this.#log);
+    }
   }
 
   /** Opens a complete dictionary for searching. */

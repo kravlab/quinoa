@@ -24,7 +24,6 @@
   const playing = $derived($playback?.paused === false);
   const popUp = $derived($playbackSession?.popUp);
   const openPanel = $derived(app.openPanel);
-  const dictionariesUnavailable = $derived(app.dictionaries.unavailable);
 
   const panel = new PanelVisibility();
   const subtitlesMenu = new SubtitlesMenuState();
@@ -103,7 +102,7 @@
       {#if $popUp}
         <TranslationPopUp
           popUp={$popUp}
-          dictionariesUnavailable={$dictionariesUnavailable}
+          dictionaries={app.dictionaries}
           commands={app.commands}
         />
       {/if}

@@ -8,6 +8,7 @@ import {
   type StarDictContents,
 } from "../testing/stardict-files.ts";
 import {
+  findIn,
   importStarDict,
   pickedFiles,
   type StartStore,
@@ -57,7 +58,7 @@ export function describeFinding(open: StartStore): void {
         { headword: "run", body: "go fast" },
       );
 
-      expect(await store.find("a", "primary", "mr")).toEqual([
+      expect(await findIn(store, "a", "primary", "mr")).toEqual([
         {
           headword: "Mr.",
           kind: "headword",
@@ -73,7 +74,7 @@ export function describeFinding(open: StartStore): void {
         { headword: "walk", body: "go" },
       );
 
-      expect(await store.find("a", "primary", "run")).toEqual([
+      expect(await findIn(store, "a", "primary", "run")).toEqual([
         {
           headword: "run",
           kind: "headword",
@@ -89,7 +90,7 @@ export function describeFinding(open: StartStore): void {
         { headword: "go", body: "move", synonyms: ["Went", "gone"] },
       );
 
-      const found = await store.find("a", "primary", "went");
+      const found = await findIn(store, "a", "primary", "went");
 
       expect(found).toEqual([
         {
@@ -99,25 +100,20 @@ export function describeFinding(open: StartStore): void {
           body: binary("move"),
         },
       ]);
-      expect(await store.find("a", "primary", "gone")).toEqual(found);
+      expect(await findIn(store, "a", "primary", "gone")).toEqual(found);
     });
 
-    /**
-     * The Headword and the kind of each article that `find` gives, sorted, since
-     * it gives them in no particular order.
-     */
+    /** The Headword and the kind of each article that `find` gives. */
     async function found(
       store: DictionaryStore,
       by: "primary" | "secondary",
       key: string,
     ): Promise<string[]> {
-      const articles = await store.find("a", by, key);
-      return articles
-        .map(({ headword, kind }) => `${headword}: ${kind}`)
-        .sort();
+      const articles = await findIn(store, "a", by, key);
+      return articles.map(({ headword, kind }) => `${headword}: ${kind}`);
     }
 
-    it("gives every article that has the key", async () => {
+    it("gives every article that has the key, in the order of the import", async () => {
       const store = await storeWith(
         { headword: "run", body: "go fast" },
         { headword: "walk", body: "go" },
@@ -126,9 +122,9 @@ export function describeFinding(open: StartStore): void {
       );
 
       expect(await found(store, "primary", "run")).toEqual([
+        "run: headword",
         "Run: headword",
         "jog: synonym",
-        "run: headword",
       ]);
     });
 
@@ -142,8 +138,8 @@ export function describeFinding(open: StartStore): void {
         "resume: headword",
       ]);
       expect(await found(store, "secondary", "resume")).toEqual([
-        "resume: headword",
         "résumé: headword",
+        "resume: headword",
       ]);
       expect(await found(store, "secondary", "résumé")).toEqual([]);
     });
@@ -176,8 +172,8 @@ export function describeFinding(open: StartStore): void {
     it("gives nothing for a key that no term has", async () => {
       const store = await storeWith({ headword: "run", body: "go fast" });
 
-      expect(await store.find("a", "primary", "ru")).toEqual([]);
-      expect(await store.find("a", "secondary", "Run")).toEqual([]);
+      expect(await findIn(store, "a", "primary", "ru")).toEqual([]);
+      expect(await findIn(store, "a", "secondary", "Run")).toEqual([]);
     });
 
     it("searches only the dictionary it is asked for", async () => {
@@ -198,9 +194,32 @@ export function describeFinding(open: StartStore): void {
       await later.open();
 
       expect(await found(later, "primary", "ab")).toEqual(["ab: headword"]);
-      await expect(later.find("b", "primary", "ab")).rejects.toThrow(
+      await expect(findIn(later, "b", "primary", "ab")).rejects.toThrow(
         'There is no dictionary "b".',
       );
+    });
+
+    it("rejects with the reason of a signal that has fired (ARCH-23)", async () => {
+      const store = await storeWith({ headword: "run", body: "go fast" });
+      const controller = new AbortController();
+      const reason = { because: "cancelled" };
+      controller.abort(reason);
+
+      const ended = findIn(store, "a", "primary", "run", controller.signal);
+
+      await expect(ended).rejects.toBe(reason);
+    });
+
+    it("rejects with the reason when the signal fires meanwhile", async () => {
+      const store = await storeWith({ headword: "run", body: "go fast" });
+      const controller = new AbortController();
+      const reason = { because: "cancelled" };
+
+      const ended = findIn(store, "a", "primary", "run", controller.signal);
+      controller.abort(reason);
+
+      await expect(ended).rejects.toBe(reason);
+      expect(await found(store, "primary", "run")).toEqual(["run: headword"]);
     });
   });
 }

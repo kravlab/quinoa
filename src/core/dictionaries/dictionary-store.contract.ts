@@ -11,9 +11,12 @@ import type {
   StartStore,
 } from "./dictionary-store-harness.contract.ts";
 import { describeCancelling } from "./dictionary-store-cancel.contract.ts";
+import { describeCrashes } from "./dictionary-store-crash.contract.ts";
+import { describeDamage } from "./dictionary-store-damage.contract.ts";
 import { describeFailures } from "./dictionary-store-failure.contract.ts";
 import { describeFinding } from "./dictionary-store-find.contract.ts";
 import { describeImports } from "./dictionary-store-import.contract.ts";
+import { describeRemoving } from "./dictionary-store-remove.contract.ts";
 
 export type { DictionaryStoreHarness };
 
@@ -42,5 +45,8 @@ export function describeDictionaryStoreContract(
     describeFailures(open);
     describeCancelling(open);
     describeFinding(open);
+    describeDamage(open);
+    describeRemoving(open);
+    describeCrashes(start);
   });
 }

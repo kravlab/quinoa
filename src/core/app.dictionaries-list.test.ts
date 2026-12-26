@@ -1,18 +1,10 @@
 // The list of the imported dictionaries and their App settings entries, through
 // the app (DICT-25, STORE-2).
 import { describe, expect, it } from "vitest";
-import { APP_SETTINGS_KEY, type DictionaryEntry } from "./records.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
+import { storedEntries, storeEntries } from "./testing/dictionary-entries.ts";
 import { ID_1, ID_2, ID_3 } from "./testing/fake-id-generator.ts";
-import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
-
-/** The entries of the dictionaries in the stored App settings. */
-async function storedEntries({ storage }: AppHarness): Promise<unknown> {
-  const { appSettings, close } = await storage.open();
-  const record = await appSettings.find(APP_SETTINGS_KEY);
-  close();
-  return record?.content.dictionaries;
-}
+import { dictionaryNamed, IMPORTED } from "./testing/picked-dictionaries.ts";
 
 /**
  * A first visit that has imported the dictionary "Czech" under the first id; the
@@ -36,27 +28,12 @@ async function nextVisit({
   return harness;
 }
 
-/** Makes these the only entries of dictionaries in the stored App settings. */
-async function storeEntries(
-  { storage }: AppHarness,
-  dictionaries: readonly DictionaryEntry[],
-): Promise<void> {
-  const { appSettings, close } = await storage.open();
-  const record = await appSettings.find(APP_SETTINGS_KEY);
-  if (!record) throw new Error("There are no App settings yet.");
-  await appSettings.put({
-    ...record,
-    content: { ...record.content, dictionaries },
-  });
-  close();
-}
-
 describe("the list of dictionaries", () => {
   it("has the imported dictionaries at a later visit", async () => {
     const second = await nextVisit(await visitWithCzech());
 
     expect(second.dictionaries).toEqual([
-      { id: ID_1, name: "Czech", state: "imported" },
+      { id: ID_1, name: "Czech", ...IMPORTED },
     ]);
   });
 
@@ -78,10 +55,47 @@ describe("the list of dictionaries", () => {
     const second = await nextVisit(first);
 
     expect(second.dictionaries).toEqual([
-      { id: ID_3, name: "Three", state: "imported" },
-      { id: ID_2, name: "Two", state: "imported" },
-      { id: ID_1, name: "One", state: "imported" },
+      { id: ID_3, name: "Three", ...IMPORTED, enabled: false },
+      { id: ID_2, name: "Two", ...IMPORTED },
+      { id: ID_1, name: "One", ...IMPORTED },
     ]);
+  });
+
+  it("has nothing for an entry without its dictionary, as a removal cut short leaves one (DICT-32)", async () => {
+    const first = await visitWithCzech();
+    await first.dictionaryStore.remove(ID_1);
+    expect(await storedEntries(first)).toEqual([{ id: ID_1, enabled: true }]);
+
+    const second = await nextVisit(first);
+
+    expect(second.dictionaries).toEqual([]);
+    expect(second.logger.entries).toEqual([]);
+  });
+
+  it("has one whose file cannot be opened in its place, marked as damaged, which the log tells (DICT-20)", async () => {
+    const first = new AppHarness();
+    await settled();
+    await first.importDictionaries(
+      ...dictionaryNamed("one", "One"),
+      ...dictionaryNamed("two", "Two"),
+    );
+    await settled();
+    first.dictionaryStore.damage(ID_1);
+
+    const second = await nextVisit(first);
+
+    const damaged = {
+      code: "dict.damaged",
+      params: { dictionary: ID_1, name: null },
+    };
+    expect(second.dictionaries).toEqual([
+      { id: ID_1, name: null, state: "damaged", enabled: true, damaged },
+      { id: ID_2, name: "Two", ...IMPORTED },
+    ]);
+    expect(second.logger.entries).toMatchObject([
+      { ...damaged, level: "error", cause: { message: "A fake damage." } },
+    ]);
+    expect(second.notices).toEqual([]);
   });
 });
 
@@ -115,14 +129,14 @@ describe("the App settings entry of a dictionary", () => {
     const letGo = storage.holdOpen();
     const second = new AppHarness({ storage, dictionaryStore, idGenerator });
     await second.importDictionaries(...dictionaryNamed("en-cs", "English"));
-    const imported = { id: ID_3, name: "English", state: "imported" };
+    const imported = { id: ID_3, name: "English", ...IMPORTED };
     expect(second.dictionaries).toEqual([imported]);
 
     letGo();
     await settled();
 
     expect(second.dictionaries).toEqual([
-      { id: ID_1, name: "Czech", state: "imported" },
+      { id: ID_1, name: "Czech", ...IMPORTED },
       imported,
     ]);
     expect(await storedEntries(second)).toEqual([
@@ -140,7 +154,7 @@ describe("the App settings entry of a dictionary", () => {
     await harness.importDictionaries(...dictionaryNamed("cs-en", "Czech"));
 
     expect(harness.dictionaries).toEqual([
-      { id: ID_1, name: "Czech", state: "imported" },
+      { id: ID_1, name: "Czech", ...IMPORTED },
     ]);
     expect(harness.logger.entries).toEqual([
       {
@@ -159,7 +173,7 @@ describe("the App settings entry of a dictionary", () => {
     const second = await nextVisit(first);
 
     expect(second.dictionaries).toEqual([
-      { id: ID_1, name: "Czech", state: "imported" },
+      { id: ID_1, name: "Czech", ...IMPORTED },
     ]);
   });
 });

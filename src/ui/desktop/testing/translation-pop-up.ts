@@ -67,8 +67,7 @@ export const connected = (...sources: FakeTranslationSource[]) => ({
 /** An article under `headword`. */
 export const article = (headword: string, body: string): Article => ({
   headword,
-  contentType: "m",
-  body,
+  contents: [{ contentType: "m", body }],
 });
 
 /** `renderWithCues` with the dictionary "English": a long article for "panic". */
@@ -83,3 +82,21 @@ export function renderWithLongArticle(
 /** Clicks the middle of `text`, which is within a Cue of `track`. */
 export const clickText = (text: string, track: TrackNumber = 1) =>
   userEvent.click(page.getByRole("main"), at(middleOf(text, track)));
+
+/**
+ * The desktop UI with "panic" clicked and the dictionaries "English", "German" and
+ * "Czech", whose lookups wait; German will find something, the others nothing.
+ */
+export async function withHeldLookups() {
+  const [english, german, czech] = ["English", "German", "Czech"].map(
+    (name) => new FakeTranslationSource({ id: name, name }),
+  ) as [FakeTranslationSource, FakeTranslationSource, FakeTranslationSource];
+  german.setArticles("panic", [article("panic", "die Panik")]);
+  const all = [english, german, czech];
+  for (const each of all) each.holdLookups();
+  const type = new FakeTranslationSourceType(all);
+  await renderWithCues({}, { translationSourceTypes: [type] });
+  await clickText("panic");
+  await expect.element(tabPanel).toHaveAccessibleName("English");
+  return { type, english, german, czech };
+}

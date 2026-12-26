@@ -1,0 +1,235 @@
+// The imports of the files that the user picks: from the pick on until a dictionary
+// is in the store, or its row says why it is not (DICT-7, DICT-8, DICT-26).
+import { UNEXPECTED_ERROR } from "../codes.ts";
+import type { PickedFile } from "../file-access.ts";
+import type { IdGenerator } from "../id-generator.ts";
+import type { Notices } from "../notices.ts";
+import type { Observable } from "../observable.ts";
+import type { Reporter } from "../reporter.ts";
+import { createStoragePersistence } from "../storage-persistence.ts";
+import type { StorageQuota } from "../storage-quota.ts";
+import {
+  ImportFailure,
+  type ImportFailureReason,
+} from "./dictionary-importer.ts";
+import type { DictionaryList, ImportFailedReport } from "./dictionary-list.ts";
+import type { DictionaryStore, StoredDictionary } from "./dictionary-store.ts";
+import { createImportQueue, type Import } from "./import-queue.ts";
+import { lackOfSpace } from "./import-space.ts";
+import {
+  recognizeDictionaries,
+  type RecognizedDictionary,
+} from "./recognize-dictionaries.ts";
+
+/** Shows the file dialog and hands the files to `use`. */
+export type PickFiles = (
+  use: (files: readonly PickedFile[]) => void | Promise<void>,
+) => Promise<void>;
+
+/** What the commands may do about imports. */
+export interface ImportControls {
+  /** Lets the user pick files and imports the dictionaries among them. */
+  importPicked(): Promise<void>;
+  /**
+   * The same for the row of a failed import, which goes with its Notice once the
+   * pick has a dictionary, and for that of a damaged dictionary, which stays until
+   * an import has replaced it (DICT-31); does nothing for any other id.
+   */
+  pickAgain(id: string): Promise<void>;
+  /**
+   * Cancels the import with this id, queued or running, and takes away its row at
+   * once; does nothing for any other id. It is no error (DICT-7).
+   */
+  cancelImport(id: string): void;
+  /**
+   * Takes away the row of a failed import with its Notice; does nothing for any
+   * other id.
+   */
+  dismissFailed(id: string): void;
+}
+
+/** The imports as the owner of the list sees them. */
+export interface DictionaryImports {
+  readonly controls: ImportControls;
+  /** As `DictionariesView.storageNotPersisted` says. */
+  readonly storageNotPersisted: Observable<boolean>;
+  /** Ends every import, as there is no store for them; their rows stay. */
+  cancelAll(): void;
+}
+
+/** The imports into `store`, whose rows are in `list` until they have ended. */
+export function createDictionaryImports({
+  store,
+  hasStored,
+  isUnavailable,
+  list,
+  onImported,
+  pickFiles,
+  storageQuota,
+  idGenerator,
+  reporter,
+  notices,
+}: {
+  store: DictionaryStore;
+  /**
+   * Whether the store had a dictionary when it was opened, which the first import
+   * waits for; it never rejects.
+   */
+  hasStored: Promise<boolean>;
+  /** Whether nothing can be imported now (STORE-19). */
+  isUnavailable: () => boolean;
+  list: DictionaryList;
+  /**
+   * Told of every dictionary that the store has got; its row is still importing.
+   * `insteadOf` is the id of the row whose files were picked again, when the pick
+   * had this dictionary only.
+   */
+  onImported: (dictionary: StoredDictionary, insteadOf?: string) => void;
+  pickFiles: PickFiles;
+  storageQuota: StorageQuota;
+  idGenerator: IdGenerator;
+  reporter: Reporter;
+  /** Where the Notices of `reporter` are, to close them. */
+  notices: Notices;
+}): DictionaryImports {
+  const { update, remove } = list;
+  const persistence = createStoragePersistence({
+    storageQuota,
+    reporter,
+    notices,
+  });
+
+  /** Shows and reports that a dictionary was not imported (DICT-8). */
+  const fail = (
+    { id, name: baseName }: Import,
+    reason: ImportFailureReason,
+    cause?: ImportFailure,
+  ) => {
+    // The user knows the dictionary by its own name, if it was read (ERR-16).
+    const name = cause?.dictionaryName ?? baseName;
+    const failure: ImportFailedReport = {
+      code: "dict.import-failed",
+      params: { dictionary: id, name, reason },
+    };
+    update({ id, name, state: "failed", failure });
+    reporter.report(failure, cause);
+  };
+
+  /** Whether there is a row of a failed import with this id. */
+  const hasFailed = (id: string) =>
+    list.get().some((row) => row.id === id && row.state === "failed");
+  /** Takes away such a row, and the Notice about it (ERR-6). */
+  const dismissFailed = (id: string) => {
+    if (!hasFailed(id)) return;
+    remove(id);
+    notices.closeAll("dict.import-failed", { dictionary: id });
+  };
+
+  /**
+   * Whether the store has had a dictionary. The list cannot tell, as it waits for
+   * the App settings too.
+   */
+  let anyStored = false;
+  /** For which row the only dictionary of a pick was picked, by its id. */
+  const pickedAgain = new Map<string, string>();
+  const queue = createImportQueue({
+    store,
+    opened: hasStored.then((stored) => {
+      anyStored = stored;
+    }),
+    // Only the first dictionary is a reason to ask (STORE-17).
+    beforePick: async () => {
+      if (!anyStored) await persistence.askBeforeImport();
+    },
+    events: {
+      progress({ id, name }, progress) {
+        update({ id, name, state: "importing", progress });
+      },
+      imported(_, dictionary) {
+        anyStored = true;
+        onImported(dictionary, pickedAgain.get(dictionary.id));
+      },
+      failed(one, cause) {
+        if (cause instanceof ImportFailure) {
+          fail(one, cause.reason, cause);
+          return;
+        }
+        // A bug, about which the row could tell the user nothing (ERR-14).
+        remove(one.id);
+        reporter.report(UNEXPECTED_ERROR, cause);
+      },
+    },
+  });
+
+  /** Gives every dictionary of a pick its row and begins to import them. */
+  const start = (
+    dictionaries: readonly RecognizedDictionary[],
+    again?: string,
+  ) => {
+    const imports = dictionaries.map((found) => ({
+      ...found,
+      id: idGenerator.newId(),
+    }));
+    const [first, ...more] = imports;
+    if (again && first && more.length === 0) {
+      // An import that failed was picked for another row itself, perhaps.
+      pickedAgain.set(first.id, pickedAgain.get(again) ?? again);
+    }
+    list.set([
+      ...list.get(),
+      ...imports.map(
+        ({ id, name }) =>
+          ({ id, name, state: "importing", progress: 0 }) as const,
+      ),
+    ]);
+    queue.add(imports.filter(({ complete }) => complete));
+    for (const one of imports) if (!one.complete) fail(one, "incomplete");
+  };
+
+  /**
+   * Imports the dictionaries among the files of a pick. `again` is the id of the
+   * row that they were picked for, if any: it goes now when its import failed.
+   */
+  const accept = async (files: readonly PickedFile[], again?: string) => {
+    // It may have become so while the dialog was open.
+    if (isUnavailable()) return;
+    const { dictionaries, others } = recognizeDictionaries(files);
+    if (others.length > 0) {
+      const names = others.map(({ name }) => name);
+      reporter.report({ code: "open.files-ignored", params: { names } });
+    }
+    if (dictionaries.length === 0) return;
+    const lack = lackOfSpace(dictionaries, await storageQuota.estimate());
+    // It may have become so while the browser answered.
+    if (isUnavailable()) return;
+    if (lack) {
+      reporter.report(lack);
+      return;
+    }
+    if (again) dismissFailed(again);
+    start(dictionaries, again);
+  };
+
+  return {
+    controls: {
+      // No await before the dialog: a browser shows it only during a user gesture.
+      async importPicked() {
+        if (!isUnavailable()) await pickFiles((files) => accept(files));
+      },
+      async pickAgain(id) {
+        const isDamaged = list
+          .get()
+          .some((row) => row.id === id && "damaged" in row && row.damaged);
+        if (hasFailed(id) || isDamaged) {
+          await pickFiles((files) => accept(files, id));
+        }
+      },
+      cancelImport(id) {
+        if (queue.cancel(id)) remove(id);
+      },
+      dismissFailed,
+    },
+    storageNotPersisted: persistence.refused,
+    cancelAll: queue.cancelAll,
+  };
+}

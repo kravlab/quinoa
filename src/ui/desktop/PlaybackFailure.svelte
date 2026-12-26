@@ -4,7 +4,7 @@ as the Playback session has the failure (PLAY-19, ERR-4). It is an alert, since
 no Notice tells it.
 -->
 <script lang="ts">
-  import { actionsOf } from "../../core/codes.ts";
+  import { actionsOf } from "../../core/code-actions.ts";
   import type { Commands } from "../../core/commands.ts";
   import type { PlaybackSession } from "../../core/player.ts";
   import { t } from "../shared/messages.ts";

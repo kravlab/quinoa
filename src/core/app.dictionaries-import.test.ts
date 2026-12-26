@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { ID_1, ID_2 } from "./testing/fake-id-generator.ts";
-import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
+import { dictionaryNamed, IMPORTED } from "./testing/picked-dictionaries.ts";
 import { namedFile } from "./testing/video-file.ts";
 
 describe("dict.import", () => {
@@ -14,7 +14,7 @@ describe("dict.import", () => {
     await harness.importDictionaries(...dictionaryNamed("cs-en", "Czech"));
 
     expect(harness.dictionaries).toEqual([
-      { id: ID_1, name: "Czech", state: "imported" },
+      { id: ID_1, name: "Czech", ...IMPORTED },
     ]);
     expect(harness.notices).toEqual([]);
     expect(harness.logger.entries).toEqual([]);
@@ -38,15 +38,15 @@ describe("dict.import", () => {
     const letSecondGo = harness.dictionaryStore.holdImports(0.5);
     await settled();
     expect(harness.dictionaries).toEqual([
-      { id: ID_1, name: "Czech", state: "imported" },
+      { id: ID_1, name: "Czech", ...IMPORTED },
       { id: ID_2, name: "en-cs", state: "importing", progress: 0.5 },
     ]);
 
     letSecondGo();
     await settled();
     expect(harness.dictionaries).toEqual([
-      { id: ID_1, name: "Czech", state: "imported" },
-      { id: ID_2, name: "English", state: "imported" },
+      { id: ID_1, name: "Czech", ...IMPORTED },
+      { id: ID_2, name: "English", ...IMPORTED },
     ]);
   });
 
@@ -67,7 +67,7 @@ describe("dict.import", () => {
       },
     ]);
     expect(harness.dictionaries).toEqual([
-      { id: ID_1, name: "Czech", state: "imported" },
+      { id: ID_1, name: "Czech", ...IMPORTED },
     ]);
   });
 
@@ -108,7 +108,7 @@ describe("dict.import", () => {
     choose(dictionaryNamed("cs-en", "Czech"));
     await settled();
     expect(harness.dictionaries).toEqual([
-      { id: ID_1, name: "Czech", state: "imported" },
+      { id: ID_1, name: "Czech", ...IMPORTED },
     ]);
     expect(harness.notices).toEqual([]);
   });
@@ -128,8 +128,8 @@ describe("dict.import", () => {
     letGo();
     await settled();
     expect(harness.dictionaries).toEqual([
-      { id: ID_1, name: "Czech", state: "imported" },
-      { id: ID_2, name: "English", state: "imported" },
+      { id: ID_1, name: "Czech", ...IMPORTED },
+      { id: ID_2, name: "English", ...IMPORTED },
     ]);
   });
 });

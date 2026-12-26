@@ -8,11 +8,34 @@ export interface StoredDictionary {
   readonly id: string;
   /** The name the dictionary gives itself. */
   readonly name: string;
+  /** The `format` of the DictionaryImporter that imported it. */
+  readonly format: string;
+  /** What that importer kept of it besides, by the keys of the format. */
+  readonly metadata: Readonly<Record<string, string>>;
   /**
    * The version of the rules that made its keys: another one than that of the app
    * means that it has to be imported again (DICT-13).
    */
   readonly keyNormalizerVersion: number;
+}
+
+/** An imported dictionary whose file cannot be opened (DICT-20). */
+export interface DamagedDictionary {
+  /** The id its import was given. */
+  readonly id: string;
+  /** What went wrong, for the log. */
+  readonly cause: Error;
+}
+
+/** What a store holds when it is opened, each in no order that matters. */
+export interface StoredDictionaries {
+  /** Every dictionary that was imported in full and can be searched. */
+  readonly dictionaries: readonly StoredDictionary[];
+  /**
+   * Those that cannot. One of them may be the rest of an import that never ended,
+   * when its file does not tell.
+   */
+  readonly damaged: readonly DamagedDictionary[];
 }
 
 /** One dictionary to import. */
@@ -55,34 +78,80 @@ export interface StoredArticle {
   readonly body: Uint8Array;
 }
 
-/** Imports dictionaries, keeps them for later visits and searches them. */
+/**
+ * Why a dictionary could not be searched: its file is damaged (DICT-20), it cannot
+ * be read although nothing says that it is damaged, or what searches it has
+ * crashed.
+ */
+export type LookupFailureReason = "damaged" | "unreadable" | "crashed";
+
+/** An expected failure of a search (DICT-20), or of any call by a crash. */
+export class LookupFailure extends Error {
+  readonly reason: LookupFailureReason;
+
+  /** `detail` and `options.cause` only reach the log. */
+  constructor(
+    reason: LookupFailureReason,
+    detail: string,
+    options?: ErrorOptions,
+  ) {
+    super(`The dictionary was not searched (${reason}): ${detail}`, options);
+    this.name = "LookupFailure";
+    this.reason = reason;
+  }
+}
+
+/**
+ * Imports dictionaries, keeps them for later visits and searches them.
+ *
+ * What does the work can crash at any time. Every call that waits then, and every
+ * later one but `open`, rejects with a LookupFailure "crashed", whose cause tells
+ * why, until `open` has succeeded again. Only a signal that has fired goes before.
+ */
 export interface DictionaryStore {
   /**
-   * Gives every dictionary that was imported in full, in no order that matters.
-   * To be called once, before anything else. When it rejects, no dictionary is
-   * available in this visit, and nothing was taken away: a later visit may find
-   * all of them (STORE-19).
+   * Gives what earlier visits have imported.
+   * To be called before anything else, and again only after a call has rejected as
+   * "crashed" or `open` itself has rejected: it may take some seconds then until
+   * the storage is free. What the crash left of an import is gone afterwards.
+   * When it rejects, no dictionary is available, and nothing was taken away: a
+   * later call or visit may find all of them (STORE-19).
    */
-  open(): Promise<readonly StoredDictionary[]>;
+  open(): Promise<StoredDictionaries>;
   /**
    * Imports one dictionary in full or not at all (DICT-8). To be called when no
    * other import runs; `find` may be called at any time.
    *
    * Rejects with ImportFailure when the files or the storage are the reason, with
-   * `signal.reason` once the signal has fired, whatever else went wrong, and with
-   * another error only for a bug. Nothing is left of the import then, also when
-   * the signal fires after the last progress, as long as the promise has not
-   * settled.
+   * `signal.reason` once the signal has fired, whatever else went wrong, with
+   * LookupFailure "crashed" after a crash, and with another error only for a bug.
+   * Nothing is left of the import then, after a crash as soon as `open` has
+   * succeeded, also when the signal fires after the last progress, as long as the
+   * promise has not settled.
    */
   import(job: ImportJob, options: ImportOptions): Promise<StoredDictionary>;
   /**
    * The articles that have a term whose primary or secondary key (DICT-11) is
-   * `key`, each once, in no particular order. None when nothing has the key.
-   * Rejects for an id that is no imported dictionary.
+   * `key`, each once, in the order in which they were imported. None when nothing
+   * has the key.
+   * Rejects with `signal.reason` when the signal fires or has fired (ARCH-23), with
+   * LookupFailure when the dictionary cannot be read (DICT-20) or after a crash,
+   * and with another error only for a bug, as for an id that `open` and `import`
+   * have not given as a dictionary.
    */
   find(
     dictionary: string,
     by: "primary" | "secondary",
     key: string,
+    signal: AbortSignal,
   ): Promise<readonly StoredArticle[]>;
+  /**
+   * Removes a dictionary, also a damaged one, and resolves when nothing is left
+   * of it; an unknown id is fine. To be called at any time after `open`, also
+   * while an import runs, which only its own signal can end: for its id nothing is
+   * done.
+   * Rejects with LookupFailure "crashed" after a crash, and with another error when
+   * the storage does not let go of it.
+   */
+  remove(id: string): Promise<void>;
 }

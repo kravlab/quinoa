@@ -176,6 +176,23 @@ describe("reportText", () => {
     },
   );
 
+  it("says in the Tab of a dictionary that it could not be read (POP-13)", () => {
+    const params = { dictionary: "id-1" };
+    expect(reportText({ code: "dict.not-readable", params })).toBe(
+      "Dictionary could not be read",
+    );
+  });
+
+  it.each(["Czech", null])(
+    "says on the row of a dictionary that it is damaged, also without its name: %s (DICT-20)",
+    (name) => {
+      const params = { dictionary: "id-1", name };
+      expect(reportText({ code: "dict.damaged", params })).toBe(
+        "Damaged, import again",
+      );
+    },
+  );
+
   it("says that there are no dictionaries and what may help (STORE-19)", () => {
     expect(reportText({ code: "dict.unavailable", params: {} })).toBe(
       "Dictionaries are unavailable: their storage cannot be opened. Close other Quinoa windows, then reload the page.",
