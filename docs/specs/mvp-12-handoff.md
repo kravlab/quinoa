@@ -114,6 +114,25 @@ Left out, as no input of theirs changed: Vitest `core`, `platform-pool`, `platfo
 tests, with them the coverage thresholds, which only `src/core` has; `gate:hunspell-tests`. The type checks of `core` and
 the Worker ran as well, without need, and are clean.
 
+## The first CI run
+
+The run for `4b9840e` failed in `gate:test` with 2 of 3420 tests, so CI ran neither the build nor Playwright.
+
+- **`src/ui/mobile/layout.test.ts`, the buttons on 360x740 took 3 rows, not 2.** Root cause: the width of a text button
+  follows the font of the system. With DejaVu Sans, the second row needs 356 px of the 352 px there are; with the other
+  fonts tried, about 340 px. Fixed in `ControlPanel.svelte`: "Subtitles" and "Open" have less room beside their text.
+  The test failed with DejaVu Sans before the fix and passes after it. It uses the font of the machine, so only a
+  machine with a wide one guards this.
+- **`src/ui/shared/SubtitleLayer.words.test.ts`, a Word under the pointer had no highlight. Cause not found.** It did
+  not come back in about 75 local runs of the test, among them 3 runs of the CI command under extra load. An unproven
+  guess: `(hover: hover)` was false, left so by the touch emulation of another test. Attempts to provoke that in a
+  separate page failed. The test now checks this condition first, so a repeat tells whether the guess is right.
+
+Checked after the fix: the tests of `src/ui/mobile` with three fonts (206 of 206 each), the seven tests of
+`SubtitleLayer.words.test.ts`, Prettier, ESLint, the type check of the app, the build, and Playwright for mobile (107
+passed, 13 skipped). Left out: the desktop project of Playwright, as only `ControlPanel.svelte` of the mobile UI and one
+test changed.
+
 ## Suggested skills for the next session
 
 `code-review`, `review-feedback`, `code-quality`, `debugging`, `tdd`, `svelte-core-bestpractices`, `gestures`,

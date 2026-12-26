@@ -114,4 +114,11 @@ hardware keys of the device have the volume (PLAY-8).
     /* Nearer to the edges than the slider: the buttons have a padding. */
     margin-inline: -0.5rem;
   }
+
+  /* The buttons with a text, "Subtitles" and "Open": less room beside it, so
+     that the two rows hold with a wide font of the system too. */
+  .buttons > :global(button:not([aria-label])),
+  .buttons :global([aria-haspopup="dialog"]) {
+    padding-inline: 0.625rem;
+  }
 </style>

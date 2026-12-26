@@ -119,6 +119,8 @@ describe("the highlight of a Word", () => {
 
   it("is on the whole Word under the pointer too, with no tooltip (POP-15)", async () => {
     await renderLayer(["So <i>un</i><b>believ</b>able, so"]);
+    // The browser has a mouse, not a touch screen that another test left on.
+    expect(matchMedia("(hover: hover)").matches).toBe(true);
     /** Hovers a point of the layer: the text is no element of its own. */
     const hover = (text: string) =>
       userEvent.hover(layer(), at(middleOf(text)));
