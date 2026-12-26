@@ -171,3 +171,10 @@ Left out: the Svelte autofixer, which would have been fetched from the network (
 
 `code-review`, `review-feedback`, `code-quality`, `debugging`, `tdd`, `svelte-core-bestpractices`,
 `playwright-best-practices`, `vitest`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `db475d7`
+- Reviewed commit: `ed09e52`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `0308407`
