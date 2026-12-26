@@ -16,10 +16,11 @@ export interface DictionaryImport {
   readonly format: DictionaryFormat;
   readonly files: readonly PickedFile[];
   /**
-   * What the importer gets; the writer itself follows how far it has read, and
-   * keeps the name it tells.
+   * What the importer and the form source get; the writer itself follows how far
+   * they have read, and keeps the name that the importer tells.
    */
-  readonly tools: Omit<ImportTools, "onRead" | "onName">;
+  readonly tools: Omit<ImportTools, "onRead" | "onName"> &
+    Pick<FormTools, "pause">;
   /** A new file, which the writer commits or discards. */
   readonly target: DictionaryFile;
   /** Without it the dictionary gets no generated forms. */
@@ -95,7 +96,7 @@ async function fill(
   // The importer looks at the signal only before it reads on.
   tools.signal.throwIfAborted();
   const failure = forms
-    ? await addForms(forms, target, { signal: tools.signal, onRead })
+    ? await addForms(forms, target, { ...tools, onRead })
     : null;
   onProgress(1);
   return failure;

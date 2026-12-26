@@ -1,5 +1,6 @@
 // The TextDecoding of the app: the TextDecoder of the browser (ARCH-15).
 import type { TextDecoding } from "../core/text-decoding.ts";
+import { textDecoderOf } from "./worker/text-decoder.ts";
 
 /** Knows every encoding that the browser does. */
 export function createTextDecoding(): TextDecoding {
@@ -16,14 +17,6 @@ export function createTextDecoding(): TextDecoding {
         throw cause;
       }
     },
-    nameOf(label) {
-      try {
-        return new TextDecoder(label).encoding;
-      } catch (cause) {
-        // What TextDecoder throws for a label it does not take.
-        if (cause instanceof RangeError) return null;
-        throw cause;
-      }
-    },
+    nameOf: (label) => textDecoderOf(label)?.encoding ?? null,
   };
 }

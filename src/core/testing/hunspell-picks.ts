@@ -15,6 +15,17 @@ export const dictionaryWithHeadword = (
   });
 
 /**
+ * A .dic of these entries, whose first line says `count`: by default how many
+ * there are.
+ */
+export const dicFile = (
+  name: string,
+  entries: readonly string[],
+  count = entries.length,
+): FakePickedFile =>
+  new FakePickedFile(name, binary([count, ...entries, ""].join("\n")));
+
+/**
  * A Hunspell pair of which only the .aff is damaged: there is no encoding that
  * it names. The .dic has a word, because an empty one counts as damaged too.
  */

@@ -12,6 +12,7 @@ import {
 import { FakeDictionaryFile } from "./fake-dictionary-file.ts";
 import { FakePickedFile } from "./fake-picked-file.ts";
 import { fakeDecoderFor } from "./fake-text-decoding.ts";
+import { dicFile } from "./hunspell-picks.ts";
 import { importTools } from "./import-tools.ts";
 import { binary } from "./stardict-files.ts";
 
@@ -70,17 +71,14 @@ export function startWithForms({
   articles,
   aff = "SFX S Y 1\nSFX S 0 s .\n",
   entries,
-  count = entries.length,
+  count,
   isFull,
   change,
 }: FormsSetup) {
   const target = new FakeDictionaryFile(isFull);
   const pair = {
     aff: new FakePickedFile("en.aff", binary(aff)),
-    dic: new FakePickedFile(
-      "en.dic",
-      binary([count, ...entries, ""].join("\n")),
-    ),
+    dic: dicFile("en.dic", entries, count),
   };
   const told: number[] = [];
   const ended = importDictionary({

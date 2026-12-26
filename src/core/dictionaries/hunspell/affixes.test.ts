@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { hunspellFiles } from "../../testing/hunspell-files.ts";
 
-const { open, formsOf } = hunspellFiles({
+const { open, formsIn, formsOf } = hunspellFiles({
   encode: (text) => new TextEncoder().encode(text),
   decoder: (label) => new TextDecoder(label),
 });
@@ -105,6 +105,31 @@ SFX N 0 ing .
     expect(await formsOf(aff, "friend/B")).toEqual(["befriend", "befriended"]);
   });
 
+  it("have a prefix that takes the word only with the suffix it allows", async () => {
+    const aff = `
+PFX P Y 2
+PFX P 0 re/S abc
+PFX P 0 un/S .
+SFX S Y 1
+SFX S 0 c .
+`;
+
+    expect(await formsOf(aff, "ab/P")).toEqual(["reabc", "unab", "unabc"]);
+  });
+
+  it("have a suffix that takes the word only with the prefix it allows, with COMPLEXPREFIXES", async () => {
+    const aff = `
+COMPLEXPREFIXES
+SFX S Y 2
+SFX S 0 er/P cab
+SFX S 0 ed/P .
+PFX P Y 1
+PFX P 0 c .
+`;
+
+    expect(await formsOf(aff, "ab/S")).toEqual(["caber", "abed", "cabed"]);
+  });
+
   it("have two prefixes and one suffix with COMPLEXPREFIXES", async () => {
     const aff = `
 PFX B Y 1
@@ -145,7 +170,7 @@ PFX B e i   .
     expect(await formsOf(aff, "plum/AB")).toEqual([]);
   });
 
-  it("are distinct and never the word itself", async () => {
+  it("are never the word itself, and come again from another rule", async () => {
     const aff = `
 SFX A Y 2
 SFX A 0 s .
@@ -155,7 +180,7 @@ SFX S 0 s .
 SFX S 0 z .
 `;
 
-    expect(await formsOf(aff, "mint/ASQ")).toEqual(["mints", "mintz"]);
+    expect(await formsOf(aff, "mint/ASQ")).toEqual(["mints", "mints", "mintz"]);
   });
 
   it("are made only as far as they are asked for", () => {
@@ -163,7 +188,7 @@ SFX S 0 z .
     const rules = Array.from({ length: 5_000 }, (_, n) => `SFX A 0 ${n}-/A .`);
     const affixes = open(["SFX A Y 5000", ...rules].join("\n"));
 
-    const [first, second, third] = affixes.formsOf({
+    const [first, second, third] = formsIn(affixes, {
       word: "x",
       flags: ["A"],
     });

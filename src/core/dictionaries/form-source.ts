@@ -7,8 +7,14 @@ import type { ImportTools } from "./dictionary-importer.ts";
 /** What a form source sees of the dictionary it adds forms to. */
 export type FormTarget = Pick<DictionaryFile, "articlesOf" | "addTerm">;
 
-/** What a form source needs to read its files. */
-export type FormTools = Pick<ImportTools, "signal" | "onRead">;
+/** What a form source needs from outside. */
+export interface FormTools extends Pick<ImportTools, "signal" | "onRead"> {
+  /**
+   * Resolves once others had a turn on this thread: a search, or the cancellation
+   * that fires the signal. To be awaited between two stretches of long work.
+   */
+  pause(): Promise<void>;
+}
 
 /** Where the inflected forms of one dictionary come from. */
 export interface FormSource {

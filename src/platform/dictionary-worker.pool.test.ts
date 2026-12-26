@@ -193,6 +193,50 @@ describe("the Worker of WorkerDictionaryStore", () => {
     },
   );
 
+  it("answers a search and a cancellation while it expands a hostile entry", async () => {
+    const harness = usePool();
+    const store = await harness.visit();
+    await store.open();
+    const files = await pickedFiles(harness);
+    await importStarDict(store, "a", files);
+    // Billions of forms that all are the word itself, for the one Headword "ab".
+    const rules = "SFX A 0 0/A .\n".repeat(50_000);
+    const encoder = new TextEncoder();
+    const aff = encoder.encode(`SFX A Y 50000\n${rules}`);
+    // Too long for one read, so that a progress is told between its reads.
+    const dic = encoder.encode(`8000\nab/A\n${"none\n".repeat(8000)}`);
+    const hunspell = {
+      aff: harness.pickedFile("en.aff", aff),
+      dic: harness.pickedFile("en.dic", dic),
+    };
+    const beforeDic = [...files, hunspell.aff].reduce(
+      (sum, { size }) => sum + size,
+      0,
+    );
+    const controller = new AbortController();
+    const reason = { because: "cancelled" };
+
+    let ended!: Promise<unknown>;
+    // Told after the first read of the .dic, right before the entry is expanded.
+    await new Promise<void>((resolve) => {
+      ended = store.import(
+        { id: "b", format: "stardict", files, hunspell },
+        {
+          signal: controller.signal,
+          onProgress(share) {
+            if (share > beforeDic / (beforeDic + dic.length)) resolve();
+          },
+        },
+      );
+    });
+    const found = await findIn(store, "a", "primary", "ab");
+    controller.abort(reason);
+
+    expect(found).toHaveLength(1);
+    await expect(ended).rejects.toBe(reason);
+    expectNothingUncaught(harness);
+  });
+
   it("imports packed files, and finds what is in them", async () => {
     const harness = usePool();
     const store = await harness.visit();

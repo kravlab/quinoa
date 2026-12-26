@@ -14,7 +14,10 @@ export interface RecognizedDictionary extends DictionaryFiles {
 export interface RecognizedPick {
   /** Those of one format in the order of the pick. */
   readonly dictionaries: readonly RecognizedDictionary[];
-  /** What makes the forms of all of them; null when they get none (DICT-30). */
+  /**
+   * What makes the forms of all of them; null when they get none, and when none
+   * of them is complete (DICT-30).
+   */
   readonly hunspell: HunspellPair | null;
   /**
    * The files that neither a format nor the Hunspell pair uses, in the order of
@@ -39,8 +42,9 @@ export function recognizeDictionaries(
     );
     others = recognized.others;
   }
-  // Without a dictionary there is nothing that a pair could make forms of.
-  if (dictionaries.length === 0) {
+  // Without a complete dictionary nothing is imported, so there is nothing that a
+  // pair could make forms of.
+  if (!dictionaries.some(({ complete }) => complete)) {
     return { dictionaries, hunspell: null, others };
   }
   const { pair, others: unused } = recognizeHunspellPair(others);

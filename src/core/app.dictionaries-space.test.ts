@@ -124,6 +124,20 @@ describe("a pick without enough free space", () => {
 });
 
 describe("a pick with exactly the free space it needs", () => {
+  it("does not count the pair when its only dictionary is incomplete (DICT-28)", async () => {
+    const harness = new AppHarness();
+    await settled();
+    // 2 files of 100 are 200 bytes, of which 4 times are needed.
+    harness.storageQuota.setSpace({ usage: 0, quota: 800 });
+
+    await harness.importDictionaries(
+      ...filesOf("one", 100).slice(1),
+      ...pairOf("en", 100),
+    );
+
+    expect(harness.dictionaries).toMatchObject([{ state: "failed" }]);
+  });
+
   it("is imported (DICT-28)", async () => {
     const harness = new AppHarness();
     await settled();

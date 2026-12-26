@@ -47,11 +47,16 @@ export function hunspellFiles({ encode, decoder }: TextCoding) {
     for (const chunk of dic) yield bytesOf(chunk);
   }
 
+  /** The forms among the steps of an entry, each made only when it is asked for. */
+  function* formsIn(affixes: Affixes, entry: HunspellEntry): Generator<string> {
+    for (const form of affixes.stepsOf(entry)) if (form !== null) yield form;
+  }
+
   /** The forms of the only entry of a .dic, which is this line. */
   async function formsOf(aff: string, line: string): Promise<string[]> {
     const [entry] = await entriesOf(aff, `1\n${line}\n`);
-    return [...open(aff).formsOf(entry!)];
+    return [...formsIn(open(aff), entry!)];
   }
 
-  return { open, entriesOf, formsOf };
+  return { open, entriesOf, formsIn, formsOf };
 }

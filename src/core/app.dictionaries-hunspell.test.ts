@@ -6,7 +6,7 @@ import { read } from "./observable.ts";
 import { settled, type AppHarness } from "./testing/app-harness.ts";
 import { clickWord, tabsOf, withWords } from "./testing/clicked-word.ts";
 import { FakePickedFile } from "./testing/fake-picked-file.ts";
-import { dictionaryWithHeadword } from "./testing/hunspell-picks.ts";
+import { dicFile, dictionaryWithHeadword } from "./testing/hunspell-picks.ts";
 import { pickAgain } from "./testing/managed-dictionaries.ts";
 import { IMPORTED } from "./testing/picked-dictionaries.ts";
 import { binary } from "./testing/stardict-files.ts";
@@ -16,13 +16,12 @@ import { namedFile } from "./testing/video-file.ts";
 const panDictionary = (bookname: string): PickedFile[] =>
   dictionaryWithHeadword("pan", bookname);
 
-/** An .aff whose flag S gives a word the form with `suffix` at its end. */
+/**
+ * An .aff whose flag S gives a word the form with `suffix` at its end: with the
+ * default, "pan/S" in a .dic makes "panic" a form of "pan".
+ */
 const affFile = (name: string, suffix = "ic") =>
   new FakePickedFile(name, binary(`SFX S Y 1\nSFX S 0 ${suffix} .\n`));
-
-/** A .dic of these entries; "pan/S" makes "panic" a form of "pan". */
-const dicFile = (name: string, ...entries: string[]) =>
-  new FakePickedFile(name, binary([entries.length, ...entries, ""].join("\n")));
 
 /** The warning that files of these names were left out of a pick. */
 const ignored = (...names: string[]) => ({
@@ -53,7 +52,7 @@ describe("a pick with a Hunspell pair", () => {
     await harness.importDictionaries(
       ...panDictionary("Czech"),
       affFile("en.aff"),
-      dicFile("en.dic", "pan/S"),
+      dicFile("en.dic", ["pan/S"]),
     );
     await settled();
 
@@ -68,7 +67,7 @@ describe("a pick with a Hunspell pair", () => {
       ...panDictionary("Czech"),
       affFile("en.aff"),
       ...panDictionary("English"),
-      dicFile("en.dic", "pan/S"),
+      dicFile("en.dic", ["pan/S"]),
     );
     await settled();
 
@@ -81,7 +80,7 @@ describe("a pick with a Hunspell pair", () => {
     await harness.importDictionaries(
       ...panDictionary("Czech"),
       affFile("En.AFF"),
-      dicFile("eN.Dic", "pan/S"),
+      dicFile("eN.Dic", ["pan/S"]),
     );
     await settled();
 
@@ -94,9 +93,9 @@ describe("a pick with a Hunspell pair", () => {
 
     await harness.importDictionaries(
       ...panDictionary("Czech"),
-      dicFile("de.dic"),
+      dicFile("de.dic", []),
       affFile("en.aff"),
-      dicFile("en.dic", "pan/S"),
+      dicFile("en.dic", ["pan/S"]),
     );
     await settled();
 
@@ -108,12 +107,12 @@ describe("a pick with a Hunspell pair", () => {
     const harness = await withWords();
 
     await harness.importDictionaries(
-      dicFile("fr.dic"),
+      dicFile("fr.dic", []),
       namedFile("film.mp4"),
       affFile("en.aff"),
       ...panDictionary("Czech"),
       namedFile("notes.txt"),
-      dicFile("en.dic", "pan/S"),
+      dicFile("en.dic", ["pan/S"]),
       affFile("de.aff"),
     );
 
@@ -129,7 +128,7 @@ describe("a pick with a Hunspell pair", () => {
       pick: [
         affFile("EN.aff", "ed"),
         affFile("en.aff"),
-        dicFile("en.dic", "pan/S"),
+        dicFile("en.dic", ["pan/S"]),
       ],
       left: "EN.aff",
     },
@@ -138,18 +137,26 @@ describe("a pick with a Hunspell pair", () => {
       pick: [
         affFile("eN.aff", "ed"),
         affFile("En.aff"),
-        dicFile("en.dic", "pan/S"),
+        dicFile("en.dic", ["pan/S"]),
       ],
       left: "eN.aff",
     },
     {
       title: "the .dic equal in case wins",
-      pick: [affFile("en.aff"), dicFile("EN.dic"), dicFile("en.dic", "pan/S")],
+      pick: [
+        affFile("en.aff"),
+        dicFile("EN.dic", []),
+        dicFile("en.dic", ["pan/S"]),
+      ],
       left: "EN.dic",
     },
     {
       title: "of .dic files that differ in case the first by code points wins",
-      pick: [affFile("en.aff"), dicFile("eN.dic"), dicFile("En.dic", "pan/S")],
+      pick: [
+        affFile("en.aff"),
+        dicFile("eN.dic", []),
+        dicFile("En.dic", ["pan/S"]),
+      ],
       left: "eN.dic",
     },
   ])("pairs by OPEN-15: $title", async ({ pick, left }) => {
@@ -174,7 +181,7 @@ describe("dict.pick-again with a Hunspell pair", () => {
     await pickAgain(harness, failed!.id, [
       ...panDictionary("Czech"),
       affFile("en.aff"),
-      dicFile("en.dic", "pan/S"),
+      dicFile("en.dic", ["pan/S"]),
     ]);
     await settled();
 
@@ -189,9 +196,9 @@ describe("a pick without exactly one Hunspell pair", () => {
       title: "several pairs",
       pick: [
         affFile("en.aff"),
-        dicFile("en.dic", "pan/S"),
+        dicFile("en.dic", ["pan/S"]),
         affFile("de.aff"),
-        dicFile("de.dic", "pan/S"),
+        dicFile("de.dic", ["pan/S"]),
       ],
     },
     {
@@ -199,15 +206,15 @@ describe("a pick without exactly one Hunspell pair", () => {
       pick: [
         affFile("en.aff"),
         affFile("En.aff"),
-        dicFile("en.dic", "pan/S"),
-        dicFile("EN.dic", "pan/S"),
+        dicFile("en.dic", ["pan/S"]),
+        dicFile("EN.dic", ["pan/S"]),
       ],
     },
     { title: "an .aff without a .dic", pick: [affFile("en.aff")] },
-    { title: "a .dic without an .aff", pick: [dicFile("en.dic", "pan/S")] },
+    { title: "a .dic without an .aff", pick: [dicFile("en.dic", ["pan/S"])] },
     {
       title: "an .aff and a .dic of other base names",
-      pick: [affFile("en.aff"), dicFile("de.dic", "pan/S")],
+      pick: [affFile("en.aff"), dicFile("de.dic", ["pan/S"])],
     },
   ])(
     "imports without forms and ignores them all: $title (DICT-30)",
@@ -227,15 +234,50 @@ describe("a pick without exactly one Hunspell pair", () => {
     },
   );
 
+  it("applies the pair when one of its dictionaries is incomplete (DICT-30)", async () => {
+    const harness = await withWords();
+
+    await harness.importDictionaries(
+      ...panDictionary("Czech"),
+      ...panDictionary("English").slice(1),
+      affFile("en.aff"),
+      dicFile("en.dic", ["pan/S"]),
+    );
+    await settled();
+
+    expect(await foundIn(harness)).toEqual(["Czech"]);
+    expect(harness.notices).toMatchObject([
+      { code: "dict.import-failed", params: { reason: "incomplete" } },
+    ]);
+  });
+
   it("imports nothing of a pair without a dictionary, and says so", async () => {
     const harness = await withWords();
 
     await harness.importDictionaries(
       affFile("en.aff"),
-      dicFile("en.dic", "pan/S"),
+      dicFile("en.dic", ["pan/S"]),
     );
 
     expect(harness.dictionaries).toEqual([]);
     expect(harness.notices).toEqual([ignored("en.aff", "en.dic")]);
+  });
+
+  it("leaves out the pair of a pick whose only dictionary is incomplete (DICT-30)", async () => {
+    const harness = await withWords();
+
+    // Without its .ifo the import fails.
+    await harness.importDictionaries(
+      ...panDictionary("Czech").slice(1),
+      affFile("en.aff"),
+      dicFile("en.dic", ["pan/S"]),
+    );
+    await settled();
+
+    expect(harness.dictionaries).toMatchObject([{ state: "failed" }]);
+    expect(harness.notices).toMatchObject([
+      { code: "dict.import-failed", params: { reason: "incomplete" } },
+      ignored("en.aff", "en.dic"),
+    ]);
   });
 });

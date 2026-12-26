@@ -2,7 +2,8 @@
 import type { PickedFile } from "../../file-access.ts";
 import { ImportFailure, type ImportTools } from "../dictionary-importer.ts";
 import type { DictionaryInfo } from "./info.ts";
-import { chunksOf, joined } from "./reading.ts";
+import { joined } from "../file-chunks.ts";
+import { chunksOf } from "./reading.ts";
 import { Records } from "./records.ts";
 
 /** The entries of a dictionary, by their numbers in the .idx. */

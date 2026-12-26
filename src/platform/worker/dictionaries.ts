@@ -20,6 +20,7 @@ import type {
 } from "./dictionary-protocol.ts";
 import { fromErrorData, toErrorData } from "./error-data.ts";
 import { isCrash } from "./is-crash.ts";
+import { pause } from "./pause.ts";
 import { readRange } from "./read-range.ts";
 import {
   SqliteDictionaryFile,
@@ -31,6 +32,7 @@ import {
   SqliteDictionary,
 } from "./sqlite-dictionary.ts";
 import type { SqliteLog } from "./sqlite-log.ts";
+import { textDecoderOf } from "./text-decoder.ts";
 import { unpackGzip } from "./unpack-gzip.ts";
 
 /** A sent file as the importers read it. */
@@ -54,13 +56,8 @@ const utf8 = new TextDecoder();
 
 /** The decoders for Hunspell files, which can have any encoding. */
 const decoderFor: DecoderFor = (label) => {
-  try {
-    const decoder = new TextDecoder(label);
-    return (bytes) => decoder.decode(bytes);
-  } catch {
-    // The only reason it has to throw is a label that it does not know.
-    return null;
-  }
+  const decoder = textDecoderOf(label);
+  return decoder && ((bytes) => decoder.decode(bytes));
 };
 
 /** Every dictionary of the pool, and the import that is under way. */
@@ -183,6 +180,7 @@ export class Dictionaries {
         unpackGzip,
         decodeUtf8: (bytes) => utf8.decode(bytes),
         signal,
+        pause,
       },
       target,
       onProgress,

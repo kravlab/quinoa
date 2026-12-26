@@ -3,11 +3,11 @@
 import type { PickedFile } from "../../file-access.ts";
 import { ImportFailure } from "../dictionary-importer.ts";
 import type { HunspellPair } from "../dictionary-store.ts";
+import { joined, storedChunksOf } from "../file-chunks.ts";
 import type { FormSource, FormTarget, FormTools } from "../form-source.ts";
 import { FormsFailure } from "../forms-failure.ts";
 import { normalizeKey } from "../key-normalizer.ts";
-import { joined, storedChunksOf } from "../stardict/reading.ts";
-import { openAffixes, type Affixes, type HunspellEntry } from "./affixes.ts";
+import { openAffixes } from "./affixes.ts";
 import { DamagedHunspell } from "./damage.ts";
 import type { DecoderFor } from "./encoding.ts";
 
@@ -19,8 +19,15 @@ const MAX_AVERAGE_FORMS = 100;
 const ENTRIES_BEFORE_AVERAGE = 1000;
 
 /**
- * How many bytes one read asks for: 16 KiB, as the entries in it can take long to
- * expand, and searches and a cancellation get their turn only between two reads.
+ * After how many steps of the expander searches and a cancellation get their turn.
+ * A step that writes its form takes some 20 microseconds, so that a stretch takes
+ * some 40 milliseconds at most; most steps make no form and take far less.
+ */
+const STEPS_BETWEEN_PAUSES = 2000;
+
+/**
+ * How many bytes one read asks for: 16 KiB, as each word in it is looked for among
+ * the Headwords, which no pause interrupts when the words have no rules to try.
  */
 const CHUNK_BYTES = 16 * 1024;
 
@@ -44,7 +51,11 @@ export function hunspellForms(
   };
 }
 
-/** Adds the forms of every entry, unless they become too many (DICT-29). */
+/**
+ * Adds the forms of every entry to all articles whose Headword it is, unless they
+ * become too many (DICT-29). An entry that no Headword has is not expanded, as
+ * nobody could find its forms (DICT-22).
+ */
 async function expand(
   { aff, dic }: HunspellPair,
   decoderFor: DecoderFor,
@@ -55,13 +66,28 @@ async function expand(
   const affixes = openAffixes(rules, decoderFor);
   let expanded = 0;
   let made = 0;
+  // Of all entries together: many that are each done fast take long too.
+  let steps = 0;
   const words = affixes.entriesOf(contentOf(dic, tools));
   for await (const entries of words) {
     for (const entry of entries) {
-      const forms = addForms(entry, affixes, target);
-      if (forms === null) continue;
+      const articles = target.articlesOf(normalizeKey(entry.word).primary);
+      if (articles.length === 0) continue;
+      /** The forms that were added, of which there is a limited number. */
+      const added = new Set<string>();
+      for (const form of affixes.stepsOf(entry)) {
+        steps += 1;
+        if (steps % STEPS_BETWEEN_PAUSES === 0) {
+          await tools.pause();
+          tools.signal.throwIfAborted();
+        }
+        if (form === null || added.has(form)) continue;
+        if (addForm(form, articles, target)) added.add(form);
+        // Asking for one more would already make it.
+        if (added.size === MAX_FORMS_PER_ENTRY) break;
+      }
       expanded += 1;
-      made += forms;
+      made += added.size;
       if (
         expanded >= ENTRIES_BEFORE_AVERAGE &&
         made > MAX_AVERAGE_FORMS * expanded
@@ -93,29 +119,18 @@ async function* contentOf(
 }
 
 /**
- * Adds the forms of an entry to every article whose Headword it is, and gives how
- * many the rules made. An entry that no Headword has is not expanded, as nobody
- * could find its forms (DICT-22): that gives null.
+ * Adds a form to the articles, and tells whether it did: not one of punctuation
+ * alone, which no clicked Word leads to.
  */
-function addForms(
-  entry: HunspellEntry,
-  affixes: Affixes,
+function addForm(
+  form: string,
+  articles: readonly number[],
   target: FormTarget,
-): number | null {
-  const articles = target.articlesOf(normalizeKey(entry.word).primary);
-  if (articles.length === 0) return null;
-  let made = 0;
-  for (const form of affixes.formsOf(entry)) {
-    made += 1;
-    const keys = normalizeKey(form);
-    // A form of punctuation alone, which no clicked Word leads to.
-    if (keys.primary !== "") {
-      for (const article of articles) {
-        target.addTerm({ article, kind: "form", keys });
-      }
-    }
-    // Asking for one more would already make it.
-    if (made === MAX_FORMS_PER_ENTRY) break;
+): boolean {
+  const keys = normalizeKey(form);
+  if (keys.primary === "") return false;
+  for (const article of articles) {
+    target.addTerm({ article, kind: "form", keys });
   }
-  return made;
+  return true;
 }

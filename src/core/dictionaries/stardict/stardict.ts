@@ -11,7 +11,8 @@ import { typedArticle } from "./fields.ts";
 import { completeSetOf, recognizeSets } from "./file-sets.ts";
 import { parseInfo } from "./info.ts";
 import { rangesIn } from "./ranges.ts";
-import { chunksOf, joined } from "./reading.ts";
+import { joined } from "../file-chunks.ts";
+import { chunksOf } from "./reading.ts";
 import { readSynonyms } from "./synonyms.ts";
 
 /** The StarDict entry of the dictionary formats (SEAM-6). */

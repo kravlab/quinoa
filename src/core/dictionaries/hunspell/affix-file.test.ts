@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { hunspellFiles } from "../../testing/hunspell-files.ts";
 
-const { formsOf, open, entriesOf } = hunspellFiles({
+const { formsIn, formsOf, open, entriesOf } = hunspellFiles({
   encode: (text) => new TextEncoder().encode(text),
   decoder: (label) => new TextDecoder(label),
 });
@@ -15,7 +15,7 @@ const bytes = (literal: string) =>
 /** The forms of the only entry of a .dic, both files written in bytes. */
 async function formsOfBytes(aff: string, line: string) {
   const [entry] = await entriesOf(bytes(aff), bytes(`1\n${line}`));
-  return [entry!.word, ...open(bytes(aff)).formsOf(entry!)];
+  return [entry!.word, ...formsIn(open(bytes(aff)), entry!)];
 }
 
 describe("the encoding of an .aff and its .dic", () => {
@@ -173,6 +173,7 @@ SFX 2 0 wrong .
   ])(
     "are characters of UTF-8 with FLAG UTF-8, whatever SET $set says",
     async ({ set, letter }) => {
+      /** The UTF-8 bytes of the text, a character for each of them. */
       const encode = (text: string) =>
         String.fromCharCode(...new TextEncoder().encode(text));
       const [first, second, third] = ["ж", "д", "𝄞"].map(encode);

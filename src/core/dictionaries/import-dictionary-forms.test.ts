@@ -8,6 +8,20 @@ import {
   type Words,
 } from "../testing/import-with-forms.ts";
 
+/**
+ * Rules that make this many forms of punctuation alone of a word, by the flag:
+ * numbers whose digits are marks. They need FULLSTRIP.
+ */
+function punctuation(flag: string, word: string, count: number): string {
+  const marks = (index: number) =>
+    index.toString(8).replace(/\d/g, (digit) => "!?,;:-&*"[Number(digit)]!);
+  const rules = Array.from(
+    { length: count },
+    (_, index) => `SFX ${flag} ${word} ${marks(index)} .\n`,
+  );
+  return `SFX ${flag} Y ${count}\n${rules.join("")}`;
+}
+
 describe("the forms of a Hunspell pair", () => {
   it("lead to every article of the Headword", async () => {
     const { ended, found } = startWithForms({
@@ -83,6 +97,31 @@ describe("the forms of a Hunspell pair", () => {
     expect(found("run501")).toEqual([]);
   });
 
+  it("count once when several rules make them (DICT-29)", async () => {
+    const { ended, found } = startWithForms({
+      articles: [["run"]],
+      aff: numbering("M", 300) + numbering("N", 501),
+      entries: ["run/MN"],
+    });
+
+    await ended;
+
+    expect(found("run500")).toEqual(["run: form"]);
+    expect(found("run501")).toEqual([]);
+  });
+
+  it("are not fewer by those that are left out (DICT-29)", async () => {
+    const { ended, found } = startWithForms({
+      articles: [["run"]],
+      aff: `FULLSTRIP\n${punctuation("P", "run", 500)}${numbering("N", 500)}`,
+      entries: ["run/PN"],
+    });
+
+    await ended;
+
+    expect(found("run500")).toEqual(["run: form"]);
+  });
+
   it("count into the progress with the files they come from", async () => {
     const { pair, told, ended } = startWithForms({
       articles: [["run"]],
@@ -132,6 +171,18 @@ describe("too many forms of a Hunspell pair (DICT-29)", () => {
 
     expect(found("word999x100")).toEqual(["word999x: form"]);
     expect(target.meta.has("without-forms")).toBe(false);
+  });
+
+  it("are only those that are written", async () => {
+    const { ended, found } = startWithForms({
+      articles: [["run"]],
+      aff: `FULLSTRIP\n${punctuation("P", "run", 101)}SFX S Y 1\nSFX S 0 s .\n`,
+      entries: Array.from({ length: 1000 }, () => "run/PS"),
+    });
+
+    expect(await ended).toBeNull();
+
+    expect(found("runs")).toEqual(["run: form"]);
   });
 
   it("are not found before the 1,000th entry", async () => {

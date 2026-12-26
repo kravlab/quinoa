@@ -53,6 +53,8 @@ async function importedWithout(reason: FormsFailureReason) {
     ...dictionaryWithHeadword("panic", "Czech"),
     ...UNUSABLE[reason](),
   );
+  // The pauses while so many forms are made take longer than an import without.
+  await settled();
   return harness;
 }
 
@@ -152,6 +154,7 @@ describe("a dictionary whose Hunspell pair cannot be used", () => {
     const harness = await importedWithout("damaged");
     await harness.importDictionaries(...dictionaryNamed("other", "Other"));
     const note = unusable(ID_1, "Czech", "damaged");
+    /** Enables or disables the dictionary without forms. */
     const setEnabled = (enabled: boolean) =>
       runSettled(harness, {
         id: "dict.set-enabled",

@@ -1,6 +1,6 @@
 // The .dic: the words of a Hunspell dictionary, each with the flags of the affix
 // rules it takes.
-import { concatenated } from "../stardict/reading.ts";
+import { concatenated } from "../file-chunks.ts";
 import type { AffixFile } from "./affix-file.ts";
 import { linesOf } from "./affix-lines.ts";
 import { DamagedHunspell } from "./damage.ts";

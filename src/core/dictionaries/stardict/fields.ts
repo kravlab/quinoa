@@ -3,7 +3,7 @@
 // field ends with the article. Both become the second form, so that a reader needs
 // to know only one.
 import { ImportFailure } from "../dictionary-importer.ts";
-import { concatenated } from "./reading.ts";
+import { concatenated } from "../file-chunks.ts";
 
 /** An article as a sametypesequence of `contentType` gives it. */
 export interface TypedArticle {

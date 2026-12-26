@@ -50,18 +50,22 @@ export interface Affixes {
     chunks: AsyncIterable<Uint8Array>,
   ): AsyncGenerator<readonly HunspellEntry[]>;
   /**
-   * Makes the forms of an entry, each only when it is asked for, so that a caller
-   * who stops early saves the work. They are distinct and never empty or the word
-   * itself. A word that is only valid with an affix has its forms all the same.
+   * Makes the forms of an entry in steps, each only when it is asked for, so that a
+   * caller who stops early saves the work, and one who goes on can let others work
+   * in between. A step tries one rule, or one flag that has none, and gives the
+   * form it made, or null when it made none: an .aff can hold any number of rules
+   * that never fit. No form is empty or the word itself, but one that several rules
+   * make comes each time: to remember them all could take any memory. A word that
+   * is only valid with an affix has its forms all the same.
    *
    * The order: by the flags of the entry and, for each flag, by its rules in the
    * .aff, the rules of the stack first. After a form with one affix come the same
    * with each opposite affix, then those with each second affix of the stack that
    * the first allows, each followed by itself with the opposite ones. After a form
-   * with an opposite affix come those with the stacks which only that one allows.
-   * A form made twice stays where it was first.
+   * with an opposite affix come those with the stacks which that one allows, also
+   * when the word takes the opposite affix only together with them.
    */
-  formsOf(entry: HunspellEntry): Iterable<string>;
+  stepsOf(entry: HunspellEntry): Iterable<string | null>;
 }
 
 /**
@@ -75,43 +79,55 @@ export function openAffixes(
   const file = readAffixFile(bytes, decoderFor);
   return {
     entriesOf: (chunks) => readWordList(chunks, file),
-    formsOf: (entry) => distinctForms(entry, file),
+    stepsOf: (entry) => finishedSteps(entry, file),
   };
 }
 
-/** The forms of an entry once each, without the word itself and nothing. */
-function* distinctForms(entry: HunspellEntry, file: AffixFile) {
-  const known = new Set(["", entry.word, file.convert(entry.word)]);
-  for (const made of formsOf(entry, file)) {
-    const form = file.convert(made);
-    if (known.has(form)) continue;
-    known.add(form);
-    yield form;
+/** The steps with the output conversion, and null for the word itself and nothing. */
+function* finishedSteps(
+  entry: HunspellEntry,
+  file: AffixFile,
+): Generator<string | null> {
+  const none = new Set(["", entry.word, file.convert(entry.word)]);
+  for (const made of stepsOf(entry, file)) {
+    const form = made === null ? null : file.convert(made);
+    yield form === null || none.has(form) ? null : form;
   }
 }
 
-/** The forms of an entry as the rules make them, before the output conversion. */
-function* formsOf(
+/** The steps of an entry as the rules make them, before the output conversion. */
+function* stepsOf(
   { word, flags }: HunspellEntry,
   { stacking, opposite, formless }: AffixFile,
-) {
+): Generator<string | null> {
   if (flags.some((flag) => formless.has(flag))) return;
   for (const flag of flags) {
-    for (const [stack, form] of stacked(stacking, flag, word)) {
-      if (fit(stack)) yield form;
-      const allowed = stack.flatMap(({ continuation }) => continuation);
-      for (const other of new Set([...flags, ...allowed])) {
-        for (const [rule, both] of joined(opposite.get(other), form)) {
-          if (fit(stack, rule)) yield both;
+    for (const made of stacked(stacking, flag, word)) {
+      if (made === null) {
+        yield null;
+        continue;
+      }
+      const [stack, form] = made;
+      yield fit(stack) ? form : null;
+      // A flag that is in two of the lists is tried twice: to find such flags would
+      // go through all lists within one step.
+      for (const others of [flags, ...stack.map((rule) => rule.continuation)]) {
+        for (const other of others) {
+          for (const both of joined(opposite.get(other), form)) {
+            yield both !== null && fit(stack, both[0]) ? both[1] : null;
+          }
         }
       }
     }
-    for (const [rule, form] of joined(opposite.get(flag), word)) {
-      if (fit([], rule)) yield form;
+    for (const rule of opposite.get(flag) ?? []) {
+      const form = applied(rule, word);
+      yield form !== null && fit([], rule) ? form : null;
+      // Also when the word alone does not take the rule: what counts is the word
+      // with the affixes of the stack, which can meet another condition.
       for (const next of rule.continuation) {
-        for (const [stack, stem] of stacked(stacking, next, word)) {
-          const both = applied(rule, stem);
-          if (both !== null && fit(stack, rule)) yield both;
+        for (const made of stacked(stacking, next, word)) {
+          const both = made && applied(rule, made[1]);
+          yield made !== null && fit(made[0], rule) ? both : null;
         }
       }
     }
@@ -130,32 +146,39 @@ function fit(stack: readonly AffixRule[], opposite?: AffixRule): boolean {
 }
 
 /**
- * The word with each rule of the flag that it takes, each followed by the same
- * form with every second affix which that rule allows.
+ * The word with each rule of the flag, each followed by the same form with every
+ * second affix which that rule allows; null for a rule that it does not take and
+ * for a flag without rules.
  */
 function* stacked(
   rules: RulesByFlag,
   flag: string,
   word: string,
-): Generator<[AffixRule[], string]> {
-  for (const [first, form] of joined(rules.get(flag), word)) {
+): Generator<[AffixRule[], string] | null> {
+  for (const one of joined(rules.get(flag), word)) {
+    if (one === null) {
+      yield null;
+      continue;
+    }
+    const [first, form] = one;
     yield [[first], form];
     for (const next of first.continuation) {
-      for (const [second, longer] of joined(rules.get(next), form)) {
-        yield [[first, second], longer];
+      for (const two of joined(rules.get(next), form)) {
+        yield two && [[first, two[0]], two[1]];
       }
     }
   }
 }
 
-/** The word with each of the rules that it takes. */
+/** The word with each of the rules; null for one it does not take and for none. */
 function* joined(
   rules: readonly AffixRule[] = [],
   word: string,
-): Generator<[AffixRule, string]> {
+): Generator<[AffixRule, string] | null> {
+  if (rules.length === 0) yield null;
   for (const rule of rules) {
     const form = applied(rule, word);
-    if (form !== null) yield [rule, form];
+    yield form === null ? null : [rule, form];
   }
 }
 

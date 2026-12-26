@@ -1,12 +1,30 @@
 // What an import does when its Hunspell pair cannot be used (DICT-24), and when
 // something else ends it during the form-generation step (DICT-8, ARCH-23).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ImportFailure } from "./dictionary-importer.ts";
 import { importTools } from "../testing/import-tools.ts";
-import { startWithForms } from "../testing/import-with-forms.ts";
+import {
+  numbering,
+  startWithForms,
+  type FormsSetup,
+} from "../testing/import-with-forms.ts";
 
 /** A dictionary with one word, which has a form. */
 const RUN = { articles: [["run", "jog"]], entries: ["run/S"] } as const;
+
+/** Imports it with this Hunspell pair and cancels that in the first pause. */
+function startCancelledInPause(pair: Pick<FormsSetup, "aff" | "entries">) {
+  const controller = new AbortController();
+  const reason = new Error("cancelled");
+  const pauses = vi.fn(async () => controller.abort(reason));
+  const { signal } = controller;
+  const tools = importTools({ signal, pause: pauses });
+  return {
+    pauses,
+    reason,
+    ...startWithForms({ ...RUN, ...pair, change: { tools } }),
+  };
+}
 
 describe("an unusable Hunspell pair", () => {
   it("leaves the dictionary without forms when the .aff is damaged", async () => {
@@ -79,6 +97,31 @@ describe("an import that ends during the form-generation step", () => {
     expect(pair.dic.reads).toBe(1);
     expect(shares).not.toContain(1);
     expect(target.state).toBe("discarded");
+  });
+
+  it("leaves nothing when it is cancelled while an entry is expanded", async () => {
+    const rules = Array.from({ length: 1500 }, () => "SFX A 0 0/A .\n");
+    const { pauses, reason, target, ended } = startCancelledInPause({
+      // Every form of the entry is the entry itself, two million times.
+      aff: `SFX A Y 1500\n${rules.join("")}`,
+      entries: ["run/A"],
+    });
+
+    await expect(ended).rejects.toBe(reason);
+    expect(pauses).toHaveBeenCalledTimes(1);
+    expect(target.state).toBe("discarded");
+  });
+
+  it("pauses after many entries that are each expanded fast", async () => {
+    const { pauses, reason, pair, ended } = startCancelledInPause({
+      aff: numbering("N", 10),
+      entries: Array.from({ length: 1000 }, () => "run/N"),
+    });
+
+    await expect(ended).rejects.toBe(reason);
+    expect(pauses).toHaveBeenCalledTimes(1);
+    // The reads let others have their turn too, but here there is only one.
+    expect(pair.dic.reads).toBe(1);
   });
 
   it("fails as a whole when the storage gets full while forms are written", async () => {

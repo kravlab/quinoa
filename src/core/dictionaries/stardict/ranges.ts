@@ -2,7 +2,7 @@
 // end: a large one never has to fit in memory, and a packed one needs no jumps.
 import { ImportFailure } from "../dictionary-importer.ts";
 import type { Entries } from "./entries.ts";
-import { concatenated } from "./reading.ts";
+import { concatenated } from "../file-chunks.ts";
 
 /** The article of one entry, still as the .dict has it. */
 export interface Range {

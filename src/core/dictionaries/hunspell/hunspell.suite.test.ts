@@ -60,54 +60,43 @@ const tests = [
 ];
 
 /**
- * The words of a .good that the affix rules do not make, exactly and in its order:
- * - words in another case and words with a full stop, which Hunspell takes as well
- *   when it checks spelling; the lookup of Quinoa has rules of its own for that;
- * - the words of "zeroaffix", which their entry says are none and an affix of
- *   nothing makes valid: a word is never given as a form of itself.
+ * How many words of a .good the affix rules do not make, by the base name; every
+ * other test has none. Each of them is explained by `isExplained`. The words
+ * themselves are not kept here: they are not data of this project (QA-20).
  */
-const notMade: Readonly<Record<string, readonly string[]>> = {
-  base: [
-    "Created",
-    "Hello",
-    "HELLO",
-    "etc.",
-    "HELLO",
-    "lip.",
-    "text.",
-    "NASA.",
-    "Text.",
-    "TEXT.",
-    "Hunspell.",
-    "HUNSPELL.",
-    "HUNSPELL...",
-  ],
-  base_utf: [
-    "Created",
-    "Hello",
-    "HELLO",
-    "etc.",
-    "HELLO",
-    "lip.",
-    "text.",
-    "NASA.",
-    "Text.",
-    "TEXT.",
-    "Hunspell.",
-    "HUNSPELL.",
-    "İZMİR",
-    "İzmir.",
-    "İZMİR.",
-    "Imply",
-    "IMPLY",
-  ],
-  encoding: ["CŒUR", "ŒUVRE"],
-  gh106: ["ULinda", "NoLinda"],
-  utf8_bom: ["APÉRITIF"],
-  zeroaffix: ["bar", "foo"],
+const notMade: Readonly<Record<string, number>> = {
+  base: 13,
+  base_utf: 17,
+  encoding: 2,
+  gh106: 2,
+  utf8_bom: 1,
+  zeroaffix: 2,
 };
 
-const { open, entriesOf } = hunspellFiles({
+/**
+ * A word without its letter case and the full stops at its end. The lower case of
+ * the capital I with a dot is "i" and U+0307, so the latter goes too.
+ */
+const folded = (word: string) =>
+  word.toLowerCase().replaceAll("\u0307", "").replace(/\.+$/, "");
+
+/**
+ * Tells why a word of a .good may be missing among the valid words:
+ * - it equals one of them but for letter case and full stops at its end, which
+ *   Hunspell takes as well when it checks spelling; the lookup of Quinoa has
+ *   rules of its own for that;
+ * - it is the word of an entry that is none by itself and that an affix of
+ *   nothing makes valid: a word is never given as a form of itself.
+ */
+function isExplained(
+  valid: ReadonlySet<string>,
+  entryWords: ReadonlySet<string>,
+): (word: string) => boolean {
+  const validFolded = new Set([...valid].map(folded));
+  return (word) => validFolded.has(folded(word)) || entryWords.has(word);
+}
+
+const { open, entriesOf, formsIn } = hunspellFiles({
   encode: (text) => new TextEncoder().encode(text),
   decoder: (label) => new TextDecoder(label),
 });
@@ -127,21 +116,26 @@ const wordsOf = async (name: string) =>
     .map((line) => line.trim())
     .filter((line) => line !== "");
 
-/** Every word that is valid by the .dic and the rules. */
-async function validWords(name: string): Promise<Set<string>> {
+/**
+ * Every word that is valid by the .dic and the rules, and the word of every
+ * entry, valid or not.
+ */
+async function wordsByRules(name: string) {
   const aff = await load(`${name}.aff`);
   const affixes = open(aff);
   const valid = new Set<string>();
+  const entryWords = new Set<string>();
   // An entry with this flag has forms, but is no word itself. Nothing in the
   // reader depends on it, so it is read here.
   const needsAffix = /^(?:NEEDAFFIX|PSEUDOROOT)\s+(\S+)/m.exec(
     new TextDecoder().decode(aff),
   )?.[1];
   for (const entry of await entriesOf(aff, await load(`${name}.dic`))) {
+    entryWords.add(entry.word);
     if (!needsAffix || !entry.flags.includes(needsAffix)) valid.add(entry.word);
-    for (const form of affixes.formsOf(entry)) valid.add(form);
+    for (const form of formsIn(affixes, entry)) valid.add(form);
   }
-  return valid;
+  return { valid, entryWords };
 }
 
 describe("the affix tests of Hunspell", () => {
@@ -155,14 +149,15 @@ describe("the affix tests of Hunspell", () => {
 
   describe.runIf(files.size > 0)("have the right words", () => {
     it.each(tests)("in %s", async (name) => {
-      const valid = await validWords(name);
+      const { valid, entryWords } = await wordsByRules(name);
 
       const good = await wordsOf(`${name}.good`);
       const wrong = await wordsOf(`${name}.wrong`);
       expect(good).not.toEqual([]);
-      expect(good.filter((word) => !valid.has(word))).toEqual(
-        notMade[name] ?? [],
-      );
+      const missing = good.filter((word) => !valid.has(word));
+      expect(missing).toHaveLength(notMade[name] ?? 0);
+      const explained = isExplained(valid, entryWords);
+      expect(missing.filter((word) => !explained(word))).toEqual([]);
       expect(wrong.filter((word) => valid.has(word))).toEqual([]);
     });
   });
