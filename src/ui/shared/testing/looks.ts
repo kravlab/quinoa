@@ -1,5 +1,12 @@
 // What the tests about the layout and the colours of the UI measure.
 import { tick } from "svelte";
+import type { Locator } from "vitest/browser";
+
+/** Where an element, or the one that a locator finds, is in the window. */
+export function boxOf(part: Element | Locator): DOMRect {
+  const element = part instanceof Element ? part : part.element();
+  return element.getBoundingClientRect();
+}
 
 /**
  * Lets the sizes that the UI follows be observed, which happens once a frame, and

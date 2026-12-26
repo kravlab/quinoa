@@ -2,8 +2,8 @@
 // screen sends them. Each has the time of `performance.now`, which may be fake.
 import { tick } from "svelte";
 
-/** How far a finger moves before it counts as a swipe. */
-export const SLOP_PX = 10;
+/** How far the fingers of the tests move for a swipe to begin. */
+export { SLOP_PX } from "../swipe.ts";
 
 /** A finger on the screen. */
 interface Finger {

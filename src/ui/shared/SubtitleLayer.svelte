@@ -58,6 +58,9 @@ both UIs.
     inset: 0;
     /* What cqw and cqh in the tracks measure: the video area. */
     container-type: size;
+    /* The order of the tracks among themselves stays inside the layer: what
+       lies over it, such as a Notice, lies over both. */
+    isolation: isolate;
     /* The pointer goes to the picture under the text, but for the Words, which
        take it themselves. */
     pointer-events: none;

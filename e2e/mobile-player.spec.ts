@@ -7,7 +7,13 @@ import { textFile } from "./fixtures/file-dialog.ts";
 import { openVideo, slider, videoTime } from "./fixtures/player.ts";
 import { putFinger } from "./fixtures/pointer.ts";
 import { boxOf, srt } from "./fixtures/subtitle-text.ts";
-import { cuesOf } from "./fixtures/subtitles-menu.ts";
+import {
+  cuesOf,
+  openMenu,
+  openWithTrack1,
+  rowButton,
+  trackRow,
+} from "./fixtures/subtitles-menu.ts";
 import { expect, test } from "./fixtures/test.ts";
 
 test.skip(({ isMobile }) => !isMobile, "The touches of the mobile UI.");
@@ -94,4 +100,44 @@ test("plays on when the phone is turned, over the whole screen and with all of t
       .toBeLessThanOrEqual((await boxOf(slider(page))).y);
     await expectPlaying(page);
   }
+});
+
+/**
+ * Opens the video with a Track 1, then the Subtitles menu, and in its row the
+ * "Source frame rate" list by a tap. Returns the row and the open list.
+ */
+async function openSourceRateList(page: Page) {
+  await openWithTrack1(page, textFile("timecode.srt", srt([0, 6, "Hello"])));
+  await openMenu(page);
+  const row = trackRow(page, 1);
+  const list = row.getByRole("menu", { name: "Source frame rate" });
+  await row.getByRole("button", { name: /^Source frame rate: / }).tap();
+  await expect(list).toBeVisible();
+  return { row, list };
+}
+
+test("does what a tapped button of the Subtitles menu says while a list above it is open (PLAY-13)", async ({
+  page,
+}) => {
+  const { row, list } = await openSourceRateList(page);
+
+  // The list closes and moves the button, which must not lose the tap.
+  await rowButton(page, 1, "Increase subtitle offset").tap();
+
+  await expect(row).toContainText("+0.1 s");
+  await expect(list).toHaveCount(0);
+});
+
+test("closes a list opened by a tap once the keyboard takes the focus out of it (PLAY-27)", async ({
+  page,
+}) => {
+  const { list } = await openSourceRateList(page);
+  // The list took the focus, and its items are out of the tab order: Tab leaves.
+  await expect(
+    list.getByRole("menuitemradio", { checked: true }),
+  ).toBeFocused();
+
+  await page.keyboard.press("Tab");
+
+  await expect(list).toHaveCount(0);
 });

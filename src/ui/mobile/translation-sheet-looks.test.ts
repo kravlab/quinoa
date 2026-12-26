@@ -1,10 +1,9 @@
 // How the Translation pop-up of the mobile UI looks, also with long and many texts
 // (POP-11, POP-18, UI-11).
 import { describe, expect, it } from "vitest";
-import type { Locator } from "vitest/browser";
 
 import { FakeTranslationSource } from "../../core/testing/fake-translation-source.ts";
-import { reachable, textContrasts } from "../shared/testing/looks.ts";
+import { boxOf, reachable, textContrasts } from "../shared/testing/looks.ts";
 import {
   article,
   connected,
@@ -28,9 +27,6 @@ function dictionaryNamed(name: string): FakeTranslationSource {
   dictionary.setArticles("panic", [article("panic", "a line\n".repeat(80))]);
   return dictionary;
 }
-
-/** Where a part of the sheet is in the window. */
-const boxOf = (part: Locator) => part.element().getBoundingClientRect();
 
 describe.each(SCREENS)("many Tabs on a screen of %i by %i px", (...screen) => {
   it("are all within reach, and leave room for the article", async () => {

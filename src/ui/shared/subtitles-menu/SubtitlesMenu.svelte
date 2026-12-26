@@ -134,5 +134,7 @@ the menu, a popup over the video (PLAY-13, PLAY-27).
     border: 1px solid var(--line);
     border-radius: 0.5rem;
     background: var(--panel);
+    /* What the panel sets is for its own buttons, not for those in here. */
+    --text-button-padding: initial;
   }
 </style>

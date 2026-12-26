@@ -8,8 +8,8 @@ import type { SubtitlesMenuState } from "./subtitles-menu.svelte.ts";
 /**
  * Opens the Encoding item that core is asked for from now on: shows `panel`, and
  * in it `menu` with the list of the track. What is there already was asked for
- * before the UI began to follow the session: it is old. The caller runs what it
- * gets back when it follows the session no more.
+ * before the UI began to follow the Playback session: it is old. The caller runs
+ * what it gets back when it follows the Playback session no more.
  */
 export function followEncodingRequests(
   { encodingRequest }: PlaybackSession,

@@ -10,17 +10,20 @@
   import DictionariesContent from "../shared/dictionaries/DictionariesContent.svelte";
   import { t } from "../shared/messages.ts";
   import { BUTTONS } from "./bindings.ts";
-  import { closeOnSystemBack } from "./system-back.ts";
+  import type { closeOnSystemBack } from "./system-back.ts";
 
   let {
     dictionaries,
     commands,
     coveredTop,
+    closeOnBack,
   }: {
     dictionaries: DictionariesView;
     commands: Commands;
     /** The height of the stack of Notices, which lies over the top of the view. */
     coveredTop: number;
+    /** Watches for the Back that closes the settings, which counts as input. */
+    closeOnBack: typeof closeOnSystemBack;
   } = $props();
   const id = $props.id();
 
@@ -28,7 +31,7 @@
   const close = () => commands.run(BUTTONS.closePanel);
 
   // One watcher for as long as they are open, however they close (UI-12).
-  $effect(() => closeOnSystemBack(close));
+  $effect(() => closeOnBack(close));
 </script>
 
 <section aria-labelledby={id} style:--covered-top="{coveredTop}px">

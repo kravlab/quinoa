@@ -7,17 +7,15 @@ a command by its id (UI-5).
   import type { Commands } from "../../core/commands.ts";
   import type { PlaybackSession } from "../../core/player.ts";
   import type { Sound } from "../../core/sound.ts";
-  import Button from "../shared/controls/Button.svelte";
   import FullscreenButton from "../shared/controls/FullscreenButton.svelte";
-  import Icon from "../shared/controls/Icon.svelte";
+  import OpenButton from "../shared/controls/OpenButton.svelte";
   import PlayPauseButton from "../shared/controls/PlayPauseButton.svelte";
   import SeekButtons from "../shared/controls/SeekButtons.svelte";
   import SpeedMenu from "../shared/controls/SpeedMenu.svelte";
+  import StopButton from "../shared/controls/StopButton.svelte";
   import TimeSlider from "../shared/controls/TimeSlider.svelte";
-  import { t } from "../shared/messages.ts";
   import type { SubtitlesMenuState } from "../shared/subtitles-menu/subtitles-menu.svelte.ts";
   import SubtitlesMenu from "../shared/subtitles-menu/SubtitlesMenu.svelte";
-  import { BUTTONS } from "./bindings.ts";
   import Volume from "./Volume.svelte";
 
   let {
@@ -42,9 +40,7 @@ a command by its id (UI-5).
 
 <div class="panel">
   <PlayPauseButton playback={$playback} {commands} />
-  <Button label={t("panel.stop")} onclick={() => commands.run(BUTTONS.stop)}>
-    <Icon name="stop" />
-  </Button>
+  <StopButton {commands} />
   <SeekButtons {commands} />
   <TimeSlider playback={$playback} {commands} />
   <Volume {sound} {commands} />
@@ -56,9 +52,7 @@ a command by its id (UI-5).
     {coveredTop}
   />
   <FullscreenButton {fullscreen} {commands} />
-  <Button onclick={() => commands.run(BUTTONS.openFile)}>
-    {t("panel.open")}
-  </Button>
+  <OpenButton {commands} />
 </div>
 
 <style>

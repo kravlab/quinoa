@@ -1,8 +1,10 @@
 <!-- @component The desktop UI, for mouse and keyboard (UI-1). -->
 <script lang="ts">
   import type { App } from "../../core/app.ts";
+  import { CoveredEdges } from "../shared/covered-edges.svelte.ts";
   import EmptyArea from "../shared/EmptyArea.svelte";
   import FeedbackMessage from "../shared/FeedbackMessage.svelte";
+  import NoticeStack from "../shared/notices/NoticeStack.svelte";
   import { PANEL_COLOUR } from "../shared/panel-colour.ts";
   import Picture from "../shared/Picture.svelte";
   import PlaybackFailure from "../shared/reports/PlaybackFailure.svelte";
@@ -29,19 +31,7 @@
 
   const panel = new PanelVisibility();
   const subtitlesMenu = new SubtitlesMenuState();
-  /** The size of what holds the panel, whose height follows the window's width. */
-  let panelSize = $state.raw<ResizeObserverSize[]>();
-  // The subtitles stay above the panel while it is shown (PLAY-11).
-  const coveredBottom = $derived(
-    panel.shown ? (panelSize?.[0]?.blockSize ?? 0) : 0,
-  );
-  /** The size of the stack of Notices, which has its padding also when empty. */
-  let noticesSize = $state.raw<ResizeObserverSize[]>();
-  // Track 2 and the Subtitles menu stay below the stack while a Notice is shown
-  // (ERR-8). The inline playback failure is no Notice.
-  const coveredTop = $derived(
-    $notices.length > 0 ? (noticesSize?.[0]?.blockSize ?? 0) : 0,
-  );
+  const covered = new CoveredEdges(panel, () => $notices.length > 0);
   // A video that is paused, ended or failed keeps its panel, and so does an open
   // Translation pop-up, also until the browser reports its pause (PLAY-10).
   const mayHide = $derived(playing && !$popUp);
@@ -95,8 +85,8 @@
       <SubtitleLayer
         playbackSession={$playbackSession}
         commands={app.commands}
-        {coveredBottom}
-        {coveredTop}
+        coveredBottom={covered.bottom}
+        coveredTop={covered.top}
       />
       {#if $popUp}
         <TranslationPopUp
@@ -119,16 +109,12 @@
   <!-- What the app has to say, after the picture to lie over it, and above the
        panel, which never covers it. -->
   <div class="messages">
-    <!-- The list is a new one each time, so the key keeps every Notice and its
-         timer. -->
-    <div class="notices" bind:borderBoxSize={noticesSize}>
-      {#each $notices as notice (notice.id)}
-        <Notice
-          {notice}
-          commands={app.commands}
-          onclose={() => app.notices.close(notice.id)}
-        />
-      {/each}
+    <div class="notices" bind:borderBoxSize={covered.noticesSize}>
+      <NoticeStack notices={app.notices}>
+        {#snippet item(notice, onclose)}
+          <Notice {notice} commands={app.commands} {onclose} />
+        {/snippet}
+      </NoticeStack>
     </div>
     {#if $playbackSession}
       <PlaybackFailure
@@ -138,14 +124,14 @@
     {/if}
   </div>
   {#if $playbackSession && panel.shown}
-    <div class="controls" bind:borderBoxSize={panelSize}>
+    <div class="controls" bind:borderBoxSize={covered.panelSize}>
       <ControlPanel
         playbackSession={$playbackSession}
         sound={$sound}
         fullscreen={app.fullscreen}
         commands={app.commands}
         {subtitlesMenu}
-        {coveredTop}
+        coveredTop={covered.top}
       />
     </div>
   {/if}
@@ -193,10 +179,8 @@
   }
 
   .notices {
-    display: grid;
     flex: none;
     align-self: flex-end;
-    gap: 0.5rem;
     box-sizing: border-box;
     width: min(27rem, 100%);
     padding: 1rem;

@@ -18,16 +18,19 @@ height; the articles scroll inside. A click on that place counts as outside.
   import { handFocusOn } from "../focus.ts";
   import { t } from "../messages.ts";
   import InlineReport from "../reports/InlineReport.svelte";
+  import type { PanelLayout } from "./layout.ts";
   import TranslationTabs from "./TranslationTabs.svelte";
 
   let {
     popUp,
     dictionaries,
     commands,
+    layout = "floating",
   }: {
     popUp: PopUp;
     dictionaries: DictionariesView;
     commands: Commands;
+    layout?: PanelLayout;
   } = $props();
   const id = $props.id();
   const list = $derived(dictionaries.list);
@@ -94,7 +97,7 @@ height; the articles scroll inside. A click on that place counts as outside.
 
 <!-- It can take the focus of a part that has gone. -->
 <div
-  class="panel"
+  class={["panel", { sheet: layout === "sheet", "with-tabs": hasTabs }]}
   role="dialog"
   aria-labelledby={id}
   tabindex="-1"
@@ -103,10 +106,12 @@ height; the articles scroll inside. A click on that place counts as outside.
   <header>
     <!-- As written in the Cue (POP-11). -->
     <h2 {id}>{popUp.word.word.text}</h2>
-    <CloseButton
-      label={t("pop-up.close")}
-      onclick={() => commands.run(SHARED_BUTTONS.closePopUp)}
-    />
+    <div class="close">
+      <CloseButton
+        label={t("pop-up.close")}
+        onclick={() => commands.run(SHARED_BUTTONS.closePopUp)}
+      />
+    </div>
   </header>
   {#if hasTabs}
     <!-- Every click on a Word makes new Tabs, also for the same Word. -->
@@ -116,6 +121,7 @@ height; the articles scroll inside. A click on that place counts as outside.
         tabs={$tabs}
         openTab={$openTab}
         {commands}
+        {layout}
       />
     {/key}
   {:else if $unavailable}
@@ -177,6 +183,12 @@ height; the articles scroll inside. A click on that place counts as outside.
     overflow-wrap: anywhere;
   }
 
+  /* The box that places the button, which is no element of this component. */
+  .close {
+    display: flex;
+    flex: none;
+  }
+
   .empty {
     display: grid;
     justify-items: start;
@@ -190,5 +202,52 @@ height; the articles scroll inside. A click on that place counts as outside.
 
   p {
     margin: 0;
+  }
+
+  .sheet {
+    position: relative;
+    /* Room for the handle. */
+    padding-top: 0.5rem;
+    border-width: 1px 0 0;
+    border-radius: 1rem 1rem 0 0;
+  }
+
+  /* The handle, which only shows that the sheet can be swiped. */
+  .sheet::before {
+    content: "";
+    position: absolute;
+    top: 0.375rem;
+    left: 50%;
+    width: 2.25rem;
+    height: 0.25rem;
+    border-radius: 0.125rem;
+    background: var(--muted);
+    transform: translateX(-50%);
+  }
+
+  /* On a phone on its side the Word, the Tabs and the close button share a row.
+     TranslationTabs places its two parts in this grid, on the same screens. */
+  @media (max-height: 30rem) {
+    .sheet.with-tabs {
+      display: grid;
+      grid-template-rows: auto minmax(3rem, 1fr);
+      grid-template-columns: fit-content(35%) minmax(0, 1fr) auto;
+      column-gap: 0.5rem;
+    }
+
+    .sheet.with-tabs header {
+      display: contents;
+    }
+
+    .sheet.with-tabs h2 {
+      grid-area: 1 / 1;
+      margin: 0.25rem 0 0.25rem 0.75rem;
+    }
+
+    .sheet.with-tabs .close {
+      grid-area: 1 / 3;
+      align-self: start;
+      margin: 0.25rem 0.375rem 0 0;
+    }
   }
 </style>

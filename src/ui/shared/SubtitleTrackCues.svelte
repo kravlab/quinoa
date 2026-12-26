@@ -71,7 +71,11 @@ video area and is a size container, which it measures.
      Track 1 is at the bottom and Track 2 at the top, not settable (SUB-34). -->
 {#if $visible}
   <div
-    class={["stack", number === 1 ? "bottom" : "top"]}
+    class={[
+      "stack",
+      number === 1 ? "bottom" : "top",
+      { "pop-up-open": clicked },
+    ]}
     data-testid="track-{number}"
     style:--ratio={pictureSize.width / pictureSize.height}
     style:--font-percent={$fontSizePercent}
@@ -148,6 +152,12 @@ video area and is a size container, which it measures.
   .top {
     top: var(--distance);
     flex-direction: column;
+  }
+
+  /* Large text of both tracks can meet above the bottom sheet, where Track 1 has
+     to stay clickable (POP-18): it lies over Track 2, which is drawn later. */
+  .bottom.pop-up-open {
+    z-index: 1;
   }
 
   p {

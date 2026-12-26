@@ -2,7 +2,7 @@
 // the production build with the real engine: a few whole paths through them.
 import type { Page } from "@playwright/test";
 
-import { dismiss, shiftTrack } from "./fixtures/controls.ts";
+import { dismiss, stepSubtitleOffset } from "./fixtures/controls.ts";
 import { textFile } from "./fixtures/file-dialog.ts";
 import { slider } from "./fixtures/player.ts";
 import { boxOf, srt } from "./fixtures/subtitle-text.ts";
@@ -22,7 +22,7 @@ const feedback = (page: Page) => page.getByTestId("feedback");
 /** How long the message stays (SUB-37), less the rounding of two clocks. */
 const SHOWN_MS = 1_900;
 
-test("shifts each track by 0.1 s with its own keys, or buttons on a phone, and says so for 2 s", async ({
+test("changes the Subtitle offset of each track by 0.1 s with its own keys, or buttons on a phone, and says so for 2 s", async ({
   page,
 }) => {
   // The video is paused at 0 s: the Cue of Track 1 starts one step later.
@@ -42,7 +42,7 @@ test("shifts each track by 0.1 s with its own keys, or buttons on a phone, and s
     [2, "later", "Track 2 offset +0.1 s", [], []],
     [2, "earlier", "Track 2 offset +0.0 s", [], ["Top text"]],
   ] as const) {
-    await shiftTrack(page, track, way);
+    await stepSubtitleOffset(page, track, way);
     // One message at a time: the new one takes the place of the old one.
     await expect(feedback(page)).toHaveText([message]);
     await expect(cuesOf(page, 1)).toHaveText([...track1]);
@@ -50,13 +50,13 @@ test("shifts each track by 0.1 s with its own keys, or buttons on a phone, and s
   }
 
   const pressed = Date.now();
-  await shiftTrack(page, 2, "earlier");
+  await stepSubtitleOffset(page, 2, "earlier");
   await expect(feedback(page)).toHaveText(["Track 2 offset -0.1 s"]);
   await expect(feedback(page)).toHaveCount(0);
   expect(Date.now() - pressed).toBeGreaterThan(SHOWN_MS);
 });
 
-test("shifts a track with the offset buttons of the menu and resets it", async ({
+test("changes the Subtitle offset of a track with the buttons of the menu and resets it", async ({
   page,
 }) => {
   await openTracks(
@@ -157,7 +157,7 @@ test("shows the message in the centre of the video and lets clicks through", asy
   );
   const video = await boxOf(page.locator("video"));
 
-  await shiftTrack(page, 1, "later");
+  await stepSubtitleOffset(page, 1, "later");
   const message = await boxOf(feedback(page));
   const x = message.x + message.width / 2;
   const y = message.y + message.height / 2;
@@ -165,7 +165,7 @@ test("shows the message in the centre of the video and lets clicks through", asy
   expect(y).toBeCloseTo(video.y + video.height / 2, 0);
 
   // Restarts the 2 s, so that the message is still there for the click.
-  await shiftTrack(page, 1, "later");
+  await stepSubtitleOffset(page, 1, "later");
   // In an object, or the call would wait for the click itself.
   const clicked = await page.evaluateHandle(() => ({
     target: new Promise<string>((resolve) => {

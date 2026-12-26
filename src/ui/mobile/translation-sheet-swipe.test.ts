@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { read } from "../../core/observable.ts";
 import { pass, useFakeTime } from "../shared/testing/hiding-panel.ts";
 import {
+  clickText,
   popUp,
   popUpWord,
   tab,
@@ -115,6 +116,31 @@ describe("the sheet that the finger lets go", () => {
 
     expect(offset()).toBe(midway - 15);
     await release();
+  });
+});
+
+describe("a sheet on its way out, as another Word is tapped", () => {
+  it("stays for that Word, at its place, with the video paused (POP-8)", async () => {
+    const { engine } = await renderLongArticle({ playing: true });
+    await swipeDown(155);
+    await release();
+
+    await clickText("Don't");
+    await pass(200);
+
+    expect(sheetShown()).toBe(true);
+    expect(popUpWord.element().textContent).toBe("Don't");
+    expect(offset()).toBe(0);
+    expect(document.getAnimations()).toEqual([]);
+    expect(read(engine.playback).paused).toBe(true);
+
+    // It is swiped away again, and the video that played at first plays on.
+    await swipeDown(300);
+    await release();
+    await pass(200);
+
+    expect(sheetShown()).toBe(false);
+    expect(read(engine.playback).paused).toBe(false);
   });
 });
 

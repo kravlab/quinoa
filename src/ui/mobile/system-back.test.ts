@@ -250,3 +250,30 @@ describe("Back after the panel went away with its menu", () => {
     await expect.poll(reachedBelow).toBe(true);
   });
 });
+
+describe("Back that closes something while the video plays", () => {
+  useFakeTime();
+
+  it.each([
+    ["the Speed menu", () => speedButton().click()],
+    ["the Subtitles menu", () => subtitlesButton.click()],
+    ["a list in the Subtitles menu", openEncodingList],
+  ])(
+    "is input: the panel has its full time after %s (PLAY-10)",
+    async (_closed, open) => {
+      const harness = await renderPlayerWithTracks({ durationMs: 100_000 });
+      await harness.engine.play();
+      await tick();
+      await open();
+      await pass(2_500);
+
+      await systemBack();
+      await tick();
+
+      await pass(2_900);
+      expect(panelShown()).toBe(true);
+      await pass(100);
+      expect(panelShown()).toBe(false);
+    },
+  );
+});

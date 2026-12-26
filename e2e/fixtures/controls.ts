@@ -44,7 +44,7 @@ export const toggleTrack = (page: Page, track: 1 | 2) =>
  * Moves the Cues of a track by 0.1 s, one step of its Subtitle offset. The
  * Subtitles menu is closed.
  */
-export function shiftTrack(
+export function stepSubtitleOffset(
   page: Page,
   track: 1 | 2,
   way: "earlier" | "later",

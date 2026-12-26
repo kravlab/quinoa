@@ -4,12 +4,14 @@ is dimmed while its lookup has ended without a result (POP-10, POP-13).
 -->
 <script lang="ts">
   import type { PopUpTab } from "../../../core/translation/pop-up-tabs.ts";
+  import type { PanelLayout } from "./layout.ts";
 
   let {
     tab,
     id,
     panelId,
     selected,
+    layout,
     onclick,
   }: {
     tab: PopUpTab;
@@ -18,6 +20,7 @@ is dimmed while its lookup has ended without a result (POP-10, POP-13).
     panelId: string;
     /** Whether it is the open one, which alone the Tab key reaches. */
     selected: boolean;
+    layout: PanelLayout;
     /** Chooses it. */
     onclick: () => void;
   } = $props();
@@ -31,7 +34,7 @@ is dimmed while its lookup has ended without a result (POP-10, POP-13).
   type="button"
   role="tab"
   {id}
-  class={{ dimmed }}
+  class={{ dimmed, sheet: layout === "sheet" }}
   aria-selected={selected}
   aria-controls={selected ? panelId : undefined}
   tabindex={selected ? 0 : -1}
@@ -85,5 +88,20 @@ is dimmed while its lookup has ended without a result (POP-10, POP-13).
 
   .dimmed[aria-selected="true"] {
     background: var(--muted);
+  }
+
+  /* In the one row of the sheet. */
+  .sheet {
+    flex: none;
+    /* A part of the next Tab shows that the row scrolls. */
+    max-width: 80%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The open Tab is in sight until a finger scrolls the row (POP-10). */
+  .sheet[aria-selected="true"] {
+    scroll-initial-target: nearest;
   }
 </style>

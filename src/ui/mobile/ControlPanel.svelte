@@ -8,19 +8,17 @@ hardware keys of the device have the volume (PLAY-8).
   import type { Commands } from "../../core/commands.ts";
   import type { PlaybackSession } from "../../core/player.ts";
   import type { Sound } from "../../core/sound.ts";
-  import Button from "../shared/controls/Button.svelte";
   import FullscreenButton from "../shared/controls/FullscreenButton.svelte";
-  import Icon from "../shared/controls/Icon.svelte";
   import MuteButton from "../shared/controls/MuteButton.svelte";
+  import OpenButton from "../shared/controls/OpenButton.svelte";
   import PlayPauseButton from "../shared/controls/PlayPauseButton.svelte";
   import SeekButtons from "../shared/controls/SeekButtons.svelte";
   import SpeedMenu from "../shared/controls/SpeedMenu.svelte";
+  import StopButton from "../shared/controls/StopButton.svelte";
   import TimeSlider from "../shared/controls/TimeSlider.svelte";
-  import { t } from "../shared/messages.ts";
   import type { SubtitlesMenuState } from "../shared/subtitles-menu/subtitles-menu.svelte.ts";
   import SubtitlesMenu from "../shared/subtitles-menu/SubtitlesMenu.svelte";
-  import { BUTTONS } from "./bindings.ts";
-  import { closeOnSystemBack } from "./system-back.ts";
+  import type { closeOnSystemBack } from "./system-back.ts";
 
   let {
     playbackSession,
@@ -29,6 +27,7 @@ hardware keys of the device have the volume (PLAY-8).
     commands,
     subtitlesMenu,
     coveredTop,
+    closeOnBack,
   }: {
     playbackSession: PlaybackSession;
     sound: Sound;
@@ -37,6 +36,8 @@ hardware keys of the device have the volume (PLAY-8).
     subtitlesMenu: SubtitlesMenuState;
     /** The height of the stack of Notices, which the menus stay below. */
     coveredTop: number;
+    /** Watches for the Back that closes what is open, which counts as input. */
+    closeOnBack: typeof closeOnSystemBack;
   } = $props();
   const playback = $derived(playbackSession.playback);
   const speed = $derived(playbackSession.speed);
@@ -46,16 +47,16 @@ hardware keys of the device have the volume (PLAY-8).
   // watched after its menu, also when both open at once: the last one watched is
   // closed first.
   $effect(() => {
-    if (speedMenuOpen) return closeOnSystemBack(() => (speedMenuOpen = false));
+    if (speedMenuOpen) return closeOnBack(() => (speedMenuOpen = false));
   });
   $effect(() => {
     if (subtitlesMenu.open) {
-      return closeOnSystemBack(() => (subtitlesMenu.open = false));
+      return closeOnBack(() => (subtitlesMenu.open = false));
     }
   });
   $effect(() => {
     if (subtitlesMenu.hasOpenList) {
-      return closeOnSystemBack(() => subtitlesMenu.closeOpenList());
+      return closeOnBack(() => subtitlesMenu.closeOpenList());
     }
   });
 </script>
@@ -64,9 +65,7 @@ hardware keys of the device have the volume (PLAY-8).
   <TimeSlider playback={$playback} {commands} />
   <div class="buttons">
     <PlayPauseButton playback={$playback} {commands} />
-    <Button label={t("panel.stop")} onclick={() => commands.run(BUTTONS.stop)}>
-      <Icon name="stop" />
-    </Button>
+    <StopButton {commands} />
     <SeekButtons {commands} />
     <MuteButton {sound} {commands} />
     <SpeedMenu
@@ -83,9 +82,7 @@ hardware keys of the device have the volume (PLAY-8).
       {coveredTop}
     />
     <FullscreenButton {fullscreen} {commands} />
-    <Button onclick={() => commands.run(BUTTONS.openFile)}>
-      {t("panel.open")}
-    </Button>
+    <OpenButton {commands} />
   </div>
 </div>
 
@@ -113,12 +110,8 @@ hardware keys of the device have the volume (PLAY-8).
     gap: 0.25rem;
     /* Nearer to the edges than the slider: the buttons have a padding. */
     margin-inline: -0.5rem;
-  }
-
-  /* The buttons with a text, "Subtitles" and "Open": less room beside it, so
-     that the two rows hold with a wide font of the system too. */
-  .buttons > :global(button:not([aria-label])),
-  .buttons :global([aria-haspopup="dialog"]) {
-    padding-inline: 0.625rem;
+    /* The buttons with a text, "Subtitles" and "Open": less room beside it, so
+       that the two rows hold with a wide font of the system too. */
+    --text-button-padding: 0.625rem;
   }
 </style>

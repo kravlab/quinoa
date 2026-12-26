@@ -1,5 +1,6 @@
-// The commands that the controls of both UIs run. What only one UI has, and which
-// input runs what, is in the binding table of that UI (UI-6).
+// The commands that the controls of both UIs run. The shared controls take theirs
+// from here; which of its own inputs runs what is in the binding table of each UI
+// (UI-6).
 import type { CommandCall, TrackCommandId } from "../../core/commands.ts";
 import type { Speed } from "../../core/speed.ts";
 import type { Encoding } from "../../core/subtitles/encodings.ts";
@@ -11,11 +12,12 @@ import { OFFSET_STEP_MS } from "../../core/subtitles/timing.ts";
 import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 
 /**
- * The commands of the shared buttons that always run the same one. The table of
- * each UI takes them in, for its own controls that run them too.
+ * The commands of the buttons in both UIs that always run the same one. The table
+ * of each UI takes in those that its own inputs run too.
  */
 export const SHARED_BUTTONS = {
   playPause: { id: "play.toggle" },
+  stop: { id: "play.stop" },
   seekBack: { id: "play.seek-step", args: { ms: -5_000 } },
   seekForward: { id: "play.seek-step", args: { ms: 5_000 } },
   previousCue: { id: "cue.previous" },
@@ -27,6 +29,7 @@ export const SHARED_BUTTONS = {
   closePopUp: { id: "pop.close" },
   dictionarySettings: { id: "dict.open-settings" },
   addDictionaries: { id: "dict.import" },
+  closePanel: { id: "app.close-panel" },
 } as const satisfies Readonly<Record<string, CommandCall>>;
 
 /** The command of the time slider, which gives the time it is set to. */

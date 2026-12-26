@@ -2,7 +2,9 @@
 @component A button. `primary` marks the one thing to do on the
 screen; `label` names a button whose content does not: an icon, or a bare value.
 Other attributes and attachments go to the button. The UI around it may give
-`--control-size`, the least width and height of whatever is pressed (UI-11).
+`--control-size`, the least width and height of whatever is pressed (UI-11), and
+`--text-button-padding`, the room on either side of the text of a button that is
+neither named by `label` nor `primary`.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -41,7 +43,7 @@ Other attributes and attachments go to the button. The UI around it may give
     flex: none;
     min-width: var(--control-size, auto);
     min-height: var(--control-size, auto);
-    padding: 0.4375rem 0.875rem;
+    padding: 0.4375rem var(--text-button-padding, 0.875rem);
     border: 1px solid var(--line);
     border-radius: 0.375rem;
     background: var(--raised);

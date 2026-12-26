@@ -1,5 +1,6 @@
 // The binding table of the desktop UI: which input runs which command, as data
-// with fixed defaults (UI-5, UI-6, Appendix B).
+// with fixed defaults (UI-5, UI-6, Appendix B). The shared controls bring their own
+// fixed commands from control-commands.ts.
 import type { CommandCall, CommandId } from "../../core/commands.ts";
 import { VOLUME_STEP } from "../../core/sound.ts";
 import {
@@ -8,11 +9,9 @@ import {
   trackCommand,
 } from "../shared/control-commands.ts";
 
-/** The commands of the buttons that always run the same one. */
+/** The commands of the buttons that only this UI has. */
 export const BUTTONS = {
-  ...SHARED_BUTTONS,
-  stop: { id: "play.stop" },
-  closePanel: { id: "app.close-panel" },
+  closePanel: SHARED_BUTTONS.closePanel,
 } as const satisfies Readonly<Record<string, CommandCall>>;
 
 /**
@@ -20,17 +19,17 @@ export const BUTTONS = {
  * so that a key keeps its place in every keyboard layout.
  */
 const KEYS: Readonly<Record<string, CommandCall>> = {
-  Space: BUTTONS.playPause,
-  KeyS: BUTTONS.stop,
-  "Ctrl+ArrowLeft": BUTTONS.seekBack,
-  "Ctrl+ArrowRight": BUTTONS.seekForward,
-  ArrowLeft: BUTTONS.previousCue,
-  ArrowRight: BUTTONS.nextCue,
-  Backspace: BUTTONS.cueStart,
+  Space: SHARED_BUTTONS.playPause,
+  KeyS: SHARED_BUTTONS.stop,
+  "Ctrl+ArrowLeft": SHARED_BUTTONS.seekBack,
+  "Ctrl+ArrowRight": SHARED_BUTTONS.seekForward,
+  ArrowLeft: SHARED_BUTTONS.previousCue,
+  ArrowRight: SHARED_BUTTONS.nextCue,
+  Backspace: SHARED_BUTTONS.cueStart,
   ArrowUp: { id: "play.volume-step", args: { delta: VOLUME_STEP } },
   ArrowDown: { id: "play.volume-step", args: { delta: -VOLUME_STEP } },
-  KeyM: BUTTONS.mute,
-  KeyF: BUTTONS.fullscreen,
+  KeyM: SHARED_BUTTONS.mute,
+  KeyF: SHARED_BUTTONS.fullscreen,
   BracketLeft: { id: "play.speed-step", args: { steps: -1 } },
   BracketRight: { id: "play.speed-step", args: { steps: 1 } },
   Escape: { id: "app.escape" },

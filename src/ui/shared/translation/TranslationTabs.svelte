@@ -3,7 +3,9 @@
 open one stands (ARCH-17). There is at least one. Without a choice of the user, or
 once the chosen one has gone, `openTab` is open (POP-10); as the choice is for one
 Word, another click on a Word needs the component anew. The two parts stand in the
-flex column of the owner, which bounds their height; the second scrolls.
+flex column of the owner, which bounds their height; the second scrolls. As a
+`sheet` on a low screen they stand in its grid: the Tabs in the middle of the first
+row, the lookup in the second.
 -->
 <script lang="ts">
   import { tick } from "svelte";
@@ -16,6 +18,7 @@ flex column of the owner, which bounds their height; the second scrolls.
   import { t } from "../messages.ts";
   import { PANEL_COLOUR } from "../panel-colour.ts";
   import ReportContent from "../reports/ReportContent.svelte";
+  import type { PanelLayout } from "./layout.ts";
   import TranslationTab from "./TranslationTab.svelte";
 
   let {
@@ -23,6 +26,7 @@ flex column of the owner, which bounds their height; the second scrolls.
     tabs,
     openTab,
     commands,
+    layout,
   }: {
     /** The clicked Word as written in the Cue. */
     word: string;
@@ -30,8 +34,10 @@ flex column of the owner, which bounds their height; the second scrolls.
     /** As `PopUp.openTab` says; for a moment it may name a Tab that is gone. */
     openTab: string | null;
     commands: Commands;
+    layout: PanelLayout;
   } = $props();
   const id = $props.id();
+  const sheet = $derived(layout === "sheet");
   /** The id of the Tab the user chose last, which may be gone. */
   let chosenId = $state<string>();
   /** The place of the Tab with this id; -1 without one. */
@@ -110,7 +116,7 @@ flex column of the owner, which bounds their height; the second scrolls.
 
 <!-- The list is no stop of its own: the focus is on one of its Tabs. -->
 <div
-  class="tabs"
+  class={["tabs", { sheet }]}
   role="tablist"
   tabindex="-1"
   aria-label={t("pop-up.tabs")}
@@ -123,13 +129,14 @@ flex column of the owner, which bounds their height; the second scrolls.
       id="{id}-{at}"
       panelId="{id}-panel"
       selected={at === openAt}
+      {layout}
       onclick={() => (chosenId = tab.id)}
     />
   {/each}
 </div>
 <!-- It takes the focus for the keys that scroll it. -->
 <div
-  class="found"
+  class={["found", { sheet }]}
   role="tabpanel"
   id="{id}-panel"
   aria-labelledby="{id}-{openAt}"
@@ -210,5 +217,28 @@ flex column of the owner, which bounds their height; the second scrolls.
   .failed {
     display: flex;
     gap: 0.75rem;
+  }
+
+  .tabs.sheet {
+    /* One row, or tabs of the size of a finger would leave the article no room. */
+    flex-wrap: nowrap;
+    overflow: auto hidden;
+    overscroll-behavior: contain;
+    /* As the padding, or the open Tab in sight would scroll the first one. */
+    scroll-padding-inline: 0.75rem;
+    scrollbar-width: none;
+  }
+
+  /* The places in the grid of TranslationPanel, on the same screens. */
+  @media (max-height: 30rem) {
+    .tabs.sheet {
+      grid-area: 1 / 2;
+      border-bottom: none;
+    }
+
+    .found.sheet {
+      grid-area: 2 / 1 / auto / -1;
+      border-top: 1px solid var(--line);
+    }
   }
 </style>

@@ -8,11 +8,14 @@ import {
   endTransitions,
   errorNotice,
   flick,
+  ignoredFiles,
   offset,
   renderError,
   swipe,
+  warnings,
 } from "./testing/notices.ts";
-import { move, release, SLOP_PX, touch } from "./testing/touch.ts";
+import { renderPlayer } from "./testing/render-mobile.ts";
+import { move, release, SLOP_PX, tap, touch } from "./testing/touch.ts";
 
 useFakeTime();
 // The Notices are 344 px wide on it.
@@ -152,6 +155,26 @@ describe("a Notice on its way out", () => {
 
     expect(errorNotice()!.getAnimations()).not.toEqual([]);
     await release();
+  });
+
+  it("is closed also when newer Notices push it out first", async () => {
+    // A warning, as opening a video closes the errors about opening one.
+    const harness = await renderPlayer();
+    await harness.open("a.mp4", "notes.txt");
+    await touch(warnings()[0]!);
+    await move({ x: SLOP_PX });
+    await move({ x: 200 });
+    await release();
+    for (const name of ["1.txt", "2.txt", "3.txt"]) {
+      await harness.open("a.mp4", name);
+    }
+    expect(ignoredFiles()).toEqual(["3.txt", "2.txt", "1.txt"]);
+    await pass(200);
+
+    // Makes room for the swiped warning, had it not been closed.
+    await tap(warnings()[0]!.querySelector("button")!);
+
+    expect(ignoredFiles()).toEqual(["2.txt", "1.txt"]);
   });
 });
 

@@ -5,7 +5,7 @@ import { page } from "vitest/browser";
 
 import { button, panelElement } from "../shared/testing/locators.ts";
 import { encodingButton, encodingItem } from "../shared/testing/encoding.ts";
-import { reachable } from "../shared/testing/looks.ts";
+import { boxOf, reachable } from "../shared/testing/looks.ts";
 import {
   subtitlesButton,
   subtitlesMenu,
@@ -20,9 +20,6 @@ import {
   onScreen,
   SCREENS,
 } from "./testing/targets.ts";
-
-/** Where an element is in the window. */
-const boxOf = (element: Element) => element.getBoundingClientRect();
 
 /** How many rows the buttons of the panel take. */
 const buttonRows = () =>

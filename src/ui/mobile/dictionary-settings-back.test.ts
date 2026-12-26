@@ -1,5 +1,6 @@
 // What the system Back action closes while the dictionary settings of the mobile UI
 // are open or once they have gone (UI-12), on the CloseWatcher of the browser.
+import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,6 +8,11 @@ import {
   settings,
 } from "../shared/testing/dictionary-settings.ts";
 import { encodingButton, encodingList } from "../shared/testing/encoding.ts";
+import {
+  panelShown,
+  pass,
+  useFakeTime,
+} from "../shared/testing/hiding-panel.ts";
 import { button } from "../shared/testing/locators.ts";
 import { subtitlesButton } from "../shared/testing/subtitles-menu.ts";
 import { loadBroken } from "../shared/testing/track-marks.ts";
@@ -72,6 +78,42 @@ describe("Back with the dictionary settings open", () => {
     expect(reachedBelow()).toBe(false);
     await systemBack();
     await expect.poll(reachedBelow).toBe(true);
+  });
+});
+
+describe("Back that closes the settings while the video plays behind", () => {
+  useFakeTime();
+
+  it("is input: the panel has its full time after it (PLAY-10)", async () => {
+    const harness = await renderPlayer(100_000);
+    await harness.engine.play();
+    await tick();
+    await openSettings(harness);
+    await pass(2_500);
+
+    await systemBack();
+    await tick();
+    expect(settings.elements()).toEqual([]);
+
+    await pass(2_900);
+    expect(panelShown()).toBe(true);
+    await pass(100);
+    expect(panelShown()).toBe(false);
+  });
+
+  it("does not bring back a panel that is hidden (PLAY-10)", async () => {
+    const harness = await renderPlayer(100_000);
+    await harness.engine.play();
+    await tick();
+    await pass(3_000);
+    expect(panelShown()).toBe(false);
+    await openSettings(harness);
+
+    await systemBack();
+    await tick();
+    expect(settings.elements()).toEqual([]);
+
+    expect(panelShown()).toBe(false);
   });
 });
 

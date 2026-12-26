@@ -35,7 +35,12 @@ whole menu at a time, only while the focus is at it (PLAY-27).
 
   const open = $derived(menu.isListOpen(number, item));
 
-  /** Whether the primary button of the pointer is down. */
+  /**
+   * Whether a press of the primary button is under way: from its `pointerdown`
+   * to its release. A tap sends its mouse events only after that release, and
+   * the focus moves with its `mousedown`, so the press is on again from there to
+   * its `mouseup`.
+   */
   let pressed = false;
 
   /**
@@ -84,6 +89,8 @@ whole menu at a time, only while the focus is at it (PLAY-27).
   onpointerdowncapture={(event) => (pressed = event.button === 0)}
   onpointerupcapture={onrelease}
   onpointercancelcapture={onrelease}
+  onmousedowncapture={(event) => (pressed ||= event.button === 0)}
+  onmouseupcapture={(event) => event.button === 0 && onrelease()}
   onclickcapture={onclickoutside}
 />
 

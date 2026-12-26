@@ -6,7 +6,7 @@ import { page } from "vitest/browser";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
 import { panelElement } from "../shared/testing/locators.ts";
-import { reachable } from "../shared/testing/looks.ts";
+import { boxOf, reachable } from "../shared/testing/looks.ts";
 import { subtitlesMenu } from "../shared/testing/subtitles-menu.ts";
 import { loadBroken } from "../shared/testing/track-marks.ts";
 import { showCues } from "../shared/testing/translation-pop-up.ts";
@@ -14,9 +14,6 @@ import { renderPlayer } from "./testing/render-mobile.ts";
 import { controls } from "./testing/targets.ts";
 
 const alert = page.getByRole("alert");
-
-/** Where an element is in the window. */
-const boxOf = (element: Element) => element.getBoundingClientRect();
 
 /** What a finger scrolls sideways around `element` once that is too wide. */
 function sidewaysScrollers(element: Element): Element[] {

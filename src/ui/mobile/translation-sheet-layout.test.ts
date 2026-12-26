@@ -16,6 +16,7 @@ import {
   popUpWord,
   tab,
 } from "../shared/testing/translation-pop-up.ts";
+import { middleOf } from "../shared/testing/words.ts";
 import {
   openArticle,
   renderLongArticle,
@@ -67,6 +68,68 @@ describe("a Notice over a low screen with the sheet", () => {
     expect(buttons.length).toBeGreaterThanOrEqual(3);
     expect(popUp.elements()).toHaveLength(1);
     expect(buttons.filter((each) => !reachable(each))).toEqual([]);
+  });
+});
+
+/**
+ * The sheet for "panic" over two tracks of the largest text: `one` in Track 1
+ * and two lines in Track 2.
+ */
+async function openOverHighTracks(
+  width: number,
+  height: number,
+  one = "Don't panic\nand carry on",
+) {
+  const harness = await renderWithCues({
+    screen: [width, height],
+    texts: { one, two: "Keine Panik\nund weiter so" },
+    wiring: connected(longArticle()),
+  });
+  for (const track of [1, 2] as const) {
+    harness.app.commands.run({
+      id: "sub.set-font-size",
+      args: { track, percent: 10 },
+    });
+  }
+  await measured();
+  await openArticle();
+  return harness;
+}
+
+describe.each([
+  [360, 740],
+  [844, 390],
+] as const)(
+  "tracks that meet above the sheet, %i by %i px",
+  (width, height) => {
+    it("leave the clicked Word of Track 1 on top, to be tapped (POP-18)", async () => {
+      await openOverHighTracks(width, height);
+
+      const { x, y } = middleOf("panic");
+
+      const hit = document.elementFromPoint(x, y)!;
+      expect(page.getByTestId("track-1").element().contains(hit)).toBe(true);
+      expect(hit.textContent).toBe("panic");
+    });
+  },
+);
+
+describe("a Notice where Track 1 reaches up to it", () => {
+  it("lies over Track 1, also while that lies over Track 2 (ERR-8)", async () => {
+    // Three lines, the first of which reaches the top of this low screen.
+    const harness = await openOverHighTracks(
+      844,
+      390,
+      "Don't panic\nand carry\non",
+    );
+    harness.app.reportUnexpectedError(new Error("bug"));
+    await expect.element(page.getByRole("alert")).toBeVisible();
+    await measured();
+
+    const { x, y } = middleOf("panic");
+
+    const notice = page.getByRole("alert").element();
+    expect(notice.contains(document.elementFromPoint(x, y))).toBe(true);
   });
 });
 

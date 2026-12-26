@@ -1,8 +1,10 @@
 <!-- @component The mobile UI, for touch (UI-1). -->
 <script lang="ts">
   import type { App } from "../../core/app.ts";
+  import { CoveredEdges } from "../shared/covered-edges.svelte.ts";
   import EmptyArea from "../shared/EmptyArea.svelte";
   import FeedbackMessage from "../shared/FeedbackMessage.svelte";
+  import NoticeStack from "../shared/notices/NoticeStack.svelte";
   import { PANEL_COLOUR } from "../shared/panel-colour.ts";
   import Picture from "../shared/Picture.svelte";
   import PlaybackFailure from "../shared/reports/PlaybackFailure.svelte";
@@ -15,6 +17,7 @@
   import DictionarySettings from "./DictionarySettings.svelte";
   import Notice from "./Notice.svelte";
   import { PanelVisibility } from "./panel-visibility.ts";
+  import { closeOnSystemBack } from "./system-back.ts";
   import "./touch.css";
   import TranslationSheet from "./TranslationSheet.svelte";
 
@@ -32,24 +35,13 @@
 
   const panel = new PanelVisibility();
   const subtitlesMenu = new SubtitlesMenuState();
-  /** The size of what holds the panel, whose height follows the screen's width. */
-  let panelSize = $state.raw<ResizeObserverSize[]>();
+  const covered = new CoveredEdges(panel, () => $notices.length > 0);
   /** The size of the Translation pop-up, whose height follows what it shows. */
   let sheetSize = $state.raw<ResizeObserverSize[]>();
-  // The subtitles stay above the panel while it is shown (PLAY-11), and above the
-  // Translation pop-up, which lies over it, where that is higher (POP-25).
+  // The subtitles stay above the Translation pop-up, which lies over the panel,
+  // where that is higher than the panel (POP-25).
   const coveredBottom = $derived(
-    Math.max(
-      panel.shown ? (panelSize?.[0]?.blockSize ?? 0) : 0,
-      $popUp ? (sheetSize?.[0]?.blockSize ?? 0) : 0,
-    ),
-  );
-  /** The size of the stack of Notices, which has its padding also when empty. */
-  let noticesSize = $state.raw<ResizeObserverSize[]>();
-  // Track 2 stays below the stack while a Notice is shown (ERR-8). The inline
-  // playback failure is no Notice.
-  const coveredTop = $derived(
-    $notices.length > 0 ? (noticesSize?.[0]?.blockSize ?? 0) : 0,
+    Math.max(covered.bottom, $popUp ? (sheetSize?.[0]?.blockSize ?? 0) : 0),
   );
   // A video that is paused, ended or failed keeps its panel, and so does an open
   // Translation pop-up, also until the browser reports its pause (PLAY-10).
@@ -57,6 +49,15 @@
   $effect(() => {
     if (mayHide) return panel.whilePlaying();
   });
+  /**
+   * `closeOnSystemBack` for what is open over a playing video. A Back that closes
+   * it is input (PLAY-10), and no event of the window tells of it.
+   */
+  const closeOnBack: typeof closeOnSystemBack = (close) =>
+    closeOnSystemBack(() => {
+      close();
+      panel.input();
+    });
   /** Brings the control panel in sight: the settings would hide it. */
   function showPanel() {
     app.commands.run(BUTTONS.closePanel);
@@ -94,7 +95,7 @@
         playbackSession={$playbackSession}
         commands={app.commands}
         {coveredBottom}
-        {coveredTop}
+        coveredTop={covered.top}
       />
       <FeedbackMessage playbackSession={$playbackSession} />
     {:else}
@@ -107,16 +108,12 @@
     class={["messages", { "over-settings": settingsOpen }]}
     style:--covered-bottom="{coveredBottom}px"
   >
-    <!-- The list is a new one each time, so the key keeps every Notice and its
-         timer. -->
-    <div class="notices" bind:borderBoxSize={noticesSize}>
-      {#each $notices as notice (notice.id)}
-        <Notice
-          {notice}
-          commands={app.commands}
-          onclose={() => app.notices.close(notice.id)}
-        />
-      {/each}
+    <div class="notices" bind:borderBoxSize={covered.noticesSize}>
+      <NoticeStack notices={app.notices}>
+        {#snippet item(notice, onclose)}
+          <Notice {notice} commands={app.commands} {onclose} />
+        {/snippet}
+      </NoticeStack>
     </div>
     <!-- Part of the player and no Notice, so the settings hide it too. -->
     {#if $playbackSession && !settingsOpen}
@@ -127,14 +124,19 @@
     {/if}
   </div>
   {#if $playbackSession && panel.shown}
-    <div class="controls" inert={settingsOpen} bind:borderBoxSize={panelSize}>
+    <div
+      class="controls"
+      inert={settingsOpen}
+      bind:borderBoxSize={covered.panelSize}
+    >
       <ControlPanel
         playbackSession={$playbackSession}
         sound={$sound}
         fullscreen={app.fullscreen}
         commands={app.commands}
         {subtitlesMenu}
-        {coveredTop}
+        coveredTop={covered.top}
+        {closeOnBack}
       />
     </div>
   {/if}
@@ -150,7 +152,8 @@
     <DictionarySettings
       dictionaries={app.dictionaries}
       commands={app.commands}
-      {coveredTop}
+      coveredTop={covered.top}
+      {closeOnBack}
     />
   {/if}
 </main>
@@ -208,9 +211,7 @@
   }
 
   .notices {
-    display: grid;
     flex: none;
-    gap: 0.5rem;
     padding: 0.5rem;
   }
 </style>

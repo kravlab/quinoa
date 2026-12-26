@@ -4,7 +4,7 @@
 import { speedOf, track, type Finger } from "./finger.ts";
 
 /** How far a finger moves, in px, before it is more than a tap that wobbles. */
-const SLOP_PX = 10;
+export const SLOP_PX = 10;
 
 /** How long the element takes to leave the screen. */
 const LEAVE_MS = 150;
@@ -81,7 +81,8 @@ const DOWN: Way = {
  * An attachment that lets a finger swipe its element away to either side. The
  * element has to have `touch-action: pan-y`, which leaves the vertical moves to
  * the browser: it then cancels the pointer of a finger that scrolls. `onaway` is
- * called once the element is off the screen, and removes it.
+ * called once the element is off the screen, and removes it; also if the element
+ * goes before that, as the swipe has said what is to happen.
  */
 export const swipeAway = (onaway: () => void) => swipe(SIDEWAYS, onaway);
 
@@ -89,11 +90,18 @@ export const swipeAway = (onaway: () => void) => swipe(SIDEWAYS, onaway);
  * The same for an element at the bottom edge of the screen, which goes down. It
  * needs no `touch-action`: a finger that moves up, or down on something scrolled
  * in it, is left to the browser, and the moves of any other are kept from it.
+ * Unlike `swipeAway` it takes back a leaving when the attachment ends: the
+ * element is put back in its place, and `onaway` is not called. So an element
+ * that stays for something else is to be given a new attachment.
  */
-export const swipeDownAway = (onaway: () => void) => swipe(DOWN, onaway);
+export const swipeDownAway = (onaway: () => void) =>
+  swipe(DOWN, onaway, { takesBack: true });
 
-/** The attachment of a swipe along `way`; see `swipeAway`. */
-function swipe(way: Way, onaway: () => void) {
+/**
+ * The attachment of a swipe along `way`; see `swipeAway`, and `swipeDownAway`
+ * for `takesBack`.
+ */
+function swipe(way: Way, onaway: () => void, { takesBack = false } = {}) {
   return (element: HTMLElement) => {
     /** The one finger that is followed; others change nothing. */
     let finger: Finger | undefined;
@@ -119,17 +127,19 @@ function swipe(way: Way, onaway: () => void) {
     };
 
     const listening = new AbortController();
+    /** The wait for the element to be off the screen. */
+    let leaving: ReturnType<typeof setTimeout> | undefined;
 
     /**
      * Moves the element off the screen, the way it has been moved. No touch stops
-     * it any more, and it is away also if its component goes before that.
+     * it any more.
      */
     const leave = () => {
       listening.abort();
       if (reducesMotion()) return onaway();
       element.style.transition = `transform ${LEAVE_MS}ms ease-out`;
       element.style.transform = way.moveBy(way.away(offset));
-      setTimeout(onaway, LEAVE_MS);
+      leaving = setTimeout(onaway, LEAVE_MS);
     };
 
     /** Whether the element leaves when `lifted` lets it go at `now`. */
@@ -223,6 +233,11 @@ function swipe(way: Way, onaway: () => void) {
     return () => {
       listening.abort();
       element.removeEventListener("click", onclick, { capture: true });
+      if (!takesBack) return;
+      clearTimeout(leaving);
+      // Also one that a finger has moved, whose swipe no one follows any more.
+      element.style.transition = "";
+      element.style.transform = "";
     };
   };
 }
