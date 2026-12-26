@@ -11,13 +11,14 @@ import {
   encodingButton,
   encodingItem,
   encodingList,
-} from "./testing/encoding.ts";
-import { openList, renderLoaded } from "./testing/encoding-menu.ts";
+  openList,
+} from "../shared/testing/encoding.ts";
 import {
   rowButton,
   subtitlesButton,
   subtitlesMenu,
-} from "./testing/subtitles-menu.ts";
+} from "../shared/testing/subtitles-menu.ts";
+import { renderLoaded } from "./testing/render-menu.ts";
 
 /** The desktop UI with the menu open and both tracks loaded. */
 async function renderBoth(window: { width: number; height: number }) {

@@ -21,8 +21,6 @@ import { textFile } from "./fixtures/file-dialog.ts";
 import { loggedError } from "./fixtures/logged.ts";
 import { expect, test } from "./fixtures/test.ts";
 
-test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
-
 test("imports the picked dictionaries, which are still there after a reload", async ({
   page,
 }) => {

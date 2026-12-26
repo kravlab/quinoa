@@ -9,15 +9,15 @@ import { settled } from "../../core/testing/app-harness.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import { TRACKS } from "../../core/testing/tracks.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
-import { renderPlayer } from "./testing/render-desktop.ts";
 import {
-  renderMenu,
   rowButton,
   rowButtons,
   subtitlesButton,
   subtitlesMenu,
   trackRow,
-} from "./testing/subtitles-menu.ts";
+} from "../shared/testing/subtitles-menu.ts";
+import { renderPlayer } from "./testing/render-desktop.ts";
+import { renderMenu } from "./testing/render-menu.ts";
 
 describe("the Subtitles button", () => {
   it("opens and closes the menu, and says which it is", async () => {

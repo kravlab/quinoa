@@ -3,7 +3,7 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { pass } from "./testing/hiding-panel.ts";
+import { pass } from "../shared/testing/hiding-panel.ts";
 import { renderDesktop } from "./testing/render-desktop.ts";
 
 const alert = page.getByRole("alert");

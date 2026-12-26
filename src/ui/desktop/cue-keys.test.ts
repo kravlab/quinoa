@@ -6,7 +6,7 @@ import { userEvent } from "vitest/browser";
 import { read } from "../../core/observable.ts";
 import type { AppHarness } from "../../core/testing/app-harness.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
-import { button } from "./testing/locators.ts";
+import { button } from "../shared/testing/locators.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 
 /** Cues from 1 s, 3 s and 5 s, each 1 s long. */

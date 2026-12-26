@@ -8,9 +8,9 @@ import {
   article,
   clickText,
   connected,
-  renderWithCues,
   tabPanel,
-} from "./testing/translation-pop-up.ts";
+} from "../shared/testing/translation-pop-up.ts";
+import { renderWithCues } from "./testing/render-pop-up.ts";
 
 /** The articles in the open Tab. */
 const articles = tabPanel.getByRole("article");

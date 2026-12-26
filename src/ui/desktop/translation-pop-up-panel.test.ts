@@ -5,15 +5,19 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { AppHarness } from "../../core/testing/app-harness.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
-import { middleOf } from "../shared/testing/words.ts";
-import { panelShown, pass, useFakeTime } from "./testing/hiding-panel.ts";
-import { measured } from "./testing/looks.ts";
+import {
+  panelShown,
+  pass,
+  useFakeTime,
+} from "../shared/testing/hiding-panel.ts";
+import { measured } from "../shared/testing/looks.ts";
 import {
   clickText,
   popUp,
   popUpBox,
-  renderWithCues,
-} from "./testing/translation-pop-up.ts";
+} from "../shared/testing/translation-pop-up.ts";
+import { middleOf } from "../shared/testing/words.ts";
+import { renderWithCues } from "./testing/render-pop-up.ts";
 
 useFakeTime();
 

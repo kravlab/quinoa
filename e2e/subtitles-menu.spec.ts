@@ -2,9 +2,10 @@
 // build with the real engine and detector: a few whole paths through them.
 import type { Page } from "@playwright/test";
 
+import { dismiss, toggleTrack } from "./fixtures/controls.ts";
 import { textFile } from "./fixtures/file-dialog.ts";
 import { loggedError } from "./fixtures/logged.ts";
-import { openVideo } from "./fixtures/player.ts";
+import { fitWindowToPicture, openVideo } from "./fixtures/player.ts";
 import { boxOf, srt } from "./fixtures/subtitle-text.ts";
 import {
   cuesOf,
@@ -14,8 +15,6 @@ import {
   trackRow,
 } from "./fixtures/subtitles-menu.ts";
 import { expect, test } from "./fixtures/test.ts";
-
-test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
 
 /** The button of the Encoding item of a track, named after its encoding. */
 const encodingButton = (page: Page, track: 1 | 2) =>
@@ -56,7 +55,7 @@ test("shows the file picked for Track 2 above Track 1, replaces and unloads it",
     { multiple: false },
   ]);
   await expect(cuesOf(page, 1)).toHaveText(["Bottom text"]);
-  // The window has the 16:9 of the clip, so the picture is the whole <video>.
+  // The picture stands in the middle of the <video>.
   const picture = await boxOf(page.locator("video"));
   const middle = picture.y + picture.height / 2;
   expect((await boxOf(cuesOf(page, 1))).y).toBeGreaterThan(middle);
@@ -72,20 +71,20 @@ test("shows the file picked for Track 2 above Track 1, replaces and unloads it",
   await expect(cuesOf(page, 1)).toHaveText(["Bottom text"]);
 });
 
-test("hides and shows each track with its own key, 1 and 2", async ({
+test("hides and shows each track with its own key, 1 and 2, or its button on a phone", async ({
   page,
 }) => {
   await openBothTracks(page);
-  await page.keyboard.press("Escape");
+  await dismiss(page);
   await expect(page.getByRole("dialog", { name: "Subtitles" })).toHaveCount(0);
 
-  for (const [key, track1, track2] of [
-    ["Digit1", [], ["Top text"]],
-    ["Digit2", [], []],
-    ["Digit1", ["Bottom text"], []],
-    ["Digit2", ["Bottom text"], ["Top text"]],
+  for (const [track, track1, track2] of [
+    [1, [], ["Top text"]],
+    [2, [], []],
+    [1, ["Bottom text"], []],
+    [2, ["Bottom text"], ["Top text"]],
   ] as const) {
-    await page.keyboard.press(key);
+    await toggleTrack(page, track);
     await expect(cuesOf(page, 1)).toHaveText([...track1]);
     await expect(cuesOf(page, 2)).toHaveText([...track2]);
   }
@@ -155,7 +154,7 @@ test("opens a track's Encoding list from the Notice of a wrong encoding", async 
   await expect(mark).toContainText(warning);
   const notice = page.getByRole("status");
   await expect(notice).toContainText(warning);
-  await page.keyboard.press("Escape");
+  await dismiss(page);
   await expect(page.getByRole("dialog", { name: "Subtitles" })).toHaveCount(0);
 
   await notice.getByRole("button", { name: "Change encoding" }).click();
@@ -177,6 +176,8 @@ test("keeps Track 2 below a Notice while it is shown", async ({
 }) => {
   // The app logs it as an error.
   guard.allow(loggedError("sub.format-not-recognized", /\(/));
+  // Without black bars, so that Track 2 is where the Notice comes.
+  await fitWindowToPicture(page);
   const dialog = await openBothTracks(page);
   const top = async () => (await boxOf(cuesOf(page, 2))).y;
   const before = await top();

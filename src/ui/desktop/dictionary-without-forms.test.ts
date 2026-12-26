@@ -8,11 +8,11 @@ import { damagedPair } from "../../core/testing/hunspell-picks.ts";
 import { dictionaryNamed } from "../../core/testing/picked-dictionaries.ts";
 import {
   openSettings,
-  renderDictionaries,
   rowButton,
   rowOf,
-} from "./testing/dictionary-settings.ts";
-import { renderWithCues } from "./testing/translation-pop-up.ts";
+} from "../shared/testing/dictionary-settings.ts";
+import { renderDictionaries } from "./testing/render-dictionaries.ts";
+import { renderWithCues } from "./testing/render-pop-up.ts";
 
 /** The files of "One" with a Hunspell pair whose .aff is damaged. */
 const WITHOUT_FORMS = [...dictionaryNamed("one", "One"), ...damagedPair()];

@@ -17,8 +17,6 @@ import {
 import { loggedError } from "./fixtures/logged.ts";
 import { expect, test } from "./fixtures/test.ts";
 
-test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
-
 test("shows the articles for a Word on the Tab of each dictionary, the first with a result open", async ({
   page,
 }) => {

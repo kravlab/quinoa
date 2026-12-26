@@ -167,6 +167,7 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 - **PLAY-25** While the Speed menu is open, Up and Down MUST move between its items, Enter MUST choose the item and Esc MUST close only the menu. Space MUST stay play/pause.
 - **PLAY-27** In the Subtitles menu the file dialog of a track MUST take one file, and a track that is not loaded MUST have only the item to pick a file. The font size MUST be changed with - and + buttons, one step each. In the desktop UI the menu MUST go together with the control panel; while its Encoding list or a frame rate list is open, Up and Down MUST move between the items of the list, Enter MUST choose one and Esc MUST close only the list; otherwise Esc MUST close only the menu. Space MUST stay play/pause.
 - **PLAY-17** The mobile UI MUST have no gestures on the video; a tap on a Word is a click (POP-9).
+- **PLAY-28** In the mobile UI the Speed menu and the Subtitles menu MUST go together with the control panel, and MUST NOT come back with it. Every touch counts as input for PLAY-10, also one that scrolls a menu, and the 3 s MUST NOT run while a finger is on the screen. A tap on the video outside Words MUST only show the panel, never hide it.
 
 ### Engine errors
 

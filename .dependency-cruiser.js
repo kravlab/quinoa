@@ -50,6 +50,13 @@ export default {
       to: { path: "^src/ui/(desktop|mobile)/", pathNot: "^src/ui/$1/" },
     },
     {
+      name: "shared-ui-imports-no-ui",
+      severity: "error",
+      from: { path: "^src/ui/shared/" },
+      // Through it, one UI would load the other.
+      to: { path: "^src/ui/(desktop|mobile)/" },
+    },
+    {
       name: "nothing-imports-app",
       severity: "error",
       // index.html, the only other importer of app, is not part of the scan.

@@ -3,11 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
-import {
-  tab,
-  tabPanel,
-  withHeldLookups,
-} from "./testing/translation-pop-up.ts";
+import { tab, tabPanel } from "../shared/testing/translation-pop-up.ts";
+import { withHeldLookups } from "./testing/render-pop-up.ts";
 
 describe("the open Tab before the user has chosen one", () => {
   it("moves on to the first with a result, or one that may still get it", async () => {

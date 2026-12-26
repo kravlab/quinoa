@@ -10,9 +10,13 @@ import {
   encodingButton,
   encodingItem,
   encodingList,
-} from "./testing/encoding.ts";
-import { openList, renderLoaded } from "./testing/encoding-menu.ts";
-import { subtitlesButton, subtitlesMenu } from "./testing/subtitles-menu.ts";
+  openList,
+} from "../shared/testing/encoding.ts";
+import {
+  subtitlesButton,
+  subtitlesMenu,
+} from "../shared/testing/subtitles-menu.ts";
+import { renderLoaded } from "./testing/render-menu.ts";
 
 /** Sets the volume of the app to half, so that a step either way shows. */
 function halveVolume({ app }: AppHarness): void {

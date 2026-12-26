@@ -5,23 +5,29 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
-import { at } from "../shared/testing/words.ts";
-import { openSettings, settings } from "./testing/dictionary-settings.ts";
+import {
+  openSettings,
+  settings,
+} from "../shared/testing/dictionary-settings.ts";
 import {
   panelShown,
   pass,
-  renderPlaying,
   useFakeTime,
-} from "./testing/hiding-panel.ts";
-import { panelElement } from "./testing/locators.ts";
-import { reachable, textContrasts } from "./testing/looks.ts";
-import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
+} from "../shared/testing/hiding-panel.ts";
+import { panelElement } from "../shared/testing/locators.ts";
+import { reachable, textContrasts } from "../shared/testing/looks.ts";
 import {
   clickText,
   popUp,
   popUpButton,
-  renderWithCues,
-} from "./testing/translation-pop-up.ts";
+} from "../shared/testing/translation-pop-up.ts";
+import { at } from "../shared/testing/words.ts";
+import {
+  renderPlaying,
+  renderDesktop,
+  renderPlayer,
+} from "./testing/render-desktop.ts";
+import { renderWithCues } from "./testing/render-pop-up.ts";
 
 /** Where the open dictionary settings are in the window. */
 const settingsBox = () => settings.element().getBoundingClientRect();

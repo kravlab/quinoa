@@ -12,10 +12,13 @@ import {
   panelShown,
   pass,
   pointer,
-  renderPlaying,
   useFakeTime,
-} from "./testing/hiding-panel.ts";
-import { subtitlesButton, subtitlesMenu } from "./testing/subtitles-menu.ts";
+} from "../shared/testing/hiding-panel.ts";
+import {
+  subtitlesButton,
+  subtitlesMenu,
+} from "../shared/testing/subtitles-menu.ts";
+import { renderPlaying } from "./testing/render-desktop.ts";
 
 useFakeTime();
 

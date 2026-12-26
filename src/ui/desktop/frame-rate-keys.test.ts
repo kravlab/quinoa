@@ -3,18 +3,16 @@ import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
-import { encodingButton, encodingList } from "./testing/encoding.ts";
+import { encodingButton, encodingList } from "../shared/testing/encoding.ts";
 import {
   frameRateButton,
   frameRateList,
   frameRateOption,
   frameRateText,
   SIDES,
-} from "./testing/frame-rate.ts";
-import {
-  renderMenuWithTracks,
-  subtitlesMenu,
-} from "./testing/subtitles-menu.ts";
+} from "../shared/testing/frame-rate.ts";
+import { subtitlesMenu } from "../shared/testing/subtitles-menu.ts";
+import { renderMenuWithTracks } from "./testing/render-menu.ts";
 
 describe("the keys of an open frame rate list", () => {
   it.each(SIDES)(

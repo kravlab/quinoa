@@ -83,6 +83,20 @@ describe("desktop and mobile", () => {
   });
 });
 
+describe("shared UI", () => {
+  it.each(["desktop", "mobile"])("cannot import ui/%s", (to) => {
+    const result = cruiseFixture({
+      "src/ui/shared/a.ts": `export * from '../${to}/b.ts';\n`,
+      [`src/ui/${to}/b.ts`]: "export const b = 1;\n",
+    });
+
+    expect(result).toEqual({
+      failed: true,
+      rules: ["shared-ui-imports-no-ui"],
+    });
+  });
+});
+
 describe("app", () => {
   it.each(["src/ui/shared", "src/ui/desktop"])(
     "cannot be imported from %s",

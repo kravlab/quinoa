@@ -4,11 +4,11 @@ import { userEvent } from "vitest/browser";
 
 import { settled } from "../../core/testing/app-harness.ts";
 import {
-  renderDictionaries,
   rowButton,
   rowNames,
   settings,
-} from "./testing/dictionary-settings.ts";
+} from "../shared/testing/dictionary-settings.ts";
+import { renderDictionaries } from "./testing/render-dictionaries.ts";
 
 describe("Remove on the row of a dictionary", () => {
   it("turns into Confirm remove, which removes the dictionary (DICT-32)", async () => {

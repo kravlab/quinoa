@@ -13,9 +13,13 @@ import {
   cuesOf,
   cueTexts,
 } from "../shared/testing/cues.ts";
-import { panelShown, pass, useFakeTime } from "./testing/hiding-panel.ts";
-import { panelElement } from "./testing/locators.ts";
-import { measured } from "./testing/looks.ts";
+import {
+  panelShown,
+  pass,
+  useFakeTime,
+} from "../shared/testing/hiding-panel.ts";
+import { panelElement } from "../shared/testing/locators.ts";
+import { measured } from "../shared/testing/looks.ts";
 import { renderDesktop } from "./testing/render-desktop.ts";
 
 /** The desktop UI with a video open whose Track 1 holds `srt`, at 1.5 s of it. */

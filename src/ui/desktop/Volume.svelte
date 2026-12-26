@@ -1,27 +1,20 @@
 <!--
-@component The mute button and the volume slider (PLAY-8). The label of the
-button says what a click does, its icon whether the sound is off now. The slider
-shows the volume also while muted, and setting it turns the sound on (PLAY-26).
+@component The mute button and the volume slider (PLAY-8). The slider shows the
+volume also while muted, and setting it turns the sound on (PLAY-26).
 -->
 <script lang="ts">
   import type { Commands } from "../../core/commands.ts";
   import type { Sound } from "../../core/sound.ts";
+  import { volumeCommand } from "../shared/control-commands.ts";
+  import MuteButton from "../shared/controls/MuteButton.svelte";
   import { t } from "../shared/messages.ts";
-  import { BUTTONS, volumeCommand } from "./bindings.ts";
-  import Button from "./Button.svelte";
-  import Icon from "./Icon.svelte";
 
   let { sound, commands }: { sound: Sound; commands: Commands } = $props();
   const percent = $derived(String(Math.round(sound.volume * 100)));
 </script>
 
 <div>
-  <Button
-    label={sound.muted ? t("panel.unmute") : t("panel.mute")}
-    onclick={() => commands.run(BUTTONS.mute)}
-  >
-    <Icon name={sound.muted ? "muted" : "volume"} />
-  </Button>
+  <MuteButton {sound} {commands} />
   <input
     type="range"
     min="0"

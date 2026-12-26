@@ -16,10 +16,10 @@ import {
   popUp,
   popUpButton,
   popUpWord,
-  renderWithCues,
   tab,
   tabPanel,
-} from "./testing/translation-pop-up.ts";
+} from "../shared/testing/translation-pop-up.ts";
+import { renderWithCues } from "./testing/render-pop-up.ts";
 
 /** The desktop UI with two dictionaries, before any click on a Word. */
 async function renderWithDictionaries() {

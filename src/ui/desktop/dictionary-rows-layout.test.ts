@@ -5,17 +5,17 @@ import { page } from "vitest/browser";
 
 import { dictionaryNamed } from "../../core/testing/picked-dictionaries.ts";
 import {
-  renderDamagedAtStart,
-  renderFoundDamaged,
-} from "./testing/damaged-dictionaries.ts";
-import {
   openSettings,
-  renderDictionaries,
   rowButton,
   settings,
-} from "./testing/dictionary-settings.ts";
-import { reachable, textContrasts } from "./testing/looks.ts";
+} from "../shared/testing/dictionary-settings.ts";
+import { reachable, textContrasts } from "../shared/testing/looks.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
+import {
+  renderDamagedAtStart,
+  renderFoundDamaged,
+  renderDictionaries,
+} from "./testing/render-dictionaries.ts";
 
 /** The files of a dictionary whose import fails, as its `.ifo` is missing. */
 const incomplete = (base: string) => dictionaryNamed(base, "").slice(1);

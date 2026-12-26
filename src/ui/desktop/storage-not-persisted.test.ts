@@ -9,7 +9,7 @@ import {
   dictionaryList,
   openSettings,
   settings,
-} from "./testing/dictionary-settings.ts";
+} from "../shared/testing/dictionary-settings.ts";
 import { renderDesktop } from "./testing/render-desktop.ts";
 
 /** The warning in the settings, not the Notice of the same words. */

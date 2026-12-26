@@ -8,8 +8,8 @@ import {
   popUpButton,
   tab,
   tabPanel,
-  withHeldLookups,
-} from "./testing/translation-pop-up.ts";
+} from "../shared/testing/translation-pop-up.ts";
+import { withHeldLookups } from "./testing/render-pop-up.ts";
 
 describe("the focus on a Tab", () => {
   it("goes to the open Tab when its own goes", async () => {

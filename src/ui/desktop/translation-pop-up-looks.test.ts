@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FakeTranslationSource } from "../../core/testing/fake-translation-source.ts";
-import { contrast, reachable, textContrasts } from "./testing/looks.ts";
+import { contrast, reachable, textContrasts } from "../shared/testing/looks.ts";
 import {
   article,
   clickText,
@@ -12,10 +12,10 @@ import {
   popUpBox,
   popUpButton,
   popUpWord,
-  renderWithCues,
   tab,
   tabPanel,
-} from "./testing/translation-pop-up.ts";
+} from "../shared/testing/translation-pop-up.ts";
+import { renderWithCues } from "./testing/render-pop-up.ts";
 
 /** A dictionary with this name and a long article for "panic". */
 function dictionaryNamed(name: string): FakeTranslationSource {

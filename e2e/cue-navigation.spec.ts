@@ -2,6 +2,15 @@
 // browser takes its seeks: a few whole paths with the keys and the buttons.
 import type { Page } from "@playwright/test";
 
+import {
+  dismiss,
+  nextCue,
+  previousCue,
+  seekBack,
+  seekForward,
+  toggleTrack,
+} from "./fixtures/controls.ts";
+import { onPhone } from "./fixtures/device.ts";
 import { textFile } from "./fixtures/file-dialog.ts";
 import { slider, videoTime } from "./fixtures/player.ts";
 import { srt } from "./fixtures/subtitle-text.ts";
@@ -11,8 +20,6 @@ import {
   openWithTrack1,
 } from "./fixtures/subtitles-menu.ts";
 import { expect, test } from "./fixtures/test.ts";
-
-test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
 
 /** Three Cues with gaps between them, in the clip of 5 s. */
 const TRACK_1 = textFile(
@@ -39,14 +46,16 @@ const press = (name: string) => (page: Page) =>
 const key = (name: string) => (page: Page) => page.keyboard.press(name);
 
 // A move seeks to 1 ms into its Cue (PLAY-7).
-for (const [by, previous, start, next] of [
+for (const [device, by, previous, start, next] of [
   [
+    "keys",
     "Left, Backspace and Right",
     key("ArrowLeft"),
     key("Backspace"),
     key("ArrowRight"),
   ],
   [
+    "buttons",
     "the three buttons",
     press("Previous cue"),
     press("Start of current cue"),
@@ -54,6 +63,10 @@ for (const [by, previous, start, next] of [
   ],
 ] as const) {
   test(`moves through the Cues with ${by}`, async ({ page }) => {
+    test.skip(
+      onPhone() && device === "keys",
+      "The mobile UI has no keys (UI-6).",
+    );
     await openWithTrack1(page, TRACK_1);
 
     for (const [move, time, cue] of [
@@ -86,30 +99,32 @@ test("follows Track 2 while Track 1 is hidden", async ({ page }) => {
     TRACK_1,
     textFile("second.srt", srt([0.7, 0.9, "Early"], [4, 4.5, "Late"])),
   );
-  await page.keyboard.press("Escape");
+  await dismiss(page);
 
-  await page.keyboard.press("Digit1");
-  await page.keyboard.press("ArrowRight");
+  await toggleTrack(page, 1);
+  await nextCue(page);
   await expectAt(page, 0.701, 2, ["Early"]);
-  await page.keyboard.press("ArrowRight");
+  await nextCue(page);
   await expectAt(page, 4.001, 2, ["Late"]);
-  await page.keyboard.press("ArrowLeft");
+  await previousCue(page);
   await expectAt(page, 0.701, 2, ["Early"]);
 
   // Shown again, Track 1 is followed again.
-  await page.keyboard.press("Digit1");
-  await page.keyboard.press("ArrowRight");
+  await toggleTrack(page, 1);
+  await nextCue(page);
   await expectAt(page, 1.001, 1, ["One"]);
 });
 
-test("still seeks by 5 s with Ctrl+Left and Ctrl+Right", async ({ page }) => {
+test("still seeks by 5 s with Ctrl+Left and Ctrl+Right, or their buttons on a phone", async ({
+  page,
+}) => {
   await openWithTrack1(page, TRACK_1);
-  await page.keyboard.press("ArrowRight");
+  await nextCue(page);
   await expectAt(page, 1.001, 1, ["One"]);
 
   // Each 5 s reaches an end of the clip, past every Cue on the way.
-  await page.keyboard.press("Control+ArrowRight");
+  await seekForward(page);
   await expectAt(page, 5, 1, []);
-  await page.keyboard.press("Control+ArrowLeft");
+  await seekBack(page);
   await expectAt(page, 0, 1, []);
 });

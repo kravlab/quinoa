@@ -5,12 +5,9 @@ import { userEvent } from "vitest/browser";
 
 import { settled } from "../../core/testing/app-harness.ts";
 import { dictionaryNamed } from "../../core/testing/picked-dictionaries.ts";
-import {
-  renderDictionaries,
-  rowButton,
-  rowNames,
-} from "./testing/dictionary-settings.ts";
-import { button, outlineOf } from "./testing/locators.ts";
+import { rowButton, rowNames } from "../shared/testing/dictionary-settings.ts";
+import { button, outlineOf } from "../shared/testing/locators.ts";
+import { renderDictionaries } from "./testing/render-dictionaries.ts";
 
 describe("Enabled on the row of a dictionary", () => {
   it("is pressed while the dictionary is enabled, and changes that (DICT-25)", async () => {

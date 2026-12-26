@@ -87,6 +87,8 @@ describe("a type-only import in a component", () => {
     // A directory index is named without a trailing slash.
     ["desktop", "../mobile"],
     ["shared", "../../platform"],
+    ["shared", "../desktop/b.ts"],
+    ["shared", "../mobile/b.ts"],
     ["mobile", "../../app"],
   ])("of ui/%s cannot name %s", async (ui, specifier) => {
     expect(await lint(`src/ui/${ui}/A.svelte`, component(specifier))).toEqual([

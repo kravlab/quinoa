@@ -5,7 +5,7 @@ import { page } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
 import { FakeFullscreen } from "../../core/testing/fake-fullscreen.ts";
-import { button, outlineOf } from "./testing/locators.ts";
+import { button, outlineOf } from "../shared/testing/locators.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 
 describe("the panel in a narrow window", () => {

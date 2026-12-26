@@ -1,0 +1,30 @@
+/* What a finger expects of an app and a browser does not give a page. Only the
+   mobile UI imports it, so the desktop UI, a download of its own, has none of it.
+   The page can still be zoomed. */
+html {
+  /* A finger that moves down past the top does not reload the page. */
+  overscroll-behavior: none;
+  /* The texts keep their size on a screen that is turned on its side. */
+  text-size-adjust: 100%;
+}
+
+/* The pressed look below takes the place of the highlight of the browser. */
+[data-ui="mobile"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-ui="mobile"] button {
+  /* A quick second tap is a second press, not a zoom, so none waits for it. */
+  touch-action: manipulation;
+  /* A long press does not select the text. */
+  user-select: none;
+}
+
+/* A veil in the colour of the text over any ground a button has, from the moment
+   the finger lands. One marked as unusable does nothing. `:root` makes it win
+   over the grounds of the components, whatever the order of the stylesheets. */
+:root [data-ui="mobile"] button:active:not([aria-disabled="true"]) {
+  background-image: linear-gradient(
+    color-mix(in srgb, currentcolor 24%, transparent) 0 0
+  );
+}

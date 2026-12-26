@@ -5,8 +5,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { FakeTranslationSource } from "../../core/testing/fake-translation-source.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
-import { middleOf } from "../shared/testing/words.ts";
-import { reachable } from "./testing/looks.ts";
+import { reachable } from "../shared/testing/looks.ts";
 import {
   article,
   clickText,
@@ -14,11 +13,14 @@ import {
   popUp,
   popUpBox,
   popUpWord,
-  renderWithCues,
-  renderWithLongArticle,
   tab,
   tabPanel,
-} from "./testing/translation-pop-up.ts";
+} from "../shared/testing/translation-pop-up.ts";
+import { middleOf } from "../shared/testing/words.ts";
+import {
+  renderWithCues,
+  renderWithLongArticle,
+} from "./testing/render-pop-up.ts";
 
 /** How far a panel may lie from its Cue: beside it, not anywhere. */
 const NEAR = 12;

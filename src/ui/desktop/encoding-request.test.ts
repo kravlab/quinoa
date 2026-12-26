@@ -9,15 +9,17 @@ import { AppHarness } from "../../core/testing/app-harness.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import { TRACKS } from "../../core/testing/tracks.ts";
 import Desktop from "./Desktop.svelte";
-import { encodingItem, encodingList } from "./testing/encoding.ts";
+import { encodingItem, encodingList } from "../shared/testing/encoding.ts";
 import {
   panelShown,
   pass,
-  renderPlaying,
   useFakeTime,
-} from "./testing/hiding-panel.ts";
-import { renderPlayer } from "./testing/render-desktop.ts";
-import { subtitlesButton, subtitlesMenu } from "./testing/subtitles-menu.ts";
+} from "../shared/testing/hiding-panel.ts";
+import {
+  subtitlesButton,
+  subtitlesMenu,
+} from "../shared/testing/subtitles-menu.ts";
+import { renderPlaying, renderPlayer } from "./testing/render-desktop.ts";
 
 /** Loads both tracks from files without a single Cue. */
 async function loadUnparsable(harness: AppHarness) {

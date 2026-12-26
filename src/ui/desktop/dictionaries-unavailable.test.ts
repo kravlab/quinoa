@@ -10,16 +10,16 @@ import {
   dictionaryList,
   openSettings,
   settings,
-} from "./testing/dictionary-settings.ts";
-import { renderDesktop } from "./testing/render-desktop.ts";
+} from "../shared/testing/dictionary-settings.ts";
 import {
   clickText,
   connected,
   popUp,
   popUpButton,
-  renderWithCues,
   tab,
-} from "./testing/translation-pop-up.ts";
+} from "../shared/testing/translation-pop-up.ts";
+import { renderDesktop } from "./testing/render-desktop.ts";
+import { renderWithCues } from "./testing/render-pop-up.ts";
 
 const TEXT =
   "Dictionaries are unavailable: their storage cannot be opened. Close other Quinoa windows, then reload the page.";

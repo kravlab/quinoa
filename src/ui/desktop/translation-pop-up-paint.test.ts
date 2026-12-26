@@ -3,17 +3,19 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
-import { panelElement } from "./testing/locators.ts";
-import { measured } from "./testing/looks.ts";
+import { panelElement } from "../shared/testing/locators.ts";
+import { measured } from "../shared/testing/looks.ts";
 import {
   clickText,
   popUp,
   popUpBox,
   popUpWord,
+  tabPanel,
+} from "../shared/testing/translation-pop-up.ts";
+import {
   renderWithCues,
   renderWithLongArticle,
-  tabPanel,
-} from "./testing/translation-pop-up.ts";
+} from "./testing/render-pop-up.ts";
 
 /**
  * Whether the pointer would hit the pop-up in the middle of where it and `other`

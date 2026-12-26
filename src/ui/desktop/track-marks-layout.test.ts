@@ -3,10 +3,13 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
-import { reachable, textContrasts } from "./testing/looks.ts";
+import { reachable, textContrasts } from "../shared/testing/looks.ts";
+import {
+  subtitlesButton,
+  subtitlesMenu,
+} from "../shared/testing/subtitles-menu.ts";
+import { loadBroken, marks } from "../shared/testing/track-marks.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
-import { subtitlesButton, subtitlesMenu } from "./testing/subtitles-menu.ts";
-import { loadBroken, marks } from "./testing/track-marks.ts";
 
 describe("the marks of both tracks", () => {
   it("stay within a narrow and low window, with every button reachable", async () => {

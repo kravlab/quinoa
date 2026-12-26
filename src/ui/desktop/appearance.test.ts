@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { srtFile } from "../../core/testing/srt-file.ts";
-import { contrast, textContrasts } from "./testing/looks.ts";
-import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
+import { contrast, textContrasts } from "../shared/testing/looks.ts";
 import {
   rowButton,
   subtitlesButton,
   subtitlesMenu,
-} from "./testing/subtitles-menu.ts";
+} from "../shared/testing/subtitles-menu.ts";
+import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
 
 /** Demands the 4.5 of level AA for the text on the screen. */
 function expectReadable(texts: string[]): void {

@@ -2,7 +2,7 @@
 @component The feedback message about a change just made, in the centre of the
 video area, which its parent gives it (SUB-37, SUB-42). It is not a Notice.
 The UI around it gives `--panel` and `--line`, the colours of its ground and its
-border; the mobile UI, which comes later, will give them too.
+border.
 -->
 <script module lang="ts">
   /** How long a message is shown (SUB-37). */

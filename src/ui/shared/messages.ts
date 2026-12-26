@@ -98,6 +98,8 @@ const messages = {
   // The dictionary settings.
   "dictionaries.title": "Dictionaries",
   "dictionaries.close": "Close",
+  // The button of the mobile UI, whose settings fill the screen (UI-9).
+  "dictionaries.back": "Back",
   "dictionaries.add": "Add dictionaries",
   "dictionaries.progress": "Import progress",
   "dictionaries.cancel": "Cancel",

@@ -1,4 +1,5 @@
-// FileAccess of desktop Chromium, on File System Access (STORE-14).
+// FileAccess of desktop Chromium, on File System Access (STORE-14); file-access.ts
+// says which browser gets it.
 import type { FileAccess, PickedFile } from "../core/file-access.ts";
 import { LocalFile } from "./local-file.ts";
 import { UnreadableFile } from "./unreadable-file.ts";
@@ -10,8 +11,11 @@ export type ShowFileDialog = (options: {
 
 declare global {
   interface Window {
-    /** Missing from lib.dom, which has only what every browser engine has. */
-    showOpenFilePicker: ShowFileDialog;
+    /**
+     * Missing from lib.dom, which has only what every browser engine has; so a
+     * browser may lack it.
+     */
+    showOpenFilePicker?: ShowFileDialog;
   }
 }
 
@@ -34,7 +38,7 @@ async function pickedFile(handle: FileSystemFileHandle): Promise<PickedFile> {
  */
 export function createSystemFileAccess(
   // Called on window, because the method refuses any other `this`.
-  showDialog: ShowFileDialog = (options) => window.showOpenFilePicker(options),
+  showDialog: ShowFileDialog = (options) => window.showOpenFilePicker!(options),
 ): FileAccess {
   /** The handles chosen in a dialog; none when the user closes it. */
   const choose = async (

@@ -4,16 +4,16 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { FakeTranslationSource } from "../../core/testing/fake-translation-source.ts";
-import { contrast, textContrasts } from "./testing/looks.ts";
+import { contrast, textContrasts } from "../shared/testing/looks.ts";
 import {
   article,
   clickText,
   connected,
   popUp,
-  renderWithCues,
   tab,
   tabPanel,
-} from "./testing/translation-pop-up.ts";
+} from "../shared/testing/translation-pop-up.ts";
+import { renderWithCues } from "./testing/render-pop-up.ts";
 
 /** How the Tab with this name is drawn, apart from its size. */
 function looksOf(name: string) {

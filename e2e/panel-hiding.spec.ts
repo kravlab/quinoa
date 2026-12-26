@@ -2,17 +2,17 @@
 // own pointer and focus handling make of it (PLAY-10).
 import type { Page } from "@playwright/test";
 
+import { playPause, slowDown } from "./fixtures/controls.ts";
+import { onPhone } from "./fixtures/device.ts";
 import { openVideo, slider } from "./fixtures/player.ts";
+import { pressAt } from "./fixtures/pointer.ts";
 import { expect, test } from "./fixtures/test.ts";
-
-test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
 
 /** Opens the 5 s video and plays it at half speed, so that it lasts 10 s. */
 async function playSlowly(page: Page) {
   await openVideo(page, "timecode.mp4");
-  await page.keyboard.press("BracketLeft");
-  await page.keyboard.press("BracketLeft");
-  await page.keyboard.press("Space");
+  await slowDown(page);
+  await playPause(page);
   await expect(page.locator("video")).toHaveJSProperty("paused", false);
 }
 
@@ -34,6 +34,7 @@ for (const [where, target] of [
   test(`hides the panel and keeps it away from a pointer resting ${where}`, async ({
     page,
   }) => {
+    test.skip(onPhone(), "No pointer rests over a phone.");
     await playSlowly(page);
     const at = await middleOf(target(page));
     await page.mouse.move(at.x, at.y);
@@ -58,10 +59,9 @@ test("keeps the panel while the time slider is dragged, however long", async ({
   const box = await slider(page).boundingBox();
   if (!box) throw new Error("The time slider is not on the page.");
   const y = box.y + box.height / 2;
-  await page.mouse.move(box.x + box.width * 0.2, y);
-  await page.mouse.down();
+  const press = await pressAt(page, { x: box.x + box.width * 0.2, y });
   // Near the start, so that the video does not end while the test waits.
-  await page.mouse.move(box.x + box.width * 0.05, y, { steps: 5 });
+  await press.moveTo({ x: box.x + box.width * 0.05, y });
 
   // Bounded: longer than the time after which an untouched panel goes.
   await page.waitForTimeout(4_000);
@@ -70,12 +70,13 @@ test("keeps the panel while the time slider is dragged, however long", async ({
   await expect(page.locator("video")).toHaveJSProperty("paused", false);
   expect(await slider(page).count()).toBe(1);
 
-  await page.mouse.up();
+  await press.lift();
   await expect(slider(page)).toHaveCount(0);
   await expect(page.locator("video")).toHaveJSProperty("paused", false);
 });
 
 test("brings the panel back on Tab, with the focus in it", async ({ page }) => {
+  test.skip(onPhone(), "On a phone only a tap brings it back (PLAY-10).");
   await playSlowly(page);
   await expect(slider(page)).toHaveCount(0);
 
@@ -89,7 +90,7 @@ test("brings the panel back on Tab, with the focus in it", async ({ page }) => {
 
 test("has the panel there when the video ends", async ({ page }) => {
   await openVideo(page, "timecode.mp4");
-  await page.keyboard.press("Space");
+  await playPause(page);
   await expect(slider(page)).toHaveCount(0);
 
   await expect(page.locator("video")).toHaveJSProperty("ended", true);

@@ -3,13 +3,22 @@
 // the user is told about the files.
 import type { Page } from "@playwright/test";
 
+import {
+  playPause,
+  seekBack,
+  seekForward,
+  slowDown,
+} from "./fixtures/controls.ts";
 import { textFile } from "./fixtures/file-dialog.ts";
 import { loggedError } from "./fixtures/logged.ts";
-import { openVideo, slider, videoTime } from "./fixtures/player.ts";
+import {
+  fitWindowToPicture,
+  openVideo,
+  slider,
+  videoTime,
+} from "./fixtures/player.ts";
 import { boxOf, srt, type TestCue } from "./fixtures/subtitle-text.ts";
 import { expect, test } from "./fixtures/test.ts";
-
-test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
 
 /** The Cues on the screen, one element for each. */
 const cuesOnScreen = (page: Page) => page.getByTestId("subtitles").locator("p");
@@ -77,7 +86,7 @@ test("shows the Cues of an SRT file of the video's name in sync, during playback
   await expect(cuesOnScreen(page)).toHaveText(["One"]);
 
   const watching = watchToTheEnd(page);
-  await page.keyboard.press("Space");
+  await playPause(page);
   const shown = await watching;
 
   const outOfSync = shown.filter(({ time, texts }) =>
@@ -102,8 +111,8 @@ test("shows the Cues of an SRT file of the video's name in sync, during playback
 
   for (const [seek, time, cues] of [
     [() => slider(page).fill("2500"), 2.5, ["Three"]],
-    [() => page.keyboard.press("Control+ArrowRight"), 5, ["Six"]],
-    [() => page.keyboard.press("Control+ArrowLeft"), 0, ["One"]],
+    [() => seekForward(page), 5, ["Six"]],
+    [() => seekBack(page), 0, ["One"]],
     [() => slider(page).fill("3700"), 3.7, ["Four", "Five"]],
   ] as const) {
     await seek();
@@ -145,12 +154,12 @@ test("shows italic, bold, underline and colour, white by default", async ({
 test("keeps the text in the picture, above the panel while that is shown", async ({
   page,
 }) => {
+  await fitWindowToPicture(page);
   await openVideo(
     page,
     "timecode.mp4",
     textFile("timecode.srt", srt([0, 6, "Hello"])),
   );
-  // The window has the 16:9 of the clip, so the picture is the whole <video>.
   const picture = await boxOf(page.locator("video"));
   // The time slider stands in the panel itself.
   const panel = await boxOf(slider(page).locator(".."));
@@ -165,9 +174,8 @@ test("keeps the text in the picture, above the panel while that is shown", async
   expect(above.y).toBeGreaterThanOrEqual(picture.y);
 
   // Half speed, so that the video outlasts the time after which the panel goes.
-  await page.keyboard.press("BracketLeft");
-  await page.keyboard.press("BracketLeft");
-  await page.keyboard.press("Space");
+  await slowDown(page);
+  await playPause(page);
   await expect(slider(page)).toHaveCount(0);
 
   // Down to 5 % of the picture above its bottom edge, where the panel was.
@@ -207,7 +215,7 @@ test("opens and plays the video of an SRT file without a single Cue, and says so
   await expect(page.getByRole("alert")).toContainText(
     "No subtitles could be read from “timecode.srt” in Track 1. Check that it is an SRT file and is not damaged.",
   );
-  await page.keyboard.press("Space");
+  await playPause(page);
   await expect.poll(() => videoTime(page)).toBeGreaterThan(0.5);
   await expect(cuesOnScreen(page)).toHaveCount(0);
 });

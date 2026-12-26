@@ -6,14 +6,14 @@ import { userEvent } from "vitest/browser";
 import { read } from "../../core/observable.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
 import {
-  renderDesktop,
-  renderPlayerWithTracks,
-} from "./testing/render-desktop.ts";
-import {
   rowButton,
   subtitlesButton,
   subtitlesMenu,
-} from "./testing/subtitles-menu.ts";
+} from "../shared/testing/subtitles-menu.ts";
+import {
+  renderDesktop,
+  renderPlayerWithTracks,
+} from "./testing/render-desktop.ts";
 
 const TRACKS = [
   { track: 1, other: 2, key: "[Digit1]" },

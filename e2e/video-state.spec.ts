@@ -2,6 +2,7 @@
 // with the real storage, hasher and page events.
 import type { Page } from "@playwright/test";
 
+import { chooseSpeed, dismiss, playPause } from "./fixtures/controls.ts";
 import {
   textFile,
   videoFixture,
@@ -9,6 +10,11 @@ import {
   type TestFile,
 } from "./fixtures/file-dialog.ts";
 import { openVideo, slider, videoTime } from "./fixtures/player.ts";
+import {
+  changeSound,
+  expectChangedSound,
+  storedSound,
+} from "./fixtures/sound.ts";
 import { srt } from "./fixtures/subtitle-text.ts";
 import {
   cuesOf,
@@ -18,8 +24,6 @@ import {
   trackRow,
 } from "./fixtures/subtitles-menu.ts";
 import { expect, test } from "./fixtures/test.ts";
-
-test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
 
 /**
  * The contents of the records in one object store of the app's database, read
@@ -76,11 +80,9 @@ test("restores all of a video that is opened again under another name", async ({
     .getByRole("menuitemradio", { name: "windows-1252", exact: true })
     .click();
   await rowButton(page, 2, "Show").click();
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /^Speed:/ }).click();
-  await page.getByRole("menuitemradio", { name: "1.5×" }).click();
-  await page.getByRole("slider", { name: "Volume" }).fill("0.4");
-  await page.keyboard.press("KeyM");
+  await dismiss(page);
+  await chooseSpeed(page, "1.5×");
+  await changeSound(page);
   // A click without a position lands in the middle of the 5 s.
   await slider(page).click();
   await expect
@@ -97,7 +99,7 @@ test("restores all of a video that is opened again under another name", async ({
     ]);
   await expect
     .poll(() => storedIn(page, "app-settings"))
-    .toMatchObject([{ volume: 0.4, muted: true }]);
+    .toMatchObject([storedSound()]);
 
   await reopenAfterReload(page, dialog, {
     ...videoFixture("timecode.mp4"),
@@ -108,9 +110,7 @@ test("restores all of a video that is opened again under another name", async ({
   await expect.poll(() => videoTime(page)).toBeCloseTo(2.5, 1);
   await expect(video).toHaveJSProperty("paused", true);
   await expect(video).toHaveJSProperty("playbackRate", 1.5);
-  await expect(video).toHaveJSProperty("muted", true);
-  await expect(video).toHaveJSProperty("volume", 0.4);
-  await expect(page.getByRole("slider", { name: "Volume" })).toHaveValue("0.4");
+  await expectChangedSound(page);
   await expect(cuesOf(page, 1)).toHaveText(["Bottom text"]);
   await expect(cuesOf(page, 2)).toHaveCount(0);
   await openMenu(page);
@@ -143,16 +143,15 @@ test("opens another video as a new one, with the same sound", async ({
     textFile("timecode.srt", srt([0, 6, "Bottom text"])),
   );
   await expect(page.getByTestId("track-1")).toBeAttached();
-  await page.getByRole("button", { name: /^Speed:/ }).click();
-  await page.getByRole("menuitemradio", { name: "1.5×" }).click();
-  await page.getByRole("slider", { name: "Volume" }).fill("0.4");
+  await chooseSpeed(page, "1.5×");
+  await changeSound(page);
   await slider(page).click();
   await expect
     .poll(() => storedIn(page, "video-states"))
     .toMatchObject([{ speed: 1.5, positionMs: expect.closeTo(2500, -2) }]);
   await expect
     .poll(() => storedIn(page, "app-settings"))
-    .toMatchObject([{ volume: 0.4 }]);
+    .toMatchObject([storedSound()]);
 
   await reopenAfterReload(page, dialog, videoFixture("h264-aac.mp4"));
 
@@ -161,7 +160,7 @@ test("opens another video as a new one, with the same sound", async ({
   await expect(video).toHaveJSProperty("paused", true);
   await expect(video).toHaveJSProperty("playbackRate", 1);
   // The sound belongs to the app, not to a video.
-  await expect(video).toHaveJSProperty("volume", 0.4);
+  await expectChangedSound(page);
   await openMenu(page);
   await expect(rowButton(page, 1, "Pick file")).toBeVisible();
   await expect(rowButton(page, 1, "Unload")).toHaveCount(0);
@@ -172,7 +171,7 @@ test("comes back near where it was after a reload while it plays", async ({
   page,
 }) => {
   const dialog = await openVideo(page, "timecode.mp4");
-  await page.keyboard.press("Space");
+  await playPause(page);
   // Nothing but the page becoming hidden writes this soon after the start: the
   // first regular write comes after 5 s (STORE-11).
   await expect.poll(() => videoTime(page)).toBeGreaterThan(1.5);
@@ -188,7 +187,7 @@ test("comes back near where it was after its page was closed while it played", a
   context,
 }) => {
   await openVideo(page, "timecode.mp4");
-  await page.keyboard.press("Space");
+  await playPause(page);
   // Before the first regular write, as in the test of a reload.
   await expect.poll(() => videoTime(page)).toBeGreaterThan(1.5);
 
@@ -207,7 +206,7 @@ test("writes the position when the page becomes hidden while it plays", async ({
   page,
 }) => {
   await openVideo(page, "timecode.mp4");
-  await page.keyboard.press("Space");
+  await playPause(page);
   await expect.poll(() => videoTime(page)).toBeGreaterThan(1);
   expect(await storedIn(page, "video-states")).toEqual([]);
 

@@ -6,14 +6,14 @@ import { page } from "vitest/browser";
 import { read } from "../../core/observable.ts";
 import type { AppHarness } from "../../core/testing/app-harness.ts";
 import { FakePickedFile } from "../../core/testing/fake-picked-file.ts";
-import { panelElement } from "./testing/locators.ts";
-import { reachable } from "./testing/looks.ts";
-import { renderPlayerWithTracks } from "./testing/render-desktop.ts";
+import { panelElement } from "../shared/testing/locators.ts";
+import { reachable } from "../shared/testing/looks.ts";
 import {
   subtitlesButton,
   subtitlesMenu,
   trackRow,
-} from "./testing/subtitles-menu.ts";
+} from "../shared/testing/subtitles-menu.ts";
+import { renderPlayerWithTracks } from "./testing/render-desktop.ts";
 
 /** The desktop UI with both tracks loaded and the menu open. */
 async function renderBoth() {

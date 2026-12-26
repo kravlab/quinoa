@@ -18,8 +18,8 @@
   import { CODES } from "../../core/codes.ts";
   import type { Commands } from "../../core/commands.ts";
   import { t } from "../shared/messages.ts";
-  import CloseButton from "./CloseButton.svelte";
-  import ReportContent from "./ReportContent.svelte";
+  import CloseButton from "../shared/controls/CloseButton.svelte";
+  import ReportContent from "../shared/reports/ReportContent.svelte";
 
   let {
     notice,

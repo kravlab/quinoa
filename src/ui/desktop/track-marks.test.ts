@@ -7,15 +7,22 @@ import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import { TRACKS } from "../../core/testing/tracks.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
-import { openList } from "./testing/encoding-menu.ts";
-import { encodingItem, encodingList } from "./testing/encoding.ts";
 import {
-  renderMenu,
+  openList,
+  encodingItem,
+  encodingList,
+} from "../shared/testing/encoding.ts";
+import {
   rowButton,
   subtitlesButton,
   subtitlesMenu,
-} from "./testing/subtitles-menu.ts";
-import { loadBroken, markButton, marks } from "./testing/track-marks.ts";
+} from "../shared/testing/subtitles-menu.ts";
+import {
+  loadBroken,
+  markButton,
+  marks,
+} from "../shared/testing/track-marks.ts";
+import { renderMenu } from "./testing/render-menu.ts";
 
 /** Each code a track can have, with what its mark shows (Appendix A). */
 const CASES = [

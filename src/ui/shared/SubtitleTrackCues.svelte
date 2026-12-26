@@ -81,11 +81,13 @@ video area and is a size container, which it measures.
       <p>
         {#each splitWords(cue) as { word, runs } (runs)}{#if word}
             <!-- Words are not reachable by keyboard in the MVP, so they have no
-                 role, tabindex or key handler. -->
-            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+                 role, tabindex or key handler. The capture handler is on the
+                 Word itself, where Svelte would put a plain one on the root:
+                 Chrome gives a tap to the nearest element that it can tell
+                 takes one, such as the bottom sheet below the Word (POP-18). -->
             <span
               class={["word", { clicked: isClicked(cue, word) }]}
-              onclick={() => open(cue, word)}
+              onclickcapture={() => open(cue, word)}
             >
               {@render styled(runs)}
             </span>{:else}{@render styled(runs)}{/if}{/each}

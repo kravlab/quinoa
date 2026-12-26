@@ -4,10 +4,14 @@ import type { Locator } from "vitest/browser";
 
 import { dictionaryNamed } from "../../core/testing/picked-dictionaries.ts";
 import {
+  rowButton,
+  rowNames,
+  rowOf,
+} from "../shared/testing/dictionary-settings.ts";
+import {
   renderDamagedAtStart,
   renderFoundDamaged,
-} from "./testing/damaged-dictionaries.ts";
-import { rowButton, rowNames, rowOf } from "./testing/dictionary-settings.ts";
+} from "./testing/render-dictionaries.ts";
 
 /** The names of the buttons on a row. */
 const buttonsOf = (row: Locator) =>

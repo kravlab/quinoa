@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 import { srtFile } from "../../core/testing/srt-file.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
-import { renderLoaded } from "./testing/encoding-menu.ts";
 import {
   encodingButton,
   encodingItem,
@@ -13,9 +12,13 @@ import {
   lookOf,
   marked,
   namesIn,
-} from "./testing/encoding.ts";
+} from "../shared/testing/encoding.ts";
+import {
+  subtitlesButton,
+  subtitlesMenu,
+} from "../shared/testing/subtitles-menu.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
-import { subtitlesButton, subtitlesMenu } from "./testing/subtitles-menu.ts";
+import { renderLoaded } from "./testing/render-menu.ts";
 
 /** The groups of SUB-39 in its order, each with its encodings in its order. */
 const GROUPS = [

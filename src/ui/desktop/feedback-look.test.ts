@@ -6,11 +6,18 @@ import { page, userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
-import { panelShown, pass, useFakeTime } from "./testing/hiding-panel.ts";
-import { panelElement } from "./testing/locators.ts";
-import { textContrasts } from "./testing/looks.ts";
+import {
+  panelShown,
+  pass,
+  useFakeTime,
+} from "../shared/testing/hiding-panel.ts";
+import { panelElement } from "../shared/testing/locators.ts";
+import { textContrasts } from "../shared/testing/looks.ts";
+import {
+  subtitlesButton,
+  subtitlesMenu,
+} from "../shared/testing/subtitles-menu.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
-import { subtitlesButton, subtitlesMenu } from "./testing/subtitles-menu.ts";
 
 /** The one message on the screen. */
 const message = () => page.getByTestId("feedback").element() as HTMLElement;

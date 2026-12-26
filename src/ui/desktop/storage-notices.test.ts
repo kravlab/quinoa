@@ -6,8 +6,8 @@ import { page, userEvent, type Locator } from "vitest/browser";
 import { StorageFullError } from "../../core/app-storage.ts";
 import { settled } from "../../core/testing/app-harness.ts";
 import { FakeAppStorage } from "../../core/testing/fake-app-storage.ts";
-import { pass } from "./testing/hiding-panel.ts";
-import { button } from "./testing/locators.ts";
+import { pass } from "../shared/testing/hiding-panel.ts";
+import { button } from "../shared/testing/locators.ts";
 import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
 
 const alert = page.getByRole("alert");

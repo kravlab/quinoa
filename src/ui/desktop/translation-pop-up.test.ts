@@ -13,9 +13,9 @@ import {
   popUp,
   popUpButton,
   popUpWord,
-  renderWithCues,
   tab,
-} from "./testing/translation-pop-up.ts";
+} from "../shared/testing/translation-pop-up.ts";
+import { renderWithCues } from "./testing/render-pop-up.ts";
 
 describe("a click on a Word", () => {
   it.each([

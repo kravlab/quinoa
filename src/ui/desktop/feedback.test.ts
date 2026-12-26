@@ -9,7 +9,7 @@ import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 import { AppHarness } from "../../core/testing/app-harness.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import Desktop from "./Desktop.svelte";
-import { pass, useFakeTime } from "./testing/hiding-panel.ts";
+import { pass, useFakeTime } from "../shared/testing/hiding-panel.ts";
 import { renderPlayerWithTracks } from "./testing/render-desktop.ts";
 
 /** The message on the screen, also one that a test expects not to be there. */

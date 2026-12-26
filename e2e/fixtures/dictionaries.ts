@@ -5,9 +5,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import type { Page, Worker } from "@playwright/test";
 
 import { dictionaryFiles } from "../../scripts/stardict/format.ts";
+import { dismiss } from "./controls.ts";
+import { onPhone } from "./device.ts";
 import { textFile, type FileDialog, type TestFile } from "./file-dialog.ts";
 import { openVideo } from "./player.ts";
-import { srt } from "./subtitle-text.ts";
+import { boxOf, srt } from "./subtitle-text.ts";
 import { expect } from "./test.ts";
 
 const fixtures = new URL("../../tests/fixtures/stardict/", import.meta.url);
@@ -78,6 +80,13 @@ export const otherNotices = (page: Page) =>
 export const settings = (page: Page) =>
   page.getByRole("region", { name: "Dictionaries" });
 
+/** Closes them with their button: Back on a phone, where they are a whole view. */
+export async function closeSettings(page: Page) {
+  const name = onPhone() ? "Back" : "Close";
+  await settings(page).getByRole("button", { name, exact: true }).click();
+  await expect(settings(page)).toBeHidden();
+}
+
 /** The rows of all dictionaries in the settings. */
 export const rows = (page: Page) => settings(page).getByRole("listitem");
 
@@ -114,11 +123,44 @@ export async function importDictionaries(
 export const popUp = (page: Page, word: string) =>
   page.getByRole("dialog", { name: word, exact: true });
 
+/** A Word of one track on the screen. */
+export const wordOf = (page: Page, track: 1 | 2, text: string) =>
+  page.getByTestId(`track-${track}`).getByText(text, { exact: true });
+
+/**
+ * Closes what covers Track 1 on a phone, as its user has to: the dictionary
+ * settings or the Subtitles menu. On a desktop the Words lie beside both.
+ */
+export async function uncoverVideo(page: Page) {
+  if (!onPhone()) return;
+  if (await settings(page).isVisible()) await closeSettings(page);
+  const menu = page.getByRole("dialog", { name: "Subtitles" });
+  if (await menu.isVisible()) {
+    await dismiss(page);
+    await expect(menu).toHaveCount(0);
+  }
+}
+
 /** Clicks a Word of Track 1 and waits for its pop-up, which it returns. */
 export async function clickWord(page: Page, word: string) {
-  await page.getByTestId("track-1").getByText(word, { exact: true }).click();
+  await uncoverVideo(page);
+  await wordOf(page, 1, word).click();
   await expect(popUp(page, word)).toBeVisible();
   return popUp(page, word);
+}
+
+/**
+ * Demands that the pop-up of a Word leaves the only Cue of its track in sight: on
+ * a desktop it stands on the inner side of the Cue, on a phone below both tracks.
+ */
+export async function expectBesideCue(page: Page, word: string, track: 1 | 2) {
+  const panel = await boxOf(popUp(page, word));
+  const cue = await boxOf(page.getByTestId(`track-${track}`).locator("p"));
+  if (track === 1 && !onPhone()) {
+    expect(panel.bottom).toBeLessThanOrEqual(cue.y);
+  } else {
+    expect(panel.y).toBeGreaterThanOrEqual(cue.bottom);
+  }
 }
 
 /** The dictionary Worker, which has started for certain after an import. */

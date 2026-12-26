@@ -4,14 +4,14 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
 import { srtFile } from "../../core/testing/srt-file.ts";
-import { panelElement } from "./testing/locators.ts";
-import { reachable } from "./testing/looks.ts";
-import { renderPlayer } from "./testing/render-desktop.ts";
+import { panelElement } from "../shared/testing/locators.ts";
+import { reachable } from "../shared/testing/looks.ts";
 import {
   rowButton,
   subtitlesButton,
   subtitlesMenu,
-} from "./testing/subtitles-menu.ts";
+} from "../shared/testing/subtitles-menu.ts";
+import { renderPlayer } from "./testing/render-desktop.ts";
 
 /** What the pointer would hit at points all over the panel that are not in it. */
 function coveringThePanel(): (Element | null)[] {

@@ -8,11 +8,11 @@ import type { TrackNumber } from "../../core/subtitles/track-number.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
 import { TRACKS } from "../../core/testing/tracks.ts";
 import {
-  renderMenuWithTracks,
   rowButton,
   subtitlesMenu,
   trackRow,
-} from "./testing/subtitles-menu.ts";
+} from "../shared/testing/subtitles-menu.ts";
+import { renderMenuWithTracks } from "./testing/render-menu.ts";
 
 /** The text of one row that writes the offset like this. */
 const offset = (track: TrackNumber, text: string) =>

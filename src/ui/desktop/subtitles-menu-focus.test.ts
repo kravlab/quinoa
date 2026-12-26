@@ -6,13 +6,13 @@ import { page, userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
-import { renderPlayer } from "./testing/render-desktop.ts";
 import {
-  renderMenu,
   rowButton,
   subtitlesButton,
   subtitlesMenu,
-} from "./testing/subtitles-menu.ts";
+} from "../shared/testing/subtitles-menu.ts";
+import { renderPlayer } from "./testing/render-desktop.ts";
+import { renderMenu } from "./testing/render-menu.ts";
 
 describe("the Subtitles menu that opens", () => {
   it("has the focus, on its first control", async () => {

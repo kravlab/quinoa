@@ -5,7 +5,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
 import { srtFile } from "../../core/testing/srt-file.ts";
-import { button, outlineOf } from "./testing/locators.ts";
+import { button, outlineOf } from "../shared/testing/locators.ts";
 import { renderPlayer } from "./testing/render-desktop.ts";
 
 const slider = page.getByRole("slider", { name: "Volume" });

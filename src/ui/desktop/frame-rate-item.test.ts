@@ -14,8 +14,8 @@ import {
   frameRateOption,
   frameRateText,
   SIDES,
-} from "./testing/frame-rate.ts";
-import { renderMenuWithTracks } from "./testing/subtitles-menu.ts";
+} from "../shared/testing/frame-rate.ts";
+import { renderMenuWithTracks } from "./testing/render-menu.ts";
 
 describe("a frame rate list of a track", () => {
   it.each(TRACKS.flatMap((track) => SIDES.map((side) => ({ ...track, side }))))(

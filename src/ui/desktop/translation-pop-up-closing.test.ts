@@ -7,8 +7,7 @@ import { page, userEvent } from "vitest/browser";
 import { read } from "../../core/observable.ts";
 import { FakeTranslationSource } from "../../core/testing/fake-translation-source.ts";
 import { cuesOf } from "../shared/testing/cues.ts";
-import { at } from "../shared/testing/words.ts";
-import { button } from "./testing/locators.ts";
+import { button } from "../shared/testing/locators.ts";
 import {
   clickText,
   connected,
@@ -16,9 +15,10 @@ import {
   popUpBox,
   popUpButton,
   popUpWord,
-  renderWithCues,
   tab,
-} from "./testing/translation-pop-up.ts";
+} from "../shared/testing/translation-pop-up.ts";
+import { at } from "../shared/testing/words.ts";
+import { renderWithCues } from "./testing/render-pop-up.ts";
 
 /** The desktop UI whose pop-up a click on "panic" opened while the video played. */
 async function renderOpened(...given: Parameters<typeof renderWithCues>) {

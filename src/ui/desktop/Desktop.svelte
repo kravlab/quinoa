@@ -1,19 +1,20 @@
 <!-- @component The desktop UI, for mouse and keyboard (UI-1). -->
 <script lang="ts">
   import type { App } from "../../core/app.ts";
-  import { read } from "../../core/observable.ts";
+  import EmptyArea from "../shared/EmptyArea.svelte";
   import FeedbackMessage from "../shared/FeedbackMessage.svelte";
+  import { PANEL_COLOUR } from "../shared/panel-colour.ts";
+  import Picture from "../shared/Picture.svelte";
+  import PlaybackFailure from "../shared/reports/PlaybackFailure.svelte";
   import SubtitleLayer from "../shared/SubtitleLayer.svelte";
+  import { followEncodingRequests } from "../shared/subtitles-menu/encoding-requests.ts";
+  import { SubtitlesMenuState } from "../shared/subtitles-menu/subtitles-menu.svelte.ts";
+  import "../shared/theme.css";
   import { commandOfKey, repeatsWhileHeld } from "./bindings.ts";
   import ControlPanel from "./ControlPanel.svelte";
   import DictionarySettings from "./DictionarySettings.svelte";
-  import EmptyArea from "./EmptyArea.svelte";
   import Notice from "./Notice.svelte";
-  import { PANEL_COLOUR } from "./panel-colour.ts";
-  import { PanelVisibility } from "./panel-visibility.svelte.ts";
-  import Picture from "./Picture.svelte";
-  import PlaybackFailure from "./PlaybackFailure.svelte";
-  import { SubtitlesMenuState } from "./subtitles-menu.svelte.ts";
+  import { PanelVisibility } from "./panel-visibility.ts";
   import TranslationPopUp from "./TranslationPopUp.svelte";
 
   let { app }: { app: App } = $props();
@@ -47,17 +48,10 @@
   $effect(() => {
     if (mayHide) return panel.whilePlaying();
   });
-  // Opens the Encoding item that core was asked for (ERR-12). What is there
-  // when the UI begins to follow a session was asked for before: it is old.
+  // Opens the Encoding item that core is asked for (ERR-12).
   $effect(() => {
-    const requests = $playbackSession?.encodingRequest;
-    if (!requests) return;
-    const old = read(requests);
-    return requests.subscribe((request) => {
-      if (!request || request === old) return;
-      panel.show();
-      subtitlesMenu.openList(request.track, "encoding");
-    });
+    if (!$playbackSession) return;
+    return followEncodingRequests($playbackSession, panel, subtitlesMenu);
   });
 
   /**
@@ -158,61 +152,17 @@
 </main>
 
 <style>
-  :global(html) {
-    background: #000000;
-  }
-
-  :global(body) {
-    margin: 0;
-  }
-
-  /* The dark theme is the only one (UI-11). */
   main {
-    --screen: #000000;
-    --raised: #2a2d34;
-    --line: #4a4f5a;
-    --text: #f1f1ee;
-    /* The yellow of film subtitles. */
-    --accent: #ffd83d;
-    --error: #ff8f80;
-    /* The text of what cannot be used just now. */
-    --muted: #8b8f99;
-
-    color-scheme: dark;
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
     height: 100dvh;
-    background: var(--screen);
-    color: var(--text);
-    font:
-      1rem/1.45 system-ui,
-      sans-serif;
   }
 
   /* The pointer goes with the panel, also off what has a cursor of its own. */
   .idle,
   .idle :global(*) {
     cursor: none;
-  }
-
-  /* The one mark of the keyboard focus, for every control of every component. */
-  main :global(:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  /* The sliders, which differ in size only. `:where` keeps the weight low, so
-     that the cursor of a disabled one wins. */
-  main :global(:where(input[type="range"])) {
-    height: 1.5rem;
-    margin: 0;
-    accent-color: var(--accent);
-    cursor: pointer;
-  }
-
-  main :global(:where(input[type="range"]):focus-visible) {
-    border-radius: 0.375rem;
   }
 
   /* The whole window, under the panel too: it lies over the video (PLAY-10), so

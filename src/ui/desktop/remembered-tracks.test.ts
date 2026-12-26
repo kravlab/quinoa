@@ -7,14 +7,14 @@ import type { VideoState } from "../../core/records.ts";
 import { srtBytes } from "../../core/testing/srt-file.ts";
 import { recordOf, storeVideo } from "../../core/testing/stored-video.ts";
 import { rememberedTrack } from "../../core/testing/tracks-harness.ts";
-import { renderDesktop } from "./testing/render-desktop.ts";
 import {
   rowButton,
   subtitlesButton,
   subtitlesMenu,
   trackRow,
-} from "./testing/subtitles-menu.ts";
-import { marks } from "./testing/track-marks.ts";
+} from "../shared/testing/subtitles-menu.ts";
+import { marks } from "../shared/testing/track-marks.ts";
+import { renderDesktop } from "./testing/render-desktop.ts";
 
 /**
  * The desktop UI with the Subtitles menu of a video open that was left with

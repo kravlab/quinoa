@@ -3,12 +3,18 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
-import { encodingButton, encodingList } from "./testing/encoding.ts";
-import { openList } from "./testing/encoding-menu.ts";
-import { panelElement } from "./testing/locators.ts";
-import { reachable, textContrasts } from "./testing/looks.ts";
+import {
+  encodingButton,
+  encodingList,
+  openList,
+} from "../shared/testing/encoding.ts";
+import { panelElement } from "../shared/testing/locators.ts";
+import { reachable, textContrasts } from "../shared/testing/looks.ts";
+import {
+  subtitlesButton,
+  subtitlesMenu,
+} from "../shared/testing/subtitles-menu.ts";
 import { renderPlayerWithTracks } from "./testing/render-desktop.ts";
-import { subtitlesButton, subtitlesMenu } from "./testing/subtitles-menu.ts";
 
 /** The desktop UI with the menu open and both tracks loaded. */
 async function renderBoth(name: string) {

@@ -1,12 +1,11 @@
 // A video that breaks while the real engine plays it (PLAY-19, PLAY-24).
 import type { Page } from "@playwright/test";
 
+import { playPause } from "./fixtures/controls.ts";
 import { videoFixture } from "./fixtures/file-dialog.ts";
 import { loggedError } from "./fixtures/logged.ts";
 import { openVideo, slider, videoTime } from "./fixtures/player.ts";
 import { expect, test } from "./fixtures/test.ts";
-
-test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
 
 /** How the app logs a video that broke, with the error of its element. */
 const LOGGED_PLAY_FAILED = loggedError("play.failed", /MediaError \(/);
@@ -17,7 +16,7 @@ const LOGGED_PLAY_FAILED = loggedError("play.failed", /MediaError \(/);
  */
 async function breakPlayback(page: Page) {
   const dialog = await openVideo(page, "truncated.mp4");
-  await page.keyboard.press("Space");
+  await playPause(page);
   await expect(page.getByRole("alert")).toBeVisible();
   return dialog;
 }

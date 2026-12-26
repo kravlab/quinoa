@@ -104,8 +104,8 @@ export default defineConfig(
   // it reads them compiled, without their type-only imports (ARCH-6).
   uiBoundary(
     "shared",
-    ["platform", "app"],
-    "The UI reaches platform only through core.",
+    ["platform", "app", "desktop", "mobile"],
+    "What both UIs share uses only core.",
   ),
   uiBoundary(
     "desktop",

@@ -50,6 +50,7 @@ This file continues [mvp.md](mvp.md) and holds sections 7 to 11. It is followed 
 
 - **POP-18** In the mobile UI the pop-up MUST be a bottom sheet no taller than half the screen, with Tabs on top. While it is open, Track 1 MUST move above the sheet and stay clickable, with the clicked Word highlighted; Track 2 MUST stay at the top.
 - **POP-19** The bottom sheet MUST close on a tap outside it, a swipe down, and the system Back action.
+- **POP-25** The bottom sheet MUST lie at the bottom edge of the screen, over the control panel. While it is open, Track 1 MUST stand above the higher of the two.
 
 Rationale: [Clickable subtitle behavior in the MVP](../../.scratch/mvp/issues/05-clickable-subtitles-behavior.md), [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Dictionary key normalization](../../.scratch/mvp/issues/14-dictionary-key-normalization.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
 
@@ -144,6 +145,7 @@ Rationale: [StarDict format, parsers, and a fast lookup representation](../../.s
 ### Files
 
 - **STORE-14** The MVP MUST NOT store file handles. Desktop Chromium MUST implement `FileAccess` with File System Access; Android MUST use the always-re-pick implementation on `<input type=file multiple>`. A Video state MUST be found only by the Video fingerprint of the picked file.
+- **STORE-20** The `<input>` implementation of STORE-14 MUST be used when the platform is Android or when `showOpenFilePicker` is missing, whichever UI is shown.
 
 ### Failures
 
@@ -173,7 +175,7 @@ Rationale: [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-
 - **ERR-5** Notices MUST be an observable queue in `core`. A repeat of a shown code with the same parameters MUST NOT be added again. At most 3 Notices MUST be visible, the newest on top.
 - **ERR-6** A warning Notice MUST hide itself after 6 s, except "close other windows" and "new version available", which are the only warnings that do not hide after 6 s (ERR-20); the timer MUST stop while the pointer is over it. An error Notice MUST stay until it is closed with its × button or one of its actions is used. A Notice whose cause is gone (for example, its track was unloaded) MUST hide itself. The hide timer and the layout MUST live in `ui/desktop` and `ui/mobile`. Closing a Notice MUST be a call to the queue of ERR-5 and not a command of the command catalog (UI-8), because a completed command ends the series of ERR-21, and a warning that hides itself must not.
 - **ERR-7** Notices MUST NOT pause the video; only an engine error does (PLAY-19).
-- **ERR-8** In the desktop UI Notices MUST be a stack in the top right corner of the video area. In the mobile UI they MUST be a full-width stack at the top, and a sideways swipe MUST close a Notice. While a Notice is shown, Track 2 MUST move below the stack, so Notices never cover clickable Words. In the desktop UI the open Subtitles menu MUST stay below the stack too and scroll what does not fit, so it never covers the buttons of a Notice; only in a window that leaves it less than 8rem of height MUST it keep that height, as far as there is room above the control panel, and it may then cover the stack.
+- **ERR-8** In the desktop UI Notices MUST be a stack in the top right corner of the video area. In the mobile UI they MUST be a full-width stack at the top, and a sideways swipe MUST close a Notice. While a Notice is shown, Track 2 MUST move below the stack, so Notices never cover clickable Words. In both UIs the open Subtitles menu MUST stay below the stack too and scroll what does not fit, so it never covers the buttons of a Notice; only in a window that leaves it less than 8rem of height MUST it keep that height, as far as there is room above the control panel, and it may then cover the stack.
 - **ERR-9** For codes with the once-per-series rule ("state not saved", "unexpected error"), the queue MUST show a Notice for the first failure, only log further failures until the operation succeeds again, and then show a Notice for the next failure.
 
 ### Subtitle track codes
@@ -224,5 +226,6 @@ Rationale: [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-me
   - touch targets in the mobile UI at least 48×48 CSS px;
   - icons bundled with the app (BUILD-6).
   Everything else in the visual design SHOULD be chosen by the implementer.
+- **UI-12** In the mobile UI the system Back action MUST close what is open on top: an open list or menu of the control panel, the bottom sheet (`pop.close`) or the dictionary settings (`app.close-panel`). It MUST use `CloseWatcher`; without that API Back MUST act as the browser defines and the other ways to close MUST still work. In fullscreen the browser MAY use Back to leave fullscreen first.
 
 Rationale: [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-model.md), [Build, hosting and installation of the PWA](../../.scratch/mvp/issues/18-build-hosting-installation.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).

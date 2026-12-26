@@ -9,10 +9,9 @@ import {
   panelShown,
   pass,
   pointer,
-  renderPlaying,
   useFakeTime,
-} from "./testing/hiding-panel.ts";
-import { renderPlayer } from "./testing/render-desktop.ts";
+} from "../shared/testing/hiding-panel.ts";
+import { renderPlaying, renderPlayer } from "./testing/render-desktop.ts";
 
 useFakeTime();
 

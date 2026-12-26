@@ -2,6 +2,7 @@
 // the production build with the real engine: a few whole paths through them.
 import type { Page } from "@playwright/test";
 
+import { dismiss, shiftTrack } from "./fixtures/controls.ts";
 import { textFile } from "./fixtures/file-dialog.ts";
 import { slider } from "./fixtures/player.ts";
 import { boxOf, srt } from "./fixtures/subtitle-text.ts";
@@ -15,15 +16,13 @@ import {
 } from "./fixtures/subtitles-menu.ts";
 import { expect, test } from "./fixtures/test.ts";
 
-test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
-
 /** The message about the last change. */
 const feedback = (page: Page) => page.getByTestId("feedback");
 
 /** How long the message stays (SUB-37), less the rounding of two clocks. */
 const SHOWN_MS = 1_900;
 
-test("shifts each track by 0.1 s with its own keys and says so for 2 s", async ({
+test("shifts each track by 0.1 s with its own keys, or buttons on a phone, and says so for 2 s", async ({
   page,
 }) => {
   // The video is paused at 0 s: the Cue of Track 1 starts one step later.
@@ -32,18 +31,18 @@ test("shifts each track by 0.1 s with its own keys and says so for 2 s", async (
     textFile("timecode.srt", srt([0.1, 6, "Bottom text"])),
     textFile("second.srt", srt([0, 6, "Top text"])),
   );
-  await page.keyboard.press("Escape");
+  await dismiss(page);
   await expect(cuesOf(page, 1)).toHaveCount(0);
   await expect(cuesOf(page, 2)).toHaveText(["Top text"]);
 
-  for (const [key, message, track1, track2] of [
-    ["KeyZ", "Track 1 offset -0.1 s", ["Bottom text"], ["Top text"]],
-    ["KeyX", "Track 1 offset +0.0 s", [], ["Top text"]],
-    ["KeyX", "Track 1 offset +0.1 s", [], ["Top text"]],
-    ["Shift+KeyX", "Track 2 offset +0.1 s", [], []],
-    ["Shift+KeyZ", "Track 2 offset +0.0 s", [], ["Top text"]],
+  for (const [track, way, message, track1, track2] of [
+    [1, "earlier", "Track 1 offset -0.1 s", ["Bottom text"], ["Top text"]],
+    [1, "later", "Track 1 offset +0.0 s", [], ["Top text"]],
+    [1, "later", "Track 1 offset +0.1 s", [], ["Top text"]],
+    [2, "later", "Track 2 offset +0.1 s", [], []],
+    [2, "earlier", "Track 2 offset +0.0 s", [], ["Top text"]],
   ] as const) {
-    await page.keyboard.press(key);
+    await shiftTrack(page, track, way);
     // One message at a time: the new one takes the place of the old one.
     await expect(feedback(page)).toHaveText([message]);
     await expect(cuesOf(page, 1)).toHaveText([...track1]);
@@ -51,7 +50,7 @@ test("shifts each track by 0.1 s with its own keys and says so for 2 s", async (
   }
 
   const pressed = Date.now();
-  await page.keyboard.press("Shift+KeyZ");
+  await shiftTrack(page, 2, "earlier");
   await expect(feedback(page)).toHaveText(["Track 2 offset -0.1 s"]);
   await expect(feedback(page)).toHaveCount(0);
   expect(Date.now() - pressed).toBeGreaterThan(SHOWN_MS);
@@ -158,26 +157,26 @@ test("shows the message in the centre of the video and lets clicks through", asy
   );
   const video = await boxOf(page.locator("video"));
 
-  await page.keyboard.press("KeyX");
+  await shiftTrack(page, 1, "later");
   const message = await boxOf(feedback(page));
   const x = message.x + message.width / 2;
   const y = message.y + message.height / 2;
   expect(x).toBeCloseTo(video.x + video.width / 2, 0);
   expect(y).toBeCloseTo(video.y + video.height / 2, 0);
 
-  const target = page.evaluate(
-    () =>
-      new Promise<string>((resolve) => {
-        addEventListener(
-          "click",
-          (event) => resolve((event.target as Element).tagName),
-          { capture: true, once: true },
-        );
-      }),
-  );
   // Restarts the 2 s, so that the message is still there for the click.
-  await page.keyboard.press("KeyX");
+  await shiftTrack(page, 1, "later");
+  // In an object, or the call would wait for the click itself.
+  const clicked = await page.evaluateHandle(() => ({
+    target: new Promise<string>((resolve) => {
+      addEventListener(
+        "click",
+        (event) => resolve((event.target as Element).tagName),
+        { capture: true, once: true },
+      );
+    }),
+  }));
   await page.mouse.click(x, y);
-  expect(await target).toBe("VIDEO");
+  expect(await clicked.evaluate(({ target }) => target)).toBe("VIDEO");
   await expect(feedback(page)).toBeVisible();
 });

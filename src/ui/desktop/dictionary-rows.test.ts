@@ -12,7 +12,7 @@ import {
   rowButton,
   rowOf,
   rowNames,
-} from "./testing/dictionary-settings.ts";
+} from "../shared/testing/dictionary-settings.ts";
 import { renderDesktop } from "./testing/render-desktop.ts";
 
 // Wide enough for the Notices to stand beside the settings, not over them.

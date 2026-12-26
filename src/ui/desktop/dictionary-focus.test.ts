@@ -5,15 +5,15 @@ import { userEvent } from "vitest/browser";
 
 import { dictionaryNamed } from "../../core/testing/picked-dictionaries.ts";
 import {
-  renderDamagedAtStart,
-  renderFoundDamaged,
-} from "./testing/damaged-dictionaries.ts";
-import {
   addButton,
-  renderDictionaries,
   rowButton,
   rowNames,
-} from "./testing/dictionary-settings.ts";
+} from "../shared/testing/dictionary-settings.ts";
+import {
+  renderDamagedAtStart,
+  renderFoundDamaged,
+  renderDictionaries,
+} from "./testing/render-dictionaries.ts";
 
 /** Puts the focus on the button of a row, and returns the button. */
 function focusOn(dictionary: string, button: string): HTMLElement {

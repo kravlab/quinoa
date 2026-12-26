@@ -2,6 +2,7 @@
 // with the real engine under the production headers.
 import type { Page } from "@playwright/test";
 
+import { playPause } from "./fixtures/controls.ts";
 import {
   replaceFileDialog,
   textFile,
@@ -10,8 +11,6 @@ import {
 import { loggedError } from "./fixtures/logged.ts";
 import { openVideo, slider } from "./fixtures/player.ts";
 import { expect, test } from "./fixtures/test.ts";
-
-test.skip(({ isMobile }) => isMobile, "The mobile UI has no player yet.");
 
 test("opens a picked video paused at 0 and plays it to the end", async ({
   page,
@@ -59,11 +58,13 @@ test("moves the video to the time the slider is clicked at", async ({
     .toBeCloseTo(2.5, 1);
 });
 
-test("plays and pauses the video with Space", async ({ page }) => {
+test("plays and pauses the video with Space, or its button on a phone", async ({
+  page,
+}) => {
   await openVideo(page, "timecode.mp4");
   const video = page.locator("video");
 
-  await page.keyboard.press("Space");
+  await playPause(page);
 
   await expect(video).toHaveJSProperty("paused", false);
   await expect(slider(page)).not.toHaveAttribute(
@@ -71,7 +72,7 @@ test("plays and pauses the video with Space", async ({ page }) => {
     "0:00 of 0:05",
   );
 
-  await page.keyboard.press("Space");
+  await playPause(page);
 
   await expect(video).toHaveJSProperty("paused", true);
   await expect(
