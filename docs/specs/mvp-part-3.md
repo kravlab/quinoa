@@ -53,7 +53,8 @@ Rationale: [Build, hosting and installation of the PWA](../../.scratch/mvp/issue
 
 ### Test levels and tools
 
-- **QA-1** Tests MUST be on four levels: `core` unit tests in Node with fakes only for seam interfaces; `platform` integration tests in a real browser with no mocks of Web APIs (real Workers, IndexedDB, OPFS, sqlite-wasm, `TextDecoder`, `<video>`); Svelte component tests of both UIs in a browser with the real `core` and a fake `platform`; and end-to-end tests on the built production app with its service worker.
+- **QA-1** Tests MUST be on four levels: `core` unit tests in Node with fakes only for seam interfaces; `platform` integration tests in a real browser with no mocks of Web APIs (real Workers, IndexedDB, OPFS, sqlite-wasm, `TextDecoder`, `<video>`); Svelte component tests of both UIs in a browser with the real `core` and a fake `platform`; and end-to-end tests on the built production app. The end-to-end tests of what the service worker does (QA-11, QA-12) MUST run with it; the others MAY block it.
+  Why: a test without it gets its files from the build and not from a cache, and does not download the whole app.
 - **QA-2** Every `platform` implementation MUST pass a contract suite for its `core` interface, and the same suite MUST check the fakes the unit tests use. Every cancellable seam's suite MUST check ARCH-23.
 - **QA-3** Timer-driven `core` behavior (the 5 s position write, the 3 s `blocked` wait) MUST be tested with a fake `Clock` that advances `now()` and timers together. The 6 s Notice hide MUST be tested in the UI component tests.
 - **QA-4** Tools MUST be installed through pnpm: Vitest 5 with one config of `projects` (`core` in Node; `platform` and UI in Browser Mode through `@vitest/browser-playwright`; components rendered with `vitest-browser-svelte`), and Playwright Test for end-to-end tests. If Vitest Browser Mode cannot run a Worker with OPFS and sqlite-wasm, the `platform` tests MUST move to Playwright Test.

@@ -9,13 +9,13 @@ import {
   htmlDictionaryFiles,
   hunspellPair,
   importDictionaries,
-  openSettings,
+  openDictionarySettings,
   openWithText,
   otherNotices,
   PLAIN,
   row,
   rows,
-  showSettings,
+  showDictionarySettings,
 } from "./fixtures/dictionaries.ts";
 import { textFile } from "./fixtures/file-dialog.ts";
 import { loggedError } from "./fixtures/logged.ts";
@@ -24,7 +24,7 @@ import { expect, test } from "./fixtures/test.ts";
 test("imports the picked dictionaries, which are still there after a reload", async ({
   page,
 }) => {
-  const dialog = await openSettings(page);
+  const dialog = await openDictionarySettings(page);
   await dialog.willPick(
     ...fixtureFiles("plain"),
     ...fixtureFiles("compressed"),
@@ -52,7 +52,7 @@ test("imports a dictionary without word forms beside damaged Hunspell files, and
   page,
 }) => {
   const bookname = "Quinoa test: no forms";
-  const dialog = await openSettings(page);
+  const dialog = await openDictionarySettings(page);
   // There is no such encoding (DICT-24).
   const files = [
     ...htmlDictionaryFiles(bookname, { panic: "<p>A sudden fear.</p>" }),
@@ -70,7 +70,7 @@ test("imports a dictionary without word forms beside damaged Hunspell files, and
 
   await openWithText(page);
 
-  await showSettings(page);
+  await showDictionarySettings(page);
   await expect(note).toBeVisible();
   // The row alone says it at a later visit (ERR-20).
   await expect(otherNotices(page)).toHaveCount(0);
@@ -86,7 +86,7 @@ test("imports a dictionary beside a broken one, whose failure can be dismissed",
       /ImportFailure: The dictionary was not imported \(damaged\): The \.idx has 50 entries, not 51\./,
     ),
   );
-  const dialog = await openSettings(page);
+  const dialog = await openDictionarySettings(page);
   await dialog.willPick(
     ...fixtureFiles("wrong-wordcount"),
     ...fixtureFiles("compressed"),
@@ -123,7 +123,7 @@ test("imports an incomplete dictionary once all of its files are picked again", 
 }) => {
   // Without a cause, the URL of the script comes next.
   guard.allow(loggedError("dict.import-failed", /\(http/));
-  const dialog = await openSettings(page);
+  const dialog = await openDictionarySettings(page);
   await dialog.willPick(...fixtureFiles("missing-dict"));
   await addButton(page).click();
   const incomplete = row(page, "missing-dict");
@@ -155,7 +155,7 @@ test("tells in a second page that dictionaries are unavailable, and goes on in t
   guard,
 }) => {
   guard.allow(loggedError("dict.unavailable", /NoModificationAllowedError: /));
-  const dialog = await openSettings(page);
+  const dialog = await openDictionarySettings(page);
   // An import ends only with the pool open, so the first page has it by then.
   await dialog.willPick(...fixtureFiles("compressed"));
   await addButton(page).click();
@@ -196,7 +196,7 @@ test("tells of an uncaught error in the dictionary Worker, with its stack in the
   page,
   guard,
 }) => {
-  const dialog = await openSettings(page);
+  const dialog = await openDictionarySettings(page);
   await dialog.willPick(...fixtureFiles("plain"));
   await addButton(page).click();
   // The Worker has started for certain once it has imported something.

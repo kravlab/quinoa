@@ -39,11 +39,6 @@ export interface App {
   readonly player: Player;
   /** What the UI may read of it: entering and leaving go through commands. */
   readonly fullscreen: Pick<Fullscreen, "available" | "active">;
-  /**
-   * Whether `app.install` can do anything now, as the browser offers to install the
-   * app; the Install button is shown only while it is true (BUILD-19).
-   */
-  readonly installAvailable: Observable<boolean>;
   /** The panel open over the video (UI-9); null while there is none. */
   readonly openPanel: Observable<PanelId | null>;
   /** The UI that the user has chosen; another one applies at the next start (UI-3). */
@@ -255,6 +250,8 @@ export function createApp(
         };
       },
     },
+    // Installing works only while the browser offers it (BUILD-19).
+    { "app.install": appInstaller.available },
   );
 
   return {
@@ -264,7 +261,6 @@ export function createApp(
       available: fullscreen.available,
       active: fullscreen.active,
     },
-    installAvailable: appInstaller.available,
     openPanel: panels.open,
     uiChoice: settings.uiChoice,
     uiChoiceAtStart: settings.uiChoiceAtStart,

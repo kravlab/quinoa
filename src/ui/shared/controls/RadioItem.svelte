@@ -1,5 +1,5 @@
 <!--
-@component An item of a RadioList that is one of several choices. Other attributes
+@component An item of a MenuList that is one of several choices. Other attributes
 go to the button.
 -->
 <script lang="ts">

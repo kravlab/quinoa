@@ -52,7 +52,10 @@ export interface AppSettingsController {
    * fails (UI-2). It never rejects.
    */
   readonly uiChoiceAtStart: Promise<UiChoice>;
-  /** Sets that choice; the one that holds already is not written again. */
+  /**
+   * Sets that choice; the one that holds already is not written again. Before the
+   * stored one is read, every choice counts, also "auto", which holds until then.
+   */
   changeUi(choice: UiChoice): void;
   /** The size last chosen for each track, for the tracks to come (STORE-2). */
   readonly fontSizes: FontSizeMemory;
@@ -145,7 +148,8 @@ export function createAppSettings({
       (read) => read ?? "auto",
     ),
     changeUi(ui) {
-      if (ui === settings.ui) return;
+      // Until the stored choice is known, the same one may differ from that.
+      if (arrived && ui === settings.ui) return;
       make((current) => ({ ...current, ui }));
     },
     fontSizes: {

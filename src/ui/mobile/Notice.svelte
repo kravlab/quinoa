@@ -9,13 +9,10 @@
 
   let {
     notice,
-    installAvailable,
     commands,
     onclose,
   }: {
     notice: Notice;
-    /** The value of `App.installAvailable` (BUILD-19). */
-    installAvailable: boolean;
     commands: Commands;
     onclose: () => void;
   } = $props();
@@ -47,7 +44,6 @@
      (ERR-6). A sideways move is a swipe, a vertical one scrolls a stack too high. -->
 <NoticeCard
   {notice}
-  {installAvailable}
   {commands}
   {onclose}
   held={fingerOn || hovered}

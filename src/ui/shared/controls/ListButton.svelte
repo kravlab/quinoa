@@ -9,8 +9,8 @@ their own here.
   import { handFocusOn } from "../focus.ts";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
-  import { takeListKey } from "./radio-list.ts";
-  import RadioList from "./RadioList.svelte";
+  import { takeListKey } from "./menu-list.ts";
+  import MenuList from "./MenuList.svelte";
 
   let {
     open,
@@ -101,9 +101,9 @@ their own here.
     {#if icon}<Icon name={icon} />{:else}{text}{/if}
   </Button>
   {#if open}
-    <RadioList {label}>
+    <MenuList {label}>
       {@render children(close)}
-    </RadioList>
+    </MenuList>
   {/if}
 </div>
 

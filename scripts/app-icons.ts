@@ -6,31 +6,20 @@ import { fileURLToPath } from "node:url";
 
 import { chromium, type Browser } from "playwright";
 
-import { APP_ICONS, type AppIcon } from "./app-icon-files.ts";
+import { APP_ICONS, iconPage, type AppIcon } from "./app-icon-files.ts";
 import { browserChannel } from "./browser-channel.ts";
-
-/**
- * The share of a maskable icon that the whole drawing gets: it keeps the artwork
- * inside the safe circle, 80 % of the width across.
- */
-const MASKABLE_SCALE = 0.8;
 
 /** Draws `svg` on a black square of the icon's size and saves it to `path`. */
 async function renderIcon(
   browser: Browser,
   svg: string,
-  { size, maskable }: AppIcon,
+  icon: AppIcon,
   path: string,
 ): Promise<void> {
   const page = await browser.newPage({
-    viewport: { width: size, height: size },
+    viewport: { width: icon.size, height: icon.size },
   });
-  const edge = size * (maskable ? MASKABLE_SCALE : 1);
-  const inset = (size - edge) / 2;
-  // The black around a smaller drawing continues its own black field.
-  await page.setContent(
-    `<body style="margin:0;background:#000000"><img style="display:block;margin:${inset}px" width="${edge}" height="${edge}" src="data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}">`,
-  );
+  await page.setContent(iconPage(svg, icon));
   await page.screenshot({ path });
   await page.close();
 }
@@ -49,7 +38,10 @@ async function writeAppIcons(svg: string, directory: string): Promise<void> {
   }
 }
 
-await writeAppIcons(
-  readFileSync(new URL("../src/app/icon.svg", import.meta.url), "utf8"),
-  fileURLToPath(new URL("../public/", import.meta.url)),
-);
+// Only a direct run writes into the repository; an import must not.
+if (import.meta.main) {
+  await writeAppIcons(
+    readFileSync(new URL("../src/app/icon.svg", import.meta.url), "utf8"),
+    fileURLToPath(new URL("../public/", import.meta.url)),
+  );
+}

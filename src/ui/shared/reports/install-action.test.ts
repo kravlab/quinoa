@@ -5,49 +5,51 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 
 import { STORAGE_NOT_PERSISTED } from "../../../core/codes.ts";
-import type { CommandCall } from "../../../core/commands.ts";
+import { createValue } from "../../../core/observable.ts";
 import NoticeCard from "../notices/NoticeCard.svelte";
+import { recordingCommands } from "../testing/recording-commands.ts";
 import InlineReport from "./InlineReport.svelte";
 
 const install = page.getByRole("button", { name: "Install", exact: true });
 
-/** Commands that only keep what they were asked to run. */
-function recordingCommands() {
-  const calls: CommandCall[] = [];
-  return { calls, run: (call: CommandCall) => void calls.push(call) };
+/** Recording commands of which installing is available once a test says so. */
+function installCommands() {
+  const installable = createValue(false);
+  return {
+    installable,
+    ...recordingCommands({ "app.install": installable }),
+  };
 }
 
 describe("the warning in the dictionary settings", () => {
   it("has the Install button only while the app can be installed", async () => {
-    const commands = recordingCommands();
-    const props = { report: STORAGE_NOT_PERSISTED, commands };
-    const { rerender } = await render(InlineReport, props);
+    const { calls, commands, installable } = installCommands();
+    await render(InlineReport, { report: STORAGE_NOT_PERSISTED, commands });
     expect(install.elements()).toEqual([]);
 
-    await rerender({ installAvailable: true });
+    installable.set(true);
     await install.click();
-    expect(commands.calls).toEqual([{ id: "app.install" }]);
+    expect(calls).toEqual([{ id: "app.install" }]);
 
-    await rerender({ installAvailable: false });
-    expect(install.elements()).toEqual([]);
+    installable.set(false);
+    await expect.element(install).not.toBeInTheDocument();
   });
 });
 
 describe("the Notice about a refusal before an import", () => {
   it("has the Install button only while the app can be installed", async () => {
-    const commands = recordingCommands();
-    const { rerender } = await render(NoticeCard, {
+    const { calls, commands, installable } = installCommands();
+    await render(NoticeCard, {
       notice: { id: 1, ...STORAGE_NOT_PERSISTED },
-      installAvailable: false,
       commands,
       onclose: () => {},
       held: true,
     });
     expect(install.elements()).toEqual([]);
 
-    await rerender({ installAvailable: true });
+    installable.set(true);
     await install.click();
 
-    expect(commands.calls).toEqual([{ id: "app.install" }]);
+    expect(calls).toEqual([{ id: "app.install" }]);
   });
 });

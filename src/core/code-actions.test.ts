@@ -55,10 +55,10 @@ describe("actionsOf", () => {
     ).toStrictEqual([]);
   });
 
-  it("offers to install the app only while that is possible (BUILD-19)", () => {
+  // Whether it can do anything now is for `Commands.available` to say.
+  it("gives every action of the code, also the one to install the app (BUILD-19)", () => {
     const report = { code: "store.not-persisted", params: {} } as const;
 
-    expect(actionsOf(report, true)).toStrictEqual([{ id: "app.install" }]);
-    expect(actionsOf(report, false)).toStrictEqual([]);
+    expect(actionsOf(report)).toStrictEqual([{ id: "app.install" }]);
   });
 });

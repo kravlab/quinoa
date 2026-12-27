@@ -10,6 +10,7 @@ import {
   appMenuButton,
   appMenuItem,
 } from "../shared/testing/app-menu.ts";
+import { settings as dictionarySettings } from "../shared/testing/dictionary-settings.ts";
 import { panelElement } from "../shared/testing/locators.ts";
 import { textContrasts } from "../shared/testing/looks.ts";
 import { aboutPanel, settingsPanel } from "../shared/testing/settings.ts";
@@ -90,5 +91,21 @@ describe("a view that opens over another (UI-9)", () => {
       .element(aboutPanel.getByRole("heading", { name: "About" }))
       .toHaveFocus();
     expect(settingsPanel.elements()).toEqual([]);
+  });
+
+  it("takes the focus to its own title from a control of the view before it", async () => {
+    const { app } = await renderPlayer();
+    app.commands.run({ id: "app.open-settings" });
+    await expect.element(settingsPanel).toBeVisible();
+    // A control that both views have, which would keep the focus in a reused view.
+    backButtonOf(settingsPanel).element().focus();
+
+    app.commands.run({ id: "dict.open-settings" });
+
+    await expect
+      .element(
+        dictionarySettings.getByRole("heading", { name: "Dictionaries" }),
+      )
+      .toHaveFocus();
   });
 });

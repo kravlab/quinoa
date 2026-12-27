@@ -101,6 +101,7 @@ export function pwaPlugin({ name }: PwaPluginOptions): Plugin[] {
     // plugin's own entries would list it a second time.
     includeManifestIcons: false,
     integration: {
+      /** Has the precache list checked, and keeps the plugin from adding to it. */
       beforeBuildServiceWorker(options) {
         options.workbox.additionalManifestEntries = [];
         options.workbox.manifestTransforms = [

@@ -4,15 +4,15 @@ import { dismiss } from "./fixtures/controls.ts";
 import {
   clickWord,
   COMPRESSED,
+  dictionarySettings,
   enabledButton,
   fixtureFiles,
   importDictionaries,
-  openSettings,
+  openDictionarySettings,
   openWithText,
   PLAIN,
   row,
   rows,
-  settings,
   TYPED,
 } from "./fixtures/dictionaries.ts";
 import { slider } from "./fixtures/player.ts";
@@ -29,8 +29,8 @@ const TEXT = "They polish";
 test("imports, disables, moves and removes dictionaries over the whole screen, and goes Back to the video", async ({
   page,
 }) => {
-  const dialog = await openSettings(page, { text: TEXT });
-  expect(await settings(page).boundingBox()).toEqual(
+  const dialog = await openDictionarySettings(page, { text: TEXT });
+  expect(await dictionarySettings(page).boundingBox()).toEqual(
     await page.getByRole("main").boundingBox(),
   );
   await importDictionaries(
@@ -83,16 +83,18 @@ test("the system Back action leaves the settings, and the video is where it was"
   await slider(page).fill("2500");
   const word = await clickWord(page, "panic");
   await word.getByRole("button", { name: "Connect a dictionary" }).tap();
-  await expect(settings(page)).toBeVisible();
+  await expect(dictionarySettings(page)).toBeVisible();
   // A dialog that is closed without a pick leaves the settings as they were.
   await dialog.willCancel();
-  await settings(page).getByRole("button", { name: "Add dictionaries" }).tap();
+  await dictionarySettings(page)
+    .getByRole("button", { name: "Add dictionaries" })
+    .tap();
   await expect.poll(() => dialog.calls()).toHaveLength(2);
   await expect(rows(page)).toHaveCount(0);
 
   await dismiss(page);
 
-  await expect(settings(page)).toHaveCount(0);
+  await expect(dictionarySettings(page)).toHaveCount(0);
   await expect(page.locator("video")).toHaveJSProperty("currentTime", 2.5);
   const panel = await boxOf(slider(page));
   expect(panel.bottom).toBeLessThan(page.viewportSize()!.height);

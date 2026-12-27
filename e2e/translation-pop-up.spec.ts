@@ -5,10 +5,10 @@ import type { Page } from "@playwright/test";
 
 import { dismiss, playPause } from "./fixtures/controls.ts";
 import {
-  closeSettings,
+  closeDictionarySettings,
+  dictionarySettings,
   expectBesideCue,
   popUp,
-  settings,
   uncoverVideo,
   wordOf,
 } from "./fixtures/dictionaries.ts";
@@ -91,11 +91,11 @@ test("the pop-up without a dictionary leads to the dictionary settings, and the 
     .getByRole("button", { name: "Connect a dictionary" })
     .click();
 
-  await expect(settings(page)).toBeVisible();
+  await expect(dictionarySettings(page)).toBeVisible();
   await expect(popUp(page, "panic")).toBeHidden();
   await expectPaused(page, true);
 
-  await closeSettings(page);
+  await closeDictionarySettings(page);
 
   await expectPaused(page, true);
   await playPause(page);

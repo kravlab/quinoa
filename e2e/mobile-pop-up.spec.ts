@@ -7,7 +7,7 @@ import {
   clickWord,
   htmlDictionaryFiles,
   importDictionaries,
-  openSettings,
+  openDictionarySettings,
   openWithText,
   popUp,
   wordOf,
@@ -26,7 +26,7 @@ const expectPaused = (page: Page, paused: boolean) =>
 test("a tap on a Word opens the sheet at the bottom edge, in the lower half, with Track 1 above it", async ({
   page,
 }) => {
-  const dialog = await openSettings(page);
+  const dialog = await openDictionarySettings(page);
   // An article that is far longer than the screen.
   const bookname = "Quinoa test: long";
   const long = "<p>A sudden fear.</p>".repeat(100);

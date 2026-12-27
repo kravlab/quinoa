@@ -1,11 +1,11 @@
 <!--
 @component A list of items that a button opens. The focus goes to the checked
-item when it opens, or to the first one of a list with none. ListButton has the keys go to `takeListKey`; its
-owner places the list, by its role.
+item when it opens, or to the first one of a list with none. ListButton has the keys
+go to `takeListKey`; its owner places the list, by its role.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { focusChecked } from "./radio-list.ts";
+  import { focusChecked } from "./menu-list.ts";
 
   let { label, children }: { label: string; children: Snippet } = $props();
 </script>

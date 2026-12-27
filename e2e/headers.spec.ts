@@ -71,6 +71,13 @@ test("serves the manifest that the page names, always checked for a new one", as
   expect(headers["cache-control"]).toBe("no-cache");
 });
 
+// Only the build has the name; the other fields are in vite-pwa.test.ts.
+test("names the app Quinoa in the manifest (BUILD-17)", async ({ request }) => {
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+
+  expect(manifest).toMatchObject({ name: "Quinoa", short_name: "Quinoa" });
+});
+
 test("ships the header file with the build", () => {
   const file = readFileSync(buildFile("_headers"), "utf8");
 

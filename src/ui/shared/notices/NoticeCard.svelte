@@ -21,7 +21,6 @@ attributes and attachments go to the element.
     onclose,
     held,
     actionsInRow = false,
-    installAvailable,
     ...rest
   }: HTMLAttributes<HTMLDivElement> & {
     notice: Notice;
@@ -31,8 +30,6 @@ attributes and attachments go to the element.
     held: boolean;
     /** As `ReportContent` has it. */
     actionsInRow?: boolean;
-    /** The same. */
-    installAvailable: boolean;
   } = $props();
   const isError = $derived(CODES[notice.code].level === "error");
 
@@ -49,12 +46,7 @@ attributes and attachments go to the element.
 </script>
 
 <div class="notice" role={isError ? "alert" : "status"} {...rest}>
-  <ReportContent
-    report={notice}
-    {actionsInRow}
-    {installAvailable}
-    onaction={act}
-  />
+  <ReportContent report={notice} {actionsInRow} {commands} onaction={act} />
   <CloseButton label={t("notice.close")} onclick={onclose} />
 </div>
 

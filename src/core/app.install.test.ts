@@ -5,16 +5,17 @@ import { AppHarness, settled } from "./testing/app-harness.ts";
 import { FakeStorageQuota } from "./testing/fake-storage-quota.ts";
 import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
 
-describe("installAvailable", () => {
+describe("the availability of app.install", () => {
   it("is true only while the browser offers to install the app (BUILD-19)", () => {
     const { app, appInstaller } = new AppHarness();
-    expect(read(app.installAvailable)).toBe(false);
+    const installable = app.commands.available("app.install");
+    expect(read(installable)).toBe(false);
 
     appInstaller.offer();
-    expect(read(app.installAvailable)).toBe(true);
+    expect(read(installable)).toBe(true);
 
     appInstaller.install();
-    expect(read(app.installAvailable)).toBe(false);
+    expect(read(installable)).toBe(false);
   });
 });
 

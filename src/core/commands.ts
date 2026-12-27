@@ -1,5 +1,6 @@
 // The command catalog of UI-8: what panel buttons, keys and the actions of codes
 // invoke, by id (UI-10, Appendix B).
+import { createValue, type Observable } from "./observable.ts";
 import type { Speed } from "./speed.ts";
 import type { Encoding } from "./subtitles/encodings.ts";
 import type { FrameRate, FrameRateSide } from "./subtitles/frame-rate.ts";
@@ -134,14 +135,32 @@ export interface Commands {
    * failing command: the observer gets the failure.
    */
   run(call: CommandCall): void;
+  /**
+   * Whether the command can do anything now; a control that only runs it is shown
+   * only while this is true.
+   */
+  available(id: CommandId): Observable<boolean>;
 }
 
-/** The commands that `handlers` carry out, each run watched by `observer`. */
+/** The availability of a command that can always do something. */
+const ALWAYS: Observable<boolean> = createValue(true);
+
+/** The availability of the commands that are not always available. */
+export type CommandAvailability = Readonly<
+  Partial<Record<CommandId, Observable<boolean>>>
+>;
+
+/**
+ * The commands that `handlers` carry out, each run watched by `observer`. A
+ * command with no entry in `availability` is always available.
+ */
 export function createCommands(
   handlers: CommandHandlers,
   observer: CommandObserver,
+  availability: CommandAvailability = {},
 ): Commands {
   return {
+    available: (id) => availability[id] ?? ALWAYS,
     run(call) {
       // TypeScript cannot tie the handler picked by id to the args of the same
       // call, so the table is read as one of handlers of anything.

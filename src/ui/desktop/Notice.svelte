@@ -6,13 +6,10 @@
 
   let {
     notice,
-    installAvailable,
     commands,
     onclose,
   }: {
     notice: Notice;
-    /** The value of `App.installAvailable` (BUILD-19). */
-    installAvailable: boolean;
     commands: Commands;
     onclose: () => void;
   } = $props();
@@ -23,7 +20,6 @@
 <!-- The time of a warning stands still while the pointer is over it (ERR-6). -->
 <NoticeCard
   {notice}
-  {installAvailable}
   {commands}
   {onclose}
   held={hovered}

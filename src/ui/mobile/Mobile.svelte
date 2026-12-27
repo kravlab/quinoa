@@ -8,17 +8,15 @@
   import { t } from "../shared/messages.ts";
   import NoticeStack from "../shared/notices/NoticeStack.svelte";
   import { PANEL_COLOUR } from "../shared/panel-colour.ts";
+  import PanelContent from "../shared/PanelContent.svelte";
   import Picture from "../shared/Picture.svelte";
   import PlaybackFailure from "../shared/reports/PlaybackFailure.svelte";
-  import AboutContent from "../shared/settings/AboutContent.svelte";
-  import SettingsContent from "../shared/settings/SettingsContent.svelte";
   import SubtitleLayer from "../shared/SubtitleLayer.svelte";
   import { followEncodingRequests } from "../shared/subtitles-menu/encoding-requests.ts";
   import { SubtitlesMenuState } from "../shared/subtitles-menu/subtitles-menu.svelte.ts";
   import "../shared/theme.css";
   import { BUTTONS } from "./bindings.ts";
   import ControlPanel from "./ControlPanel.svelte";
-  import DictionarySettings from "./DictionarySettings.svelte";
   import FullScreenView from "./FullScreenView.svelte";
   import Notice from "./Notice.svelte";
   import { PanelVisibility } from "./panel-visibility.ts";
@@ -36,9 +34,10 @@
   const playing = $derived($playback?.paused === false);
   const popUp = $derived($playbackSession?.popUp);
   const openPanel = $derived(app.openPanel);
-  const installAvailable = $derived(app.installAvailable);
+  /** The panel that a full-screen view shows: every panel but the app menu. */
+  const contentPanel = $derived($openPanel === "menu" ? null : $openPanel);
   /** Whether a full-screen view hides the player: every panel but the app menu. */
-  const viewOpen = $derived($openPanel !== null && $openPanel !== "menu");
+  const viewOpen = $derived(contentPanel !== null);
 
   const panel = new PanelVisibility();
   const subtitlesMenu = new SubtitlesMenuState();
@@ -129,12 +128,7 @@
     <div class="notices" bind:borderBoxSize={covered.noticesSize}>
       <NoticeStack notices={app.notices}>
         {#snippet item(notice, onclose)}
-          <Notice
-            {notice}
-            installAvailable={$installAvailable}
-            commands={app.commands}
-            {onclose}
-          />
+          <Notice {notice} commands={app.commands} {onclose} />
         {/snippet}
       </NoticeStack>
     </div>
@@ -172,39 +166,25 @@
       bind:size={sheetSize}
     />
   {/if}
-  {#if $openPanel === "dictionaries"}
-    <DictionarySettings
-      dictionaries={app.dictionaries}
-      installAvailable={$installAvailable}
-      commands={app.commands}
-      coveredTop={covered.top}
-      {closeOnBack}
-    />
-  {:else if $openPanel === "settings"}
-    <FullScreenView
-      title={t("settings.title")}
-      commands={app.commands}
-      coveredTop={covered.top}
-      {closeOnBack}
-    >
-      <SettingsContent uiChoice={app.uiChoice} commands={app.commands} />
-    </FullScreenView>
-  {:else if $openPanel === "about"}
-    <FullScreenView
-      title={t("about.title")}
-      commands={app.commands}
-      coveredTop={covered.top}
-      {closeOnBack}
-    >
-      <AboutContent buildVersion={app.buildVersion} />
-    </FullScreenView>
+  <!-- A new view for each panel: its title takes the focus and it scrolls from the
+       top. -->
+  {#if contentPanel}
+    {#key contentPanel}
+      <FullScreenView
+        title={t(`${contentPanel}.title`)}
+        commands={app.commands}
+        coveredTop={covered.top}
+        {closeOnBack}
+      >
+        <PanelContent panel={contentPanel} {app} />
+      </FullScreenView>
+    {/key}
   {/if}
 </main>
 
 {#snippet appMenu()}
   <AppMenu
     openPanel={app.openPanel}
-    installAvailable={app.installAvailable}
     commands={app.commands}
     coveredTop={covered.top}
   />

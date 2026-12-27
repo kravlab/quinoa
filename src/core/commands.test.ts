@@ -6,6 +6,7 @@ import {
   type CommandRun,
   type PlainCommandId,
 } from "./commands.ts";
+import { createValue, read } from "./observable.ts";
 
 /** Handlers that do nothing, so that a test names only the one it is about. */
 function handlers(own: Partial<CommandHandlers> = {}): CommandHandlers {
@@ -227,5 +228,26 @@ describe("createCommands", () => {
     await settled();
 
     expect(observer.outcomes).toEqual([cause]);
+  });
+
+  it("counts a command as available when nothing says otherwise", () => {
+    const commands = createCommands(handlers(), deaf);
+
+    expect(read(commands.available("play.toggle"))).toBe(true);
+  });
+
+  it("has a command available as its own observable says", () => {
+    const installable = createValue(false);
+    const commands = createCommands(handlers(), deaf, {
+      "app.install": installable,
+    });
+    const seen: boolean[] = [];
+    commands.available("app.install").subscribe((value) => seen.push(value));
+
+    installable.set(true);
+    installable.set(false);
+
+    expect(seen).toEqual([false, true, false]);
+    expect(read(commands.available("play.toggle"))).toBe(true);
   });
 });

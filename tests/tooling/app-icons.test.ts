@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { iconPage } from "../../scripts/app-icon-files.ts";
 import { root } from "./fixture-tree.ts";
 import { decodePng, type Pixel, type Png } from "./png.ts";
 
@@ -80,5 +81,32 @@ describe("app icons of the repository", () => {
     );
 
     expect(outside).toEqual([]);
+  });
+});
+
+describe("page that shows one icon", () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><title>é</title></svg>';
+
+  it("draws an icon that is not maskable at its full size", () => {
+    const page = iconPage(svg, { size: 192, maskable: false });
+
+    expect(page).toContain('width="192" height="192"');
+    expect(page).toContain("margin:0px");
+  });
+
+  it("draws a maskable icon at 80 % with a margin, on a black page", () => {
+    const page = iconPage(svg, { size: 512, maskable: true });
+    const margin = /margin:([\d.]+)px/.exec(page)?.[1];
+
+    expect(page).toContain('width="409.6" height="409.6"');
+    expect(Number(margin)).toBeCloseTo(51.2);
+    expect(page).toContain("background:#000000");
+  });
+
+  it("holds the svg as a base64 data URL", () => {
+    const page = iconPage(svg, { size: 192, maskable: false });
+    const data = /src="data:image\/svg\+xml;base64,([^"]*)"/.exec(page)?.[1];
+
+    expect(Buffer.from(data ?? "", "base64").toString()).toBe(svg);
   });
 });

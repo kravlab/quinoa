@@ -10,14 +10,11 @@ the object is in that state (ERR-4).
   let {
     report,
     text,
-    installAvailable,
     commands,
   }: {
     report: Report;
     /** Instead of the sentence of the report. */
     text?: string;
-    /** As `ReportContent` has it. */
-    installAvailable?: boolean;
     commands: Commands;
   } = $props();
 </script>
@@ -27,7 +24,7 @@ the object is in that state (ERR-4).
   <ReportContent
     {report}
     {text}
-    {installAvailable}
+    {commands}
     onaction={(call) => commands.run(call)}
   />
 </div>

@@ -1,13 +1,16 @@
 <!--
 @component What a Notice and an inline error or warning show about a report: the
-sign of its level, its sentence and a button for each of its actions (ERR-4).
+sign of its level, its sentence and a button for each of its actions (ERR-4)
+whose command is available.
 The parts stand side by side in the flex box of the owner.
 -->
 <script lang="ts">
   import { actionsOf, type ActionCall } from "../../../core/code-actions.ts";
   import { CODES, type Report } from "../../../core/codes.ts";
+  import type { Commands } from "../../../core/commands.ts";
   import Button from "../controls/Button.svelte";
   import Icon from "../controls/Icon.svelte";
+  import WhileAvailable from "../controls/WhileAvailable.svelte";
   import { t } from "../messages.ts";
   import { reportText } from "../report-text.ts";
 
@@ -15,7 +18,7 @@ The parts stand side by side in the flex box of the owner.
     report,
     text,
     actionsInRow = false,
-    installAvailable = false,
+    commands,
     onaction,
   }: {
     report: Report;
@@ -26,8 +29,8 @@ The parts stand side by side in the flex box of the owner.
      * is room, and not one below the other: for a low screen.
      */
     actionsInRow?: boolean;
-    /** The value of `App.installAvailable`, for a report that offers to install. */
-    installAvailable?: boolean;
+    /** Says which of the actions can do anything now. */
+    commands: Commands;
     onaction: (call: ActionCall) => void;
   } = $props();
   const isError = $derived(CODES[report.code].level === "error");
@@ -38,8 +41,10 @@ The parts stand side by side in the flex box of the owner.
 </span>
 <div class={["content", { "actions-in-row": actionsInRow }]}>
   <span>{text ?? reportText(report)}</span>
-  {#each actionsOf(report, installAvailable) as call (call.id)}
-    <Button onclick={() => onaction(call)}>{t(`command.${call.id}`)}</Button>
+  {#each actionsOf(report) as call (call.id)}
+    <WhileAvailable {commands} id={call.id}>
+      <Button onclick={() => onaction(call)}>{t(`command.${call.id}`)}</Button>
+    </WhileAvailable>
   {/each}
 </div>
 

@@ -1,4 +1,4 @@
-<!-- @component One item of a RadioList. Other attributes go to the button. -->
+<!-- @component One item of a MenuList. Other attributes go to the button. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";

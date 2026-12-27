@@ -78,14 +78,16 @@ export const otherNotices = (page: Page) =>
     .filter({ hasNotText: "The browser may delete" });
 
 /** The dictionary settings. */
-export const settings = (page: Page) =>
+export const dictionarySettings = (page: Page) =>
   page.getByRole("region", { name: "Dictionaries" });
 
 /** Closes them with their button: Back on a phone, where they are a whole view. */
-export async function closeSettings(page: Page) {
+export async function closeDictionarySettings(page: Page) {
   const name = onPhone() ? "Back" : "Close";
-  await settings(page).getByRole("button", { name, exact: true }).click();
-  await expect(settings(page)).toBeHidden();
+  await dictionarySettings(page)
+    .getByRole("button", { name, exact: true })
+    .click();
+  await expect(dictionarySettings(page)).toBeHidden();
 }
 
 /**
@@ -93,27 +95,28 @@ export async function closeSettings(page: Page) {
  * a desktop they stay beside the pop-up of a Word. On a phone that pop-up covers
  * the button of the menu and is closed first.
  */
-export async function showSettings(page: Page) {
-  if (await settings(page).isVisible()) return;
+export async function showDictionarySettings(page: Page) {
+  if (await dictionarySettings(page).isVisible()) return;
   const sheet = page.getByRole("dialog");
   if (onPhone() && (await sheet.isVisible())) {
     await dismiss(page);
     await expect(sheet).toHaveCount(0);
   }
   await chooseInAppMenu(page, "Dictionaries");
-  await expect(settings(page)).toBeVisible();
+  await expect(dictionarySettings(page)).toBeVisible();
 }
 
 /** The rows of all dictionaries in the settings. */
-export const rows = (page: Page) => settings(page).getByRole("listitem");
+export const rows = (page: Page) =>
+  dictionarySettings(page).getByRole("listitem");
 
 /** The row of the dictionary with exactly this name. */
 export const row = (page: Page, name: string) =>
-  settings(page).getByRole("group", { name, exact: true });
+  dictionarySettings(page).getByRole("group", { name, exact: true });
 
 /** The button that picks new dictionaries. */
 export const addButton = (page: Page) =>
-  settings(page).getByRole("button", { name: "Add dictionaries" });
+  dictionarySettings(page).getByRole("button", { name: "Add dictionaries" });
 
 /** The button of a row that enables its dictionary, there once it is imported. */
 export const enabledButton = (page: Page, name: string) =>
@@ -150,7 +153,8 @@ export const wordOf = (page: Page, track: 1 | 2, text: string) =>
  */
 export async function uncoverVideo(page: Page) {
   if (!onPhone()) return;
-  if (await settings(page).isVisible()) await closeSettings(page);
+  if (await dictionarySettings(page).isVisible())
+    await closeDictionarySettings(page);
   const menu = page.getByRole("dialog", { name: "Subtitles" });
   if (await menu.isVisible()) {
     await dismiss(page);
@@ -189,7 +193,7 @@ export function dictionaryWorker(page: Page): Worker {
   return worker;
 }
 
-/** What `openWithText` and `openSettings` show; every part has a default. */
+/** What `openWithText` and `openDictionarySettings` show; every part has a default. */
 interface Shown {
   /** The text of the only Cue, with single spaces between its Words. */
   readonly text?: string;
@@ -210,8 +214,8 @@ export const openWithText = (
   openVideo(page, `${video}.mp4`, textFile(`${video}.srt`, srt([0, 6, text])));
 
 /** The same, and opens the dictionary settings. */
-export async function openSettings(page: Page, shown: Shown = {}) {
+export async function openDictionarySettings(page: Page, shown: Shown = {}) {
   const dialog = await openWithText(page, shown);
-  await showSettings(page);
+  await showDictionarySettings(page);
   return dialog;
 }

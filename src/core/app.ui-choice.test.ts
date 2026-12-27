@@ -50,6 +50,22 @@ describe("app.set-ui", () => {
     expect(uiChoiceOf(second)).toBe("mobile");
     expect(uiChoiceOf(await nextVisit(second))).toBe("mobile");
   });
+
+  // Auto is also what the app shows while it does not know the stored choice.
+  it("takes auto for a choice before the App settings are read (UI-3)", async () => {
+    const first = new AppHarness();
+    setUi(first, "mobile");
+    await settled();
+    const letGo = first.storage.holdOpen();
+    const second = await nextVisit(first);
+
+    setUi(second, "auto");
+    letGo();
+    await settled();
+
+    expect(uiChoiceOf(second)).toBe("auto");
+    expect(uiChoiceOf(await nextVisit(second))).toBe("auto");
+  });
 });
 
 describe("the UI choice at the start", () => {

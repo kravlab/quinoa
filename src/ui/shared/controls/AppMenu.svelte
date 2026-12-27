@@ -14,24 +14,25 @@ control panel, or the corner of the empty video area.
   import { t } from "../messages.ts";
   import ListButton from "./ListButton.svelte";
   import MenuItem from "./MenuItem.svelte";
+  import WhileAvailable from "./WhileAvailable.svelte";
 
   let {
     openPanel,
-    installAvailable,
     commands,
     coveredTop,
   }: {
     /** `App.openPanel`, the one place that knows whether the menu is open. */
     openPanel: App["openPanel"];
-    /** `App.installAvailable`: whether there is an Install item (BUILD-19). */
-    installAvailable: App["installAvailable"];
     commands: Commands;
     /** The height of the stack of Notices, which the menu leaves free. */
     coveredTop: number;
   } = $props();
   const open = $derived($openPanel === "menu");
 
-  /** The items of the menu, in their order; Install is there while it works. */
+  /**
+   * The items of the menu, in their order; each is there while its command is
+   * available, as Install is only while the browser offers it (BUILD-19).
+   */
   const ITEMS = [
     { text: "command.app.open-file", command: SHARED_BUTTONS.openFile },
     { text: "dictionaries.title", command: SHARED_BUTTONS.dictionarySettings },
@@ -39,11 +40,6 @@ control panel, or the corner of the empty video area.
     { text: "command.app.install", command: SHARED_BUTTONS.install },
     { text: "about.title", command: SHARED_BUTTONS.about },
   ] as const;
-  const items = $derived(
-    ITEMS.filter(
-      ({ command }) => command.id !== "app.install" || $installAvailable,
-    ),
-  );
 
   /**
    * Closes the menu, as core does not for every command, and runs the command of
@@ -86,6 +82,7 @@ control panel, or the corner of the empty video area.
 
   // The browser may withdraw its offer while the item has the focus, which goes to
   // the item after it: lost, it would close the menu.
+  const installAvailable = $derived(commands.available("app.install"));
   $effect.pre(() => {
     if ($installAvailable) return;
     handFocusOn(installItem, () =>
@@ -124,13 +121,15 @@ control panel, or the corner of the empty video area.
     {onfocusleave}
   >
     {#snippet children(close)}
-      {#each items as { text, command } (text)}
-        <MenuItem
-          onclick={() => choose(command, close)}
-          {@attach command.id === "app.install" && watchInstallItem}
-        >
-          {t(text)}
-        </MenuItem>
+      {#each ITEMS as { text, command } (text)}
+        <WhileAvailable {commands} id={command.id}>
+          <MenuItem
+            onclick={() => choose(command, close)}
+            {@attach command.id === "app.install" && watchInstallItem}
+          >
+            {t(text)}
+          </MenuItem>
+        </WhileAvailable>
       {/each}
     {/snippet}
   </ListButton>

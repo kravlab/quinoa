@@ -10,7 +10,7 @@ import {
   clickWord,
   htmlDictionaryFiles,
   importDictionaries,
-  openSettings,
+  openDictionarySettings,
   openWithText,
 } from "./fixtures/dictionaries.ts";
 import { goOffline, untilAppIsStored } from "./fixtures/service-worker.ts";
@@ -20,7 +20,7 @@ test.use({ serviceWorkers: "allow" });
 
 /** Launches the app for the first time and imports a dictionary. */
 async function launchFirst(page: Page) {
-  const dialog = await openSettings(page);
+  const dialog = await openDictionarySettings(page);
   const bookname = "Quinoa test: offline";
   const files = htmlDictionaryFiles(bookname, {
     // The picture is on another origin.

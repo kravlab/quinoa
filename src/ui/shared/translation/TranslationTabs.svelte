@@ -158,6 +158,7 @@ row, the lookup in the second.
     <div class="failed" bind:this={failed}>
       <ReportContent
         report={$lookup.report}
+        {commands}
         onaction={(call) => commands.run(call)}
       />
     </div>

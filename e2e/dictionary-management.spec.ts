@@ -8,12 +8,12 @@ import {
   fixtureFiles,
   htmlDictionaryFiles,
   importDictionaries,
-  openSettings,
+  openDictionarySettings,
   openWithText,
   PLAIN,
   row,
   rows,
-  showSettings,
+  showDictionarySettings,
   TYPED,
 } from "./fixtures/dictionaries.ts";
 import { expect, test } from "./fixtures/test.ts";
@@ -23,7 +23,7 @@ const TEXT = "They polish";
 test("has a Tab for each enabled dictionary in the order of the settings, also after a reload", async ({
   page,
 }) => {
-  const dialog = await openSettings(page, { text: TEXT });
+  const dialog = await openDictionarySettings(page, { text: TEXT });
   await importDictionaries(
     page,
     dialog,
@@ -40,7 +40,7 @@ test("has a Tab for each enabled dictionary in the order of the settings, also a
   };
   await expectTabs(PLAIN, COMPRESSED, TYPED);
 
-  await showSettings(page);
+  await showDictionarySettings(page);
   await enabledButton(page, COMPRESSED).click();
 
   await expect(enabledButton(page, COMPRESSED)).toHaveAttribute(
@@ -49,7 +49,7 @@ test("has a Tab for each enabled dictionary in the order of the settings, also a
   );
   await expectTabs(PLAIN, TYPED);
 
-  await showSettings(page);
+  await showDictionarySettings(page);
   // Past the disabled one, which has a place too, and then past the first.
   const up = row(page, TYPED).getByRole("button", { name: "Move up" });
   await up.click();
@@ -70,7 +70,7 @@ test("has a Tab for each enabled dictionary in the order of the settings, also a
 test("removes a dictionary once that is confirmed, and leads back to the settings when the others are disabled", async ({
   page,
 }) => {
-  const dialog = await openSettings(page, { text: TEXT });
+  const dialog = await openDictionarySettings(page, { text: TEXT });
   await importDictionaries(
     page,
     dialog,
@@ -87,7 +87,7 @@ test("removes a dictionary once that is confirmed, and leads back to the setting
   const one = await clickWord(page, "polish");
   await expect(one.getByRole("tab")).toHaveText([PLAIN]);
 
-  await showSettings(page);
+  await showDictionarySettings(page);
   await enabledButton(page, PLAIN).click();
   await openWithText(page, { text: TEXT });
 
@@ -115,7 +115,7 @@ test("replaces a dictionary that is imported again, in its place", async ({
   /** The files of the dictionary, whose article is this text. */
   const edition = (text: string) =>
     htmlDictionaryFiles(bookname, { polish: `<p>${text}</p>` });
-  const dialog = await openSettings(page, { text: TEXT });
+  const dialog = await openDictionarySettings(page, { text: TEXT });
   await importDictionaries(
     page,
     dialog,

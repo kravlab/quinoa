@@ -42,6 +42,7 @@ told it already, so a mark is no alert.
       <li data-code={problem.code}>
         <ReportContent
           report={problem}
+          {commands}
           onaction={(call) => commands.run(call)}
         />
       </li>

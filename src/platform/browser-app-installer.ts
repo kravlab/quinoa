@@ -30,12 +30,14 @@ export function createAppInstaller(): AppInstaller {
 
   return {
     available,
+    /** Uses the offer up before the user answers, as it is good for one question. */
     async prompt() {
       const used = offer;
       use(null);
       // Nothing is awaited before this: the browser wants the user gesture.
       await used?.prompt();
     },
+    /** Listens to the browser itself, so that an install without the app counts. */
     onInstalled(listener) {
       window.addEventListener("appinstalled", listener);
       return () => window.removeEventListener("appinstalled", listener);

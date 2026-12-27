@@ -9,7 +9,7 @@ import {
   htmlDictionaryFiles,
   hunspellPair,
   importDictionaries,
-  openSettings,
+  openDictionarySettings,
   otherNotices,
   PLAIN,
   TYPED,
@@ -20,7 +20,9 @@ import { expect, test } from "./fixtures/test.ts";
 test("shows the articles for a Word on the Tab of each dictionary, the first with a result open", async ({
   page,
 }) => {
-  const dialog = await openSettings(page, { text: "They polish the bell" });
+  const dialog = await openDictionarySettings(page, {
+    text: "They polish the bell",
+  });
   await importDictionaries(
     page,
     dialog,
@@ -59,7 +61,7 @@ test("shows the articles for a Word on the Tab of each dictionary, the first wit
 test("shows the parts of a Word with an apostrophe or a hyphen that no dictionary has whole", async ({
   page,
 }) => {
-  const dialog = await openSettings(page, {
+  const dialog = await openDictionarySettings(page, {
     text: "They're e-mail mother-in-law",
   });
   await importDictionaries(page, dialog, fixtureFiles("plain"), PLAIN);
@@ -84,7 +86,7 @@ test("shows the parts of a Word with an apostrophe or a hyphen that no dictionar
 test("shows the article of the base word for an inflected form that the Hunspell files make", async ({
   page,
 }) => {
-  const dialog = await openSettings(page, {
+  const dialog = await openDictionarySettings(page, {
     text: "He carries what she carried",
   });
   const bookname = "Quinoa test: forms";
@@ -119,7 +121,7 @@ test("shows the article of the base word for an inflected form that the Hunspell
 test("shows the looks of an HTML article under the policy of the server, and loads nothing for it", async ({
   page,
 }) => {
-  const dialog = await openSettings(page, { text: "One apple" });
+  const dialog = await openDictionarySettings(page, { text: "One apple" });
   const bookname = "Quinoa test: HTML";
   const files = htmlDictionaryFiles(bookname, {
     apple:
@@ -147,7 +149,7 @@ test("finds a Word again after the dictionary Worker has crashed", async ({
   page,
   guard,
 }) => {
-  const dialog = await openSettings(page, { text: "The cat" });
+  const dialog = await openDictionarySettings(page, { text: "The cat" });
   await importDictionaries(
     page,
     dialog,
