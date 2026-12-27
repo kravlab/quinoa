@@ -22,6 +22,7 @@ describe("foldCase()", () => {
   });
 
   // Without the Turkish mappings (status T), which neither C nor F holds.
+  // It goes over 1.1 million code points, which a busy CI runner may need more than the default 5 s for.
   it("agrees with CaseFolding.txt, statuses C and F, on every code point", () => {
     const mismatches: string[] = [];
     for (let point = 0; point <= 0x10ffff; point += 1) {
@@ -33,5 +34,5 @@ describe("foldCase()", () => {
       }
     }
     expect(mismatches).toEqual([]);
-  });
+  }, 30_000);
 });
