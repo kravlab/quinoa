@@ -6,9 +6,16 @@
 
   let {
     notice,
+    installAvailable,
     commands,
     onclose,
-  }: { notice: Notice; commands: Commands; onclose: () => void } = $props();
+  }: {
+    notice: Notice;
+    /** The value of `App.installAvailable` (BUILD-19). */
+    installAvailable: boolean;
+    commands: Commands;
+    onclose: () => void;
+  } = $props();
 
   let hovered = $state(false);
 </script>
@@ -16,6 +23,7 @@
 <!-- The time of a warning stands still while the pointer is over it (ERR-6). -->
 <NoticeCard
   {notice}
+  {installAvailable}
   {commands}
   {onclose}
   held={hovered}

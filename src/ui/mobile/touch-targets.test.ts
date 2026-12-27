@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
 import { settled } from "../../core/testing/app-harness.ts";
+import { appMenu, appMenuButton } from "../shared/testing/app-menu.ts";
 import { encodingList, openList } from "../shared/testing/encoding.ts";
 import {
   frameRateButton,
@@ -10,6 +11,7 @@ import {
   SIDES,
 } from "../shared/testing/frame-rate.ts";
 import { button } from "../shared/testing/locators.ts";
+import { settingsPanel } from "../shared/testing/settings.ts";
 import {
   subtitlesButton,
   subtitlesMenu,
@@ -20,7 +22,7 @@ import {
   renderPlayer,
   renderPlayerWithTracks,
 } from "./testing/render-mobile.ts";
-import { controls, tooSmall } from "./testing/targets.ts";
+import { beyondTheSides, controls, tooSmall } from "./testing/targets.ts";
 
 describe("every control is at least 48 by 48 px", () => {
   it("in the empty video area", async () => {
@@ -35,7 +37,7 @@ describe("every control is at least 48 by 48 px", () => {
     await renderPlayer();
     await expect.element(button("Open")).toBeVisible();
 
-    expect(controls()).toHaveLength(13);
+    expect(controls()).toHaveLength(14);
     expect(tooSmall()).toEqual([]);
   });
 
@@ -47,6 +49,28 @@ describe("every control is at least 48 by 48 px", () => {
 
     expect(page.getByRole("menuitemradio").elements()).toHaveLength(7);
     expect(tooSmall()).toEqual([]);
+  });
+
+  it("in the app menu", async () => {
+    await page.viewport(360, 740);
+    const { appInstaller } = await renderPlayer();
+    appInstaller.offer();
+    await appMenuButton.click();
+
+    expect(controls(appMenu.element())).toHaveLength(5);
+    expect(tooSmall()).toEqual([]);
+  });
+
+  it("in Settings", async () => {
+    await page.viewport(320, 568);
+    const { app } = await renderMobile();
+    app.commands.run({ id: "app.open-settings" });
+    await expect.element(settingsPanel).toBeVisible();
+
+    // Back and the three choices.
+    expect(controls(settingsPanel.element())).toHaveLength(4);
+    expect(tooSmall()).toEqual([]);
+    expect(beyondTheSides()).toEqual([]);
   });
 
   it("in the Subtitles menu with its Encoding list", async () => {

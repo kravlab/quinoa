@@ -3,6 +3,7 @@
 a command by its id (UI-5).
 -->
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { App } from "../../core/app.ts";
   import type { Commands } from "../../core/commands.ts";
   import type { PlaybackSession } from "../../core/player.ts";
@@ -25,6 +26,7 @@ a command by its id (UI-5).
     commands,
     subtitlesMenu,
     coveredTop,
+    appMenu,
   }: {
     playbackSession: PlaybackSession;
     sound: Sound;
@@ -33,6 +35,8 @@ a command by its id (UI-5).
     subtitlesMenu: SubtitlesMenuState;
     /** The height of the stack of Notices; 0 without one. */
     coveredTop: number;
+    /** The app menu with its button, the last one of the panel. */
+    appMenu: Snippet;
   } = $props();
   const playback = $derived(playbackSession.playback);
   const speed = $derived(playbackSession.speed);
@@ -53,6 +57,7 @@ a command by its id (UI-5).
   />
   <FullscreenButton {fullscreen} {commands} />
   <OpenButton {commands} />
+  <div class="end">{@render appMenu()}</div>
 </div>
 
 <style>
@@ -64,5 +69,11 @@ a command by its id (UI-5).
     gap: 0.75rem;
     padding: 0.5rem 0.75rem;
     background: var(--panel);
+  }
+
+  /* At the right end of its row, under the menu it opens, also in a row that
+     has room left. */
+  .end {
+    margin-left: auto;
   }
 </style>

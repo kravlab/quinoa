@@ -3,6 +3,11 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
+import {
+  appMenu,
+  appMenuButton,
+  appMenuItem,
+} from "../shared/testing/app-menu.ts";
 import { button, panelElement } from "../shared/testing/locators.ts";
 import { encodingButton, encodingItem } from "../shared/testing/encoding.ts";
 import { boxOf, reachable } from "../shared/testing/looks.ts";
@@ -11,6 +16,7 @@ import {
   subtitlesMenu,
 } from "../shared/testing/subtitles-menu.ts";
 import {
+  renderMobile,
   renderPlayer,
   renderPlayerWithTracks,
 } from "./testing/render-mobile.ts";
@@ -21,16 +27,18 @@ import {
   SCREENS,
 } from "./testing/targets.ts";
 
-/** How many rows the buttons of the panel take. */
+/** The buttons of the panel without that of the app menu, beside the slider. */
+const lowerButtons = () =>
+  [...panelElement().querySelectorAll("button")].filter(
+    (each) => each !== appMenuButton.element(),
+  );
+
+/** How many rows the buttons below the slider take. */
 const buttonRows = () =>
-  new Set(
-    [...panelElement().querySelectorAll("button")].map(
-      (each) => boxOf(each).top,
-    ),
-  ).size;
+  new Set(lowerButtons().map((each) => boxOf(each).top)).size;
 
 describe.each(SCREENS)("a screen of %i by %i px", (width, height) => {
-  it("holds the whole panel, with the slider in a row of its own", async () => {
+  it("holds the whole panel, with the slider above all buttons but the app menu's", async () => {
     await page.viewport(width, height);
     await renderPlayer(36_000_000);
     await expect.element(button("Open")).toBeVisible();
@@ -39,8 +47,9 @@ describe.each(SCREENS)("a screen of %i by %i px", (width, height) => {
     expect(beyondTheSides()).toEqual([]);
     expect(controls().filter((each) => !reachable(each))).toEqual([]);
     expect(document.documentElement.scrollWidth).toBe(width);
-    expect(slider.width).toBeGreaterThan(width / 2);
-    for (const each of panelElement().querySelectorAll("button")) {
+    // Long enough to drag along, beside the times and the app menu button.
+    expect(slider.width).toBeGreaterThan(width * 0.4);
+    for (const each of lowerButtons()) {
       expect(boxOf(each).top).toBeGreaterThanOrEqual(slider.bottom);
     }
   });
@@ -57,6 +66,26 @@ describe.each(SCREENS)("a screen of %i by %i px", (width, height) => {
     expect(items).toHaveLength(7);
     expect(items.filter((item) => !reachable(item))).toEqual([]);
   });
+
+  it.each([
+    ["the panel", renderPlayer],
+    ["the empty video area", renderMobile],
+  ])(
+    "has every item of the app menu of %s within reach, above its button (UI-9)",
+    async (_place, renderUi) => {
+      await page.viewport(width, height);
+      const { appInstaller } = await renderUi();
+      appInstaller.offer();
+      await appMenuButton.click();
+      await expect.element(appMenuItem("Install")).toBeVisible();
+      const menu = appMenu.element();
+
+      expect(onScreen(menu)).toBe(true);
+      expect(boxOf(menu).bottom).toBeLessThanOrEqual(boxOf(appMenuButton).top);
+      expect(controls(menu)).toHaveLength(5);
+      expect(controls(menu).filter((each) => !reachable(each))).toEqual([]);
+    },
+  );
 
   it("has every item of the Subtitles menu within reach", async () => {
     await page.viewport(width, height);

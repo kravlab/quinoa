@@ -29,7 +29,10 @@ describe("mountUi", () => {
     fileAccess.nextPick("cancelled");
     mountUi(target, app);
 
-    await page.elementLocator(target).getByRole("button").click();
+    await page
+      .elementLocator(target)
+      .getByRole("button", { name: "Open file" })
+      .click();
 
     expect(fileAccess.dialogsShown).toBe(1);
   });

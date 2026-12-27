@@ -4,6 +4,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { createApp } from "../core/app.ts";
 import { read } from "../core/observable.ts";
+import { FakeAppInstaller } from "../core/testing/fake-app-installer.ts";
 import { FakeAppStorage } from "../core/testing/fake-app-storage.ts";
 import { FakeClock } from "../core/testing/fake-clock.ts";
 import { FakeDictionaryStore } from "../core/testing/fake-dictionary-store.ts";
@@ -73,11 +74,13 @@ async function openClip() {
     dictionaryStore: new FakeDictionaryStore(),
     storageQuota: new FakeStorageQuota(),
     fullscreen: new FakeFullscreen(),
+    appInstaller: new FakeAppInstaller(),
     storage: new FakeAppStorage(),
     hasher: createHasher(),
     clock: new FakeClock(),
     idGenerator: new FakeIdGenerator(),
     logger,
+    buildVersion: "0123abc",
     reloadPage: () => {},
   });
   // Chrome lets a page play sound only after a user gesture, and a test has none.
@@ -132,7 +135,14 @@ describe("the Active Cues over the real <video> engine (QA-28)", () => {
       "fourth",
       "",
     ]);
-    expect(logger.entries).toEqual([]);
+    // Nothing but what every start logs (BUILD-23).
+    expect(logger.entries).toEqual([
+      {
+        code: "build.version",
+        level: "log-only",
+        params: { version: "0123abc" },
+      },
+    ]);
   });
 
   it("are right after seeks while paused, to the start and the end of a Cue too", async () => {

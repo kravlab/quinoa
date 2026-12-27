@@ -79,6 +79,7 @@ describe("the App settings", () => {
     expect((await storedSettings(first))?.content).toEqual({
       volume: null,
       muted: true,
+      ui: "auto",
       fontSizePercent: { 1: null, 2: null },
       dictionaries: [],
     });
@@ -116,6 +117,7 @@ describe("the App settings", () => {
       content: {
         volume: 0.4,
         muted: false,
+        ui: "auto",
         fontSizePercent: { 1: null, 2: null },
         dictionaries: [],
       },
@@ -186,6 +188,7 @@ describe("the font size chosen for a track", () => {
     expect((await storedSettings(harness))?.content).toEqual({
       volume: null,
       muted: false,
+      ui: "auto",
       fontSizePercent: { 1: 7, 2: null },
       dictionaries: [],
     });
@@ -215,6 +218,7 @@ describe("a change made before the App settings are read", () => {
       content: {
         volume: 0.4,
         muted: true,
+        ui: "auto",
         fontSizePercent: { 1: null, 2: null },
         dictionaries: [],
       },

@@ -2,12 +2,14 @@ import { createApp, type App } from "../app.ts";
 import type { Report } from "../codes.ts";
 import type { DictionaryRow } from "../dictionaries/dictionary-list.ts";
 import type { PickedFile } from "../file-access.ts";
+import type { LogEntry } from "../logger.ts";
 import { read } from "../observable.ts";
 import type { OpenFailure, PlaybackSession } from "../player.ts";
 import type { SubtitleTrack } from "../subtitles/subtitle-track.ts";
 import type { TrackNumber } from "../subtitles/track-number.ts";
 import type { TranslationSourceType } from "../translation/translation-source.ts";
 import { FINGERPRINT_RULES } from "../video-fingerprint.ts";
+import { FakeAppInstaller } from "./fake-app-installer.ts";
 import { FakeAppStorage } from "./fake-app-storage.ts";
 import { FakeCharsetDetector } from "./fake-charset-detector.ts";
 import { FakeClock } from "./fake-clock.ts";
@@ -35,7 +37,13 @@ export class AppHarness {
   /** Has no idea unless a test gives it labels. */
   readonly charsetDetector = new FakeCharsetDetector();
   readonly hasher = new FakeHasher();
+  readonly appInstaller = new FakeAppInstaller();
   readonly logger = new RecordingLogger();
+  /**
+   * The log entries of the build version. They are not in `logger`: every start
+   * makes one (BUILD-23), and a test that nothing was logged means nothing else.
+   */
+  readonly versionEntries: LogEntry[] = [];
   /** Every engine the app has asked for, oldest first. */
   readonly engines: FakePlayerEngine[] = [];
   readonly app: App;
@@ -95,12 +103,19 @@ export class AppHarness {
         textDecoding: this.textDecoding,
         charsetDetector: this.charsetDetector,
         hasher: this.hasher,
+        appInstaller: this.appInstaller,
         createEngine: () => {
           const engine = new FakePlayerEngine(this.#outcomes.shift());
           this.engines.push(engine);
           return engine;
         },
-        logger: this.logger,
+        buildVersion: "0123abc",
+        logger: {
+          log: (entry) => {
+            if (entry.code === "build.version") this.versionEntries.push(entry);
+            else this.logger.log(entry);
+          },
+        },
         reloadPage: () => void (this.#reloads += 1),
       },
       fingerprintRules,

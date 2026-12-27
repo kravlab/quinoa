@@ -13,11 +13,17 @@ import {
   DEFAULT_FONT_SIZE_PERCENT,
   type FontSizeMemory,
 } from "./subtitles/font-size.ts";
+import type { UiChoice } from "./ui-choice.ts";
+import { within } from "./within.ts";
+
+/** How long a start waits for the stored UI choice (UI-2). */
+const LONGEST_WAIT_FOR_UI_MS = 1000;
 
 /** What holds until the user has chosen anything. */
 const NOTHING_CHOSEN: AppSettings = {
   volume: null,
   muted: DEFAULT_SOUND.muted,
+  ui: "auto",
   fontSizePercent: { 1: null, 2: null },
   dictionaries: [],
 };
@@ -39,6 +45,15 @@ export interface AppSettingsController {
    * same is no choice: it is neither kept nor written.
    */
   changeSound(change: (sound: Sound) => Partial<Sound>): void;
+  /** Which UI to load at a start (UI-2). */
+  readonly uiChoice: Observable<UiChoice>;
+  /**
+   * The stored choice once it is read, or "auto" when that takes too long or
+   * fails (UI-2). It never rejects.
+   */
+  readonly uiChoiceAtStart: Promise<UiChoice>;
+  /** Sets that choice; the one that holds already is not written again. */
+  changeUi(choice: UiChoice): void;
   /** The size last chosen for each track, for the tracks to come (STORE-2). */
   readonly fontSizes: FontSizeMemory;
   /** What is kept about each imported dictionary (STORE-2). */
@@ -59,6 +74,7 @@ export function createAppSettings({
   /** The id of the record, which it keeps; null before the first write ever. */
   let id: string | null = null;
   const sound = createValue(DEFAULT_SOUND);
+  const uiChoice = createValue(NOTHING_CHOSEN.ui);
 
   /** Makes `next` the settings that hold now. */
   const use = (next: AppSettings) => {
@@ -67,6 +83,7 @@ export function createAppSettings({
     const heard = { volume: volume ?? DEFAULT_SOUND.volume, muted };
     // A copy with the same content would be told as a change.
     if (!isSameSound(heard, sound.get())) sound.set(heard);
+    uiChoice.set(next.ui);
   };
   /** Writes all of the settings as they are now. */
   const save = () => {
@@ -112,6 +129,7 @@ export function createAppSettings({
       use(early.reduce((next, change) => change(next), stored.content));
     }
     if (early.length > 0) save();
+    return settings.ui;
   });
 
   return {
@@ -121,6 +139,14 @@ export function createAppSettings({
       const chosen = change(before);
       if (isSameSound({ ...before, ...chosen }, before)) return;
       make((current) => ({ ...current, ...chosen }));
+    },
+    uiChoice,
+    uiChoiceAtStart: within(clock, LONGEST_WAIT_FOR_UI_MS, arrival).then(
+      (read) => read ?? "auto",
+    ),
+    changeUi(ui) {
+      if (ui === settings.ui) return;
+      make((current) => ({ ...current, ui }));
     },
     fontSizes: {
       initial: (track) =>

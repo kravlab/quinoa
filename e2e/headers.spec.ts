@@ -44,6 +44,33 @@ test("serves the Worker script with the policy", async ({ page, request }) => {
   );
 });
 
+test("serves the service worker with the policy, always checked for a new one", async ({
+  request,
+}) => {
+  const response = await request.get("/sw.js");
+
+  expect(response.ok()).toBe(true);
+  const headers = response.headers();
+  expect(directives(headers["content-security-policy"])).toEqual(POLICY);
+  expect(headers["cache-control"]).toBe("no-cache");
+});
+
+test("serves the manifest that the page names, always checked for a new one", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const link = page.locator('link[rel="manifest"]');
+  await expect(link).toHaveAttribute("href", "/manifest.webmanifest");
+
+  const response = await request.get("/manifest.webmanifest");
+
+  expect(response.ok()).toBe(true);
+  const headers = response.headers();
+  expect(headers["content-type"]).toMatch(/^application\/manifest\+json\b/);
+  expect(headers["cache-control"]).toBe("no-cache");
+});
+
 test("ships the header file with the build", () => {
   const file = readFileSync(buildFile("_headers"), "utf8");
 

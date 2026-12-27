@@ -17,7 +17,10 @@ export default defineConfig({
   forbidOnly: Boolean(process.env["CI"]),
   // A test that passes only on a second try is a defect, not a pass.
   retries: 0,
-  use: { baseURL, trace: "off" },
+  // No service worker, so that a test gets its files from the build and not from
+  // a cache, and does not download the whole app; the tests of the service worker
+  // allow it. The app then registers in vain, which Playwright only warns of.
+  use: { baseURL, trace: "off", serviceWorkers: "block" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel } },
     // Touch and a mobile viewport, which also make the primary pointer coarse.

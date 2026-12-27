@@ -5,6 +5,7 @@ import type { Encoding } from "./subtitles/encodings.ts";
 import type { FrameRate, FrameRateSide } from "./subtitles/frame-rate.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 import type { ClickedWord } from "./subtitles/words.ts";
+import type { UiChoice } from "./ui-choice.ts";
 
 /** The arguments of each command; undefined for a command that takes none. */
 export interface CommandArgs {
@@ -22,6 +23,14 @@ export interface CommandArgs {
   "app.escape": undefined;
   "app.close-panel": undefined;
   "app.open-file": undefined;
+  /** Closes the app menu when it is open already, as its button does (UI-9). */
+  "app.open-menu": undefined;
+  "app.open-settings": undefined;
+  "app.open-about": undefined;
+  /** Applies at the next start (UI-3). */
+  "app.set-ui": { readonly ui: UiChoice };
+  /** Does nothing while the browser does not offer to install the app (BUILD-19). */
+  "app.install": undefined;
   "app.reload": undefined;
   "sub.pick-file": { readonly track: TrackNumber };
   "sub.unload": { readonly track: TrackNumber };

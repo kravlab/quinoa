@@ -1,6 +1,6 @@
 // Proof that the guard every test runs under (QA-10) sees each kind of problem
 // and fails the test for it.
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 import { removeSyncAccessHandle } from "./fixtures/api-removal.ts";
 import type { Guard } from "./fixtures/guard.ts";
@@ -142,6 +142,68 @@ test("records a console error and an uncaught error of a Worker", async ({
       "uncaught error: planted throw in a Worker",
     ]);
   guard.allow(/planted/);
+});
+
+test.describe("with the service worker", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  /** The service worker of the build, once it runs. */
+  const running = async (context: BrowserContext) =>
+    context.serviceWorkers()[0] ?? context.waitForEvent("serviceworker");
+
+  test("records a console error of the service worker", async ({
+    context,
+    guard,
+  }) => {
+    const worker = await running(context);
+
+    await worker.evaluate(() => console.error("planted"));
+
+    await expect
+      .poll(() => guard.problems())
+      .toEqual([expect.stringMatching(/^console error: planted/)]);
+    guard.allow(/planted/);
+  });
+
+  test("records an uncaught error and an unhandled rejection of the service worker", async ({
+    context,
+    guard,
+  }) => {
+    const worker = await running(context);
+
+    await worker.evaluate(() => {
+      setTimeout(() => {
+        throw new Error("planted throw");
+      });
+      setTimeout(() => void Promise.reject(new Error("planted rejection")));
+    });
+
+    await expect
+      .poll(() => guard.problems())
+      .toEqual([
+        expect.stringMatching(/uncaught in .*: Error: planted throw/),
+        expect.stringMatching(/uncaught in .*: Error: planted rejection/),
+      ]);
+    guard.allow(/planted/);
+  });
+
+  test("records a securitypolicyviolation of the service worker", async ({
+    context,
+    guard,
+  }) => {
+    const worker = await running(context);
+
+    await worker.evaluate(() =>
+      fetch("https://example.com/").catch(() => undefined),
+    );
+
+    await expect
+      .poll(() => guard.problems())
+      .toEqual([
+        expect.stringMatching(/connect-src blocked https:\/\/example\.com/),
+      ]);
+    guard.allow(/connect-src/);
+  });
 });
 
 test("fails a test for a problem still on its way when it ends", async ({

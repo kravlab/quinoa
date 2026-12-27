@@ -4,6 +4,7 @@ import type { IdGenerator } from "../id-generator.ts";
 import type { Notices } from "../notices.ts";
 import { createValue, type Observable } from "../observable.ts";
 import type { Reporter } from "../reporter.ts";
+import type { StoragePersistence } from "../storage-persistence.ts";
 import type { StorageQuota } from "../storage-quota.ts";
 import type { DictionaryEntries } from "./dictionary-entries.ts";
 import {
@@ -89,6 +90,7 @@ export function createDictionaries({
   entries,
   pickFiles,
   storageQuota,
+  persistence,
   idGenerator,
   reporter,
   notices,
@@ -97,6 +99,7 @@ export function createDictionaries({
   entries: DictionaryEntries;
   pickFiles: PickFiles;
   storageQuota: StorageQuota;
+  persistence: StoragePersistence;
   idGenerator: IdGenerator;
   reporter: Reporter;
   /** Where the Notices of `reporter` are, to close them. */
@@ -201,6 +204,7 @@ export function createDictionaries({
     },
     pickFiles,
     storageQuota,
+    persistence,
     idGenerator,
     reporter,
     notices,
@@ -212,7 +216,7 @@ export function createDictionaries({
       list,
       storedKnown,
       unavailable,
-      storageNotPersisted: imports.storageNotPersisted,
+      storageNotPersisted: persistence.refused,
     },
     enabled,
     setEnabled(id, isEnabled) {

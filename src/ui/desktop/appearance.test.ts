@@ -91,7 +91,7 @@ describe("the look", () => {
       .toBeVisible();
     const names: string[] = [];
 
-    for (let step = 0; step < 14; step++) {
+    for (let step = 0; step < 15; step++) {
       await userEvent.keyboard("{Tab}");
       const focused = document.activeElement;
       names.push(
@@ -116,6 +116,7 @@ describe("the look", () => {
       "Subtitles",
       "Enter fullscreen",
       "Open",
+      "App menu",
     ]);
   });
 

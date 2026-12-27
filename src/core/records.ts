@@ -2,6 +2,7 @@
 import type { Speed } from "./speed.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 import type { TrackState } from "./subtitles/track-state.ts";
+import type { UiChoice } from "./ui-choice.ts";
 
 /** What every record carries, so that a sync can be added later (SEAM-10). */
 export interface RecordMeta {
@@ -45,6 +46,8 @@ export interface AppSettings {
   /** From 0 to 1; null as long as the user has not chosen one. */
   readonly volume: number | null;
   readonly muted: boolean;
+  /** Which UI to load at a start (UI-2). */
+  readonly ui: UiChoice;
   /** The size last chosen for each track; null when none was. */
   readonly fontSizePercent: Readonly<Record<TrackNumber, number | null>>;
   /**

@@ -21,8 +21,14 @@ where the UI around it bounds its height.
 
   let {
     dictionaries,
+    installAvailable,
     commands,
-  }: { dictionaries: DictionariesView; commands: Commands } = $props();
+  }: {
+    dictionaries: DictionariesView;
+    /** The value of `App.installAvailable`, for the warning about the storage. */
+    installAvailable: boolean;
+    commands: Commands;
+  } = $props();
   const list = $derived(dictionaries.list);
   const unavailable = $derived(dictionaries.unavailable);
   const storageNotPersisted = $derived(dictionaries.storageNotPersisted);
@@ -51,7 +57,11 @@ where the UI around it bounds its height.
 
 <div class="content">
   {#if $storageNotPersisted}
-    <InlineReport report={STORAGE_NOT_PERSISTED} {commands} />
+    <InlineReport
+      report={STORAGE_NOT_PERSISTED}
+      {installAvailable}
+      {commands}
+    />
   {/if}
   {#if $unavailable}
     <InlineReport report={DICTIONARIES_UNAVAILABLE} {commands} />

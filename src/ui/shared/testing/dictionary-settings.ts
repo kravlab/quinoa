@@ -9,7 +9,7 @@ import { dictionaryNamed } from "../../../core/testing/picked-dictionaries.ts";
 /** The open dictionary settings. */
 export const settings = page.getByRole("region", { name: "Dictionaries" });
 
-/** Opens the dictionary settings, as the app menu of a later ticket will. */
+/** Opens the dictionary settings with the command of the app menu's item. */
 export async function openSettings({ app }: AppHarness): Promise<void> {
   app.commands.run({ id: "dict.open-settings" });
   await expect.element(settings).toBeVisible();

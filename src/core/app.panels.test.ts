@@ -41,15 +41,76 @@ describe("dict.open-settings", () => {
   });
 });
 
-describe("app.close-panel", () => {
-  it("closes the open panel", () => {
-    const harness = new AppHarness();
-    harness.app.commands.run({ id: "dict.open-settings" });
+describe.each([
+  { id: "app.open-settings", panel: "settings" },
+  { id: "app.open-about", panel: "about" },
+] as const)("$id", ({ id, panel }) => {
+  it("closes the pop-up and leaves the video paused, as dict.open-settings does (UI-9)", async () => {
+    const harness = await withWords();
+    harness.app.commands.run({ id: "play.toggle" });
+    clickWord(harness, "panic");
 
-    harness.app.commands.run({ id: "app.close-panel" });
+    harness.app.commands.run({ id });
+
+    expect(openPanelOf(harness)).toBe(panel);
+    expect(popUpOf(harness)).toBeNull();
+    expect(playbackOf(harness).paused).toBe(true);
+  });
+});
+
+describe("app.open-menu", () => {
+  it("opens the app menu and leaves the pop-up open (UI-9)", async () => {
+    const harness = await withWords();
+    clickWord(harness, "panic");
+
+    harness.app.commands.run({ id: "app.open-menu" });
+
+    expect(openPanelOf(harness)).toBe("menu");
+    expect(popUpOf(harness)).not.toBeNull();
+  });
+
+  it("closes the app menu when it is open already", () => {
+    const harness = new AppHarness();
+    harness.app.commands.run({ id: "app.open-menu" });
+
+    harness.app.commands.run({ id: "app.open-menu" });
 
     expect(openPanelOf(harness)).toBeNull();
   });
+});
+
+/** The commands that open a panel, with the panel each of them opens. */
+const OPENINGS = [
+  { id: "app.open-menu", panel: "menu" },
+  { id: "dict.open-settings", panel: "dictionaries" },
+  { id: "app.open-settings", panel: "settings" },
+  { id: "app.open-about", panel: "about" },
+] as const;
+
+describe.each(OPENINGS)("the panel of $id", ({ id, panel }) => {
+  it.each(["app.close-panel", "app.escape"] as const)(
+    "is closed by %s (PLAY-16)",
+    (closing) => {
+      const harness = new AppHarness();
+      harness.app.commands.run({ id });
+
+      harness.app.commands.run({ id: closing });
+
+      expect(openPanelOf(harness)).toBeNull();
+    },
+  );
+
+  it.each(OPENINGS.filter((other) => other.id !== id))(
+    "takes the place of the one of $id (UI-9)",
+    (other) => {
+      const harness = new AppHarness();
+      harness.app.commands.run({ id: other.id });
+
+      harness.app.commands.run({ id });
+
+      expect(openPanelOf(harness)).toBe(panel);
+    },
+  );
 });
 
 describe("app.escape", () => {

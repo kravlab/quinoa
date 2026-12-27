@@ -1,32 +1,39 @@
 <!--
-@component A button and the list of radio items that it opens: the Speed menu and
-the lists of the Subtitles menu (PLAY-25, PLAY-27). The owner keeps whether the
-list is open, and places the button and the list: they have no box of their own
-here.
+@component A button and the list of items that it opens: the Speed menu, the lists
+of the Subtitles menu and the app menu (PLAY-25, PLAY-27, UI-9). The owner keeps
+whether the list is open, and places the button and the list: they have no box of
+their own here.
 -->
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import type { ComponentProps, Snippet } from "svelte";
   import { handFocusOn } from "../focus.ts";
   import Button from "./Button.svelte";
+  import Icon from "./Icon.svelte";
   import { takeListKey } from "./radio-list.ts";
   import RadioList from "./RadioList.svelte";
 
   let {
     open,
     text,
+    icon,
     buttonLabel,
     label,
+    leavesEscape = false,
     onopenchange,
     onfocusleave,
     children,
   }: {
     open: boolean;
     /** What the button says. */
-    text: string;
+    text?: string;
+    /** What the button shows instead of a text; `buttonLabel` names it then. */
+    icon?: ComponentProps<typeof Icon>["name"];
     /** The name of the button, where what it says does not name it. */
     buttonLabel?: string;
     /** The name of the list. */
     label: string;
+    /** Whether Esc is left to the window: core closes the list for it then. */
+    leavesEscape?: boolean;
     /** Asks the owner to open or to close the list. */
     onopenchange: (open: boolean) => void;
     /**
@@ -34,7 +41,7 @@ here.
      * owner decides whether that closes the list.
      */
     onfocusleave: (target: EventTarget | null) => void;
-    /** The RadioItems of the list; the one chosen calls `close`. */
+    /** The RadioItems or MenuItems of the list; the one chosen calls `close`. */
     children: Snippet<[close: () => void]>;
   } = $props();
   /** What holds the button and its list. */
@@ -60,7 +67,7 @@ here.
 
   /** Hands the keys of the open list to it (PLAY-25, PLAY-27). */
   function onkeydown(event: KeyboardEvent) {
-    if (open) takeListKey(event, root, close);
+    if (open) takeListKey(event, root, leavesEscape ? undefined : close);
   }
 
   /**
@@ -91,7 +98,7 @@ here.
       button = element;
     }}
   >
-    {text}
+    {#if icon}<Icon name={icon} />{:else}{text}{/if}
   </Button>
   {#if open}
     <RadioList {label}>

@@ -15,6 +15,7 @@ The parts stand side by side in the flex box of the owner.
     report,
     text,
     actionsInRow = false,
+    installAvailable = false,
     onaction,
   }: {
     report: Report;
@@ -25,6 +26,8 @@ The parts stand side by side in the flex box of the owner.
      * is room, and not one below the other: for a low screen.
      */
     actionsInRow?: boolean;
+    /** The value of `App.installAvailable`, for a report that offers to install. */
+    installAvailable?: boolean;
     onaction: (call: ActionCall) => void;
   } = $props();
   const isError = $derived(CODES[report.code].level === "error");
@@ -35,7 +38,7 @@ The parts stand side by side in the flex box of the owner.
 </span>
 <div class={["content", { "actions-in-row": actionsInRow }]}>
   <span>{text ?? reportText(report)}</span>
-  {#each actionsOf(report) as call (call.id)}
+  {#each actionsOf(report, installAvailable) as call (call.id)}
     <Button onclick={() => onaction(call)}>{t(`command.${call.id}`)}</Button>
   {/each}
 </div>

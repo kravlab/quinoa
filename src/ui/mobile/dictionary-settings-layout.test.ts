@@ -3,7 +3,6 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
-import type { AppHarness } from "../../core/testing/app-harness.ts";
 import { dictionaryNamed } from "../../core/testing/picked-dictionaries.ts";
 import { damagedAtStart } from "../shared/testing/damaged-dictionaries.ts";
 import {
@@ -13,8 +12,13 @@ import {
   rowNames,
   settings,
 } from "../shared/testing/dictionary-settings.ts";
-import { measured, reachable } from "../shared/testing/looks.ts";
-import { loadBroken } from "../shared/testing/track-marks.ts";
+import { reachable } from "../shared/testing/looks.ts";
+import {
+  backButtonOf,
+  hitAcrossScreen,
+  hitIn,
+  showErrors,
+} from "./testing/full-screen-view.ts";
 import { renderMobile, renderPlayer } from "./testing/render-mobile.ts";
 import {
   beyondTheSides,
@@ -24,17 +28,7 @@ import {
 } from "./testing/targets.ts";
 
 /** The Back button of the settings. */
-const backButton = settings.getByRole("button", { name: "Back", exact: true });
-
-/** Whether a finger at each of nine points spread over the screen hits `element`. */
-const hitAcrossScreen = (element: Element): boolean[] =>
-  [0.01, 0.5, 0.99].flatMap((x) =>
-    [0.01, 0.5, 0.99].map((y) =>
-      element.contains(
-        document.elementFromPoint(x * innerWidth, y * innerHeight),
-      ),
-    ),
-  );
+const backButton = backButtonOf(settings);
 
 describe("the dictionary settings", () => {
   it.each(SCREENS)(
@@ -109,25 +103,6 @@ describe("the controls of the dictionary settings", () => {
     }
   });
 });
-
-/** Shows this many error Notices, of up to three, which stay until closed. */
-async function showErrors(harness: AppHarness, count: number): Promise<void> {
-  // A long name makes the Notice as high as they come.
-  const name = "a long file name ".repeat(6);
-  if (count > 1) await loadBroken(harness, 1, "sub.unparsable", name);
-  if (count > 2) await loadBroken(harness, 2, "sub.unparsable", name);
-  harness.app.reportUnexpectedError(new Error("bug"));
-  await expect
-    .poll(() => page.getByRole("alert").elements())
-    .toHaveLength(count);
-  await measured();
-}
-
-/** What a finger hits in the middle of `element` as it is, with no scroll to it. */
-function hitIn(element: Element): Element | null {
-  const { x, y, width, height } = element.getBoundingClientRect();
-  return document.elementFromPoint(x + width / 2, y + height / 2);
-}
 
 describe.each([
   [360, 740],

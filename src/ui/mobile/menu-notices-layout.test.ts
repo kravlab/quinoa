@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
 import type { AppHarness } from "../../core/testing/app-harness.ts";
+import { appMenu, appMenuButton } from "../shared/testing/app-menu.ts";
 import { button } from "../shared/testing/locators.ts";
 import { reachable } from "../shared/testing/looks.ts";
 import {
@@ -43,6 +44,23 @@ describe.each([
       .poll(() => subtitlesMenu.element().getBoundingClientRect().top)
       .toBeGreaterThanOrEqual(bottom);
     expect(covered(notice)).toEqual([]);
+  });
+
+  it("the open app menu stays below a Notice, with every item in reach", async () => {
+    await page.viewport(width, height);
+    const harness = await renderPlayer();
+    await appMenuButton.click();
+    await expect.element(appMenu).toBeVisible();
+
+    const notice = await showError(harness);
+
+    const { bottom } = notice.getBoundingClientRect();
+    await expect
+      .poll(() => appMenu.element().getBoundingClientRect().top)
+      .toBeGreaterThanOrEqual(bottom);
+    expect(covered(notice)).toEqual([]);
+    expect(controls(appMenu.element())).toHaveLength(4);
+    expect(covered(appMenu.element())).toEqual([]);
   });
 
   it("the open Speed menu stays below a Notice, with every speed in reach", async () => {

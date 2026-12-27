@@ -10,18 +10,26 @@ the object is in that state (ERR-4).
   let {
     report,
     text,
+    installAvailable,
     commands,
   }: {
     report: Report;
     /** Instead of the sentence of the report. */
     text?: string;
+    /** As `ReportContent` has it. */
+    installAvailable?: boolean;
     commands: Commands;
   } = $props();
 </script>
 
 <!-- An alert only if no Notice tells it. -->
 <div role={CODES[report.code].notice === "never" ? "alert" : undefined}>
-  <ReportContent {report} {text} onaction={(call) => commands.run(call)} />
+  <ReportContent
+    {report}
+    {text}
+    {installAvailable}
+    onaction={(call) => commands.run(call)}
+  />
 </div>
 
 <style>

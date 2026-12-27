@@ -13,24 +13,16 @@ import {
   PLAIN,
   row,
   rows,
+  showSettings,
   TYPED,
 } from "./fixtures/dictionaries.ts";
-import { onPhone } from "./fixtures/device.ts";
 import { expect, test } from "./fixtures/test.ts";
 
 const TEXT = "They polish";
 
-/**
- * These go to and fro between the settings and the pop-up, which the desktop shows
- * side by side. What a phone shows of them is in mobile-dictionaries.spec.ts.
- */
-const NO_WAY_BACK =
-  "On a phone nothing but a pop-up without a dictionary opens the settings yet.";
-
 test("has a Tab for each enabled dictionary in the order of the settings, also after a reload", async ({
   page,
 }) => {
-  test.skip(onPhone(), NO_WAY_BACK);
   const dialog = await openSettings(page, { text: TEXT });
   await importDictionaries(
     page,
@@ -48,6 +40,7 @@ test("has a Tab for each enabled dictionary in the order of the settings, also a
   };
   await expectTabs(PLAIN, COMPRESSED, TYPED);
 
+  await showSettings(page);
   await enabledButton(page, COMPRESSED).click();
 
   await expect(enabledButton(page, COMPRESSED)).toHaveAttribute(
@@ -56,6 +49,7 @@ test("has a Tab for each enabled dictionary in the order of the settings, also a
   );
   await expectTabs(PLAIN, TYPED);
 
+  await showSettings(page);
   // Past the disabled one, which has a place too, and then past the first.
   const up = row(page, TYPED).getByRole("button", { name: "Move up" });
   await up.click();
@@ -76,7 +70,6 @@ test("has a Tab for each enabled dictionary in the order of the settings, also a
 test("removes a dictionary once that is confirmed, and leads back to the settings when the others are disabled", async ({
   page,
 }) => {
-  test.skip(onPhone(), NO_WAY_BACK);
   const dialog = await openSettings(page, { text: TEXT });
   await importDictionaries(
     page,
@@ -94,6 +87,7 @@ test("removes a dictionary once that is confirmed, and leads back to the setting
   const one = await clickWord(page, "polish");
   await expect(one.getByRole("tab")).toHaveText([PLAIN]);
 
+  await showSettings(page);
   await enabledButton(page, PLAIN).click();
   await openWithText(page, { text: TEXT });
 

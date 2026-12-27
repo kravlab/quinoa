@@ -22,6 +22,11 @@ export interface StoragePersistence {
    * now. Resolves once the browser has answered, and never rejects.
    */
   askBeforeImport(): Promise<void>;
+  /**
+   * Asks again in any case, as the browser may answer otherwise for an installed
+   * app (BUILD-20); a refusal is only logged. Never rejects.
+   */
+  askAfterInstallation(): Promise<void>;
 }
 
 /** Asks `storageQuota` for persistent storage at once, as at every start. */
@@ -61,9 +66,12 @@ export function createStoragePersistence({
       announce(STORAGE_NOT_PERSISTED);
     }
   };
-  void ask((report) => reporter.logOnly(report));
+  /** Asks without a Notice for a refusal, which only an import gives (STORE-18). */
+  const askQuietly = () => ask((report) => reporter.logOnly(report));
+  void askQuietly();
   return {
     refused,
+    askAfterInstallation: askQuietly,
     async askBeforeImport() {
       if (!granted) await ask((report) => reporter.report(report));
     },

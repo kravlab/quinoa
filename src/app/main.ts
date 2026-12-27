@@ -4,6 +4,7 @@ import { createApp, type App } from "../core/app.ts";
 import { findMissingApis } from "../core/start-check.ts";
 import { chooseUi, type UiKind } from "../core/ui-choice.ts";
 import { createApiDetector } from "../platform/api-detector.ts";
+import { createAppInstaller } from "../platform/browser-app-installer.ts";
 import { createStorageQuota } from "../platform/browser-storage-quota.ts";
 import { createCharsetDetector } from "../platform/charset-detector.ts";
 import { createConsoleLogger } from "../platform/console-logger.ts";
@@ -13,6 +14,7 @@ import { createFileAccess } from "../platform/file-access.ts";
 import { createIndexedDbStorage } from "../platform/indexed-db-storage.ts";
 import { watchPageHidden, watchPageUnload } from "../platform/page-hidden.ts";
 import { createIdGenerator } from "../platform/random-id-generator.ts";
+import { registerServiceWorker } from "../platform/service-worker-registration.ts";
 import { createHasher } from "../platform/subtle-hasher.ts";
 import { createSystemClock } from "../platform/system-clock.ts";
 import { createTextDecoding } from "../platform/text-decoding.ts";
@@ -30,13 +32,19 @@ const uis: Record<UiKind, () => Promise<UiModule>> = {
   mobile: () => import("../ui/mobile/index.ts"),
 };
 
-/** Loads and starts the UI that fits the primary pointer (UI-2). */
+/**
+ * Loads and starts the UI that the user has chosen, or else the one that fits the
+ * primary pointer (UI-2).
+ */
 async function startUi(app: App): Promise<void> {
   const coarse = matchMedia("(pointer: coarse)").matches;
-  const { mountUi } = await uis[chooseUi(coarse)]();
+  const kind = chooseUi(await app.uiChoiceAtStart, coarse);
+  const { mountUi } = await uis[kind]();
   mountUi(document.body, app);
 }
 
+// Before anything is awaited: the browser does not repeat an offer (BUILD-19).
+const appInstaller = createAppInstaller();
 const missing = await findMissingApis(createApiDetector());
 const unsupported = document.querySelector("#unsupported");
 if (missing.length > 0) {
@@ -54,6 +62,7 @@ if (missing.length > 0) {
     // Only those from outside core, which adds the imported dictionaries itself.
     translationSourceTypes: [],
     fullscreen: createDocumentFullscreen(),
+    appInstaller,
     storage: createIndexedDbStorage(),
     dictionaryStore: new WorkerDictionaryStore({
       // `app` is not there yet, but an error arrives only as a later message.
@@ -64,6 +73,7 @@ if (missing.length > 0) {
     clock: createSystemClock(),
     idGenerator: createIdGenerator(),
     logger: createConsoleLogger(),
+    buildVersion: import.meta.env.BUILD_VERSION,
     reloadPage: () => location.reload(),
   });
   // Listens before the UI is loaded (ERR-14). A failed download is left to
@@ -74,4 +84,9 @@ if (missing.length > 0) {
   watchPageHidden(() => app.pageHidden());
   watchPageUnload(() => app.pageHidden());
   await startUi(app);
+  // Last, so that its downloads do not slow the start (BUILD-7). Only a build has
+  // the script.
+  if (import.meta.env.PROD) {
+    registerServiceWorker().catch((cause) => app.reportUnexpectedError(cause));
+  }
 }

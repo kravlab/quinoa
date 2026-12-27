@@ -23,6 +23,7 @@ own: what it stands on or beside says what it means.
     "leave-fullscreen":
       "M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z",
     close: "M5.6 7 7 5.6l5 5 5-5L18.4 7l-5 5 5 5-1.4 1.4-5-5-5 5L5.6 17l5-5z",
+    menu: "M4 6h16v2H4zM4 11h16v2H4zM4 16h16v2H4z",
     minus: "M5 11h14v2H5z",
     plus: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z",
     up: "M12 4l7 7-1.4 1.4L13 7.8V20h-2V7.8l-4.6 4.6L5 11z",

@@ -6,6 +6,7 @@
 const messages = {
   "app.name": "Quinoa",
   // The commands an action of a code can run, under their ids.
+  "command.app.install": "Install",
   "command.app.open-file": "Open file",
   "command.app.reload": "Reload",
   "command.dict.dismiss-failed": "Dismiss",
@@ -85,6 +86,22 @@ const messages = {
   "panel.leave-fullscreen": "Leave fullscreen",
   "panel.position": "Playback position",
   "panel.times": "{time} / {duration}",
+  // The button of the app menu, which also names the menu. Its items have the
+  // names of what they open.
+  "app-menu.title": "App menu",
+  // The panels at the left edge of the desktop UI: the dictionary settings,
+  // Settings and About.
+  "side-panel.close": "Close",
+  // The same three in the mobile UI, where each fills the screen (UI-9).
+  "full-screen-view.back": "Back",
+  // Settings: the UI choice (UI-3), whose buttons are under the choices of core.
+  "settings.title": "Settings",
+  "settings.ui": "Interface",
+  "settings.ui.auto": "Auto",
+  "settings.ui.desktop": "Desktop",
+  "settings.ui.mobile": "Mobile",
+  "settings.ui-note": "A new choice applies the next time Quinoa starts.",
+  "about.title": "About",
   "notice.close": "Close",
   // The Translation pop-up.
   "pop-up.close": "Close",
@@ -97,9 +114,6 @@ const messages = {
   "pop-up.not-found": "Not found",
   // The dictionary settings.
   "dictionaries.title": "Dictionaries",
-  "dictionaries.close": "Close",
-  // The button of the mobile UI, whose settings fill the screen (UI-9).
-  "dictionaries.back": "Back",
   "dictionaries.add": "Add dictionaries",
   "dictionaries.progress": "Import progress",
   "dictionaries.cancel": "Cancel",
@@ -189,6 +203,7 @@ const messages = {
   "code.store.state-not-saved.storage-full":
     "The latest change was not saved: storage full. Free up some disk space.",
   "code.store.state-not-saved.other": "The latest change was not saved.",
+  "code.build.version": "Build version: {version}",
   // The static page shown instead of the app (ERR-13).
   "unsupported.title": "Browser not supported",
   "unsupported.reason": "This browser lacks features that Quinoa needs.",

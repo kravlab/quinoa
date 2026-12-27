@@ -1,10 +1,8 @@
 // Wires core together behind the seams it is given; the composition root calls it.
+import type { AppDependencies } from "./app-dependencies.ts";
 import { createAppSettings } from "./app-settings.ts";
-import type { AppStorage } from "./app-storage.ts";
 import { UNEXPECTED_ERROR } from "./codes.ts";
 import { createCommands, type Commands } from "./commands.ts";
-import type { CharsetDetector } from "./charset-detector.ts";
-import type { Clock } from "./clock.ts";
 import {
   createDictionaries,
   type DictionariesView,
@@ -12,64 +10,28 @@ import {
 import { dictionaryCommands } from "./dictionaries/dictionary-commands.ts";
 import type { PickFiles } from "./dictionaries/dictionary-imports.ts";
 import { createDictionarySources } from "./dictionaries/dictionary-sources.ts";
-import type { DictionaryStore } from "./dictionaries/dictionary-store.ts";
 import { createRestartingStore } from "./dictionaries/restarting-store.ts";
-import type { FileAccess, PickedFile } from "./file-access.ts";
 import type { Fullscreen } from "./fullscreen.ts";
-import type { Hasher } from "./hasher.ts";
-import type { IdGenerator } from "./id-generator.ts";
-import type { Logger } from "./logger.ts";
 import { createNotices, type Notice } from "./notices.ts";
-import { createValue, read, type Observable } from "./observable.ts";
+import { read, type Observable } from "./observable.ts";
 import { createOneDialog } from "./one-dialog.ts";
-import type { PlayerEngine } from "./player-engine.ts";
+import { createPanels, type PanelId } from "./panels.ts";
 import { createPlayer, type Player } from "./player.ts";
 import { createReporter } from "./reporter.ts";
 import { createSaving } from "./saving.ts";
 import type { PlaybackSessionControls } from "./session.ts";
 import { setVolume, stepVolume, toggleMute } from "./sound.ts";
-import type { StorageQuota } from "./storage-quota.ts";
+import { createStoragePersistence } from "./storage-persistence.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
-import type { TextDecoding } from "./text-decoding.ts";
-import type { TranslationSourceType } from "./translation/translation-source.ts";
+import type { UiChoice } from "./ui-choice.ts";
 import { FINGERPRINT_RULES } from "./video-fingerprint.ts";
 import { createVideoStates } from "./video-states.ts";
+import { within } from "./within.ts";
+
+export type { AppDependencies, PanelId };
 
 /** How long a reload waits for the last write. */
 const LONGEST_SAVE_MS = 1000;
-
-/** What core needs from outside. */
-export interface AppDependencies {
-  readonly fileAccess: FileAccess;
-  /** Picks the engine for a file (ARCH-11). Every call gives a new engine. */
-  createEngine(file: PickedFile): PlayerEngine;
-  /** Reads the bytes of subtitle files as text (ARCH-15). */
-  readonly textDecoding: TextDecoding;
-  /** Guesses the encoding of a subtitle file (ARCH-15). */
-  readonly charsetDetector: CharsetDetector;
-  /**
-   * What the registry of ARCH-16 has besides the imported dictionaries, whose Tabs
-   * come first; in the order of the Tabs.
-   */
-  readonly translationSourceTypes: readonly TranslationSourceType[];
-  /** Imports dictionaries and keeps them between visits (ARCH-24). */
-  readonly dictionaryStore: DictionaryStore;
-  /** What the browser lets the app keep (ARCH-19). */
-  readonly storageQuota: StorageQuota;
-  readonly fullscreen: Fullscreen;
-  /** Where the app records are kept between visits (STORE-1). */
-  readonly storage: AppStorage;
-  /** Digests what tells one video from another (OPEN-9). */
-  readonly hasher: Hasher;
-  readonly clock: Clock;
-  readonly idGenerator: IdGenerator;
-  readonly logger: Logger;
-  /** Loads the app anew, which drops all of its state. */
-  reloadPage(): void;
-}
-
-/** A panel over the video: the dictionary settings. */
-export type PanelId = "dictionaries";
 
 /** Everything the UI reads and does goes through this (ARCH-7). */
 export interface App {
@@ -77,8 +39,22 @@ export interface App {
   readonly player: Player;
   /** What the UI may read of it: entering and leaving go through commands. */
   readonly fullscreen: Pick<Fullscreen, "available" | "active">;
+  /**
+   * Whether `app.install` can do anything now, as the browser offers to install the
+   * app; the Install button is shown only while it is true (BUILD-19).
+   */
+  readonly installAvailable: Observable<boolean>;
   /** The panel open over the video (UI-9); null while there is none. */
   readonly openPanel: Observable<PanelId | null>;
+  /** The UI that the user has chosen; another one applies at the next start (UI-3). */
+  readonly uiChoice: Observable<UiChoice>;
+  /**
+   * The UI choice to start with: the stored one, or "auto" when it cannot be read
+   * within 1 s (UI-2). It never rejects.
+   */
+  readonly uiChoiceAtStart: Promise<UiChoice>;
+  /** The commit that was built, which About shows (UI-4). */
+  readonly buildVersion: string;
   readonly dictionaries: DictionariesView;
   readonly notices: {
     readonly visible: Observable<readonly Notice[]>;
@@ -107,17 +83,21 @@ export function createApp(
     textDecoding,
     charsetDetector,
     fullscreen,
+    appInstaller,
     storage,
     hasher,
     clock,
     idGenerator,
     logger,
+    buildVersion,
   } = dependencies;
   const notices = createNotices();
   const reporter = createReporter({ logger, notices });
+  // Before all else, so that the log of every start begins with it (BUILD-23).
+  reporter.report({ code: "build.version", params: { version: buildVersion } });
   const saving = createSaving({ storage, reporter, notices });
-  const { sound, changeSound, fontSizes, dictionaryEntries } =
-    createAppSettings({ saving, clock, idGenerator });
+  const settings = createAppSettings({ saving, clock, idGenerator });
+  const { sound, changeSound } = settings;
   const inOneDialog = createOneDialog();
   /** Shows the dialog that takes several files. */
   const pickFiles: PickFiles = (use) =>
@@ -127,11 +107,20 @@ export function createApp(
     // The user sees nothing of a crash that did not matter (DICT-20).
     onCrash: (cause) => reporter.logOnly(UNEXPECTED_ERROR, cause),
   });
+  const { storageQuota } = dependencies;
+  const persistence = createStoragePersistence({
+    storageQuota,
+    reporter,
+    notices,
+  });
+  // For as long as the page lives, so nothing ends it.
+  appInstaller.onInstalled(() => void persistence.askAfterInstallation());
   const dictionaries = createDictionaries({
     store: dictionaryStore,
-    entries: dictionaryEntries,
+    entries: settings.dictionaryEntries,
     pickFiles,
-    storageQuota: dependencies.storageQuota,
+    storageQuota,
+    persistence,
     idGenerator,
     reporter,
     notices,
@@ -146,7 +135,7 @@ export function createApp(
     createEngine: (file) => dependencies.createEngine(file),
     sound,
     subtitleDecoding: { textDecoding, charsetDetector },
-    fontSizes,
+    fontSizes: settings.fontSizes,
     translationSourceTypes: [
       dictionarySources,
       ...dependencies.translationSourceTypes,
@@ -166,9 +155,9 @@ export function createApp(
   const reportUnexpectedError = (cause: unknown) =>
     reporter.report(UNEXPECTED_ERROR, cause);
 
-  const openPanel = createValue<PanelId | null>(null);
-  /** Closes the panel, whichever is open. */
-  const closePanel = () => openPanel.set(null);
+  const panels = createPanels({
+    abandonPopUp: () => current()?.popUp.abandon(),
+  });
 
   /** Lets the user pick files and opens the video among them. */
   const openFile = () => pickFiles(open);
@@ -177,13 +166,7 @@ export function createApp(
    * (ERR-15). A write that hangs must not keep the user from reloading.
    */
   const saveBeforeReload = async ({ save }: PlaybackSessionControls) => {
-    await new Promise<void>((resolve) => {
-      const cancel = clock.after(LONGEST_SAVE_MS, resolve);
-      void save().then(() => {
-        cancel();
-        resolve();
-      });
-    });
+    await within(clock, LONGEST_SAVE_MS, save());
     dependencies.reloadPage();
   };
   /** The place of this track in the session open now; none without a session. */
@@ -218,11 +201,13 @@ export function createApp(
       "app.escape": () => {
         const popUp = current()?.popUp;
         if (popUp?.isOpen()) return popUp.close();
-        if (read(openPanel)) return closePanel();
+        if (read(panels.open)) return panels.close();
         if (read(fullscreen.active)) return fullscreen.leave();
       },
-      "app.close-panel": closePanel,
       "app.open-file": openFile,
+      "app.set-ui": ({ ui }) => settings.changeUi(ui),
+      // No await before `prompt`: a browser allows it only during a user gesture.
+      "app.install": () => appInstaller.prompt(),
       "app.reload": () => {
         const session = current();
         if (!session) return dependencies.reloadPage();
@@ -249,10 +234,7 @@ export function createApp(
       "pop.close": () => current()?.popUp.close(),
       "pop.retry-lookup": ({ dictionary }) =>
         current()?.popUp.retryLookup(dictionary),
-      "dict.open-settings": () => {
-        current()?.popUp.abandon();
-        openPanel.set("dictionaries");
-      },
+      ...panels.commands,
       ...dictionaryCommands(dictionaries),
       "sub.set-frame-rate": ({ track, side, fps }) =>
         placeOf(track)?.setFrameRate(side, fps),
@@ -282,7 +264,11 @@ export function createApp(
       available: fullscreen.available,
       active: fullscreen.active,
     },
-    openPanel,
+    installAvailable: appInstaller.available,
+    openPanel: panels.open,
+    uiChoice: settings.uiChoice,
+    uiChoiceAtStart: settings.uiChoiceAtStart,
+    buildVersion,
     dictionaries: dictionaries.view,
     notices,
     reportUnexpectedError,

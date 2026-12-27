@@ -241,6 +241,13 @@ describe("reportText", () => {
     },
   );
 
+  it("says which version was built (BUILD-23)", () => {
+    const params = { version: "0123abc" };
+    expect(reportText({ code: "build.version", params })).toBe(
+      "Build version: 0123abc",
+    );
+  });
+
   it("says no more about an unexpected error than that there was one", () => {
     expect(reportText({ code: "app.unexpected-error", params: {} })).toBe(
       "Something went wrong.",

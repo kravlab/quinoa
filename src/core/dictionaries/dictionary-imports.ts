@@ -4,9 +4,8 @@ import { UNEXPECTED_ERROR } from "../codes.ts";
 import type { PickedFile } from "../file-access.ts";
 import type { IdGenerator } from "../id-generator.ts";
 import type { Notices } from "../notices.ts";
-import type { Observable } from "../observable.ts";
 import type { Reporter } from "../reporter.ts";
-import { createStoragePersistence } from "../storage-persistence.ts";
+import type { StoragePersistence } from "../storage-persistence.ts";
 import type { StorageQuota } from "../storage-quota.ts";
 import {
   ImportFailure,
@@ -55,8 +54,6 @@ export interface ImportControls {
 /** The imports as the owner of the list sees them. */
 export interface DictionaryImports {
   readonly controls: ImportControls;
-  /** As `DictionariesView.storageNotPersisted` says. */
-  readonly storageNotPersisted: Observable<boolean>;
   /** Ends every import, as there is no store for them; their rows stay. */
   cancelAll(): void;
 }
@@ -70,6 +67,7 @@ export function createDictionaryImports({
   onImported,
   pickFiles,
   storageQuota,
+  persistence,
   idGenerator,
   reporter,
   notices,
@@ -91,17 +89,14 @@ export function createDictionaryImports({
   onImported: (dictionary: ImportedDictionary, insteadOf?: string) => void;
   pickFiles: PickFiles;
   storageQuota: StorageQuota;
+  /** Asked before the first import (STORE-17). */
+  persistence: Pick<StoragePersistence, "askBeforeImport">;
   idGenerator: IdGenerator;
   reporter: Reporter;
   /** Where the Notices of `reporter` are, to close them. */
   notices: Notices;
 }): DictionaryImports {
   const { update, remove } = list;
-  const persistence = createStoragePersistence({
-    storageQuota,
-    reporter,
-    notices,
-  });
 
   /** Shows and reports that a dictionary was not imported (DICT-8). */
   const fail = (
@@ -234,7 +229,6 @@ export function createDictionaryImports({
       },
       dismissFailed,
     },
-    storageNotPersisted: persistence.refused,
     cancelAll: queue.cancelAll,
   };
 }

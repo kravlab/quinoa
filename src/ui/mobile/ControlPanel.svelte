@@ -4,6 +4,7 @@ one of them runs a command by its id (UI-5). There is no volume control: the
 hardware keys of the device have the volume (PLAY-8).
 -->
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { App } from "../../core/app.ts";
   import type { Commands } from "../../core/commands.ts";
   import type { PlaybackSession } from "../../core/player.ts";
@@ -28,6 +29,7 @@ hardware keys of the device have the volume (PLAY-8).
     subtitlesMenu,
     coveredTop,
     closeOnBack,
+    appMenu,
   }: {
     playbackSession: PlaybackSession;
     sound: Sound;
@@ -38,6 +40,8 @@ hardware keys of the device have the volume (PLAY-8).
     coveredTop: number;
     /** Watches for the Back that closes what is open, which counts as input. */
     closeOnBack: typeof closeOnSystemBack;
+    /** The app menu with its button, in the row of the time slider. */
+    appMenu: Snippet;
   } = $props();
   const playback = $derived(playbackSession.playback);
   const speed = $derived(playbackSession.speed);
@@ -63,6 +67,7 @@ hardware keys of the device have the volume (PLAY-8).
 
 <div class="panel">
   <TimeSlider playback={$playback} {commands} />
+  <div class="end">{@render appMenu()}</div>
   <div class="buttons">
     <PlayPauseButton playback={$playback} {commands} />
     <StopButton {commands} />
@@ -87,11 +92,11 @@ hardware keys of the device have the volume (PLAY-8).
 </div>
 
 <style>
-  /* The time slider has the first row for itself, as long as the screen, with
-     the times at its end. */
+  /* The time slider has the first row, with the times and the app menu button at
+     its end. */
   .panel {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
     column-gap: 0.75rem;
     padding: 0 0.75rem 0.25rem;
@@ -99,6 +104,12 @@ hardware keys of the device have the volume (PLAY-8).
     /* Small enough for all buttons to fit in two rows of a screen of 360 px, and
        in one of 740 px. */
     font-size: 0.875rem;
+  }
+
+  /* Nearer to the times and to the edge than the gap and the padding: the button
+     has room of its own around its icon, and the slider needs the length. */
+  .end {
+    margin-inline: -0.5rem;
   }
 
   /* A narrow screen gets more rows, not controls beyond its edge. */

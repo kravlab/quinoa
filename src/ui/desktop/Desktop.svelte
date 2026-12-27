@@ -1,13 +1,17 @@
 <!-- @component The desktop UI, for mouse and keyboard (UI-1). -->
 <script lang="ts">
   import type { App } from "../../core/app.ts";
+  import AppMenu from "../shared/controls/AppMenu.svelte";
   import { CoveredEdges } from "../shared/covered-edges.svelte.ts";
   import EmptyArea from "../shared/EmptyArea.svelte";
   import FeedbackMessage from "../shared/FeedbackMessage.svelte";
+  import { t } from "../shared/messages.ts";
   import NoticeStack from "../shared/notices/NoticeStack.svelte";
   import { PANEL_COLOUR } from "../shared/panel-colour.ts";
   import Picture from "../shared/Picture.svelte";
   import PlaybackFailure from "../shared/reports/PlaybackFailure.svelte";
+  import AboutContent from "../shared/settings/AboutContent.svelte";
+  import SettingsContent from "../shared/settings/SettingsContent.svelte";
   import SubtitleLayer from "../shared/SubtitleLayer.svelte";
   import { followEncodingRequests } from "../shared/subtitles-menu/encoding-requests.ts";
   import { SubtitlesMenuState } from "../shared/subtitles-menu/subtitles-menu.svelte.ts";
@@ -17,6 +21,7 @@
   import DictionarySettings from "./DictionarySettings.svelte";
   import Notice from "./Notice.svelte";
   import { PanelVisibility } from "./panel-visibility.ts";
+  import SidePanel from "./SidePanel.svelte";
   import TranslationPopUp from "./TranslationPopUp.svelte";
 
   let { app }: { app: App } = $props();
@@ -28,6 +33,7 @@
   const playing = $derived($playback?.paused === false);
   const popUp = $derived($playbackSession?.popUp);
   const openPanel = $derived(app.openPanel);
+  const installAvailable = $derived(app.installAvailable);
 
   const panel = new PanelVisibility();
   const subtitlesMenu = new SubtitlesMenuState();
@@ -97,14 +103,27 @@
       {/if}
       <FeedbackMessage playbackSession={$playbackSession} />
     {:else}
-      <EmptyArea failure={$openFailure} commands={app.commands} />
+      <EmptyArea
+        failure={$openFailure}
+        commands={app.commands}
+        corner={appMenu}
+      />
     {/if}
   </div>
   {#if $openPanel === "dictionaries"}
     <DictionarySettings
       dictionaries={app.dictionaries}
+      installAvailable={$installAvailable}
       commands={app.commands}
     />
+  {:else if $openPanel === "settings"}
+    <SidePanel title={t("settings.title")} commands={app.commands}>
+      <SettingsContent uiChoice={app.uiChoice} commands={app.commands} />
+    </SidePanel>
+  {:else if $openPanel === "about"}
+    <SidePanel title={t("about.title")} commands={app.commands}>
+      <AboutContent buildVersion={app.buildVersion} />
+    </SidePanel>
   {/if}
   <!-- What the app has to say, after the picture to lie over it, and above the
        panel, which never covers it. -->
@@ -112,7 +131,12 @@
     <div class="notices" bind:borderBoxSize={covered.noticesSize}>
       <NoticeStack notices={app.notices}>
         {#snippet item(notice, onclose)}
-          <Notice {notice} commands={app.commands} {onclose} />
+          <Notice
+            {notice}
+            installAvailable={$installAvailable}
+            commands={app.commands}
+            {onclose}
+          />
         {/snippet}
       </NoticeStack>
     </div>
@@ -132,10 +156,20 @@
         commands={app.commands}
         {subtitlesMenu}
         coveredTop={covered.top}
+        {appMenu}
       />
     </div>
   {/if}
 </main>
+
+{#snippet appMenu()}
+  <AppMenu
+    openPanel={app.openPanel}
+    installAvailable={app.installAvailable}
+    commands={app.commands}
+    coveredTop={covered.top}
+  />
+{/snippet}
 
 <style>
   main {

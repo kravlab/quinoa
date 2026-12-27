@@ -1,7 +1,7 @@
 // The warning in the dictionary settings that the browser may delete what is
 // stored (STORE-18).
 import { describe, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { page, type Locator } from "vitest/browser";
 
 import { FakeStorageQuota } from "../../core/testing/fake-storage-quota.ts";
 import { dictionaryNamed } from "../../core/testing/picked-dictionaries.ts";
@@ -35,5 +35,42 @@ describe("storage that the browser has refused to keep", () => {
 
     await expect.element(dictionaryList).toBeVisible();
     expect(warning.elements()).toEqual([]);
+  });
+});
+
+/** The Install button within `place`. */
+const installIn = (place: Locator) =>
+  place.getByRole("button", { name: "Install", exact: true });
+
+describe("the Install button of the warning (STORE-18, BUILD-19)", () => {
+  it("is in the settings while the browser offers it, and asks during the click", async () => {
+    const storageQuota = new FakeStorageQuota();
+    storageQuota.refusePersist();
+    const harness = await renderDesktop({ storageQuota });
+    await openSettings(harness);
+    await expect.element(warning).toBeVisible();
+    expect(installIn(settings).elements()).toEqual([]);
+
+    harness.appInstaller.offer();
+    await expect.element(installIn(settings)).toBeVisible();
+    // Returns once the click is over, unlike a click of Playwright.
+    (installIn(settings).element() as HTMLElement).click();
+
+    expect(harness.appInstaller.prompts).toBe(1);
+    await expect.element(installIn(settings)).not.toBeInTheDocument();
+  });
+
+  it("is in the Notice about a refusal before an import", async () => {
+    const storageQuota = new FakeStorageQuota();
+    storageQuota.refusePersist();
+    const harness = await renderDesktop({ storageQuota });
+    harness.appInstaller.offer();
+
+    await harness.importDictionaries(...dictionaryNamed("cs-en", "Czech"));
+
+    const notice = page.getByRole("status");
+    await expect.element(installIn(notice)).toBeVisible();
+    (installIn(notice).element() as HTMLElement).click();
+    expect(harness.appInstaller.prompts).toBe(1);
   });
 });

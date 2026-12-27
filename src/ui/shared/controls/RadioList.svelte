@@ -1,6 +1,6 @@
 <!--
-@component A list of radio items that a button opens. The focus goes to the
-checked item when it opens. ListButton has the keys go to `takeListKey`; its
+@component A list of items that a button opens. The focus goes to the checked
+item when it opens, or to the first one of a list with none. ListButton has the keys go to `takeListKey`; its
 owner places the list, by its role.
 -->
 <script lang="ts">

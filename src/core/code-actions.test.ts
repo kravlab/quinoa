@@ -54,4 +54,11 @@ describe("actionsOf", () => {
       actionsOf({ code: "open.no-single-video", params: {} }),
     ).toStrictEqual([]);
   });
+
+  it("offers to install the app only while that is possible (BUILD-19)", () => {
+    const report = { code: "store.not-persisted", params: {} } as const;
+
+    expect(actionsOf(report, true)).toStrictEqual([{ id: "app.install" }]);
+    expect(actionsOf(report, false)).toStrictEqual([]);
+  });
 });

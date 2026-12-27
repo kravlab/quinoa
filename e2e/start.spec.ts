@@ -1,4 +1,6 @@
 // What a start in a supported browser does, on the production build.
+import { buildVersion } from "../scripts/build-version.ts";
+import { chooseInAppMenu } from "./fixtures/app-menu.ts";
 import { uiChunk } from "./fixtures/build.ts";
 import { loggedError } from "./fixtures/logged.ts";
 import { recordRequests } from "./fixtures/pages.ts";
@@ -69,12 +71,50 @@ test("reports a UI that cannot be downloaded as an uncaught error", async ({
   guard.allow(/^console error: Failed to load resource: net::ERR_FAILED /);
 });
 
+test.describe("with service workers", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  test("starts without its service worker when that cannot be downloaded, and reports it", async ({
+    context,
+    page,
+    guard,
+  }) => {
+    await context.route("**/sw.js", (route) => route.abort());
+
+    await page.goto("/");
+
+    const logged = loggedError(
+      "app.unexpected-error",
+      /TypeError: Failed to register a ServiceWorker /,
+    );
+    await expect
+      .poll(() => guard.problems())
+      .toContainEqual(expect.stringMatching(logged));
+    guard.allow(logged);
+    guard.allow(
+      /^console error: An unknown error occurred when fetching the script\. /,
+    );
+    await expect(page.getByRole("main")).toBeVisible();
+  });
+});
+
 // Every check of ERR-19 passes in an unmodified Chrome, on the production build.
 test("leaves nothing of the unsupported page behind", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.locator("#unsupported")).toHaveCount(0);
+});
+
+// The build is that of the commit which is checked out (BUILD-23).
+test("shows the version of the build in About", async ({ page }) => {
+  await page.goto("/");
+
+  await chooseInAppMenu(page, "About");
+
+  await expect(page.getByRole("region", { name: "About" })).toContainText(
+    buildVersion(process.cwd()),
+  );
 });
 
 // Chrome asks for /favicon.ico where a page names no icon, which the build does

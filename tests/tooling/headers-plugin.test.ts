@@ -45,6 +45,9 @@ beforeAll(async () => {
     "main.js": "new Worker('/worker.js');\n",
     "public/worker.js": "self.onmessage = () => {};\n",
     "public/probe.wasm": "\0asm\x01\0\0\0",
+    // Stand-ins: only the paths that the rules name matter here.
+    "public/sw.js": "self.onmessage = () => {};\n",
+    "public/manifest.webmanifest": "{}\n",
   });
   server = await buildAndPreview(fixture.root);
 });
@@ -82,6 +85,12 @@ describe("the build", () => {
 /index.html
   Cache-Control: no-cache
 
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
 /*.wasm
   Content-Type: application/wasm
 `,
@@ -90,7 +99,7 @@ describe("the build", () => {
 });
 
 describe("the preview server", () => {
-  it.each(["/", "/index.html", "/index.html?v=1", "/worker.js"])(
+  it.each(["/", "/index.html", "/index.html?v=1", "/worker.js", "/sw.js"])(
     "sends the CSP with %s",
     async (path) => {
       const response = await get(path);
@@ -100,11 +109,15 @@ describe("the preview server", () => {
     },
   );
 
-  it.each(["/", "/index.html"])("sends no-cache with %s", async (path) => {
-    const response = await get(path);
+  it.each(["/", "/index.html", "/sw.js", "/manifest.webmanifest"])(
+    "sends no-cache with %s",
+    async (path) => {
+      const response = await get(path);
 
-    expect(response.headers.get("cache-control")).toBe("no-cache");
-  });
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-cache");
+    },
+  );
 
   // Vite answers HEAD along another path than a GET it can compress.
   it.each([

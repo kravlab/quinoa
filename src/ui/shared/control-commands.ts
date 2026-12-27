@@ -10,6 +10,7 @@ import type {
 } from "../../core/subtitles/frame-rate.ts";
 import { OFFSET_STEP_MS } from "../../core/subtitles/timing.ts";
 import type { TrackNumber } from "../../core/subtitles/track-number.ts";
+import type { UiChoice } from "../../core/ui-choice.ts";
 
 /**
  * The commands of the buttons in both UIs that always run the same one. The table
@@ -30,6 +31,10 @@ export const SHARED_BUTTONS = {
   dictionarySettings: { id: "dict.open-settings" },
   addDictionaries: { id: "dict.import" },
   closePanel: { id: "app.close-panel" },
+  appMenu: { id: "app.open-menu" },
+  settings: { id: "app.open-settings" },
+  about: { id: "app.open-about" },
+  install: { id: "app.install" },
 } as const satisfies Readonly<Record<string, CommandCall>>;
 
 /** The command of the time slider, which gives the time it is set to. */
@@ -95,6 +100,12 @@ export const frameRateCommand = (
   side: FrameRateSide,
   fps: FrameRate | null,
 ): CommandCall => ({ id: "sub.set-frame-rate", args: { track, side, fps } });
+
+/** The command of a button of the UI choice in Settings. */
+export const uiChoiceCommand = (ui: UiChoice): CommandCall => ({
+  id: "app.set-ui",
+  args: { ui },
+});
 
 /** The command of the Cancel button on the row of a dictionary. */
 export const cancelImportCommand = (dictionary: string): CommandCall => ({

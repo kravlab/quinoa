@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import type { Page, Worker } from "@playwright/test";
 
 import { dictionaryFiles } from "../../scripts/stardict/format.ts";
+import { chooseInAppMenu } from "./app-menu.ts";
 import { dismiss } from "./controls.ts";
 import { onPhone } from "./device.ts";
 import { textFile, type FileDialog, type TestFile } from "./file-dialog.ts";
@@ -85,6 +86,22 @@ export async function closeSettings(page: Page) {
   const name = onPhone() ? "Back" : "Close";
   await settings(page).getByRole("button", { name, exact: true }).click();
   await expect(settings(page)).toBeHidden();
+}
+
+/**
+ * Opens the dictionary settings from the app menu, unless they are still open: on
+ * a desktop they stay beside the pop-up of a Word. On a phone that pop-up covers
+ * the button of the menu and is closed first.
+ */
+export async function showSettings(page: Page) {
+  if (await settings(page).isVisible()) return;
+  const sheet = page.getByRole("dialog");
+  if (onPhone() && (await sheet.isVisible())) {
+    await dismiss(page);
+    await expect(sheet).toHaveCount(0);
+  }
+  await chooseInAppMenu(page, "Dictionaries");
+  await expect(settings(page)).toBeVisible();
 }
 
 /** The rows of all dictionaries in the settings. */
@@ -192,16 +209,9 @@ export const openWithText = (
 ) =>
   openVideo(page, `${video}.mp4`, textFile(`${video}.srt`, srt([0, 6, text])));
 
-/**
- * The same, and opens the dictionary settings from the pop-up of the first Word.
- * Only while no dictionary is stored: with an enabled one the pop-up has its Tab
- * in place of the button.
- */
+/** The same, and opens the dictionary settings. */
 export async function openSettings(page: Page, shown: Shown = {}) {
   const dialog = await openWithText(page, shown);
-  const [first = ""] = (shown.text ?? TEXT).split(" ");
-  const opened = await clickWord(page, first);
-  await opened.getByRole("button", { name: "Connect a dictionary" }).click();
-  await expect(settings(page)).toBeVisible();
+  await showSettings(page);
   return dialog;
 }

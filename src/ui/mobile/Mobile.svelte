@@ -1,13 +1,17 @@
 <!-- @component The mobile UI, for touch (UI-1). -->
 <script lang="ts">
   import type { App } from "../../core/app.ts";
+  import AppMenu from "../shared/controls/AppMenu.svelte";
   import { CoveredEdges } from "../shared/covered-edges.svelte.ts";
   import EmptyArea from "../shared/EmptyArea.svelte";
   import FeedbackMessage from "../shared/FeedbackMessage.svelte";
+  import { t } from "../shared/messages.ts";
   import NoticeStack from "../shared/notices/NoticeStack.svelte";
   import { PANEL_COLOUR } from "../shared/panel-colour.ts";
   import Picture from "../shared/Picture.svelte";
   import PlaybackFailure from "../shared/reports/PlaybackFailure.svelte";
+  import AboutContent from "../shared/settings/AboutContent.svelte";
+  import SettingsContent from "../shared/settings/SettingsContent.svelte";
   import SubtitleLayer from "../shared/SubtitleLayer.svelte";
   import { followEncodingRequests } from "../shared/subtitles-menu/encoding-requests.ts";
   import { SubtitlesMenuState } from "../shared/subtitles-menu/subtitles-menu.svelte.ts";
@@ -15,6 +19,7 @@
   import { BUTTONS } from "./bindings.ts";
   import ControlPanel from "./ControlPanel.svelte";
   import DictionarySettings from "./DictionarySettings.svelte";
+  import FullScreenView from "./FullScreenView.svelte";
   import Notice from "./Notice.svelte";
   import { PanelVisibility } from "./panel-visibility.ts";
   import { closeOnSystemBack } from "./system-back.ts";
@@ -31,7 +36,9 @@
   const playing = $derived($playback?.paused === false);
   const popUp = $derived($playbackSession?.popUp);
   const openPanel = $derived(app.openPanel);
-  const settingsOpen = $derived($openPanel === "dictionaries");
+  const installAvailable = $derived(app.installAvailable);
+  /** Whether a full-screen view hides the player: every panel but the app menu. */
+  const viewOpen = $derived($openPanel !== null && $openPanel !== "menu");
 
   const panel = new PanelVisibility();
   const subtitlesMenu = new SubtitlesMenuState();
@@ -58,14 +65,21 @@
       close();
       panel.input();
     });
-  /** Brings the control panel in sight: the settings would hide it. */
+  /** Closes the app menu or the full-screen view, whichever is open. */
+  const closePanel = () => app.commands.run(BUTTONS.closePanel);
+  // Here and not in the control panel, as the empty video area has the menu too.
+  // A full-screen view watches for its Back itself (UI-12).
+  $effect(() => {
+    if ($openPanel === "menu") return closeOnBack(closePanel);
+  });
+  /** Brings the control panel in sight: a full-screen view would hide it. */
   function showPanel() {
-    app.commands.run(BUTTONS.closePanel);
+    closePanel();
     panel.show();
   }
 
-  // Opens the Encoding item that core is asked for, which a Notice over the
-  // settings can do too (ERR-12).
+  // Opens the Encoding item that core is asked for, which a Notice over a
+  // full-screen view can do too (ERR-12).
   $effect(() => {
     if (!$playbackSession) return;
     return followEncodingRequests(
@@ -82,9 +96,9 @@
 />
 
 <main data-ui="mobile" style:--panel={PANEL_COLOUR}>
-  <!-- `inert` here and on the panel: the dictionary settings hide the player, which
-       goes on behind them (UI-9). -->
-  <div class="video-area" data-testid="video-area" inert={settingsOpen}>
+  <!-- `inert` here and on the panel: a full-screen view hides the player, which goes
+       on behind it (UI-9). -->
+  <div class="video-area" data-testid="video-area" inert={viewOpen}>
     {#if $playbackSession}
       <!-- Takes a tap on the video, which only shows the panel (PLAY-28). The
            Words lie in the subtitle layer, which lets a tap beside them through. -->
@@ -99,24 +113,33 @@
       />
       <FeedbackMessage playbackSession={$playbackSession} />
     {:else}
-      <EmptyArea failure={$openFailure} commands={app.commands} />
+      <EmptyArea
+        failure={$openFailure}
+        commands={app.commands}
+        corner={appMenu}
+      />
     {/if}
   </div>
   <!-- What the app has to say, after the picture to lie over it, and above the
        panel and the Translation pop-up, which never cover it. -->
   <div
-    class={["messages", { "over-settings": settingsOpen }]}
+    class={["messages", { "over-view": viewOpen }]}
     style:--covered-bottom="{coveredBottom}px"
   >
     <div class="notices" bind:borderBoxSize={covered.noticesSize}>
       <NoticeStack notices={app.notices}>
         {#snippet item(notice, onclose)}
-          <Notice {notice} commands={app.commands} {onclose} />
+          <Notice
+            {notice}
+            installAvailable={$installAvailable}
+            commands={app.commands}
+            {onclose}
+          />
         {/snippet}
       </NoticeStack>
     </div>
-    <!-- Part of the player and no Notice, so the settings hide it too. -->
-    {#if $playbackSession && !settingsOpen}
+    <!-- Part of the player and no Notice, so a full-screen view hides it too. -->
+    {#if $playbackSession && !viewOpen}
       <PlaybackFailure
         playbackSession={$playbackSession}
         commands={app.commands}
@@ -126,7 +149,7 @@
   {#if $playbackSession && panel.shown}
     <div
       class="controls"
-      inert={settingsOpen}
+      inert={viewOpen}
       bind:borderBoxSize={covered.panelSize}
     >
       <ControlPanel
@@ -137,6 +160,7 @@
         {subtitlesMenu}
         coveredTop={covered.top}
         {closeOnBack}
+        {appMenu}
       />
     </div>
   {/if}
@@ -148,23 +172,51 @@
       bind:size={sheetSize}
     />
   {/if}
-  {#if settingsOpen}
+  {#if $openPanel === "dictionaries"}
     <DictionarySettings
       dictionaries={app.dictionaries}
+      installAvailable={$installAvailable}
       commands={app.commands}
       coveredTop={covered.top}
       {closeOnBack}
     />
+  {:else if $openPanel === "settings"}
+    <FullScreenView
+      title={t("settings.title")}
+      commands={app.commands}
+      coveredTop={covered.top}
+      {closeOnBack}
+    >
+      <SettingsContent uiChoice={app.uiChoice} commands={app.commands} />
+    </FullScreenView>
+  {:else if $openPanel === "about"}
+    <FullScreenView
+      title={t("about.title")}
+      commands={app.commands}
+      coveredTop={covered.top}
+      {closeOnBack}
+    >
+      <AboutContent buildVersion={app.buildVersion} />
+    </FullScreenView>
   {/if}
 </main>
+
+{#snippet appMenu()}
+  <AppMenu
+    openPanel={app.openPanel}
+    installAvailable={app.installAvailable}
+    commands={app.commands}
+    coveredTop={covered.top}
+  />
+{/snippet}
 
 <style>
   main {
     /* What a finger can hit: the least size of every control (UI-11). */
     --control-size: 48px;
-    /* What a high stack of Notices leaves to the dictionary settings: their title
-       with Back, and one more control. */
-    --least-settings: 9rem;
+    /* What a high stack of Notices leaves to a full-screen view: its title with
+       Back, and one more control. */
+    --least-view: 9rem;
 
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
@@ -202,12 +254,12 @@
     pointer-events: none;
   }
 
-  /* Over the dictionary settings, which cover the panel too and begin below the
-     stack. A stack that is too high scrolls above their title (ERR-8). */
-  .over-settings {
+  /* Over a full-screen view, which covers the panel too and begins below the stack.
+     A stack that is too high scrolls above its title (ERR-8). */
+  .over-view {
     z-index: 4;
     grid-row: 1 / -1;
-    max-height: calc(100dvh - var(--least-settings));
+    max-height: calc(100dvh - var(--least-view));
   }
 
   .notices {

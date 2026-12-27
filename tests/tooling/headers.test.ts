@@ -136,6 +136,11 @@ describe("headers.json of the repository", () => {
       },
       { path: "/", headers: { "Cache-Control": "no-cache" } },
       { path: "/index.html", headers: { "Cache-Control": "no-cache" } },
+      { path: "/sw.js", headers: { "Cache-Control": "no-cache" } },
+      {
+        path: "/manifest.webmanifest",
+        headers: { "Cache-Control": "no-cache" },
+      },
       { path: "/*.wasm", headers: { "Content-Type": "application/wasm" } },
     ]);
   });

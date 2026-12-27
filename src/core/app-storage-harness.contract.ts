@@ -86,6 +86,7 @@ export const SETTINGS_RECORD: LiveRecord<AppSettings> = {
   content: {
     volume: 0.35,
     muted: true,
+    ui: "mobile",
     fontSizePercent: { 1: 6, 2: null },
     dictionaries: [{ id: "id of a dictionary", enabled: false }],
   },

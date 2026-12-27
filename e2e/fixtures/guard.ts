@@ -22,7 +22,8 @@ const REPORT = "quinoaReportViolation";
 
 /**
  * Appended to every script, because no init script reaches a Worker and Chrome
- * tells Playwright nothing of a Worker's violations. It does nothing in a page.
+ * tells Playwright nothing of a Worker's violations, nor of what the service
+ * worker does not catch. It does nothing in a page.
  */
 const WORKER_REPORTER = `
 ;if (globalThis.WorkerGlobalScope) {
@@ -32,6 +33,12 @@ const WORKER_REPORTER = `
         event.effectiveDirective + " blocked " + event.blockedURI,
     );
   });
+}
+;if (globalThis.ServiceWorkerGlobalScope) {
+  const report = (cause) =>
+    console.error("uncaught in the service worker: " + cause);
+  addEventListener("error", (event) => report(event.error ?? event.message));
+  addEventListener("unhandledrejection", (event) => report(event.reason));
 }
 `;
 
@@ -50,8 +57,10 @@ export async function watchForProblems(
   const reported: string[] = [];
   const allowed: RegExp[] = [];
 
-  // Pages and their Workers both arrive here. Chrome's own messages, such as a
-  // failed load or a page's CSP refusal, are errors of this kind too.
+  // Pages, their Workers and the service worker all arrive here. Chrome's own
+  // messages, such as a failed load or a page's CSP refusal, are errors of this
+  // kind too. Not covered: a request of the running service worker that fails,
+  // of which Chrome says nothing here.
   context.on("console", (message) => {
     if (message.type() !== "error") return;
     const { url } = message.location();

@@ -5,7 +5,6 @@ import {
   clickWord,
   COMPRESSED,
   dictionaryWorker,
-  enabledButton,
   fixtureFiles,
   htmlDictionaryFiles,
   hunspellPair,
@@ -16,6 +15,7 @@ import {
   PLAIN,
   row,
   rows,
+  showSettings,
 } from "./fixtures/dictionaries.ts";
 import { textFile } from "./fixtures/file-dialog.ts";
 import { loggedError } from "./fixtures/logged.ts";
@@ -68,16 +68,9 @@ test("imports a dictionary without word forms beside damaged Hunspell files, and
   });
   await expect(note).toBeVisible();
 
-  // Only the pop-up of a page with no enabled dictionary leads to the settings.
-  await enabledButton(page, bookname).click();
-  await expect(enabledButton(page, bookname)).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
   await openWithText(page);
 
-  const none = await clickWord(page, "panic");
-  await none.getByRole("button", { name: "Dictionary settings" }).click();
+  await showSettings(page);
   await expect(note).toBeVisible();
   // The row alone says it at a later visit (ERR-20).
   await expect(otherNotices(page)).toHaveCount(0);

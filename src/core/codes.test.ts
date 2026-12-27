@@ -5,6 +5,7 @@ describe("CodeActionId", () => {
   // Checked by the type check: the UI has a button text for these only.
   it("names only the commands that Appendix A gives a code", () => {
     const actions: CodeActionId[] = [
+      "app.install",
       "app.open-file",
       "app.reload",
       "play.retry",
@@ -25,7 +26,7 @@ describe("CodeActionId", () => {
       "sub.set-encoding",
     ];
 
-    expect(actions).toHaveLength(13);
+    expect(actions).toHaveLength(14);
   });
 });
 
@@ -176,7 +177,7 @@ describe("CODES", () => {
         level: "warning",
         notice: "always",
         inline: "dictionary-settings",
-        actions: [],
+        actions: ["app.install"],
       },
       "store.settings-not-saved": {
         level: "error",
@@ -187,6 +188,12 @@ describe("CODES", () => {
       "store.state-not-saved": {
         level: "error",
         notice: "once-per-series",
+        inline: "none",
+        actions: [],
+      },
+      "build.version": {
+        level: "log-only",
+        notice: "never",
         inline: "none",
         actions: [],
       },

@@ -31,9 +31,18 @@ function actionCall(
   }
 }
 
-/** The commands that the actions of a report run, in the order of the catalog. */
-export function actionsOf({ code, params }: Report): readonly ActionCall[] {
+/**
+ * The commands that the actions of a report run, in the order of the catalog. The
+ * one to install the app is among them only if `installAvailable`, which is
+ * `App.installAvailable` (BUILD-19).
+ */
+export function actionsOf(
+  { code, params }: Report,
+  installAvailable = false,
+): readonly ActionCall[] {
   const track = "track" in params ? params.track : undefined;
   const dictionary = "dictionary" in params ? params.dictionary : undefined;
-  return CODES[code].actions.map((id) => actionCall(id, track, dictionary));
+  return CODES[code].actions
+    .filter((id) => id !== "app.install" || installAvailable)
+    .map((id) => actionCall(id, track, dictionary));
 }

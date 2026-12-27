@@ -72,5 +72,7 @@ export function reportText({ code, params }: Report): string {
       return t(`code.${code}.${params.reason}`, { name: params.name });
     case "store.state-not-saved":
       return t(`code.${code}.${params.reason}`);
+    case "build.version":
+      return t(`code.${code}`, { version: params.version });
   }
 }
