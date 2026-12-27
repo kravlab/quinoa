@@ -154,3 +154,10 @@ the WebKit tests, the build or Playwright.
 
 `code-review`, `review-feedback`, `code-quality`, `debugging`, `tdd`, `svelte-core-bestpractices`, `mobile-native`,
 `playwright-best-practices`, `vitest`, `vite`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `ed5a0f7`
+- Reviewed commit: `64f7075`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `726c4fb`
