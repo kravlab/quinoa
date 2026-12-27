@@ -9,8 +9,9 @@ import {
   appMenuButton,
   appMenuItem,
 } from "../shared/testing/app-menu.ts";
-import { panelElement } from "../shared/testing/locators.ts";
+import { button, panelElement } from "../shared/testing/locators.ts";
 import { boxOf, reachable, textContrasts } from "../shared/testing/looks.ts";
+import { subtitlesButton } from "../shared/testing/subtitles-menu.ts";
 import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
 
 /** The window sizes of the tests: a wide one, and a narrow and low one. */
@@ -96,6 +97,27 @@ describe("the app menu of the control panel", () => {
       expectInReach(width);
     },
   );
+
+  // One more row would leave a low window too little room above the panel.
+  it("has its button in the row of Subtitles and Open, also with a wide font", async () => {
+    await page.viewport(320, 360);
+    await renderPlayer();
+    // The widths of these texts in the bold DejaVu Sans, whatever font there is.
+    const texts = [
+      [subtitlesButton, 81.1],
+      [button("Open"), 47.4],
+    ] as const;
+    for (const [locator, width] of texts) {
+      const { style } = locator.element() as HTMLElement;
+      style.boxSizing = "content-box";
+      style.width = `${width}px`;
+    }
+
+    const { top } = boxOf(appMenuButton);
+
+    expect(top).toBeLessThan(boxOf(subtitlesButton).bottom);
+    expect(top).toBeLessThan(boxOf(button("Open")).bottom);
+  });
 
   it("stays below a Notice, which stays in reach (ERR-8)", async () => {
     // Room for more than the 8rem that the menu keeps, and less than it is high.

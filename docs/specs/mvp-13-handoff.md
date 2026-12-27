@@ -127,6 +127,29 @@ Gaps in the specification, and how they were read:
 The skipped scenarios belong to the other UI or device. Left out: `gate:hunspell-tests`, as none of its inputs changed.
 The ticket and this file were written after these checks. None of them reads either file, and Prettier ignores both.
 
+## The CI run
+
+`gate:test` failed in the CI run for `574c2b2`: two tests of the desktop UI in a window 320 px wide,
+`src/ui/desktop/feedback-look.test.ts` and `menu-notices-layout.test.ts` ("expected 26 to be 10.8125"). CI did not reach
+the WebKit tests, the build or Playwright.
+
+- **Root cause:** the new app menu button took 50 px of the last row of the panel, whose text buttons are as wide as the
+  system font makes them. With DejaVu Sans the row needs 300.3 px of the 296 there are, so the button wrapped into a
+  fifth row and the panel was 50 px higher. Reproduced with the same number. That CI uses DejaVu Sans is an inference:
+  JetBrains Mono gives the same number.
+- **Fix:** `--text-button-padding` in `src/ui/desktop/ControlPanel.svelte`, as in the mobile panel. "Subtitles" and
+  "Open" are 8 px narrower at every window width.
+- **A new test** in `app-menu-layout.test.ts` gives the two buttons the widths of the wide font, so it does not depend
+  on the font of the machine. It fails on the old code.
+- **Checked after the fix:** project `ui` with the default font, DejaVu Sans and Liberation Sans, 546 (desktop) and 497
+  (mobile and shared) passed with each; Prettier, ESLint, the type check of the app, the build; Playwright desktop and
+  mobile with the default font and with DejaVu Sans (with the latter, each 123 passed, 11 skipped); the WebKit tests
+  (297 passed).
+- **Left as it is:** with JetBrains Mono, a monospace font, three tests of `ui` fail, and they fail on `ed5a0f7` too. One
+  of them is the width of the mobile time slider at 320 px (114 px of the 128 it must exceed), which the new menu button
+  made worse.
+- **For later layout changes:** run the project `ui` with a wide system font before a push.
+
 ## Suggested skills for the next session
 
 `code-review`, `review-feedback`, `code-quality`, `debugging`, `tdd`, `svelte-core-bestpractices`, `mobile-native`,

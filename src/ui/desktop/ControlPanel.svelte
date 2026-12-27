@@ -69,6 +69,10 @@ a command by its id (UI-5).
     gap: 0.75rem;
     padding: 0.5rem 0.75rem;
     background: var(--panel);
+    /* "Subtitles" and "Open": less room beside the text, so that a window of
+       320 px has them, fullscreen and the app menu in one row with a wide font
+       of the system too. */
+    --text-button-padding: 0.625rem;
   }
 
   /* At the right end of its row, under the menu it opens, also in a row that
