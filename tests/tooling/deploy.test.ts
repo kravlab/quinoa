@@ -218,14 +218,13 @@ describe("runCli", () => {
     });
   });
 
-  it("deploys production to the domain and checks it", async () => {
+  it("deploys production without its domain and checks it there", async () => {
     await expect(run(["production"], PRODUCTION)).resolves.toEqual({
       code: 0,
       lines: ["production: 4 files checked, all as built"],
     });
-    expect(starts.map(([, args]) => args.slice(1))).toEqual([
-      ["deploy", "--domain", "app.example.com"],
-    ]);
+    // The host has the domain attached already; naming it takes a wider token.
+    expect(starts.map(([, args]) => args.slice(1))).toEqual([["deploy"]]);
     expect(checks).toMatchObject([{ origin: "https://app.example.com" }]);
   });
 

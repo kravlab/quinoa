@@ -119,7 +119,10 @@ const HOST_NAME =
 /** The domains under which the host gives subdomains away. */
 const PROVIDER_DOMAIN = /(^|\.)(workers|pages)\.dev$/i;
 
-/** Publishes production on its domain and resolves with its address. */
+/**
+ * Publishes production and resolves with its address, the domain that the Worker
+ * already has.
+ */
 async function production(context: DeployContext): Promise<string> {
   const domain = context.env.QUINOA_DOMAIN as string;
   // The app's data belongs to its origin, which must stay the project's (BUILD-2).
@@ -128,7 +131,9 @@ async function production(context: DeployContext): Promise<string> {
       "QUINOA_DOMAIN must be the bare name of a subdomain of the project's domain, not of a hosting provider's (see docs/release-checklist.md)",
     );
   }
-  await wrangler(context, ["deploy", "--domain", domain]);
+  // The domain is attached to the Worker by hand, once. Passing it here would take
+  // a token for more than this one Worker.
+  await wrangler(context, ["deploy"]);
   return `https://${domain}`;
 }
 
