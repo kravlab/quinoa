@@ -24,34 +24,71 @@ For manual testing during development, use the preview of the branch over HTTPS 
 
 ## 2. Set up once
 
-### Cloudflare
+Do the steps in this order: a later step needs what an earlier one made. `example.com` stands for your own domain, and `app.example.com` for the address of the app.
 
-- [ ] Have a Cloudflare account. Expected: you can open its dashboard.
-- [ ] Add the project's own domain to the account. Expected: the domain shows as an active zone.
-- [ ] Choose one subdomain for the app, such as `app.example.com` [BUILD-2]. Expected: the DNS records of the domain hold no record for it, and no other Worker uses it. In CI, `wrangler` takes the name over from an existing record or Worker without asking.
-- [ ] Accept that this host name becomes public: its certificate appears in Certificate Transparency logs. Expected: the name reveals nothing that must stay private.
-- [ ] Open Workers & Pages and look at your subdomain of `workers.dev`, where the previews live. Expected: a subdomain is shown.
-- [ ] Open the Account API tokens page and select Create Token. Under Permission policies, open Custom and select "Edit Cloudflare Workers". Expected: the permissions of the template are filled in.
-- [ ] Restrict the token to the one account and the one zone, then create it. Expected: the token is shown. Copy it now.
-- [ ] In the dashboard, select Search, enter `Copy account ID` and select the result. Expected: the account ID is copied.
+### Step 1. Add your domain to Cloudflare
 
-### GitHub
+- [ ] Open [Domains](https://dash.cloudflare.com/?to=/:account/domains/overview). If your domain is in the list as Active, go to step 2.
+- [ ] Otherwise select the button that adds a domain ("Onboard a domain" or "Add a domain"), enter `example.com` and follow the steps on the screen. Expected: after a while the list shows the domain as Active.
 
-In the repository, open Settings, then Secrets and variables, then Actions. On the Secrets tab, select New repository secret, fill in Name and Secret, and select Add secret.
+### Step 2. Choose the address of the app
 
-- [ ] Add `QUINOA_CLOUDFLARE_API_TOKEN`, the API token. Expected: the name is in the list of secrets.
-- [ ] Add `QUINOA_CLOUDFLARE_ACCOUNT_ID`, the account ID. Expected: the name is in the list of secrets.
-- [ ] Add `QUINOA_DOMAIN`, the bare host name such as `app.example.com`, without `https://`. Expected: the name is in the list of secrets.
+- [ ] Think of one word and put it before your domain: `app` and `example.com` give `app.example.com` [BUILD-2]. Write the address down; steps 4 and 6 need it. There is nothing to create yet.
+- [ ] Open your domain in Cloudflare, then DNS, then Records. Expected: no record has this name. If one has, choose another word.
 
-**Warning:** never change `QUINOA_DOMAIN` after the first release. All user data belongs to the address of the app, so every user would lose it [BUILD-2].
+**Warning:** choose it for good. All user data belongs to the address of the app, so after a change every user would lose it [BUILD-2]. The address also becomes public, as its certificate appears in Certificate Transparency logs.
+
+### Step 3. Create the Worker
+
+A Worker is the place at Cloudflare that the app is published to. CI cannot create it: its token may only change a Worker that exists.
+
+- [ ] Open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) and select Create application, then the Hello World template. Do not connect GitHub.
+- [ ] Enter the name `quinoa`, exactly as in `wrangler.jsonc`, and select Deploy. Expected: `quinoa` is in the list of Workers & Pages. The first release replaces its sample page.
+
+### Step 4. Connect the address to the Worker
+
+CI does not do this either: it would take a token for all Workers of the account.
+
+- [ ] In Workers & Pages, open `quinoa`, then the Domains tab, and select "+ Add Domain". In another version of the dashboard this is Settings, Domains & Routes, Add, Custom Domain.
+- [ ] Enter `app.example.com`. If there is a field "Enable for", select "Production and Preview". Confirm. Expected: the address is in the list of the Worker's domains.
+
+### Step 5. Create the token for CI
+
+- [ ] Open [Account API tokens](https://dash.cloudflare.com/?to=/:account/settings/api-tokens) and select Create token.
+- [ ] Under Permission policies, select "Start from scratch".
+- [ ] As the scope, select "Specified Workers", then `quinoa`.
+- [ ] In the row "Individual Workers", select Editor. Select nothing else. The token then reaches no other Worker, no domain and nothing else of the account.
+- [ ] Select "Review token", then "Create token". Expected: a token that starts with `cfat_`. Copy it now, as it is shown only once.
+- [ ] Select Search in the dashboard, enter `Copy account ID` and select the result. Expected: the account ID is copied. Step 6 needs it too.
+
+### Step 6. Give the values to GitHub
+
+- [ ] In the repository on GitHub, open Settings, then Secrets and variables, then Actions, and stay on the Secrets tab.
+- [ ] Select New repository secret, fill in Name and Secret from the first row of the table, and select Add secret. Do the same for the other two rows. Expected: all three names are in the list.
+
+| Name | Secret |
+| --- | --- |
+| `QUINOA_CLOUDFLARE_API_TOKEN` | the token of step 5 |
+| `QUINOA_CLOUDFLARE_ACCOUNT_ID` | the account ID of step 5 |
+| `QUINOA_DOMAIN` | the address of step 2, such as `app.example.com`, without `https://` and without `/` at the end |
+
+### Step 7. Check it
+
+- [ ] On GitHub, open Actions and the last run of CI on a branch other than `main`. Select "Re-run jobs", then "Re-run all jobs". Expected: the job `preview` is green, and the summary of the run has a link after "Preview:" that opens the app.
+
+If `preview` is red, open its log:
+
+| The log says | What to do |
+| --- | --- |
+| `missing variables: …` | Add the named secrets (step 6). |
+| `No access to the specified resource` | The Worker `quinoa` does not exist (step 3), or the token does not cover it (step 5). |
 
 ### What happens then
 
-- A push to a branch other than `main` publishes a preview [BUILD-22].
-- A push to `main` publishes production, after the jobs `gate` and `android` have passed [QA-8, BUILD-22].
+- A push to a branch other than `main` publishes a preview [BUILD-22]. With "Production and Preview" of step 4, its address is `<branch>.app.example.com`.
+- A push to `main` publishes production at `app.example.com`, after the jobs `gate` and `android` have passed [QA-8, BUILD-22].
 - Both jobs then compare the published files and headers with the build (`scripts/check-origin.ts`). They wait up to 5 minutes for the address to answer, and fail when anything differs.
-- Without the secrets, the jobs `preview` and `production` fail and name the missing ones.
-- Previews are public. Their `workers.dev` addresses are not indexed by search engines.
+- Previews are public: anyone who has the link can open them.
 - The data of a preview is apart from the data of production [BUILD-22].
 
 ## 3. Before a release, on a real Android phone
