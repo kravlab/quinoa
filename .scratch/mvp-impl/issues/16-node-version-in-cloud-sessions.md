@@ -14,5 +14,5 @@ repository changes. The user approves the script before it is saved.
 
 - [ ] In a new cloud session `node --version` gives the version of
       `.node-version`.
-- [ ] pnpm no longer prints "Unsupported engine".
+- [x] pnpm no longer prints "Unsupported engine".
 - [ ] `pnpm gate` passes in that session.
