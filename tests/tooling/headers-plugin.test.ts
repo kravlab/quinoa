@@ -72,6 +72,22 @@ describe("the build", () => {
     }
   });
 
+  it("reads the rules from another directory when it is given one", async () => {
+    const page = createViteFixture({
+      "headers.json": '[{ "path": "/*", "headers": { "A": "1" } }]',
+      "page/index.html": "<!doctype html>\n",
+    });
+    try {
+      const plugin = headersPlugin({ rulesIn: page.root });
+      await build(viteConfig(join(page.root, "page"), [plugin]));
+
+      const written = join(page.root, "page/dist/_headers");
+      expect(readFileSync(written, "utf8")).toBe("/*\n  A: 1\n");
+    } finally {
+      page.remove();
+    }
+  });
+
   it("writes the rules as _headers next to the app", () => {
     const written = readFileSync(join(fixture.root, "dist/_headers"), "utf8");
 

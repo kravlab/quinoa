@@ -126,6 +126,29 @@ describe("scripts", () => {
   });
 });
 
+describe("the benchmark page", () => {
+  it("cannot import the UI", () => {
+    const result = cruiseFixture({
+      "benchmarks/page.ts": "export * from '../src/ui/shared/b.ts';\n",
+      "src/ui/shared/b.ts": "export const b = 1;\n",
+    });
+
+    expect(result).toEqual({
+      failed: true,
+      rules: ["benchmarks-import-no-ui"],
+    });
+  });
+
+  it("cannot import app", () => {
+    const result = cruiseFixture({
+      "benchmarks/page.ts": "export * from '../src/app/b.ts';\n",
+      "src/app/b.ts": "export const b = 1;\n",
+    });
+
+    expect(result).toEqual({ failed: true, rules: ["nothing-imports-app"] });
+  });
+});
+
 describe("cycles", () => {
   it("are rejected", () => {
     const result = cruiseFixture({
@@ -182,6 +205,8 @@ describe("allowed imports", () => {
       "src/app/main.ts":
         "export * from '../platform/b.ts';\nexport const d = () => import('../ui/desktop/d.ts');\nexport * from './choose.ts';\n",
       "src/app/choose.ts": "export const choose = 1;\n",
+      "benchmarks/page.ts":
+        "export * from '../src/platform/b.ts';\nexport * from '../src/core/a.ts';\n",
       "scripts/c.ts": "export * from './lib.ts';\n",
       "scripts/lib.ts": "export * from 'node:fs';\n",
     });

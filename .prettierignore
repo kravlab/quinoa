@@ -12,6 +12,8 @@ tests/fixtures/stardict/expected.json
 
 # Build and test output.
 dist/
+.benchmarks/
+.wrangler/
 coverage/
 test-results/
 playwright-report/

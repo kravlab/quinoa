@@ -4,15 +4,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
 import { browserChannel } from "./scripts/browser-channel.ts";
+import { PREVIEW_URL, previewServer } from "./scripts/preview-server.ts";
 
 const channel = browserChannel();
 
-/** Fixed, so that the tests know where to go; a taken port stops the run. */
-const port = 4173;
-const baseURL = `http://localhost:${port}`;
-
 /** The tests that need the second build. */
 const UPDATE_TESTS = "update*.spec.ts";
+
+/** The tests for an Android device, which playwright.android.config.ts runs. */
+const ANDROID_TESTS = "**/e2e/android/**";
 
 export default defineConfig({
   testDir: "e2e",
@@ -23,17 +23,17 @@ export default defineConfig({
   // No service worker, so that a test gets its files from the build and not from
   // a cache, and does not download the whole app; the tests of the service worker
   // allow it. The app then registers in vain, which Playwright only warns of.
-  use: { baseURL, trace: "off", serviceWorkers: "block" },
+  use: { baseURL: PREVIEW_URL, trace: "off", serviceWorkers: "block" },
   projects: [
     {
       name: "desktop",
-      testIgnore: UPDATE_TESTS,
+      testIgnore: [UPDATE_TESTS, ANDROID_TESTS],
       use: { ...devices["Desktop Chrome"], channel },
     },
     // Touch and a mobile viewport, which also make the primary pointer coarse.
     {
       name: "mobile",
-      testIgnore: UPDATE_TESTS,
+      testIgnore: [UPDATE_TESTS, ANDROID_TESTS],
       use: { ...devices["Pixel 7"], channel },
     },
     // The update to a second build, which is made only for these tests (QA-12). On
@@ -46,10 +46,5 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], channel },
     },
   ],
-  webServer: {
-    command: `pnpm exec vite preview --port ${port} --strictPort`,
-    url: baseURL,
-    // Another server on the port could serve an old build.
-    reuseExistingServer: false,
-  },
+  webServer: previewServer,
 });

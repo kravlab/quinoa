@@ -70,6 +70,13 @@ export default {
       to: { path: "^src/" },
     },
     {
+      // The benchmarks measure core and platform alone (QA-19); app is covered above.
+      name: "benchmarks-import-no-ui",
+      severity: "error",
+      from: { path: "^benchmarks/" },
+      to: { path: "^src/ui/" },
+    },
+    {
       name: "no-circular",
       severity: "error",
       from: {},

@@ -12,7 +12,7 @@
     // let page code use Node globals.
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte"],
+  "include": ["src/**/*.ts", "src/**/*.svelte", "benchmarks/**/*.ts"],
   // Worker files have their own project. core's globals repeat lib.dom.
   "exclude": ["src/platform/worker", "src/core/globals.d.ts"]
 }

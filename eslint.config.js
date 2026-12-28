@@ -56,6 +56,8 @@ export default defineConfig(
       ".scratch/",
       "docs/",
       "dist/",
+      ".benchmarks/",
+      ".wrangler/",
       "coverage/",
       "playwright-report/",
       "test-results/",

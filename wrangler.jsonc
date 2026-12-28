@@ -1,0 +1,24 @@
+// How Cloudflare Workers serves the built app as static assets, without a Worker
+// script (BUILD-3, BUILD-22). The domain and the credentials are not part of the
+// repository: a deploy takes them from the environment (BUILD-2).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "quinoa",
+  // The date of the runtime that the pinned wrangler ships.
+  "compatibility_date": "2026-12-17",
+  // Production answers on the project's own domain alone, never on a subdomain
+  // of the provider (BUILD-2).
+  "workers_dev": false,
+  // Previews live on workers.dev: an origin apart from production, so their
+  // data is apart too (BUILD-22).
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    // A missing file is a 404, never the page: the app tells a missing chunk by
+    // its status.
+    "not_found_handling": "none",
+  },
+  // `wrangler preview` refuses a configuration without this block.
+  "previews": {},
+  "send_metrics": false,
+}

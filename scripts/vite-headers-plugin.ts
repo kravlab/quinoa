@@ -44,8 +44,11 @@ function enforceOnResponse(
   };
 }
 
-/** Applies `headers.json` of the Vite root to the build and to the preview. */
-export function headersPlugin(): Plugin {
+/**
+ * Applies `headers.json` to the build and to the preview: that of the Vite root, or
+ * of the directory `rulesIn` for a page with a root of its own.
+ */
+export function headersPlugin({ rulesIn }: { rulesIn?: string } = {}): Plugin {
   let rules: HeaderRule[] = [];
   return {
     name: "quinoa:headers",
@@ -58,7 +61,7 @@ export function headersPlugin(): Plugin {
     }),
     // Read here, so that a malformed rule stops every command before any work.
     configResolved(config) {
-      rules = readHeaderRules(resolve(config.root, "headers.json"));
+      rules = readHeaderRules(resolve(rulesIn ?? config.root, "headers.json"));
     },
     // Registered ahead of Vite's own handlers, so that no response escapes.
     configurePreviewServer(server) {
