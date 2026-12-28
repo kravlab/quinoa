@@ -161,3 +161,10 @@ passed, and 240 of its 291 tests had run without a failure.
 - Reviewed commit: `98a0291`
 - Fix decision: Fix all confirmed findings
 - Fix commits: `645339a`
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `28e9b18`
+- Reviewed commit: `0e30b6a`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `4c816c3`
