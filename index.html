@@ -7,6 +7,8 @@
     <!-- Not inlined: the CSP refuses a data: image. -->
     <link rel="icon" href="/src/app/icon.svg?no-inline" />
     <link rel="stylesheet" href="/src/app/unsupported.css" />
+    <!-- Before the app, whose missing script it answers (BUILD-15). -->
+    <script src="/missing-entry.js"></script>
     <script type="module" src="/src/app/main.ts"></script>
   </head>
   <body>

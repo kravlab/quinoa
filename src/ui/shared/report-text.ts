@@ -27,6 +27,7 @@ export function reportText({ code, params }: Report): string {
     case "dict.unavailable":
     case "store.not-persisted":
     case "store.settings-not-saved":
+    case "build.close-other-windows":
       return t(`code.${code}`);
     case "open.files-ignored": {
       const { names } = params;
@@ -72,6 +73,8 @@ export function reportText({ code, params }: Report): string {
       return t(`code.${code}.${params.reason}`, { name: params.name });
     case "store.state-not-saved":
       return t(`code.${code}.${params.reason}`);
+    case "build.new-version":
+      return t(`code.${code}.${params.videoOpen ? "video-open" : "no-video"}`);
     case "build.version":
       return t(`code.${code}`, { version: params.version });
   }

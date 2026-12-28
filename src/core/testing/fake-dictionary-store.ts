@@ -1,5 +1,4 @@
 import { describeDictionary } from "../dictionaries/describe-dictionary.ts";
-import { dictionaryFormat } from "../dictionaries/dictionary-formats.ts";
 import {
   LookupFailure,
   type DictionaryStore,
@@ -9,13 +8,11 @@ import {
   type StoredArticle,
   type StoredDictionaries,
 } from "../dictionaries/dictionary-store.ts";
-import { hunspellForms } from "../dictionaries/hunspell/hunspell-forms.ts";
-import { importDictionary } from "../dictionaries/import-dictionary.ts";
 import { untilAborted } from "../until-aborted.ts";
+import { eitherSignal } from "./either-signal.ts";
 import { hold } from "./fake-app-storage.ts";
-import { FakeDictionaryFile } from "./fake-dictionary-file.ts";
-import { fakeDecoderFor } from "./fake-text-decoding.ts";
-import { importTools } from "./import-tools.ts";
+import { fakeImport } from "./fake-dictionary-import.ts";
+import { FakeDictionaryPool } from "./fake-dictionary-pool.ts";
 
 /** What a call of `find` asked for. */
 export interface AskedFind {
@@ -31,14 +28,14 @@ export interface AskedFind {
  * of the same user.
  */
 export class FakeDictionaryStore implements DictionaryStore {
-  /** The files of the imported dictionaries by their ids. */
-  readonly #files = new Map<string, FakeDictionaryFile>();
-  /** The damaged ones among them. */
-  readonly #damaged = new Set<string>();
+  readonly #pool: FakeDictionaryPool;
   /** Those that were damaged at the last `open` already. */
   #unopened: ReadonlySet<string> = new Set();
-  /** Fires when it crashes; every `open` gives a new one. */
-  #crash = new AbortController();
+  /**
+   * Fires when it crashes, when its tab closes, or when the tab that owns the pool
+   * does; every `open` gives a new one.
+   */
+  #end = new AbortController();
   #full = false;
   #openFailure: { readonly cause: unknown } | null = null;
   #importFailure: { readonly cause: unknown } | null = null;
@@ -56,9 +53,14 @@ export class FakeDictionaryStore implements DictionaryStore {
   /** The ids of the dictionaries whose searches crash it. */
   #crashing: ReadonlySet<string> = new Set();
 
+  /** With the `pool` of another one it is like that of another tab (DICT-2). */
+  constructor(pool = new FakeDictionaryPool()) {
+    this.#pool = pool;
+  }
+
   /** The ids of the dictionaries it holds, the damaged ones among them. */
   get ids(): readonly string[] {
-    return Array.from(this.#files.keys());
+    return Array.from(this.#pool.files.keys());
   }
 
   /** How often `open` was called, also when it rejected. */
@@ -73,7 +75,7 @@ export class FakeDictionaryStore implements DictionaryStore {
 
   /** Damages the file of this dictionary for good (DICT-20). */
   damage(id: string): void {
-    this.#damaged.add(id);
+    this.#pool.damaged.add(id);
   }
 
   /** Has every later search in one of these dictionaries crash it as it runs. */
@@ -140,9 +142,20 @@ export class FakeDictionaryStore implements DictionaryStore {
     };
   }
 
-  /** Has every call that waits, and every later one until `open`, end as crashed. */
+  /**
+   * Has every call that waits, and every later one until `open`, end as crashed,
+   * also those of the other tabs.
+   */
   crash(): void {
-    this.#crash.abort(new LookupFailure("crashed", "A fake crash."));
+    const cause = new LookupFailure("crashed", "A fake crash.");
+    this.#end.abort(cause);
+    this.#pool.endAll(cause);
+  }
+
+  /** Ends every call, as closing its tab does, which the other tabs notice. */
+  close(): void {
+    this.#end.abort(new Error("The fake store is closed."));
+    this.#pool.leave(this.#end);
   }
 
   /** From now on no article fits, also of an import that is under way. */
@@ -166,61 +179,70 @@ export class FakeDictionaryStore implements DictionaryStore {
     this.#opens += 1;
     if (this.#heldOpen) await this.#heldOpen;
     if (this.#openFailure) throw this.#openFailure.cause;
-    this.#crash = new AbortController();
-    const { signal } = this.#crash;
+    this.#end = new AbortController();
+    const { signal } = this.#end;
     // The first listener of the signal, so that it is told before a call rejects.
-    // Only `crash` fires it.
     signal.addEventListener(
       "abort",
-      () => onCrash(signal.reason as LookupFailure),
+      () => {
+        // Closing the store is no LookupFailure.
+        if (signal.reason instanceof LookupFailure) onCrash(signal.reason);
+      },
       { once: true },
     );
-    this.#unopened = new Set(this.#damaged);
+    this.#pool.join(this.#end);
+    const { files, damaged } = this.#pool;
+    this.#unopened = new Set(damaged);
     return {
-      dictionaries: Array.from(this.#files)
-        .filter(([id]) => !this.#damaged.has(id))
+      dictionaries: Array.from(files)
+        .filter(([id]) => !damaged.has(id))
         .map(([id, { meta }]) => describeDictionary(id, meta)),
-      damaged: Array.from(this.#damaged, (id) => ({
+      damaged: Array.from(damaged, (id) => ({
         id,
         cause: new Error("A fake damage."),
       })),
     };
   }
 
-  /** Imports with the fakes of what the importers need. */
+  /** Imports after every import that was asked for before, also by another tab. */
   async import(
-    { id, format, files, hunspell }: ImportJob,
+    job: ImportJob,
     { signal, onProgress }: ImportOptions,
   ): Promise<ImportedDictionary> {
-    const { signal: crash } = this.#crash;
+    const { signal: end } = this.#end;
     signal.throwIfAborted();
-    crash.throwIfAborted();
+    end.throwIfAborted();
+    const either = eitherSignal(signal, end);
+    const { target, formsFailure } = await this.#pool
+      .inTurn(() => this.#write(job, { signal: either, onProgress }), either)
+      .catch((cause) => {
+        // Also when something else has ended the import before.
+        signal.throwIfAborted();
+        throw cause;
+      });
+    // Both can happen between the commit and here.
+    either.throwIfAborted();
+    this.#pool.files.set(job.id, target);
+    return {
+      ...describeDictionary(job.id, target.meta),
+      ...(formsFailure && { formsFailure }),
+    };
+  }
+
+  /** Writes the file of a dictionary at its turn. */
+  async #write(job: ImportJob, { signal, onProgress }: ImportOptions) {
     const held = this.#held;
     if (held) {
       onProgress(held.share);
-      await untilAborted(untilAborted(held.until, crash), signal);
+      await untilAborted(held.until, signal);
     }
     if (this.#importFailure) throw this.#importFailure.cause;
-    const target = new FakeDictionaryFile(() => this.#full);
-    const formsFailure = await importDictionary({
-      format: dictionaryFormat(format),
-      files,
-      tools: importTools({ signal }),
-      target,
-      forms: hunspell && hunspellForms(hunspell, fakeDecoderFor),
-      onProgress(share) {
-        // The number never falls, also not after the share it was held at.
-        if (share > (held?.share ?? 0)) onProgress(share);
-      },
-    });
-    // Both can happen between the commit and here.
-    signal.throwIfAborted();
-    crash.throwIfAborted();
-    this.#files.set(id, target);
-    return {
-      ...describeDictionary(id, target.meta),
-      ...(formsFailure && { formsFailure }),
+    /** The number never falls, also not after the share it was held at. */
+    const onHigher = (share: number) => {
+      if (share > (held?.share ?? 0)) onProgress(share);
     };
+    const options = { signal, onProgress: onHigher };
+    return fakeImport(job, options, () => this.#full);
   }
 
   /** Searches one dictionary in memory. */
@@ -230,11 +252,11 @@ export class FakeDictionaryStore implements DictionaryStore {
     key: string,
     signal: AbortSignal,
   ): Promise<readonly StoredArticle[]> {
-    const { signal: crash } = this.#crash;
+    const { signal: end } = this.#end;
     signal.throwIfAborted();
     this.#finds.push({ dictionary, by, key });
-    crash.throwIfAborted();
-    const found = untilAborted(this.#search(dictionary, by, key), crash);
+    end.throwIfAborted();
+    const found = untilAborted(this.#search(dictionary, by, key), end);
     // After every call made now, so that the crash ends those as well.
     if (this.#crashing.has(dictionary)) {
       void Promise.resolve().then(() => this.crash());
@@ -250,11 +272,14 @@ export class FakeDictionaryStore implements DictionaryStore {
   ): Promise<readonly StoredArticle[]> {
     await this.#heldFinds;
     if (this.#findFailure) throw this.#findFailure.cause;
-    const file = this.#files.get(dictionary);
+    const file = this.#pool.files.get(dictionary);
     if (!file || this.#unopened.has(dictionary)) {
-      throw new Error(`There is no dictionary "${dictionary}".`);
+      throw new LookupFailure(
+        "missing",
+        `There is no dictionary "${dictionary}".`,
+      );
     }
-    if (this.#damaged.has(dictionary)) {
+    if (this.#pool.damaged.has(dictionary)) {
       throw new LookupFailure("damaged", "A fake damage.");
     }
     return file.find(by, key);
@@ -262,9 +287,9 @@ export class FakeDictionaryStore implements DictionaryStore {
 
   /** Forgets the dictionary with all that was told of it. */
   async remove(id: string): Promise<void> {
-    this.#crash.signal.throwIfAborted();
+    this.#end.signal.throwIfAborted();
     if (this.#removalFailure) throw this.#removalFailure.cause;
-    this.#files.delete(id);
-    this.#damaged.delete(id);
+    this.#pool.files.delete(id);
+    this.#pool.damaged.delete(id);
   }
 }

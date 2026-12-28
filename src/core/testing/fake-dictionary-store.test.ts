@@ -1,39 +1,64 @@
 import { describe, expect, it } from "vitest";
 import { describeDictionaryStoreContract } from "../dictionaries/dictionary-store.contract.ts";
-import { findIn } from "../dictionaries/dictionary-store-harness.contract.ts";
+import {
+  findIn,
+  type DictionaryStoreHarness,
+} from "../dictionaries/dictionary-store-harness.contract.ts";
+import {
+  describeDictionaryStoreTabsContract,
+  startImport,
+} from "../dictionaries/dictionary-store-tabs.contract.ts";
+import { FakeDictionaryPool } from "./fake-dictionary-pool.ts";
 import { FakeDictionaryStore } from "./fake-dictionary-store.ts";
 import { FakePickedFile } from "./fake-picked-file.ts";
 import { starDictFiles } from "./stardict-files.ts";
 
-describeDictionaryStoreContract("FakeDictionaryStore", () => {
-  const store = new FakeDictionaryStore();
-  return Promise.resolve({
-    visit: () => Promise.resolve(store),
-    pickedFile: (name, bytes) => new FakePickedFile(name, bytes),
-    unreadableFile(name) {
-      const file = new FakePickedFile(name);
-      file.makeUnreadable();
-      return Promise.resolve(file);
+/** A harness whose every visit is on the same store. */
+const harnessOf = (store: FakeDictionaryStore): DictionaryStoreHarness => ({
+  visit: () => Promise.resolve(store),
+  pickedFile: (name, bytes) => new FakePickedFile(name, bytes),
+  unreadableFile(name) {
+    const file = new FakePickedFile(name);
+    file.makeUnreadable();
+    return Promise.resolve(file);
+  },
+  fillStorage() {
+    store.fillUp();
+    return Promise.resolve(async () => store.restore());
+  },
+  makeUnavailable() {
+    store.failOpen(new Error("In use."));
+    return Promise.resolve(async () => store.restore());
+  },
+  damage: async (id) => store.damage(id),
+  async damageForSearch(id) {
+    store.damage(id);
+    return store;
+  },
+  async visitAndCrash(onCrash) {
+    await store.open(onCrash);
+    return { store, crash: async () => store.crash() };
+  },
+  dispose() {},
+});
+
+describeDictionaryStoreContract("FakeDictionaryStore", async () =>
+  harnessOf(new FakeDictionaryStore()),
+);
+
+describeDictionaryStoreTabsContract("FakeDictionaryStore", async () => {
+  const pool = new FakeDictionaryPool();
+  return {
+    ...harnessOf(new FakeDictionaryStore(pool)),
+    beside: async () => new FakeDictionaryStore(pool),
+    leave: async (store) => (store as FakeDictionaryStore).close(),
+    startEndless(store, signal) {
+      (store as FakeDictionaryStore).holdImports(0.5);
+      const files = starDictFiles();
+      const job = { id: "endless", format: "stardict", files };
+      return startImport(store, job, signal);
     },
-    fillStorage() {
-      store.fillUp();
-      return Promise.resolve(async () => store.restore());
-    },
-    makeUnavailable() {
-      store.failOpen(new Error("In use."));
-      return Promise.resolve(async () => store.restore());
-    },
-    damage: async (id) => store.damage(id),
-    async damageForSearch(id) {
-      store.damage(id);
-      return store;
-    },
-    async visitAndCrash(onCrash) {
-      await store.open(onCrash);
-      return { store, crash: async () => store.crash() };
-    },
-    dispose() {},
-  });
+  };
 });
 
 describe("FakeDictionaryStore", () => {

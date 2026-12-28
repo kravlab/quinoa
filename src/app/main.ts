@@ -12,9 +12,12 @@ import { WorkerDictionaryStore } from "../platform/dictionary-store.ts";
 import { createDocumentFullscreen } from "../platform/document-fullscreen.ts";
 import { createFileAccess } from "../platform/file-access.ts";
 import { createIndexedDbStorage } from "../platform/indexed-db-storage.ts";
+import { watchMissingFiles } from "../platform/missing-files.ts";
 import { watchPageHidden, watchPageUnload } from "../platform/page-hidden.ts";
 import { createIdGenerator } from "../platform/random-id-generator.ts";
 import { registerServiceWorker } from "../platform/service-worker-registration.ts";
+import { createAppUpdates } from "../platform/service-worker-updates.ts";
+import { createReloadMemory } from "../platform/session-reload-memory.ts";
 import { createHasher } from "../platform/subtle-hasher.ts";
 import { createSystemClock } from "../platform/system-clock.ts";
 import { createTextDecoding } from "../platform/text-decoding.ts";
@@ -41,6 +44,7 @@ async function startUi(app: App): Promise<void> {
   const kind = chooseUi(await app.uiChoiceAtStart, coarse);
   const { mountUi } = await uis[kind]();
   mountUi(document.body, app);
+  app.uiStarted();
 }
 
 // Before anything is awaited: the browser does not repeat an offer (BUILD-19).
@@ -63,6 +67,8 @@ if (missing.length > 0) {
     translationSourceTypes: [],
     fullscreen: createDocumentFullscreen(),
     appInstaller,
+    // This module is the entry script of the build.
+    appUpdates: createAppUpdates(import.meta.url),
     storage: createIndexedDbStorage(),
     dictionaryStore: new WorkerDictionaryStore({
       // `app` is not there yet, but an error arrives only as a later message.
@@ -75,10 +81,12 @@ if (missing.length > 0) {
     logger: createConsoleLogger(),
     buildVersion: import.meta.env.BUILD_VERSION,
     reloadPage: () => location.reload(),
+    reloadMemory: createReloadMemory(),
   });
-  // Listens before the UI is loaded (ERR-14). A failed download is left to
-  // reject this module, so that these handlers log it; with no UI, no Notice
-  // can show it.
+  // Both listen before the UI is loaded. A failed download reloads the page once
+  // (BUILD-15), and is also left to reject this module, so that the second one logs
+  // it (ERR-14); with no UI, no Notice can show it.
+  watchMissingFiles(() => app.fileMissing());
   watchUncaughtErrors((cause) => app.reportUnexpectedError(cause));
   // Both, because either one alone misses some of the ways a page ends.
   watchPageHidden(() => app.pageHidden());

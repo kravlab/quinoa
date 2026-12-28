@@ -8,6 +8,7 @@ import {
   type StarDictContents,
 } from "../testing/stardict-files.ts";
 import {
+  expectMissing,
   findIn,
   importStarDict,
   pickedFiles,
@@ -194,9 +195,7 @@ export function describeFinding(open: StartStore): void {
       await later.open();
 
       expect(await found(later, "primary", "ab")).toEqual(["ab: headword"]);
-      await expect(findIn(later, "b", "primary", "ab")).rejects.toThrow(
-        'There is no dictionary "b".',
-      );
+      await expectMissing(later, "b");
     });
 
     it("rejects with the reason of a signal that has fired (ARCH-23)", async () => {

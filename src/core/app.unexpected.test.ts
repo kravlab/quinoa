@@ -41,12 +41,28 @@ describe("an unexpected error", () => {
     expect(harness.playbackSession?.fileName).toBe("current.mp4");
   });
 
-  it("offers a reload, which reloads the page", () => {
+  it("offers a reload, which reloads the page", async () => {
     const harness = new AppHarness();
 
     harness.app.commands.run({ id: "app.reload" });
+    // It asks the browser first whether a new version waits (BUILD-13).
+    await settled();
 
     expect(harness.reloads).toBe(1);
+  });
+
+  // The next page starts anew, so there is nothing left for the user to do.
+  it("is only logged in a page that is about to reload", () => {
+    const harness = new AppHarness();
+    const cause = new Error("late");
+    harness.app.commands.run({ id: "app.reload" });
+
+    harness.app.reportUnexpectedError(cause);
+
+    expect(harness.notices).toEqual([]);
+    expect(harness.logger.entries).toEqual([
+      { ...SOMETHING_WENT_WRONG, level: "error", cause },
+    ]);
   });
 
   it("gives a Notice again after a command completed since (ERR-21)", () => {

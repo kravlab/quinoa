@@ -2,119 +2,41 @@
 // another on the same pool, and what is in it (QA-17).
 import { expect, onTestFinished, vi } from "vitest";
 import { cdp } from "vitest/browser";
-import type { DictionaryStoreHarness } from "../../core/dictionaries/dictionary-store.contract.ts";
+import { pickedFiles } from "../../core/dictionaries/dictionary-store-harness.contract.ts";
+import {
+  startImport,
+  type TabsHarness,
+} from "../../core/dictionaries/dictionary-store-tabs.contract.ts";
+import type { HunspellPair } from "../../core/dictionaries/dictionary-store.ts";
+import { binary } from "../../core/testing/stardict-files.ts";
 import { WorkerDictionaryStore } from "../dictionary-store.ts";
 import { LocalFile } from "../local-file.ts";
 import type { FileFailure } from "../worker/testing/file-failure.ts";
 import { temporaryDirectory, writeFile } from "./opfs.ts";
+import {
+  holdPool,
+  locksOf,
+  overwrite,
+  TERM_PAGE,
+  untilFree,
+  writeInto,
+  type TestPool,
+} from "./pool-files.ts";
 
-/** Where a pool of a test is. */
-export interface TestPool {
-  readonly poolName: string;
-  /** The name of its directory, which has no other one around it. */
-  readonly directory: string;
-}
-
-/** The first answer of a Worker to `message`; rejects when the Worker fails. */
-function ask(worker: Worker, message: unknown): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    worker.addEventListener("message", ({ data }) => resolve(data), {
-      once: true,
-    });
-    worker.addEventListener("error", (event) => reject(event.error ?? event), {
-      once: true,
-    });
-    worker.postMessage(message);
-  });
-}
-
-/**
- * Holds every file of the pool, as another tab does, once nobody else has them,
- * until the returned function is called.
- */
-async function holdPool({ directory }: TestPool): Promise<() => Promise<void>> {
-  const holder = new Worker(
-    new URL("../worker/testing/hold-files.ts", import.meta.url),
-    { type: "module" },
-  );
-  await ask(holder, directory);
-  return async () => {
-    await ask(holder, null);
-    holder.terminate();
-  };
-}
-
-/** Resolves once nobody has the pool open; a store that was closed frees it late. */
-async function untilFree(pool: TestPool): Promise<void> {
-  const release = await holdPool(pool);
-  await release();
-}
-
-/** What a file of a pool starts with: its name in the pool. */
-export const NAME_BYTES = 4096;
-
-/**
- * The files in use in a pool that nobody has open. The pool keeps others without
- * a name for later dictionaries.
- */
-export async function filesOf({
-  directory,
-}: TestPool): Promise<FileSystemFileHandle[]> {
-  const root = await navigator.storage.getDirectory();
-  const pool = await root.getDirectoryHandle(directory);
-  const files = await pool.getDirectoryHandle(".opaque");
-  const used = [];
-  for await (const handle of files.values()) {
-    if (!(handle instanceof FileSystemFileHandle)) continue;
-    const start = (await handle.getFile()).slice(0, 1);
-    const [first] = new Uint8Array(await start.arrayBuffer());
-    // Zeros stand for no name.
-    if (first) used.push(handle);
-  }
-  return used;
-}
-
-/** A write of bytes that mean nothing, this far into a file of SQLite. */
-export const overwrite = (at: number): WriteParams => ({
-  type: "write",
-  position: NAME_BYTES + at,
-  data: new Uint8Array(64).fill(0xff),
-});
-
-/**
- * Where the root page of `term` is in a file of SQLite: the fourth page, after the
- * list of tables, `meta` and `article`, of 8 KiB each. Only a search reads it.
- */
-const TERM_PAGE = 3 * 8192;
-
-/** Writes to the file of the dictionary with this id, which nobody has open. */
-async function writeInto(
-  pool: TestPool,
-  id: string,
-  change: WriteParams,
-): Promise<void> {
-  for (const handle of await filesOf(pool)) {
-    const name = await (await handle.getFile()).slice(0, NAME_BYTES).text();
-    if (!name.startsWith(`/${id}.`)) continue;
-    const writable = await handle.createWritable({ keepExistingData: true });
-    await writable.write(change);
-    await writable.close();
-    return;
-  }
-  throw new Error(`The pool has no file of "${id}".`);
-}
+export { filesOf, NAME_BYTES, overwrite } from "./pool-files.ts";
 
 /** A pool of its own, with the stores that a test opens on it. */
-export interface PoolHarness extends DictionaryStoreHarness {
+export interface PoolHarness extends TabsHarness {
   readonly pool: TestPool;
   /** What the callback for uncaught errors was given, by every store. */
   readonly uncaught: unknown[];
   /** As that of the contract, but leaves room for `spare` more bytes. */
   fillStorage(spare?: number): Promise<() => Promise<void>>;
   visit(): Promise<WorkerDictionaryStore>;
+  beside(): Promise<WorkerDictionaryStore>;
   /** As that of the contract, which overwrites the list of tables by default. */
   damage(id: string, change?: WriteParams): Promise<void>;
-  /** Ends the last store and resolves once nobody has the pool open. */
+  /** Ends every store and resolves once nobody has the pool open. */
   close(): Promise<void>;
 }
 
@@ -128,33 +50,71 @@ async function setQuota(quotaSize?: number): Promise<void> {
   await session.send("Storage.overrideQuotaForOrigin", { origin, quotaSize });
 }
 
+/** A picked file with this content. */
+const pickedFile = (name: string, bytes: Uint8Array) =>
+  new LocalFile(new File([new Uint8Array(bytes)], name));
+
+/**
+ * Rules that make billions of forms of the Headword "ab", which all are the word
+ * itself, so that nobody sees the end of an import with them.
+ */
+function endlessPair(): HunspellPair {
+  const rules = "SFX A 0 0/A .\n".repeat(50_000);
+  return {
+    aff: pickedFile("en.aff", binary(`SFX A Y 50000\n${rules}`)),
+    dic: pickedFile("en.dic", binary("1\nab/A\n")),
+  };
+}
+
 /** Starts a harness with a new pool, which `dispose` removes. */
 export function startPool(): PoolHarness {
   const name = `quinoa-test-${crypto.randomUUID()}`;
   const pool: TestPool = { poolName: name, directory: name };
   const uncaught: unknown[] = [];
-  let store: WorkerDictionaryStore | null = null;
-  /** Ends the last store and waits until the pool is free. */
+  /** Every store that this has not ended yet. */
+  const stores: WorkerDictionaryStore[] = [];
+  /** Ends every store and waits until the pool is free. */
   const close = async () => {
-    store?.close();
+    for (const store of stores.splice(0)) store.close();
     await untilFree(pool);
   };
-  /** Gives a new store on the pool, which is not opened, in place of the last. */
-  const visit = async () => {
-    await close();
-    store = new WorkerDictionaryStore({
+  /** Gives a new store on the pool, which is not opened. */
+  const beside = async () => {
+    const store = new WorkerDictionaryStore({
       ...pool,
       onUncaughtError: (cause) => uncaught.push(cause),
     });
+    stores.push(store);
     return store;
+  };
+  /** The same in place of all others. */
+  const visit = async () => {
+    await close();
+    return beside();
   };
   return {
     pool,
     uncaught,
     close,
     visit,
-    pickedFile: (fileName, bytes) =>
-      new LocalFile(new File([new Uint8Array(bytes)], fileName)),
+    beside,
+    async leave(store) {
+      const before = await locksOf(pool);
+      (store as WorkerDictionaryStore).close();
+      // The browser frees the locks of the tab a moment later.
+      await vi.waitFor(async () => {
+        const { held } = await locksOf(pool);
+        const freed = before.held.filter((name) => !held.includes(name));
+        expect(freed).not.toEqual([]);
+      });
+    },
+    async startEndless(store, signal) {
+      const files = await pickedFiles({ pickedFile });
+      const hunspell = endlessPair();
+      const job = { id: "endless", format: "stardict", files, hunspell };
+      return startImport(store, job, signal);
+    },
+    pickedFile,
     async unreadableFile(fileName) {
       const directory = await temporaryDirectory();
       const handle = await writeFile(directory, fileName, "xyz");

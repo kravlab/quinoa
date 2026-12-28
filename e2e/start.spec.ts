@@ -38,7 +38,7 @@ test("downloads only the UI it picks, of the two in the build", async ({
   expect(requested).not.toContain(isMobile ? desktop : mobile);
 });
 
-test("reports a UI that cannot be downloaded as an uncaught error", async ({
+test("reloads once for a UI that cannot be downloaded, and then reports it as an uncaught error", async ({
   context,
   page,
   guard,
@@ -48,9 +48,24 @@ test("reports a UI that cannot be downloaded as an uncaught error", async ({
     `**${uiChunk(isMobile ? "mobile" : "desktop")}`,
     (route) => route.abort(),
   );
+  let pages = 0;
+  page.on("framenavigated", () => (pages += 1));
+  /** Which of these pages had an uncaught error, and which one logged it. */
+  const failed: number[] = [];
+  const logged: number[] = [];
+  page.on("pageerror", () => failed.push(pages));
+  page.on("console", (message) => {
+    if (message.text().startsWith("app.unexpected-error")) logged.push(pages);
+  });
 
   await page.goto("/");
 
+  // The first page need not live long enough to tell of its own (BUILD-15).
+  await expect.poll(() => failed).toContain(2);
+  await expect.poll(() => logged).toContain(2);
+  // A third page would be on its way by now.
+  await page.waitForLoadState("networkidle");
+  expect(pages).toBe(2);
   const failedImport =
     /^uncaught error: Failed to fetch dynamically imported module: \S+$/;
   // The app's own handlers already listen, and its Logger takes it (ERR-14).

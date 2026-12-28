@@ -191,6 +191,20 @@ describe("CODES", () => {
         inline: "none",
         actions: [],
       },
+      "build.new-version": {
+        level: "warning",
+        notice: "always",
+        inline: "none",
+        actions: ["app.reload"],
+        staysUntilClosed: true,
+      },
+      "build.close-other-windows": {
+        level: "warning",
+        notice: "always",
+        inline: "none",
+        actions: [],
+        staysUntilClosed: true,
+      },
       "build.version": {
         level: "log-only",
         notice: "never",

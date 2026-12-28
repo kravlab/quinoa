@@ -94,6 +94,8 @@ export function pwaPlugin({ name }: PwaPluginOptions): Plugin[] {
   return VitePWA({
     // The app registers the service worker itself.
     injectRegister: null,
+    // A new version waits until the page tells it to take over (BUILD-10).
+    registerType: "prompt",
     // Not from NODE_ENV: what is deployed must not carry Workbox's logging.
     mode: "production",
     manifest: manifest(name),

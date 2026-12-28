@@ -1,10 +1,11 @@
 // How long the mobile UI shows a Notice (ERR-6).
+import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { ignoredFiles, warnings } from "./testing/notices.ts";
 import { pass, useFakeTime } from "../shared/testing/hiding-panel.ts";
-import { renderPlayer } from "./testing/render-mobile.ts";
+import { renderPlayer, renderWithNotices } from "./testing/render-mobile.ts";
 import { pan, release, tap, touch } from "./testing/touch.ts";
 
 useFakeTime();
@@ -21,6 +22,20 @@ describe("the time a Notice is shown", () => {
 
     await pass(1);
     expect(ignoredFiles()).toEqual([]);
+  });
+
+  it("has no end for the update warnings (ERR-20)", async () => {
+    const { notices } = await renderWithNotices();
+    notices.add({ code: "build.new-version", params: { videoOpen: false } });
+    notices.add({ code: "build.close-other-windows", params: {} });
+    await tick();
+
+    await pass(60 * 60_000);
+
+    expect(warnings().map((each) => each.textContent.trim())).toEqual([
+      "Close other Quinoa windows.",
+      expect.stringContaining("New version available."),
+    ]);
   });
 
   it("has no end for an error", async () => {

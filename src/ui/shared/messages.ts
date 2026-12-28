@@ -203,6 +203,10 @@ const messages = {
   "code.store.state-not-saved.storage-full":
     "The latest change was not saved: storage full. Free up some disk space.",
   "code.store.state-not-saved.other": "The latest change was not saved.",
+  "code.build.new-version.no-video": "New version available.",
+  "code.build.new-version.video-open":
+    "New version available. After the reload you will have to pick the video again.",
+  "code.build.close-other-windows": "Close other Quinoa windows.",
   "code.build.version": "Build version: {version}",
   // The static page shown instead of the app (ERR-13).
   "unsupported.title": "Browser not supported",

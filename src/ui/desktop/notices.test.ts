@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { pass } from "../shared/testing/hiding-panel.ts";
-import { renderDesktop } from "./testing/render-desktop.ts";
+import { renderDesktop, renderWithNotices } from "./testing/render-desktop.ts";
 
 const alert = page.getByRole("alert");
 const status = page.getByRole("status");
@@ -68,6 +68,49 @@ describe("a Notice", () => {
 
     expect(harness.reloads).toBe(1);
     await expect.element(alert).not.toBeInTheDocument();
+  });
+});
+
+describe("the Notice of a new version", () => {
+  it.each([
+    [false, "New version available."],
+    [
+      true,
+      "New version available. After the reload you will have to pick the video again.",
+    ],
+  ])("says with videoOpen %s: %s (BUILD-12)", async (videoOpen, text) => {
+    const { notices } = await renderWithNotices();
+
+    notices.add({ code: "build.new-version", params: { videoOpen } });
+
+    await expect.element(status.getByText(text)).toBeVisible();
+  });
+
+  it("follows a video that is opened while it is shown (BUILD-12)", async () => {
+    const { notices } = await renderWithNotices();
+    notices.add({ code: "build.new-version", params: { videoOpen: false } });
+    await expect.element(status).toBeVisible();
+
+    notices.update("build.new-version", { videoOpen: true });
+
+    await expect
+      .element(
+        status.getByText(
+          "New version available. After the reload you will have to pick the video again.",
+        ),
+      )
+      .toBeVisible();
+    expect(status.elements()).toHaveLength(1);
+  });
+
+  it("reloads with its button, which closes it (BUILD-13)", async () => {
+    const { harness, notices } = await renderWithNotices();
+    notices.add({ code: "build.new-version", params: { videoOpen: false } });
+
+    await status.getByRole("button", { name: "Reload" }).click();
+
+    expect(harness.reloads).toBe(1);
+    await expect.element(status).not.toBeInTheDocument();
   });
 });
 
@@ -155,6 +198,20 @@ describe("the time a Notice is shown", () => {
 
     await pass(4_000);
     expect(ignoredFiles()).toEqual([]);
+  });
+
+  it("has no end for the update warnings (ERR-20)", async () => {
+    const { notices } = await renderWithNotices();
+    notices.add({ code: "build.new-version", params: { videoOpen: false } });
+    notices.add({ code: "build.close-other-windows", params: {} });
+    await tick();
+
+    await pass(60 * 60_000);
+
+    expect(status.elements().map((each) => each.textContent.trim())).toEqual([
+      "Close other Quinoa windows.",
+      expect.stringContaining("New version available."),
+    ]);
   });
 
   it("has no end for an error", async () => {

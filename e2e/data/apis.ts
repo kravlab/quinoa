@@ -23,6 +23,7 @@ export const REQUIRED_APIS: ApiRemoval[] = [
   },
   { api: "createSyncAccessHandle", remove: removeSyncAccessHandle },
   { api: "navigator.locks", remove: removeFromPages("navigator.locks") },
+  { api: "BroadcastChannel", remove: removeFromPages("BroadcastChannel") },
   { api: "indexedDB", remove: removeFromPages("indexedDB") },
   {
     api: "crypto.subtle.digest",

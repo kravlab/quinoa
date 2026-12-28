@@ -1,38 +1,29 @@
-// A DictionaryStore that comes back after a crash (DICT-20).
+// A DictionaryStore that comes back after a crash and after the loss of the tab
+// that did the work (DICT-2, DICT-20).
 import { untilAborted } from "../until-aborted.ts";
 import {
   LookupFailure,
-  type DamagedDictionary,
   type DictionaryStore,
+  type LookupFailureReason,
 } from "./dictionary-store.ts";
+import { createStoreOpenings } from "./store-openings.ts";
 
-/** Whether a call ended because the store has crashed. */
-const isCrash = (cause: unknown): boolean =>
-  cause instanceof LookupFailure && cause.reason === "crashed";
-
-/** One time since the store was opened, which can end in one crash. */
-interface Opening {
-  crashed: boolean;
-  /** What the opening found. */
-  damaged: readonly DamagedDictionary[];
-  /**
-   * The signal of the call that runs and rejects with a crash, so that its caller
-   * reports it. There is one at most: an import runs beside no other import and no
-   * repeat, and the repeats run one by one.
-   */
-  rejecting?: AbortSignal | undefined;
-}
-
-/** An opening that nothing has happened to yet. */
-const newOpening = (): Opening => ({ crashed: false, damaged: [] });
+/** Whether a call ended because the store has crashed or has lost its owner. */
+const isEnd = (cause: unknown): cause is LookupFailure =>
+  cause instanceof LookupFailure &&
+  (cause.reason === "crashed" || cause.reason === "owner-lost");
 
 /**
- * The dictionaries of `store`, which this opens again after a crash: a search or a
- * removal that the crash ended is repeated once then, and an import fails, but the
- * next call opens the store first. Calls at the same time share one reopening.
- * When it fails, or a repeated call crashes again, that is the failure of these
- * calls only. The repeated calls run one by one, in the order in which the crash
- * ended them, and the other calls wait until no repeat is left.
+ * The dictionaries of `store`, which this opens again after a crash, once a call
+ * needs it, and after the loss of the owner, at once. A search or a removal that
+ * one of them ended is repeated then: once after a crash and once after a loss. An
+ * import starts again once after a loss, with no word of it, but fails after a
+ * crash.
+ *
+ * Calls at the same time share one reopening. When it fails, or a call ends for
+ * the same reason again, that is the failure of these calls only. The repeated
+ * searches and removals run one by one, in the order in which they were ended, and
+ * the other calls, also an import that starts again, wait until no repeat is left.
  *
  * What a reopening finds is told to nobody. A dictionary that can no longer be
  * opened then is damaged for a search. A callback given to `open` is not used:
@@ -43,87 +34,45 @@ export function createRestartingStore({
   onCrash,
 }: {
   store: DictionaryStore;
-  /** Told the cause of a crash that no call rejects with, once for each. */
+  /**
+   * Told the cause of a crash that no call rejects with, once for each. A loss is
+   * no error, so it is not told.
+   */
   onCrash: (cause: unknown) => void;
 }): DictionaryStore {
-  /** The time since the store was opened last. */
-  let current = newOpening();
-  /** The reopening that goes on, which everyone who needs one waits for. */
-  let reopening: Promise<void> | null = null;
+  // One call at most runs as rejecting: an import runs beside no other import and
+  // no repeat, and the repeats run one by one.
+  const { open, hasEnded, damaged, ready, run, runRejecting } =
+    createStoreOpenings({ store, onCrash });
   /** How many repeats wait or run. */
   let repeats = 0;
   /** Resolves once every repeat that is known has ended. */
   let repeated: Promise<void> = Promise.resolve();
 
-  /** Opens the store and forgets the crash before. */
-  const open = async () => {
-    const opening = newOpening();
-    const stored = await store.open((cause) => {
-      opening.crashed = true;
-      // A cancelled call rejects with the reason of its signal instead.
-      if (!opening.rejecting || opening.rejecting.aborted) onCrash(cause);
-    });
-    opening.damaged = stored.damaged;
-    current = opening;
-    return stored;
-  };
-  /**
-   * Opens the store again, unless that goes on already. Rejects as the crash did
-   * when it does not open; the next call that needs it tries once more then.
-   */
-  const reopen = () =>
-    (reopening ??= open()
-      .then(
-        () => {},
-        (cause: unknown) => {
-          throw new LookupFailure("crashed", "It did not open again.", {
-            cause,
-          });
-        },
-      )
-      .finally(() => (reopening = null)));
-  /**
-   * Resolves when the store can be used, which may take a reopening. That goes on
-   * for the others when `signal` fires.
-   */
-  const ready = async (signal: AbortSignal) => {
-    if (!current.crashed) return;
-    signal.throwIfAborted();
-    await untilAborted(reopen(), signal);
-  };
   /**
    * Resolves when a call that is no repeat may run: no repeat is left, which it
    * could crash, and the store can be used.
    */
   const free = async (signal: AbortSignal) => {
-    while (repeats > 0 || current.crashed) {
+    while (repeats > 0 || hasEnded()) {
       if (repeats > 0) await untilAborted(repeated, signal);
       else await ready(signal);
     }
   };
-  /** Runs a call that rejects when a crash ends it, unless `signal` has fired. */
-  const runRejecting = async <T>(
-    call: () => Promise<T>,
-    signal: AbortSignal,
-  ): Promise<T> => {
-    const opening = current;
-    opening.rejecting = signal;
-    try {
-      return await call();
-    } finally {
-      opening.rejecting = undefined;
-    }
-  };
   /**
-   * Runs a call once more that a crash has ended, after the repeats before it and
-   * beside none of them, as each could crash the store for the other one. When
-   * `signal` fires, the call gives up its turn, and those behind it still wait for
-   * the ones before it.
+   * Runs a call once more that a crash or a loss has ended for this `reason`, after
+   * the repeats before it and beside none of them, as each could crash the store
+   * for the other one. A repeat that ends for the other reason is run again at the
+   * same turn. When `signal` fires, the call gives up its turn, and those behind it
+   * still wait for the ones before it.
    */
   const repeat = async <T>(
     call: () => Promise<T>,
     signal: AbortSignal,
+    reason: LookupFailureReason,
   ): Promise<T> => {
+    /** Why it has ended so far: each reason gives it one repeat (DICT-20). */
+    const reasons = new Set([reason]);
     const before = repeated;
     let end!: () => void;
     const ended = new Promise<void>((resolve) => (end = resolve));
@@ -133,17 +82,27 @@ export function createRestartingStore({
       // Before the turn, so that all share this reopening, also when it fails.
       await ready(signal);
       await untilAborted(before, signal);
-      // The repeat before this one may have crashed the store again.
-      await ready(signal);
-      return await runRejecting(call, signal);
+      for (;;) {
+        // The repeat before this one may have crashed the store again.
+        await ready(signal);
+        try {
+          // After a loss alone it does not reject with a crash yet.
+          return await (reasons.has("crashed")
+            ? runRejecting(call, signal)
+            : run(call));
+        } catch (cause) {
+          if (!isEnd(cause) || reasons.has(cause.reason)) throw cause;
+          reasons.add(cause.reason);
+        }
+      }
     } finally {
       repeats -= 1;
       end();
     }
   };
   /**
-   * Runs one call of the store as soon as it may, and once more when a crash ends
-   * it. `signal` ends the waiting for the store.
+   * Runs one call of the store as soon as it may, and again when a crash or a loss
+   * ends it. `signal` ends the waiting for the store.
    */
   const runRepeated = async <T>(
     call: () => Promise<T>,
@@ -151,27 +110,45 @@ export function createRestartingStore({
   ): Promise<T> => {
     await free(signal);
     try {
-      return await call();
+      return await run(call);
     } catch (cause) {
-      if (!isCrash(cause)) throw cause;
+      if (!isEnd(cause)) throw cause;
+      return repeat(call, signal, cause.reason);
     }
-    return repeat(call, signal);
   };
 
   return {
     open,
     async import(job, options) {
-      await free(options.signal);
-      return runRejecting(() => store.import(job, options), options.signal);
+      const { signal } = options;
+      /** The highest share told, which a second try begins below. */
+      let highest = -1;
+      const onProgress = (share: number) => {
+        if (share <= highest) return;
+        highest = share;
+        options.onProgress(share);
+      };
+      const start = () =>
+        runRejecting(() => store.import(job, { signal, onProgress }), signal);
+      await free(signal);
+      try {
+        return await start();
+      } catch (cause) {
+        // Only a loss gives it another try, but no crash (DICT-20).
+        if (!isEnd(cause) || cause.reason !== "owner-lost") throw cause;
+      }
+      await free(signal);
+      signal.throwIfAborted();
+      return start();
     },
     find: (dictionary, by, key, signal) =>
       runRepeated(async () => {
         signal.throwIfAborted();
-        // Asking the store for it would be a mistake, but it was no mistake to
-        // take it for a dictionary before the crash.
-        const damaged = current.damaged.find(({ id }) => id === dictionary);
-        if (damaged) {
-          const { cause } = damaged;
+        // The store does not know it any more, but it was no mistake to take it
+        // for a dictionary before the crash or the loss.
+        const found = damaged().find(({ id }) => id === dictionary);
+        if (found) {
+          const { cause } = found;
           throw new LookupFailure("damaged", "It did not open.", { cause });
         }
         return store.find(dictionary, by, key, signal);

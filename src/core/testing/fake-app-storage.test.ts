@@ -7,9 +7,11 @@ import { describeAppStorageContract } from "../app-storage.contract.ts";
 import { APP_SETTINGS_KEY } from "../records.ts";
 import { FakeAppStorage } from "./fake-app-storage.ts";
 
-describeAppStorageContract("FakeAppStorage", () =>
-  Promise.resolve({ storage: new FakeAppStorage(), dispose() {} }),
-);
+describeAppStorageContract("FakeAppStorage", () => {
+  const storage = new FakeAppStorage();
+  const newer = new FakeAppStorage({ newerThan: storage });
+  return Promise.resolve({ storage, newer, dispose() {} });
+});
 
 describe("FakeAppStorage", () => {
   const cause = new Error("broken");

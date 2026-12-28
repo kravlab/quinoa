@@ -30,6 +30,18 @@ describe("the time of a Notice", () => {
     expect(first).not.toHaveBeenCalled();
   });
 
+  it.each<Notice>([
+    { id: 0, code: "build.new-version", params: { videoOpen: false } },
+    { id: 0, code: "build.close-other-windows", params: {} },
+  ])("has no end for the warning $code (ERR-20)", (warning) => {
+    const onend = vi.fn();
+
+    runNoticeTime(warning, onend);
+    vi.advanceTimersByTime(60 * 60_000);
+
+    expect(onend).not.toHaveBeenCalled();
+  });
+
   it("has no end for an error", () => {
     const error: Notice = { id: 0, code: "app.unexpected-error", params: {} };
     const onend = vi.fn();

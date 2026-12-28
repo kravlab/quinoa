@@ -1,7 +1,7 @@
 // What a test of the AppStorage contract is given: connections and records. In a
 // file of its own, so that no part of the contract imports the file that puts
 // the parts together.
-import type { AppStorage, Repositories } from "./app-storage.ts";
+import type { AppStorage, Repositories, StorageEvents } from "./app-storage.ts";
 import {
   APP_SETTINGS_KEY,
   type AppSettings,
@@ -15,6 +15,11 @@ export interface AppStorageHarness {
   /** Each `open` is one more connection to the same data, as another tab has. */
   readonly storage: AppStorage;
   /**
+   * The same data as a newer version of the app has them, which makes them its own
+   * when it opens them.
+   */
+  readonly newer: AppStorage;
+  /**
    * Removes the data; runs after every test, when the contract has closed every
    * connection it opened.
    */
@@ -22,13 +27,20 @@ export interface AppStorageHarness {
 }
 
 /** Opens a connection that is closed when the test ends. */
-export type Connect = () => Promise<Repositories>;
+export type Connect = (events?: StorageEvents) => Promise<Repositories>;
 
 /**
  * Gives a function that opens connections to one new storage, which is disposed
  * of when the test ends.
  */
 export type StartStorage = () => Promise<Connect>;
+
+/** The same for a storage that two versions of the app open. */
+export type StartVersions = () => Promise<{
+  readonly connect: Connect;
+  /** Opens a connection as the newer version. */
+  readonly connectNewer: Connect;
+}>;
 
 /** A Video state with a track, whose bytes are no valid text. */
 export const VIDEO_STATE: VideoState = {

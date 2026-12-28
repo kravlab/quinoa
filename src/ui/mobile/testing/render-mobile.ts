@@ -7,4 +7,5 @@ export const {
   renderPlayer,
   renderPlayerWithTracks,
   renderPlaying,
+  renderWithNotices,
 } = statesOf(Mobile);

@@ -10,10 +10,15 @@ import { boxOf, reachable } from "../shared/testing/looks.ts";
 import { subtitlesMenu } from "../shared/testing/subtitles-menu.ts";
 import { loadBroken } from "../shared/testing/track-marks.ts";
 import { showCues } from "../shared/testing/translation-pop-up.ts";
-import { renderPlayer } from "./testing/render-mobile.ts";
+import { renderPlayer, renderWithNotices } from "./testing/render-mobile.ts";
 import { controls } from "./testing/targets.ts";
 
 const alert = page.getByRole("alert");
+const status = page.getByRole("status");
+
+const NEW_VERSION = "New version available.";
+const NEW_VERSION_WITH_VIDEO =
+  "New version available. After the reload you will have to pick the video again.";
 
 /** What a finger scrolls sideways around `element` once that is too wide. */
 function sidewaysScrollers(element: Element): Element[] {
@@ -124,5 +129,41 @@ describe("a Notice", () => {
       boxOf(alert.getByRole("button", { name }).element()),
     );
     expect(one!.top).toBe(other!.top);
+  });
+});
+
+describe("the Notice of a new version", () => {
+  it.each([
+    [false, NEW_VERSION],
+    [true, NEW_VERSION_WITH_VIDEO],
+  ])("says with videoOpen %s: %s (BUILD-12)", async (videoOpen, text) => {
+    const { notices } = await renderWithNotices();
+
+    notices.add({ code: "build.new-version", params: { videoOpen } });
+
+    await expect.element(status.getByText(text)).toBeVisible();
+  });
+
+  it("follows a video that is opened while it is shown (BUILD-12)", async () => {
+    const { notices } = await renderWithNotices();
+    notices.add({ code: "build.new-version", params: { videoOpen: false } });
+    await expect.element(status).toBeVisible();
+
+    notices.update("build.new-version", { videoOpen: true });
+
+    await expect
+      .element(status.getByText(NEW_VERSION_WITH_VIDEO))
+      .toBeVisible();
+    expect(status.elements()).toHaveLength(1);
+  });
+
+  it("reloads with its button, which closes it (BUILD-13)", async () => {
+    const { harness, notices } = await renderWithNotices();
+    notices.add({ code: "build.new-version", params: { videoOpen: false } });
+
+    await status.getByRole("button", { name: "Reload" }).click();
+
+    expect(harness.reloads).toBe(1);
+    await expect.element(status).not.toBeInTheDocument();
   });
 });

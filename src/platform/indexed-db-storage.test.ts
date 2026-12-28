@@ -21,6 +21,7 @@ describeAppStorageContract("createIndexedDbStorage", () => {
   const name = databaseName();
   return Promise.resolve({
     storage: createIndexedDbStorage({ name }),
+    newer: createIndexedDbStorage({ name, migrations: [MUTE] }),
     dispose: () => deleteDatabase(name),
   });
 });
@@ -235,7 +236,8 @@ describe("createIndexedDbStorage, when the schema is newer than the data", () =>
   });
 });
 
-it("does not open data that a newer version of the app has migrated", async () => {
+// The contract has the rest of it.
+it("tells the VersionError of the browser as the cause for newer data", async () => {
   const name = await writeAtVersion1();
   const newer = await createIndexedDbStorage({
     name,
@@ -245,5 +247,5 @@ it("does not open data that a newer version of the app has migrated", async () =
 
   const opening = createIndexedDbStorage({ name }).open();
 
-  await expect(opening).rejects.toHaveProperty("name", "VersionError");
+  await expect(opening).rejects.toHaveProperty("cause.name", "VersionError");
 });

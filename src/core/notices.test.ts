@@ -149,4 +149,43 @@ describe("createNotices", () => {
 
     expect(shown(notices)).toMatchObject(kept.toReversed());
   });
+
+  it("changes the parameters of an open Notice, which keeps its id and place", () => {
+    const notices = createNotices();
+    notices.add({ code: "build.new-version", params: { videoOpen: false } });
+    notices.add(ignored("1"));
+    const [top, below] = shown(notices);
+
+    notices.update("build.new-version", { videoOpen: true });
+
+    expect(shown(notices)).toEqual([
+      top,
+      { id: below!.id, code: "build.new-version", params: { videoOpen: true } },
+    ]);
+  });
+
+  it("tells nobody of an update that changes nothing", () => {
+    const notices = createNotices();
+    notices.add({ code: "build.new-version", params: { videoOpen: false } });
+    notices.close(shown(notices)[0]!.id);
+    notices.add(ignored("1"));
+    const updates: (readonly Notice[])[] = [];
+    notices.visible.subscribe((value) => updates.push(value));
+
+    notices.update("build.new-version", { videoOpen: true });
+
+    expect(updates).toHaveLength(1);
+    expect(shown(notices)).toMatchObject([ignored("1")]);
+  });
+
+  it("tells nobody of parameters that a Notice has already", () => {
+    const notices = createNotices();
+    notices.add({ code: "build.new-version", params: { videoOpen: true } });
+    const updates: (readonly Notice[])[] = [];
+    notices.visible.subscribe((value) => updates.push(value));
+
+    notices.update("build.new-version", { videoOpen: true });
+
+    expect(updates).toHaveLength(1);
+  });
 });

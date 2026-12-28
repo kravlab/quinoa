@@ -1,0 +1,25 @@
+import type { ReloadMemory } from "../reload-memory.ts";
+
+/**
+ * Stands in for what a tab remembers in unit tests. Apps started one after another
+ * on the same one are like the pages of one tab that reloads.
+ */
+export class FakeReloadMemory implements ReloadMemory {
+  readonly #causes = new Set<string>();
+  #usable = true;
+
+  /** Makes it remember nothing more, as a browser does that keeps nothing. */
+  makeUnusable(): void {
+    this.#usable = false;
+  }
+
+  note(cause: string): boolean {
+    if (!this.#usable || this.#causes.has(cause)) return false;
+    this.#causes.add(cause);
+    return true;
+  }
+
+  clear(): void {
+    this.#causes.clear();
+  }
+}

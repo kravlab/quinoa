@@ -1,6 +1,7 @@
 // The part of the DictionaryStore contract about removing dictionaries (DICT-25).
 import { describe, expect, it } from "vitest";
 import {
+  expectMissing,
   findIn,
   importStarDict,
   pickedFiles,
@@ -18,9 +19,7 @@ export function describeRemoving(open: StartStore): void {
 
       await store.remove("a");
 
-      await expect(findIn(store, "a", "primary", "ab")).rejects.toThrow(
-        'There is no dictionary "a".',
-      );
+      await expectMissing(store, "a");
       expect(await findIn(store, "kept", "primary", "ab")).toHaveLength(1);
       expect(await (await harness.visit()).open()).toEqual({
         dictionaries: [small("kept")],

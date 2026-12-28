@@ -3,6 +3,7 @@ import { tick, type Component } from "svelte";
 import { render } from "vitest-browser-svelte";
 
 import type { App } from "../../../core/app.ts";
+import { createNotices, type Notices } from "../../../core/notices.ts";
 import { AppHarness } from "../../../core/testing/app-harness.ts";
 import { srtFile } from "../../../core/testing/srt-file.ts";
 
@@ -16,6 +17,20 @@ export function statesOf(Ui: Component<{ app: App }>) {
     const harness = new AppHarness(wiring);
     await render(Ui, { app: harness.app });
     return harness;
+  }
+
+  /**
+   * The UI with Notices that the test adds and changes itself, for one that is not
+   * about what makes core report them; their actions run the commands of the app.
+   */
+  async function renderWithNotices(): Promise<{
+    harness: AppHarness;
+    notices: Notices;
+  }> {
+    const harness = new AppHarness();
+    const notices = createNotices();
+    await render(Ui, { app: { ...harness.app, notices } });
+    return { harness, notices };
   }
 
   /** The UI with a video of `durationMs` open; null if it is unknown. */
@@ -54,5 +69,11 @@ export function statesOf(Ui: Component<{ app: App }>) {
     return harness;
   }
 
-  return { renderEmpty, renderPlayer, renderPlayerWithTracks, renderPlaying };
+  return {
+    renderEmpty,
+    renderPlayer,
+    renderPlayerWithTracks,
+    renderPlaying,
+    renderWithNotices,
+  };
 }

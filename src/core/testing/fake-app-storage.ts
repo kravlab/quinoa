@@ -2,9 +2,11 @@ import type {
   AppStorage,
   RecordRepository,
   Repositories,
+  StorageEvents,
 } from "../app-storage.ts";
 import type { AppSettings, StoredRecord, VideoState } from "../records.ts";
 import type { RecordKind } from "../schema.ts";
+import { FakeConnections } from "./fake-connections.ts";
 
 /**
  * A deep copy of a value made of plain objects, arrays and bytes, which is what
@@ -66,8 +68,12 @@ type Operation = "open" | "read" | "write";
  * the same one are like visits of the same user.
  */
 export class FakeAppStorage implements AppStorage {
-  readonly #appSettings = new RecordTable<AppSettings>();
-  readonly #videoStates = new RecordTable<VideoState>();
+  readonly #appSettings: RecordTable<AppSettings>;
+  readonly #videoStates: RecordTable<VideoState>;
+  /** The connections of every version of the app to these records. */
+  readonly #shared: FakeConnections;
+  /** The version of the app that this storage is of. */
+  readonly #version: number;
   readonly #failures = new Map<Operation, unknown>();
 
   /** What an opening waits for; settled as long as none is held back. */
@@ -77,11 +83,20 @@ export class FakeAppStorage implements AppStorage {
   /** The same for the end of a `find`. */
   #readGate: Promise<void> = Promise.resolve();
 
-  #connections = 0;
+  /**
+   * Without records; or with those of `newerThan`, which both then share, as the
+   * next version of the app has them.
+   */
+  constructor({ newerThan }: { newerThan?: FakeAppStorage } = {}) {
+    this.#appSettings = newerThan ? newerThan.#appSettings : new RecordTable();
+    this.#videoStates = newerThan ? newerThan.#videoStates : new RecordTable();
+    this.#shared = newerThan ? newerThan.#shared : new FakeConnections();
+    this.#version = newerThan ? newerThan.#version + 1 : 1;
+  }
 
   /** How many connections are open now. */
   get connections(): number {
-    return this.#connections;
+    return this.#shared.count;
   }
 
   /** How many writes were called for each kind, also those that failed. */
@@ -138,11 +153,12 @@ export class FakeAppStorage implements AppStorage {
   }
 
   /** Opens one more connection to the same records. */
-  async open(): Promise<Repositories> {
+  async open(events: StorageEvents = {}): Promise<Repositories> {
     await this.#gate;
+    await this.#shared.admit(this.#version, events);
     this.#failIfTold("open");
+    const disconnect = this.#shared.connect(this.#version, events);
     let closed = false;
-    this.#connections += 1;
     /** Throws when an operation called now is to reject. */
     const check = (operation: Operation) => {
       if (closed) throw new Error("The connection is closed.");
@@ -152,7 +168,7 @@ export class FakeAppStorage implements AppStorage {
       appSettings: this.#connect(this.#appSettings, check),
       videoStates: this.#connect(this.#videoStates, check),
       close: () => {
-        if (!closed) this.#connections -= 1;
+        disconnect();
         closed = true;
       },
     };

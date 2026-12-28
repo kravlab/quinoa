@@ -6,10 +6,12 @@ import { createApp } from "../core/app.ts";
 import { read } from "../core/observable.ts";
 import { FakeAppInstaller } from "../core/testing/fake-app-installer.ts";
 import { FakeAppStorage } from "../core/testing/fake-app-storage.ts";
+import { FakeAppUpdates } from "../core/testing/fake-app-updates.ts";
 import { FakeClock } from "../core/testing/fake-clock.ts";
 import { FakeDictionaryStore } from "../core/testing/fake-dictionary-store.ts";
 import { FakeFullscreen } from "../core/testing/fake-fullscreen.ts";
 import { FakeIdGenerator } from "../core/testing/fake-id-generator.ts";
+import { FakeReloadMemory } from "../core/testing/fake-reload-memory.ts";
 import { FakeStorageQuota } from "../core/testing/fake-storage-quota.ts";
 import { RecordingLogger } from "../core/testing/recording-logger.ts";
 import { srtText } from "../core/testing/srt-text.ts";
@@ -75,6 +77,7 @@ async function openClip() {
     storageQuota: new FakeStorageQuota(),
     fullscreen: new FakeFullscreen(),
     appInstaller: new FakeAppInstaller(),
+    appUpdates: new FakeAppUpdates(),
     storage: new FakeAppStorage(),
     hasher: createHasher(),
     clock: new FakeClock(),
@@ -82,6 +85,7 @@ async function openClip() {
     logger,
     buildVersion: "0123abc",
     reloadPage: () => {},
+    reloadMemory: new FakeReloadMemory(),
   });
   // Chrome lets a page play sound only after a user gesture, and a test has none.
   app.commands.run({ id: "play.toggle-mute" });

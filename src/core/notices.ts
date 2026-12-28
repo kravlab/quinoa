@@ -16,6 +16,12 @@ export interface Notices {
    */
   add(report: Report): void;
   /**
+   * Gives the open Notices of a code, shown or waiting, new parameters for a
+   * fact that has changed (BUILD-12). Each keeps its id and place. None is
+   * added, so a closed one does not come back.
+   */
+  update<Code extends CodeId>(code: Code, params: CodeParams[Code]): void;
+  /**
    * Removes the Notice with this id, so that a waiting one can show; an unknown
    * id changes nothing.
    */
@@ -73,6 +79,20 @@ export function createNotices(): Notices {
           isSameData(notice.params, report.params),
       );
       if (!repeats) keep([{ ...report, id: nextId++ }, ...queue]);
+    },
+    update(code, params) {
+      const changes = queue.some(
+        (notice) => notice.code === code && !isSameData(notice.params, params),
+      );
+      if (!changes) return;
+      keep(
+        queue.map((notice) =>
+          notice.code === code
+            ? // The two belong together, which the type of `update` has seen to.
+              ({ id: notice.id, code, params } as Notice)
+            : notice,
+        ),
+      );
     },
     close(id) {
       remove((notice) => notice.id === id);

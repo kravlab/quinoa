@@ -18,6 +18,12 @@ export interface PoolPlace {
   readonly directory: string;
 }
 
+/**
+ * How long a Worker waits for the files of the pool, in milliseconds, when another
+ * one had them before: the browser frees those of a Worker a moment after its end.
+ */
+export const HANDOVER_MS = 5000;
+
 /** Which pool to open, and how. */
 export interface PoolOpening extends PoolPlace {
   /**
@@ -25,6 +31,15 @@ export interface PoolOpening extends PoolPlace {
    * with 0 the first try is the only one.
    */
   readonly waitMs: number;
+}
+
+/** What the page asks for when it opens the store. */
+export interface StoreOpening extends PoolOpening {
+  /**
+   * The ids of imports that have failed for this page, but that the pool may have
+   * in full: nothing may be left of them.
+   */
+  readonly unfinished: readonly string[];
 }
 
 /** A picked file on its way to the Worker, as it was at the pick. */
@@ -67,7 +82,7 @@ export interface SentDictionaries extends Omit<StoredDictionaries, "damaged"> {
 /** What the page can call in the Worker: the arguments and the result. */
 export interface DictionaryCalls {
   open: {
-    readonly args: PoolOpening;
+    readonly args: StoreOpening;
     readonly result: SentDictionaries;
   };
   import: { readonly args: SentJob; readonly result: SentImport };
@@ -100,6 +115,9 @@ export type Request = {
   };
 }[CallName];
 
+/** The call that comes before all others. */
+export type OpenRequest = Extract<Request, { name: "open" }>;
+
 /** What the Worker sends. */
 export type Reply =
   | {
@@ -120,4 +138,6 @@ export type Reply =
   /** An error that belongs to no call (ERR-14). */
   | { readonly type: "uncaught"; readonly error: ErrorData }
   /** SQLite crashed, so that nothing this Worker does can be relied on. */
-  | { readonly type: "crashed"; readonly error: ErrorData };
+  | { readonly type: "crashed"; readonly error: ErrorData }
+  /** The Worker of another tab is gone that did the work for this one (DICT-2). */
+  | { readonly type: "owner-lost" };

@@ -1,6 +1,7 @@
 // What createApp is given: the seams behind which the platform stands (ARCH-3).
 import type { AppInstaller } from "./app-installer.ts";
 import type { AppStorage } from "./app-storage.ts";
+import type { AppUpdates } from "./app-updates.ts";
 import type { CharsetDetector } from "./charset-detector.ts";
 import type { Clock } from "./clock.ts";
 import type { DictionaryStore } from "./dictionaries/dictionary-store.ts";
@@ -10,6 +11,7 @@ import type { Hasher } from "./hasher.ts";
 import type { IdGenerator } from "./id-generator.ts";
 import type { Logger } from "./logger.ts";
 import type { PlayerEngine } from "./player-engine.ts";
+import type { ReloadMemory } from "./reload-memory.ts";
 import type { StorageQuota } from "./storage-quota.ts";
 import type { TextDecoding } from "./text-decoding.ts";
 import type { TranslationSourceType } from "./translation/translation-source.ts";
@@ -35,6 +37,8 @@ export interface AppDependencies {
   readonly fullscreen: Fullscreen;
   /** Installs the app where the browser offers it (BUILD-19). */
   readonly appInstaller: AppInstaller;
+  /** New versions of the app that the browser has downloaded (BUILD-12). */
+  readonly appUpdates: AppUpdates;
   /** Where the app records are kept between visits (STORE-1). */
   readonly storage: AppStorage;
   /** Digests what tells one video from another (OPEN-9). */
@@ -46,4 +50,6 @@ export interface AppDependencies {
   readonly buildVersion: string;
   /** Loads the app anew, which drops all of its state. */
   reloadPage(): void;
+  /** What this tab remembers over that (BUILD-15). */
+  readonly reloadMemory: ReloadMemory;
 }

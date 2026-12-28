@@ -12,26 +12,23 @@ import type { PickFiles } from "./dictionaries/dictionary-imports.ts";
 import { createDictionarySources } from "./dictionaries/dictionary-sources.ts";
 import { createRestartingStore } from "./dictionaries/restarting-store.ts";
 import type { Fullscreen } from "./fullscreen.ts";
+import { followNewVersions } from "./new-version.ts";
 import { createNotices, type Notice } from "./notices.ts";
 import { read, type Observable } from "./observable.ts";
 import { createOneDialog } from "./one-dialog.ts";
 import { createPanels, type PanelId } from "./panels.ts";
 import { createPlayer, type Player } from "./player.ts";
+import { createReloading } from "./reloading.ts";
 import { createReporter } from "./reporter.ts";
 import { createSaving } from "./saving.ts";
-import type { PlaybackSessionControls } from "./session.ts";
 import { setVolume, stepVolume, toggleMute } from "./sound.ts";
 import { createStoragePersistence } from "./storage-persistence.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 import type { UiChoice } from "./ui-choice.ts";
 import { FINGERPRINT_RULES } from "./video-fingerprint.ts";
 import { createVideoStates } from "./video-states.ts";
-import { within } from "./within.ts";
 
 export type { AppDependencies, PanelId };
-
-/** How long a reload waits for the last write. */
-const LONGEST_SAVE_MS = 1000;
 
 /** Everything the UI reads and does goes through this (ARCH-7). */
 export interface App {
@@ -56,6 +53,13 @@ export interface App {
     /** Removes the Notice the user closed; an unknown id changes nothing. */
     close(id: number): void;
   };
+  /** Call it when the UI is shown, which a start needs to succeed (BUILD-15). */
+  uiStarted(): void;
+  /**
+   * Call it when a file of the app cannot be loaded, which a reload may repair
+   * (BUILD-15); the failure itself still goes to `reportUnexpectedError`.
+   */
+  fileMissing(): void;
   /** For the global handlers of failures that no command caused (ERR-14). */
   reportUnexpectedError(cause: unknown): void;
   /**
@@ -79,6 +83,7 @@ export function createApp(
     charsetDetector,
     fullscreen,
     appInstaller,
+    appUpdates,
     storage,
     hasher,
     clock,
@@ -90,7 +95,22 @@ export function createApp(
   const reporter = createReporter({ logger, notices });
   // Before all else, so that the log of every start begins with it (BUILD-23).
   reporter.report({ code: "build.version", params: { version: buildVersion } });
-  const saving = createSaving({ storage, reporter, notices });
+  const reloading = createReloading({
+    clock,
+    memory: dependencies.reloadMemory,
+    // `current` is not there yet, but nothing reloads before this function ends.
+    save: () => current()?.save(),
+    appUpdates,
+    reporter,
+    reloadPage: () => dependencies.reloadPage(),
+  });
+  const saving = createSaving({
+    storage,
+    reporter,
+    notices,
+    clock,
+    reloading,
+  });
   const settings = createAppSettings({ saving, clock, idGenerator });
   const { sound, changeSound } = settings;
   const inOneDialog = createOneDialog();
@@ -146,9 +166,19 @@ export function createApp(
     }),
   });
 
-  /** Reports a failure without a typed code (ERR-14). */
+  followNewVersions({
+    appUpdates,
+    playbackSession: player.playbackSession,
+    reporter,
+    notices,
+    reloading,
+  });
+
+  /** Reports a failure without a typed code (ERR-14); a page about to go only logs. */
   const reportUnexpectedError = (cause: unknown) =>
-    reporter.report(UNEXPECTED_ERROR, cause);
+    reloading.begun()
+      ? reporter.logOnly(UNEXPECTED_ERROR, cause)
+      : reporter.report(UNEXPECTED_ERROR, cause);
 
   const panels = createPanels({
     abandonPopUp: () => current()?.popUp.abandon(),
@@ -156,14 +186,6 @@ export function createApp(
 
   /** Lets the user pick files and opens the video among them. */
   const openFile = () => pickFiles(open);
-  /**
-   * Saves the session and reloads once that has ended, in success or not
-   * (ERR-15). A write that hangs must not keep the user from reloading.
-   */
-  const saveBeforeReload = async ({ save }: PlaybackSessionControls) => {
-    await within(clock, LONGEST_SAVE_MS, save());
-    dependencies.reloadPage();
-  };
   /** The place of this track in the session open now; none without a session. */
   const placeOf = (track: TrackNumber) => current()?.trackPlaces[track];
 
@@ -203,11 +225,7 @@ export function createApp(
       "app.set-ui": ({ ui }) => settings.changeUi(ui),
       // No await before `prompt`: a browser allows it only during a user gesture.
       "app.install": () => appInstaller.prompt(),
-      "app.reload": () => {
-        const session = current();
-        if (!session) return dependencies.reloadPage();
-        return saveBeforeReload(session);
-      },
+      "app.reload": () => reloading.reload(),
       "sub.pick-file": ({ track }) => {
         // The place of the session open now: once that one is replaced, its
         // places load nothing.
@@ -267,6 +285,12 @@ export function createApp(
     buildVersion,
     dictionaries: dictionaries.view,
     notices,
+    uiStarted() {
+      void saving.opened.then((storage) => {
+        if (storage) reloading.started();
+      });
+    },
+    fileMissing: () => void reloading.reloadOnce("missing-file"),
     reportUnexpectedError,
     pageHidden: () => void current()?.save(),
   };

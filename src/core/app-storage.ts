@@ -19,6 +19,18 @@ export class StorageFullError extends Error {
 }
 
 /**
+ * An opening that failed because a newer version of the app has written the data,
+ * which this one cannot read (BUILD-15).
+ */
+export class NewerDataError extends Error {
+  /** `options.cause` is what the platform reported; it only reaches the log. */
+  constructor(options?: ErrorOptions) {
+    super("The data was written by a newer version of the app.", options);
+    this.name = "NewerDataError";
+  }
+}
+
+/**
  * How far a reader of changes has come. Opaque: only its repository knows what
  * it means. It is a local revision and no modification time, because clocks go
  * back and external changes are older than their arrival.
@@ -91,12 +103,27 @@ export interface Repositories {
   close(): void;
 }
 
+/** What an opening tells of the other tabs of the app, whose version may differ. */
+export interface StorageEvents {
+  /**
+   * The opening has to wait, because a connection of an older version of the app
+   * stays open although it was told of this one (BUILD-16).
+   */
+  onBlocked?(): void;
+  /**
+   * A newer version of the app wants the records and waits until this connection
+   * is closed (BUILD-14). It stays open and works until then.
+   */
+  onNewerVersion?(): void;
+}
+
 /** Where the app keeps its records. */
 export interface AppStorage {
   /**
    * Opens a connection of its own to the records. Rejects when they cannot be
    * opened, for example because a migration failed; they then stay as they were
-   * (STORE-16).
+   * (STORE-16). It rejects with a NewerDataError when a newer version of the app
+   * has opened them before.
    */
-  open(): Promise<Repositories>;
+  open(events?: StorageEvents): Promise<Repositories>;
 }

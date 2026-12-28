@@ -1,17 +1,26 @@
 // Opening the storage and writing to it, with what is told about the failures of
 // both (STORE-15, STORE-16).
 import {
+  NewerDataError,
   StorageFullError,
   type AppStorage,
   type Repositories,
 } from "./app-storage.ts";
+import type { Clock } from "./clock.ts";
 import type { Notices } from "./notices.ts";
 import {
   APP_SETTINGS_KEY,
   type AppSettings,
   type LiveRecord,
 } from "./records.ts";
+import type { Reloading } from "./reloading.ts";
 import type { Reporter } from "./reporter.ts";
+
+/**
+ * How long another tab may hold the storage back before the user is asked to
+ * close it: most tabs leave by themselves (BUILD-14, BUILD-16).
+ */
+const LONGEST_BLOCK_MS = 3000;
 
 /** The storage once it is open. */
 export interface OpenedStorage {
@@ -30,7 +39,8 @@ export interface Saving {
   readonly opened: Promise<OpenedStorage | null>;
   /**
    * Runs `work`, which writes something, once the storage is open; does nothing
-   * when nothing is saved. It never rejects: a failure is reported, and the next
+   * when nothing is saved, or once a newer version of the app has the storage
+   * (BUILD-14). It never rejects: a failure is reported, and the next
    * regular write is the retry (STORE-15).
    */
   write(work: (repositories: Repositories) => Promise<void>): Promise<void>;
@@ -41,23 +51,62 @@ export function createSaving({
   storage,
   reporter,
   notices,
+  clock,
+  reloading,
 }: {
   storage: AppStorage;
   reporter: Reporter;
   /** Where the Notices of `reporter` are, to close them. */
   notices: Notices;
+  clock: Clock;
+  /** Lets this tab go on with another version of the app. */
+  reloading: Pick<Reloading, "reload" | "reloadOnce">;
 }): Saving {
+  /**
+   * Whether the storage was left to a newer version. The page lives on for a
+   * moment and may still want to write, which is no failure.
+   */
+  let givenUp = false;
+  /** Opens it, and asks the user for help while another tab blocks that. */
+  const connect = async (onNewerVersion: () => void) => {
+    let stopWaiting: (() => void) | undefined;
+    try {
+      return await storage.open({
+        onNewerVersion,
+        onBlocked() {
+          stopWaiting ??= clock.after(LONGEST_BLOCK_MS, () =>
+            reporter.report({ code: "build.close-other-windows", params: {} }),
+          );
+        },
+      });
+    } finally {
+      // However it has ended, no other tab blocks it now (ERR-20).
+      stopWaiting?.();
+      notices.closeAll("build.close-other-windows");
+    }
+  };
   /** Opens it and reads the App settings. */
   const open = async (): Promise<OpenedStorage | null> => {
     let repositories: Repositories | null = null;
+    /** Lets the newer version have the storage once all is saved (BUILD-14). */
+    const onNewerVersion = () =>
+      void reloading.reload(() => {
+        givenUp = true;
+        repositories?.close();
+      });
     try {
-      repositories = await storage.open();
+      repositories = await connect(onNewerVersion);
       const appSettings = await repositories.appSettings.find(APP_SETTINGS_KEY);
       return { repositories, appSettings };
     } catch (cause) {
       // Nobody uses it, and it would hold back a schema upgrade of another tab.
       repositories?.close();
-      reporter.report({ code: "store.settings-not-saved", params: {} }, cause);
+      const report = { code: "store.settings-not-saved", params: {} } as const;
+      const reloads =
+        cause instanceof NewerDataError && reloading.reloadOnce("newer-data");
+      // The page that comes next is told, if that one cannot save either.
+      if (reloads) reporter.logOnly(report, cause);
+      else reporter.report(report, cause);
       return null;
     }
   };
@@ -66,7 +115,7 @@ export function createSaving({
     opened,
     async write(work) {
       const storage = await opened;
-      if (!storage) return;
+      if (!storage || givenUp) return;
       const attempt = reporter.attempt("store.state-not-saved");
       try {
         await work(storage.repositories);

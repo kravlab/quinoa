@@ -241,6 +241,26 @@ describe("reportText", () => {
     },
   );
 
+  it("says that a new version is available (BUILD-12)", () => {
+    const params = { videoOpen: false };
+    expect(reportText({ code: "build.new-version", params })).toBe(
+      "New version available.",
+    );
+  });
+
+  it("adds that an open video has to be picked again (BUILD-12)", () => {
+    const params = { videoOpen: true };
+    expect(reportText({ code: "build.new-version", params })).toBe(
+      "New version available. After the reload you will have to pick the video again.",
+    );
+  });
+
+  it("asks to close the other windows (BUILD-16)", () => {
+    expect(reportText({ code: "build.close-other-windows", params: {} })).toBe(
+      "Close other Quinoa windows.",
+    );
+  });
+
   it("says which version was built (BUILD-23)", () => {
     const params = { version: "0123abc" };
     expect(reportText({ code: "build.version", params })).toBe(

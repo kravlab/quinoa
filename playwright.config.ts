@@ -11,6 +11,9 @@ const channel = browserChannel();
 const port = 4173;
 const baseURL = `http://localhost:${port}`;
 
+/** The tests that need the second build. */
+const UPDATE_TESTS = "update*.spec.ts";
+
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
@@ -22,9 +25,26 @@ export default defineConfig({
   // allow it. The app then registers in vain, which Playwright only warns of.
   use: { baseURL, trace: "off", serviceWorkers: "block" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], channel } },
+    {
+      name: "desktop",
+      testIgnore: UPDATE_TESTS,
+      use: { ...devices["Desktop Chrome"], channel },
+    },
     // Touch and a mobile viewport, which also make the primary pointer coarse.
-    { name: "mobile", use: { ...devices["Pixel 7"], channel } },
+    {
+      name: "mobile",
+      testIgnore: UPDATE_TESTS,
+      use: { ...devices["Pixel 7"], channel },
+    },
+    // The update to a second build, which is made only for these tests (QA-12). On
+    // one device: what differs is how a Notice looks, which component tests show.
+    { name: "new-version", testMatch: "new-version.setup.ts" },
+    {
+      name: "update",
+      testMatch: UPDATE_TESTS,
+      dependencies: ["new-version"],
+      use: { ...devices["Desktop Chrome"], channel },
+    },
   ],
   webServer: {
     command: `pnpm exec vite preview --port ${port} --strictPort`,

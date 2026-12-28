@@ -16,6 +16,7 @@ describe("REQUIRED_APIS", () => {
       "worker",
       "opfs-sync-access",
       "web-locks",
+      "broadcast-channel",
       "indexed-db",
       "crypto-digest",
       "crypto-random-uuid",

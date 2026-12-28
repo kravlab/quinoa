@@ -1,5 +1,7 @@
 // Importing dictionaries on the production build, with the real dictionary Worker
 // and its pool under the production headers (DICT-4, DICT-8, STORE-19).
+import type { Page } from "@playwright/test";
+
 import {
   addButton,
   clickWord,
@@ -19,6 +21,7 @@ import {
 } from "./fixtures/dictionaries.ts";
 import { textFile } from "./fixtures/file-dialog.ts";
 import { loggedError } from "./fixtures/logged.ts";
+import { startWorker } from "./fixtures/pages.ts";
 import { expect, test } from "./fixtures/test.ts";
 
 test("imports the picked dictionaries, which are still there after a reload", async ({
@@ -149,29 +152,67 @@ test("imports an incomplete dictionary once all of its files are picked again", 
   await expect(notice).toBeHidden();
 });
 
-test("tells in a second page that dictionaries are unavailable, and goes on in the first", async ({
+/**
+ * Holds every file of the pool in a Worker of `page` that is not the app's, until
+ * the page is closed. An owner of the pool that is a tab of the app would serve
+ * the other tabs instead of keeping them out (DICT-2).
+ */
+async function holdPoolFiles(page: Page) {
+  // A file of the build, which comes with the headers of the app. Chrome shows it
+  // as text; the page that it makes of a picture breaks the CSP.
+  await page.goto("/manifest.webmanifest");
+  const holder = await startWorker(page);
+  // The browser frees the files of a page that was closed a moment later.
+  await expect(() =>
+    holder.evaluate(async () => {
+      const root = await navigator.storage.getDirectory();
+      const pool = await root.getDirectoryHandle("dictionaries");
+      const files = await pool.getDirectoryHandle(".opaque");
+      // The types of the page know neither of the two.
+      type Held = { close(): void };
+      type Holdable = { createSyncAccessHandle(): Promise<Held> };
+      const listed = files as unknown as { values(): AsyncIterable<Holdable> };
+      const held: Held[] = [];
+      try {
+        for await (const file of listed.values()) {
+          held.push(await file.createSyncAccessHandle());
+        }
+      } catch (cause) {
+        for (const handle of held) handle.close();
+        throw cause;
+      }
+      // Kept, as a handle that nothing refers to would be freed.
+      Object.assign(globalThis, { quinoaHeld: held });
+    }),
+  ).toPass();
+}
+
+test("tells that dictionaries are unavailable while something else holds the files of their pool", async ({
   page,
   context,
   guard,
 }) => {
-  guard.allow(loggedError("dict.unavailable", /NoModificationAllowedError: /));
   const dialog = await openDictionarySettings(page);
-  // An import ends only with the pool open, so the first page has it by then.
-  await dialog.willPick(...fixtureFiles("compressed"));
-  await addButton(page).click();
-  await expect(row(page, COMPRESSED)).toBeVisible();
-  const second = await context.newPage();
+  await importDictionaries(
+    page,
+    dialog,
+    fixtureFiles("compressed"),
+    COMPRESSED,
+  );
+  await page.close();
+  await holdPoolFiles(await context.newPage());
+  const app = await context.newPage();
   // Holds the Worker back until the pop-up is open.
   let releaseWorkerScript = () => {};
   const popUpOpen = new Promise<void>(
     (resolve) => (releaseWorkerScript = resolve),
   );
-  await second.route("**/assets/dictionary-worker-*.js", async (route) => {
+  await app.route("**/assets/dictionary-worker-*.js", async (route) => {
     await popUpOpen;
     await route.fallback();
   });
-  await openWithText(second, { video: "h264-aac" });
-  const panic = await clickWord(second, "panic");
+  await openWithText(app);
+  const panic = await clickWord(app, "panic");
   // Nobody knows yet whether there are dictionaries.
   await expect(panic.getByText("Looking up…", { exact: true })).toBeVisible();
 
@@ -186,10 +227,14 @@ test("tells in a second page that dictionaries are unavailable, and goes on in t
       ),
   ).toBeVisible();
 
-  await dialog.willPick(...fixtureFiles("plain"));
-  await addButton(page).click();
-
-  await expect(row(page, PLAIN)).toBeVisible();
+  const logged = loggedError(
+    "dict.unavailable",
+    /NoModificationAllowedError: /,
+  );
+  await expect
+    .poll(() => guard.problems())
+    .toEqual([expect.stringMatching(logged)]);
+  guard.allow(logged);
 });
 
 test("tells of an uncaught error in the dictionary Worker, with its stack in the log", async ({

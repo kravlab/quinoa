@@ -71,6 +71,9 @@ export interface CodeParams {
   "store.not-persisted": Record<string, never>;
   "store.settings-not-saved": Record<string, never>;
   "store.state-not-saved": { readonly reason: SaveFailureReason };
+  /** A video that is open has to be picked again after the reload (BUILD-12). */
+  "build.new-version": { readonly videoOpen: boolean };
+  "build.close-other-windows": Record<string, never>;
   /** `version` is the commit that was built (BUILD-23). */
   "build.version": { readonly version: string };
 }

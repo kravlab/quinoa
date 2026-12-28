@@ -16,14 +16,15 @@ const timeLeftMs = new WeakMap<Notice, number>();
 /**
  * Runs the time that `notice` has left, and calls `onend` when it is over. The
  * caller runs what it gets back to stop the time, which the next call goes on
- * with. An error has no time, and gives nothing back: it stays until it is
- * closed.
+ * with. An error, and a warning that the catalog keeps until it is closed, have
+ * no time and give nothing back.
  */
 export function runNoticeTime(
   notice: Notice,
   onend: () => void,
 ): (() => void) | undefined {
-  if (CODES[notice.code].level === "error") return;
+  const { level, staysUntilClosed } = CODES[notice.code];
+  if (level === "error" || staysUntilClosed) return;
   const leftMs = timeLeftMs.get(notice) ?? WARNING_MS;
   const startedAt = performance.now();
   const timer = setTimeout(onend, leftMs);

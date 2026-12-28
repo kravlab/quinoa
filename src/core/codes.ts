@@ -77,6 +77,8 @@ export interface CodeEntry<Action extends CodeActionId = CodeActionId> {
     | "dictionary-settings-and-pop-up"
     | "tab";
   readonly actions: readonly Action[];
+  /** A warning that does not hide by itself, as an error never does (ERR-6). */
+  readonly staysUntilClosed?: true;
 }
 
 /**
@@ -225,6 +227,20 @@ export const CODES: {
     notice: "once-per-series",
     inline: "none",
     actions: [],
+  },
+  "build.new-version": {
+    level: "warning",
+    notice: "always",
+    inline: "none",
+    actions: ["app.reload"],
+    staysUntilClosed: true,
+  },
+  "build.close-other-windows": {
+    level: "warning",
+    notice: "always",
+    inline: "none",
+    actions: [],
+    staysUntilClosed: true,
   },
   // Logged at every start (BUILD-23).
   "build.version": {

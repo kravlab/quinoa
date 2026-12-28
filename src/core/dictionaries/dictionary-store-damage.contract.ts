@@ -2,6 +2,7 @@
 // files are damaged later (DICT-20).
 import { describe, expect, it } from "vitest";
 import {
+  expectMissing,
   findIn,
   importStarDict,
   pickedFiles,
@@ -32,9 +33,7 @@ export function describeDamage(open: StartStore): void {
         damaged: [{ id: "hurt", cause: expect.any(Error) }],
       });
       expect(await findIn(store, "kept", "primary", "ab")).toHaveLength(1);
-      await expect(findIn(store, "hurt", "primary", "ab")).rejects.toThrow(
-        'There is no dictionary "hurt".',
-      );
+      await expectMissing(store, "hurt");
     });
 
     it("rejects a search that finds the damage, and the others go on", async () => {

@@ -43,8 +43,9 @@ export class DictionaryWorkerClient {
   /** Why no call can succeed any more. */
   #ended: Error | null = null;
   /**
-   * Told when the Worker crashes, before the calls that wait reject. Set once
-   * there is something to lose, so that a crash before that tells nobody.
+   * Told when the Worker crashes or loses the tab that does the work for it
+   * (DICT-2), before the calls that wait reject. Set once there is something to
+   * lose, so that a crash before that tells nobody.
    */
   onCrash: (cause: LookupFailure) => void = () => {};
 
@@ -76,6 +77,11 @@ export class DictionaryWorkerClient {
     });
   }
 
+  /** Whether no call can succeed any more. */
+  get hasEnded(): boolean {
+    return this.#ended !== null;
+  }
+
   /** Calls `name` in the Worker; rejects with what it failed with there. */
   call<Name extends CallName>(
     name: Name,
@@ -98,7 +104,7 @@ export class DictionaryWorkerClient {
     if (this.#ended) return;
     this.#ended = cause;
     this.#worker.terminate();
-    // Only a crash is a LookupFailure; closing the store is none.
+    // Only a crash and a loss are LookupFailures; closing the store is none.
     if (cause instanceof LookupFailure) this.onCrash(cause);
     for (const { reject } of this.#pending.values()) reject(cause);
     this.#pending.clear();
@@ -112,6 +118,10 @@ export class DictionaryWorkerClient {
     }
     if (reply.type === "crashed") {
       this.end(crash(fromErrorData(reply.error)));
+      return;
+    }
+    if (reply.type === "owner-lost") {
+      this.end(new LookupFailure("owner-lost", "The tab that did it is gone."));
       return;
     }
     const pending = this.#pending.get(reply.call);

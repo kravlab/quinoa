@@ -11,6 +11,7 @@ import type { TranslationSourceType } from "../translation/translation-source.ts
 import { FINGERPRINT_RULES } from "../video-fingerprint.ts";
 import { FakeAppInstaller } from "./fake-app-installer.ts";
 import { FakeAppStorage } from "./fake-app-storage.ts";
+import { FakeAppUpdates } from "./fake-app-updates.ts";
 import { FakeCharsetDetector } from "./fake-charset-detector.ts";
 import { FakeClock } from "./fake-clock.ts";
 import { FakeDictionaryStore } from "./fake-dictionary-store.ts";
@@ -19,6 +20,7 @@ import { FakeFullscreen } from "./fake-fullscreen.ts";
 import { FakeHasher } from "./fake-hasher.ts";
 import { FakeIdGenerator } from "./fake-id-generator.ts";
 import { FakePlayerEngine, type OpenOutcome } from "./fake-player-engine.ts";
+import { FakeReloadMemory } from "./fake-reload-memory.ts";
 import { FakeStorageQuota } from "./fake-storage-quota.ts";
 import { FakeTextDecoding } from "./fake-text-decoding.ts";
 import { RecordingLogger } from "./recording-logger.ts";
@@ -53,6 +55,7 @@ export class AppHarness {
   readonly idGenerator: FakeIdGenerator;
   readonly dictionaryStore: FakeDictionaryStore;
   readonly storageQuota: FakeStorageQuota;
+  readonly appUpdates: FakeAppUpdates;
   #reloads = 0;
   readonly #outcomes: OpenOutcome[] = [];
 
@@ -63,7 +66,9 @@ export class AppHarness {
    * another one is a later visit of the same user; with its `dictionaryStore` too,
    * the imported dictionaries are there, and with its `clock` and `idGenerator`,
    * time goes on and no id comes twice. One with a newer rule
-   * in `fingerprintRules` is a visit after an update of the app.
+   * in `fingerprintRules` is a visit after an update of the app, and one with the
+   * `reloadMemory` of another one is the same tab after a reload. Harnesses with
+   * the same `appUpdates` are tabs of one browser.
    */
   constructor({
     fullscreen = new FakeFullscreen(),
@@ -74,6 +79,8 @@ export class AppHarness {
     fingerprintRules = FINGERPRINT_RULES,
     dictionaryStore = new FakeDictionaryStore(),
     storageQuota = new FakeStorageQuota(),
+    reloadMemory = new FakeReloadMemory(),
+    appUpdates = new FakeAppUpdates(),
   }: {
     fullscreen?: FakeFullscreen;
     translationSourceTypes?: readonly TranslationSourceType[];
@@ -83,6 +90,8 @@ export class AppHarness {
     clock?: FakeClock;
     idGenerator?: FakeIdGenerator;
     fingerprintRules?: typeof FINGERPRINT_RULES;
+    reloadMemory?: FakeReloadMemory;
+    appUpdates?: FakeAppUpdates;
   } = {}) {
     this.fullscreen = fullscreen;
     this.storage = storage;
@@ -90,10 +99,12 @@ export class AppHarness {
     this.idGenerator = idGenerator;
     this.dictionaryStore = dictionaryStore;
     this.storageQuota = storageQuota;
+    this.appUpdates = appUpdates;
     this.app = createApp(
       {
         dictionaryStore,
         storageQuota,
+        appUpdates,
         fullscreen,
         translationSourceTypes,
         storage,
@@ -117,6 +128,7 @@ export class AppHarness {
           },
         },
         reloadPage: () => void (this.#reloads += 1),
+        reloadMemory,
       },
       fingerprintRules,
     );

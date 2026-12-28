@@ -39,6 +39,7 @@ const DETECTIONS: Record<RequiredApi, Detection> = {
     typeof navigator.storage?.getDirectory === "function" &&
     (await probeSyncAccessHandle()),
   "web-locks": () => typeof navigator.locks?.request === "function",
+  "broadcast-channel": () => typeof BroadcastChannel === "function",
   "indexed-db": () => typeof indexedDB?.open === "function",
   "crypto-digest": () => typeof crypto.subtle?.digest === "function",
   "crypto-random-uuid": () => typeof crypto.randomUUID === "function",

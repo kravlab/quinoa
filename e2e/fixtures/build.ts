@@ -46,6 +46,14 @@ export function probeWorkerScript(): string {
   );
 }
 
+/** The script that index.html starts the app with. */
+export function entryScript(): string {
+  return onlyScript(
+    (name) => /^index-.*\.js$/.test(name),
+    "are the entry script",
+  );
+}
+
 /** The chunk of one UI, found by the markup only that UI renders. */
 export function uiChunk(ui: UiKind): string {
   return scriptHolding(`data-ui="${ui}"`);

@@ -6,11 +6,12 @@ import {
   starDictFiles,
   type StarDictContents,
 } from "../testing/stardict-files.ts";
-import type {
-  DictionaryStore,
-  ImportOptions,
-  StoredArticle,
-  StoredDictionary,
+import {
+  LookupFailure,
+  type DictionaryStore,
+  type ImportOptions,
+  type StoredArticle,
+  type StoredDictionary,
 } from "./dictionary-store.ts";
 
 /** A storage without dictionaries, with what the contract needs. */
@@ -110,9 +111,24 @@ export async function expectOnlyKept({
   expect(await findIn(later, "kept", "primary", "ab")).toHaveLength(1);
 }
 
+/** Expects that a search says that the store has no dictionary with this id. */
+export async function expectMissing(
+  store: DictionaryStore,
+  id: string,
+): Promise<void> {
+  const failure = await findIn(store, id, "primary", "ab").catch(
+    (cause: unknown) => cause,
+  );
+  expect(failure).toBeInstanceOf(LookupFailure);
+  expect(failure).toMatchObject({
+    reason: "missing",
+    message: expect.stringContaining(`There is no dictionary "${id}".`),
+  });
+}
+
 /** The files of `starDictFiles` as the harness picks them. */
 export function pickedFiles(
-  harness: DictionaryStoreHarness,
+  harness: Pick<DictionaryStoreHarness, "pickedFile">,
   contents?: StarDictContents,
 ): Promise<PickedFile[]> {
   return Promise.all(

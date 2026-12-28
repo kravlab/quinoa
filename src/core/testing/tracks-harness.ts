@@ -15,6 +15,7 @@ import {
   type PlayerController,
 } from "../player.ts";
 import type { AppSettings, VideoState } from "../records.ts";
+import type { Reloading } from "../reloading.ts";
 import { createReporter } from "../reporter.ts";
 import { createSaving } from "../saving.ts";
 import { DEFAULT_FONT_SIZE_PERCENT } from "../subtitles/font-size.ts";
@@ -138,7 +139,16 @@ export class TracksHarness {
     const notices = this.#notices;
     const reporter = createReporter({ logger: this.logger, notices });
     const storage = recording(this.#storage, this.#written);
-    const saving = createSaving({ storage, reporter, notices });
+    // No page is there to reload, and this storage never asks for it. A test in which
+    // it did would fail here.
+    const reloading = {} as Pick<Reloading, "reload" | "reloadOnce">;
+    const saving = createSaving({
+      storage,
+      reporter,
+      notices,
+      clock: this.#clock,
+      reloading,
+    });
     const { sound, fontSizes } = createAppSettings({
       saving,
       clock: this.#clock,

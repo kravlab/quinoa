@@ -105,12 +105,15 @@ export interface StoredArticle {
 
 /**
  * Why a dictionary could not be searched: its file is damaged (DICT-20), it cannot
- * be read although nothing says that it is damaged, or what searches it has
- * crashed.
+ * be read although nothing says that it is damaged, the store does not hold it, as
+ * after another tab has removed or replaced it (POP-13), what searches it has
+ * crashed, or the other tab of the app is gone that searched it for this one
+ * (DICT-2).
  */
-export type LookupFailureReason = "damaged" | "unreadable" | "crashed";
+export type LookupFailureReason =
+  "damaged" | "unreadable" | "missing" | "crashed" | "owner-lost";
 
-/** An expected failure of a search (DICT-20), or of any call by a crash. */
+/** An expected failure of a search (DICT-20), or of any call by a crash or loss. */
 export class LookupFailure extends Error {
   readonly reason: LookupFailureReason;
 
@@ -132,35 +135,44 @@ export class LookupFailure extends Error {
  * What does the work can crash at any time. Every call that waits then, and every
  * later one but `open`, rejects with a LookupFailure "crashed", whose cause tells
  * why, until `open` has succeeded again. Only a signal that has fired goes before.
+ *
+ * With several tabs of the app the store of one tab does the work for all of them
+ * (DICT-2). A crash of it is a crash for each. When that tab closes, it is for the
+ * others as after a crash, but with the reason "owner-lost", and `open` finds a new
+ * one. What other tabs import or remove is told to nobody.
  */
 export interface DictionaryStore {
   /**
-   * Gives what earlier visits have imported.
+   * Gives what earlier visits and other tabs have imported.
    * To be called before anything else, and again only after a call has rejected as
-   * "crashed" or `open` itself has rejected: it may take some seconds then until
-   * the storage is free. What the crash left of an import is gone afterwards.
+   * "crashed" or "owner-lost", after `onCrash` was told, or when `open` itself has
+   * rejected: it may take some seconds then until the storage is free. What the
+   * crash or the loss left of an import of this tab is gone afterwards.
    * When it rejects, no dictionary is available, and nothing was taken away: a
    * later call or visit may find all of them (STORE-19).
    *
-   * `onCrash` is told once, with the LookupFailure "crashed", when what this
-   * opening started crashes, whether or not a call waits for it, and before any
-   * call rejects because of the crash. It is not told when `open` itself rejects,
-   * nor when the store is closed.
+   * `onCrash` is told once, with the LookupFailure "crashed" or "owner-lost", when
+   * what this opening started crashes or the tab is gone that did the work, whether
+   * or not a call waits for it, and before any call rejects because of that. It is
+   * not told when `open` itself rejects, nor when the store is closed.
    */
   open(onCrash?: (cause: LookupFailure) => void): Promise<StoredDictionaries>;
   /**
    * Imports one dictionary in full or not at all (DICT-8). To be called when no
-   * other import runs; `find` may be called at any time.
+   * other import of this tab runs; one of another tab ends first, without a
+   * progress until then (DICT-2). `find` may be called at any time. An import is
+   * cancelled when its tab closes.
    *
    * A Hunspell pair that cannot be used is no failure: the dictionary is imported
    * without generated forms, and the result says why (DICT-24, DICT-29).
    *
    * Rejects with ImportFailure when the files or the storage are the reason, with
    * `signal.reason` once the signal has fired, whatever else went wrong, with
-   * LookupFailure "crashed" after a crash, and with another error only for a bug.
-   * Nothing is left of the import then, after a crash as soon as `open` has
-   * succeeded, also when the signal fires after the last progress, as long as the
-   * promise has not settled.
+   * LookupFailure "crashed" after a crash or "owner-lost" after a loss, and with
+   * another error only for a bug.
+   * Nothing is left of the import then, after a crash or a loss as soon as `open`
+   * has succeeded, also when the signal fires after the last progress, as long as
+   * the promise has not settled.
    */
   import(job: ImportJob, options: ImportOptions): Promise<ImportedDictionary>;
   /**
@@ -168,9 +180,9 @@ export interface DictionaryStore {
    * `key`, each once, in the order in which they were imported. None when nothing
    * has the key.
    * Rejects with `signal.reason` when the signal fires or has fired (ARCH-23), with
-   * LookupFailure when the dictionary cannot be read (DICT-20) or after a crash,
-   * and with another error only for a bug, as for an id that `open` and `import`
-   * have not given as a dictionary.
+   * LookupFailure when the dictionary cannot be read (DICT-20), with "missing" for an
+   * id that the store does not hold as a dictionary that can be searched (POP-13), or
+   * after a crash or a loss, and with another error only for a bug.
    */
   find(
     dictionary: string,
@@ -183,8 +195,8 @@ export interface DictionaryStore {
    * of it; an unknown id is fine. To be called at any time after `open`, also
    * while an import runs, which only its own signal can end: for its id nothing is
    * done.
-   * Rejects with LookupFailure "crashed" after a crash, and with another error when
-   * the storage does not let go of it.
+   * Rejects with LookupFailure "crashed" after a crash or "owner-lost" after a loss,
+   * and with another error when the storage does not let go of it.
    */
   remove(id: string): Promise<void>;
 }

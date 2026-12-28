@@ -1,8 +1,10 @@
 // AppStorage of core on IndexedDB (STORE-1).
-import type {
-  AppStorage,
-  RecordRepository,
-  Repositories,
+import {
+  NewerDataError,
+  type AppStorage,
+  type RecordRepository,
+  type Repositories,
+  type StorageEvents,
 } from "../core/app-storage.ts";
 import type { StoredRecord } from "../core/records.ts";
 import {
@@ -193,6 +195,14 @@ function createRepository<Content>(
 }
 
 /**
+ * What core is told about a failed opening. The browser gives a VersionError when
+ * the database has a higher version than the one asked for (BUILD-15).
+ */
+function toOpenError(cause: DOMException | null): unknown {
+  return cause?.name === "VersionError" ? new NewerDataError({ cause }) : cause;
+}
+
+/**
  * Opens the database, whose version is that of the schema. A new one gets its
  * stores and an older one is migrated, in the transaction that raises its
  * version: when that fails, it rejects with the reason and the database stays at
@@ -201,6 +211,7 @@ function createRepository<Content>(
 function openDatabase(
   name: string,
   migrations: readonly Migration[],
+  { onBlocked, onNewerVersion }: StorageEvents,
 ): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(name, schemaVersionOf(migrations));
@@ -214,8 +225,14 @@ function openDatabase(
         abort(transaction);
       });
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onblocked = () => onBlocked?.();
+    request.onsuccess = () => {
+      const db = request.result;
+      // Set here, as the event may come before what awaits the opening goes on.
+      db.onversionchange = () => onNewerVersion?.();
+      resolve(db);
+    };
+    request.onerror = () => reject(toOpenError(request.error));
   });
 }
 
@@ -231,8 +248,8 @@ export function createIndexedDbStorage({
   migrations?: readonly Migration[];
 } = {}): AppStorage {
   return {
-    async open(): Promise<Repositories> {
-      const db = await openDatabase(name, migrations);
+    async open(events = {}): Promise<Repositories> {
+      const db = await openDatabase(name, migrations, events);
       return {
         appSettings: createRepository(db, STORES.appSettings),
         videoStates: createRepository(db, STORES.videoStates),
