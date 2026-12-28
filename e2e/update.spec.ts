@@ -1,14 +1,13 @@
 // How open tabs go over to a new version of the app, on two production builds with
 // the real service worker and storage (QA-12, BUILD-12 to BUILD-14).
-import { replaceFileDialog } from "./fixtures/file-dialog.ts";
-import { videoTime } from "./fixtures/player.ts";
+import { replaceFileDialog, videoFixture } from "./fixtures/file-dialog.ts";
+import { pickVideo, videoTime } from "./fixtures/player.ts";
 import { untilAppIsStored } from "./fixtures/service-worker.ts";
 import { expect, test } from "./fixtures/update-server.ts";
 import {
   countLoads,
   expectResumed,
   expectVersion,
-  pickVideo,
   playSlowly,
   reloadFromServer,
 } from "./fixtures/update-steps.ts";
@@ -43,14 +42,14 @@ test("runs the old version until Reload in one tab, which brings the new one to 
   await page.clock.fastForward("01:00");
   await expect(notice).toContainText("New version available.");
   await expect(notice).not.toContainText("pick the video again");
-  await pickVideo(page, dialog, VIDEO);
+  await pickVideo(page, dialog, videoFixture(VIDEO));
   await expect(notice).toContainText("pick the video again");
 
   const second = await context.newPage();
   const secondDialog = await replaceFileDialog(second);
   await second.goto("/");
   await expectVersion(second, "old");
-  await pickVideo(second, secondDialog, OTHER_VIDEO);
+  await pickVideo(second, secondDialog, videoFixture(OTHER_VIDEO));
   await playSlowly(second);
   await playSlowly(page);
   const loads = countLoads(page);
@@ -81,7 +80,7 @@ test("saves an old tab and reloads it as soon as a page of the new version opens
   await page.reload();
   // The new version waits, so that the old tab can go over to it at once.
   await expect(page.getByRole("status")).toContainText("New version available");
-  await pickVideo(page, dialog, VIDEO);
+  await pickVideo(page, dialog, videoFixture(VIDEO));
   const second = await context.newPage();
   await second.goto("/");
   await expectVersion(second, "old");

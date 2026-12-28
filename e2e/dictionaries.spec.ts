@@ -225,7 +225,8 @@ test("tells that dictionaries are unavailable while something else holds the fil
         "Dictionaries are unavailable: their storage cannot be opened. Close other Quinoa windows, then reload the page.",
         { exact: true },
       ),
-  ).toBeVisible();
+    // The Worker first waits 5 s for the files.
+  ).toBeVisible({ timeout: 10_000 });
 
   const logged = loggedError(
     "dict.unavailable",

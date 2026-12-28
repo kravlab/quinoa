@@ -16,6 +16,8 @@ export class FakeAppUpdates implements AppUpdates {
   #replacedUnheard = false;
   /** Why `activate` fails; null while it does not. */
   #failure: { readonly cause: unknown } | null = null;
+  /** Why `startedReplaced` fails; null while it does not. */
+  #startedFailure: { readonly cause: unknown } | null = null;
 
   /** How often a version that waited was asked to take over. */
   get asked(): number {
@@ -55,14 +57,19 @@ export class FakeAppUpdates implements AppUpdates {
     this.#replacedUnheard = true;
   }
 
+  /** Makes every later `startedReplaced` reject with `cause`. */
+  failStartedReplaced(cause: unknown): void {
+    this.#startedFailure = { cause };
+  }
+
   /** Whether `replaceUnheard` has been called. */
   async startedReplaced(): Promise<boolean> {
+    if (this.#startedFailure) throw this.#startedFailure.cause;
     return this.#replacedUnheard;
   }
 
   /** Calls `listener` at every later takeover. */
-  onTakenOver(listener: () => void): () => void {
+  onTakenOver(listener: () => void): void {
     this.#listeners.add(listener);
-    return () => void this.#listeners.delete(listener);
   }
 }

@@ -15,11 +15,10 @@ import { untilAborted } from "../core/until-aborted.ts";
 import { DictionaryWorkerClient } from "./dictionary-worker-client.ts";
 import { LocalFile } from "./local-file.ts";
 import { UnreadableFile } from "./unreadable-file.ts";
-import {
-  HANDOVER_MS,
-  type LostFile,
-  type PoolPlace,
-  type SentFile,
+import type {
+  LostFile,
+  PoolPlace,
+  SentFile,
 } from "./worker/dictionary-protocol.ts";
 import { fromErrorData, toErrorData } from "./worker/error-data.ts";
 
@@ -86,19 +85,16 @@ export class WorkerDictionaryStore implements DictionaryStore {
 
   /**
    * Starts a Worker, which opens the pool or finds that of another tab that has it
-   * open (DICT-2). The files are waited for only when the Worker of an earlier call
-   * or of another tab had them, as it frees them a moment after its end.
+   * open (DICT-2).
    */
   async open(
     onCrash: (cause: LookupFailure) => void = () => {},
   ): Promise<StoredDictionaries> {
-    const waitMs = this.#client ? HANDOVER_MS : 0;
     const client = new DictionaryWorkerClient(this.#onUncaughtError);
     this.#client = client;
     const { dictionaries, damaged } = await client
       .call("open", {
         ...this.#place,
-        waitMs,
         // Those of the second set are about to fail, when `onCrash` opens it again.
         unfinished: [...this.#unfinished, ...this.#importing],
       })

@@ -40,7 +40,6 @@ export function createAppInstaller(): AppInstaller {
     /** Listens to the browser itself, so that an install without the app counts. */
     onInstalled(listener) {
       window.addEventListener("appinstalled", listener);
-      return () => window.removeEventListener("appinstalled", listener);
     },
   };
 }

@@ -35,6 +35,7 @@ export const test = base.extend<{ server: UpdateServer }>({
   server: async ({}, use, testInfo) => {
     // A link to the build, which one rename replaces: no request meets half of one.
     const served = testInfo.outputPath("served");
+    /** Makes the served link lead to `target`, in one step. */
     const point = (target: string) => {
       symlinkSync(target, `${served}-next`);
       renameSync(`${served}-next`, served);

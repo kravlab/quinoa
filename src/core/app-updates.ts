@@ -18,14 +18,13 @@ export interface AppUpdates {
   activate(): Promise<void>;
   /**
    * Calls `listener` each time a new version has taken over, whichever tab asked for
-   * it; returns the function that ends it. The page still runs the old version, whose
-   * files may be gone, and must reload.
+   * it, as long as the page lives. The page still runs the old version, whose files
+   * may be gone, and must reload.
    */
-  onTakenOver(listener: () => void): () => void;
+  onTakenOver(listener: () => void): void;
   /**
    * Whether this page runs a version that had been replaced before it started, of
-   * which `onTakenOver` tells nothing. It never rejects: false when the browser does
-   * not say.
+   * which `onTakenOver` tells nothing. Rejects when the browser does not say.
    */
   startedReplaced(): Promise<boolean>;
 }

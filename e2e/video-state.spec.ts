@@ -9,7 +9,7 @@ import {
   type FileDialog,
   type TestFile,
 } from "./fixtures/file-dialog.ts";
-import { openVideo, slider, videoTime } from "./fixtures/player.ts";
+import { openVideo, pickVideo, slider, videoTime } from "./fixtures/player.ts";
 import {
   changeSound,
   expectChangedSound,
@@ -33,9 +33,7 @@ async function reopenAfterReload(
   video: TestFile,
 ) {
   await page.reload();
-  await dialog.willPick(video);
-  await page.getByRole("button", { name: "Open file" }).click();
-  await expect(slider(page)).toBeVisible();
+  await pickVideo(page, dialog, video);
 }
 
 test("restores all of a video that is opened again under another name", async ({

@@ -188,6 +188,35 @@ describe("an old version that starts after the takeover (BUILD-13)", () => {
 
     expect((await startReplaced(reloadMemory)).reloads).toBe(1);
   });
+
+  it("is not taken for replaced when the browser does not say, which is logged once", async () => {
+    const appUpdates = visited();
+    const cause = new Error("no answer");
+    appUpdates.failStartedReplaced(cause);
+
+    const harness = new AppHarness({ appUpdates });
+    await settled();
+
+    expect(harness.reloads).toBe(0);
+    expect(harness.notices).toEqual([]);
+    expect(harness.logger.entries).toEqual([
+      { code: "app.unexpected-error", level: "error", params: {}, cause },
+    ]);
+  });
+
+  it("forgets the earlier reloads when the browser does not say, and logs that once", async () => {
+    const appUpdates = visited();
+    appUpdates.failStartedReplaced(new Error("no answer"));
+    const reloadMemory = new FakeReloadMemory();
+    reloadMemory.note("newer-data");
+    const harness = new AppHarness({ appUpdates, reloadMemory });
+
+    harness.app.uiStarted();
+    await settled();
+
+    expect(reloadMemory.note("newer-data")).toBe(true);
+    expect(harness.logger.entries).toHaveLength(1);
+  });
 });
 
 describe("a newer version that wants the storage (BUILD-14)", () => {

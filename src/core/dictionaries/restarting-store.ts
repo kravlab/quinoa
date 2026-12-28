@@ -40,9 +40,9 @@ export function createRestartingStore({
    */
   onCrash: (cause: unknown) => void;
 }): DictionaryStore {
-  // One call at most runs as rejecting: an import runs beside no other import and
-  // no repeat, and the repeats run one by one.
-  const { open, hasEnded, damaged, ready, run, runRejecting } =
+  // Only one call at a time runs as reported by its caller: an import runs beside
+  // no other import and no repeat, and the repeats run one by one.
+  const { open, hasEnded, damaged, ready, run, runReportedByCaller } =
     createStoreOpenings({ store, onCrash });
   /** How many repeats wait or run. */
   let repeats = 0;
@@ -88,7 +88,7 @@ export function createRestartingStore({
         try {
           // After a loss alone it does not reject with a crash yet.
           return await (reasons.has("crashed")
-            ? runRejecting(call, signal)
+            ? runReportedByCaller(call, signal)
             : run(call));
         } catch (cause) {
           if (!isEnd(cause) || reasons.has(cause.reason)) throw cause;
@@ -123,13 +123,18 @@ export function createRestartingStore({
       const { signal } = options;
       /** The highest share told, which a second try begins below. */
       let highest = -1;
+      /** Passes on only a higher share, so that the progress never goes back. */
       const onProgress = (share: number) => {
         if (share <= highest) return;
         highest = share;
         options.onProgress(share);
       };
+      /** One try of the import, whose crash is reported by rejecting. */
       const start = () =>
-        runRejecting(() => store.import(job, { signal, onProgress }), signal);
+        runReportedByCaller(
+          () => store.import(job, { signal, onProgress }),
+          signal,
+        );
       await free(signal);
       try {
         return await start();

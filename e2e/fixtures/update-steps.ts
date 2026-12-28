@@ -5,7 +5,7 @@ import { chooseInAppMenu } from "./app-menu.ts";
 import { playPause, slowDown } from "./controls.ts";
 import { videoFixture, type FileDialog } from "./file-dialog.ts";
 import { NEW_VERSION } from "./new-version.ts";
-import { slider, videoTime } from "./player.ts";
+import { pickVideo, videoTime } from "./player.ts";
 import { expect } from "./test.ts";
 
 /** Counts the documents that `page` loads from now on, each reload included. */
@@ -46,13 +46,6 @@ export async function reloadFromServer(page: Page) {
   await session.detach();
 }
 
-/** Picks a video fixture in a page that has loaded the app. */
-export async function pickVideo(page: Page, dialog: FileDialog, name: string) {
-  await dialog.willPick(videoFixture(name));
-  await page.getByRole("button", { name: "Open file" }).click();
-  await expect(slider(page)).toBeVisible();
-}
-
 /**
  * Plays the open video at half its speed. What is stored of it then lags behind,
  * as the position is written only every 5 s (STORE-11).
@@ -70,7 +63,7 @@ export async function expectResumed(
   name: string,
   seconds: number,
 ) {
-  await pickVideo(page, dialog, name);
+  await pickVideo(page, dialog, videoFixture(name));
   await expect(page.locator("video")).toHaveJSProperty("playbackRate", 0.5);
   await expect.poll(() => videoTime(page)).toBeGreaterThanOrEqual(seconds);
 }

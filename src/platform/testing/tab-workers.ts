@@ -58,6 +58,7 @@ export async function openSilentOwner(store: WorkerDictionaryStore) {
   /** Resolves when the Worker says this. */
   const says = (what: string) =>
     new Promise<void>((resolve) => {
+      /** Waits past other messages, and listens no longer once this one came. */
       const listen = ({ data }: MessageEvent<string>) => {
         if (data !== what) return;
         channel.removeEventListener("message", listen);

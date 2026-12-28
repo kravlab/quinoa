@@ -29,6 +29,7 @@ export function startProxiedPool(): PoolHarness {
     last = await harness.beside();
     return last;
   };
+  /** Opens the first tab when there is none, so that the new store only passes on. */
   const visit = async () => {
     if (!owner) {
       owner = await harness.visit();

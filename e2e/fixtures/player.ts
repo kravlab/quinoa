@@ -5,6 +5,7 @@ import { onPhone } from "./device.ts";
 import {
   replaceFileDialog,
   videoFixture,
+  type FileDialog,
   type TestFile,
 } from "./file-dialog.ts";
 import { expect } from "./test.ts";
@@ -26,6 +27,21 @@ export async function fitWindowToPicture(page: Page) {
 }
 
 /**
+ * Picks `video`, with `others` together with it, in a page that has loaded the
+ * app, through the button of the empty area.
+ */
+export async function pickVideo(
+  page: Page,
+  dialog: FileDialog,
+  video: TestFile,
+  ...others: TestFile[]
+) {
+  await dialog.willPick(video, ...others);
+  await page.getByRole("button", { name: "Open file" }).click();
+  await expect(slider(page)).toBeVisible();
+}
+
+/**
  * Loads the app and opens a fixture through the button of the empty area, with
  * `others` picked together with it.
  */
@@ -36,8 +52,6 @@ export async function openVideo(
 ) {
   const dialog = await replaceFileDialog(page);
   await page.goto("/");
-  await dialog.willPick(videoFixture(name), ...others);
-  await page.getByRole("button", { name: "Open file" }).click();
-  await expect(slider(page)).toBeVisible();
+  await pickVideo(page, dialog, videoFixture(name), ...others);
   return dialog;
 }

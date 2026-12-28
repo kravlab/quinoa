@@ -3,7 +3,7 @@
 import type { AppUpdates } from "./app-updates.ts";
 import type { Clock } from "./clock.ts";
 import { UNEXPECTED_ERROR } from "./codes.ts";
-import type { ReloadMemory } from "./reload-memory.ts";
+import type { ReloadCause, ReloadMemory } from "./reload-memory.ts";
 import type { Reporter } from "./reporter.ts";
 import { within } from "./within.ts";
 
@@ -13,22 +13,15 @@ const LONGEST_SAVE_MS = 1000;
 /** How long it then waits for a new version of the app to take over. */
 const LONGEST_TAKEOVER_MS = 3000;
 
-/**
- * What can come back after the reload that it causes, and could so reload the page
- * forever (BUILD-15): data that a newer version of the app has written, a file of the
- * app that cannot be loaded, and a page of a version that was replaced before it
- * started.
- */
-export type ReloadCause = "newer-data" | "missing-file" | "replaced-version";
-
 /** Reloads the page. */
 export interface Reloading {
   /**
    * Saves the open session, lets a new version of the app take over if one waits
    * (BUILD-13), and reloads once both have ended, in success or not (ERR-15).
    * Neither can keep the page from reloading when it hangs. `beforeReload` runs
-   * between the two. Does nothing once a reload has begun, not even
-   * `beforeReload`: the page is about to go anyway.
+   * between the two. A call once a reload has begun starts no second one, but its
+   * `beforeReload` still runs, as soon as the save under way has ended or had its
+   * 1 s: another tab may be waiting for the storage (BUILD-14).
    */
   reload(beforeReload?: () => void): Promise<void>;
   /**
@@ -72,6 +65,11 @@ export function createReloading({
   /** Whether a reload has begun, which nothing takes back. */
   let leaving = false;
   /**
+   * Ends once the save of the reload under way has ended or had its 1 s; undefined
+   * without a session.
+   */
+  let saved: Promise<unknown> | undefined;
+  /**
    * Lets a new version of the app take over, if one waits: the page would come back
    * with the old one otherwise (BUILD-13). It never rejects.
    */
@@ -80,10 +78,18 @@ export function createReloading({
       .activate()
       .catch((cause) => reporter.logOnly(UNEXPECTED_ERROR, cause));
   const reload: Reloading["reload"] = async (beforeReload) => {
-    if (leaving) return;
+    if (leaving) {
+      // The storage must not wait for a takeover that is still awaited (BUILD-14).
+      await saved;
+      beforeReload?.();
+      return;
+    }
     leaving = true;
     const saving = save();
-    if (saving) await within(clock, LONGEST_SAVE_MS, saving);
+    if (saving) {
+      saved = within(clock, LONGEST_SAVE_MS, saving);
+      await saved;
+    }
     beforeReload?.();
     await within(clock, LONGEST_TAKEOVER_MS, takeNewVersion());
     reloadPage();
@@ -99,10 +105,14 @@ export function createReloading({
     },
     begun: () => leaving,
     started() {
-      void appUpdates.startedReplaced().then((replaced) => {
-        // The page that comes next must know why it does.
-        if (!replaced && !leaving) memory.clear();
-      });
+      void appUpdates
+        .startedReplaced()
+        // Taken for not replaced; `followNewVersions` logs why.
+        .catch(() => false)
+        .then((replaced) => {
+          // The page that comes next must know why it does.
+          if (!replaced && !leaving) memory.clear();
+        });
     },
   };
 }

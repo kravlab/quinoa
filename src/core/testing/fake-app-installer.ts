@@ -48,8 +48,7 @@ export class FakeAppInstaller implements AppInstaller {
   }
 
   /** Calls `listener` at every later `install`. */
-  onInstalled(listener: () => void): () => void {
+  onInstalled(listener: () => void): void {
     this.#listeners.add(listener);
-    return () => void this.#listeners.delete(listener);
   }
 }

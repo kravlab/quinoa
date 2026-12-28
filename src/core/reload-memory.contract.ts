@@ -30,28 +30,28 @@ export function describeReloadMemoryContract(
     it("allows one reload for a cause, also after that reload", () => {
       const { load } = start();
 
-      expect(load().note("a")).toBe(true);
-      expect(load().note("a")).toBe(false);
+      expect(load().note("newer-data")).toBe(true);
+      expect(load().note("newer-data")).toBe(false);
     });
 
     it("allows one reload for each cause, however they take turns", () => {
       const { load } = start();
-      load().note("a");
+      load().note("newer-data");
 
-      expect(load().note("b")).toBe(true);
-      expect(load().note("a")).toBe(false);
-      expect(load().note("b")).toBe(false);
+      expect(load().note("missing-file")).toBe(true);
+      expect(load().note("newer-data")).toBe(false);
+      expect(load().note("missing-file")).toBe(false);
     });
 
     it("allows a reload for every cause again once cleared", () => {
       const { load } = start();
-      load().note("a");
-      load().note("b");
+      load().note("newer-data");
+      load().note("missing-file");
 
       load().clear();
 
-      expect(load().note("a")).toBe(true);
-      expect(load().note("b")).toBe(true);
+      expect(load().note("newer-data")).toBe(true);
+      expect(load().note("missing-file")).toBe(true);
     });
 
     // The tab could otherwise reload forever.
@@ -59,7 +59,7 @@ export function describeReloadMemoryContract(
       const { load, makeUnusable } = start();
       makeUnusable();
 
-      expect(load().note("a")).toBe(false);
+      expect(load().note("newer-data")).toBe(false);
       expect(() => load().clear()).not.toThrow();
     });
   });

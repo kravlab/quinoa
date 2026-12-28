@@ -16,6 +16,7 @@ export function electOwner({
     const channel = new BroadcastChannel(everyone);
     /** Whichever comes first decides, in the task in which it comes. */
     let isDecided = false;
+    /** Ends the election and its listening, so that nothing changes the result. */
     const decide = (owner: string | null) => {
       isDecided = true;
       channel.close();

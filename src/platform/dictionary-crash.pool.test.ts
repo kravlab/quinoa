@@ -96,17 +96,22 @@ describe("a crash of the Worker of WorkerDictionaryStore", () => {
 });
 
 describe("opening WorkerDictionaryStore", () => {
-  it("does not wait at first for files that another page holds", async () => {
+  // As after several tabs reload together: the browser may free the files of the
+  // tab that had them later than its lock (BUILD-13).
+  it("waits at first until they are free", async () => {
     const harness = usePool();
-    await (await harness.visit()).open();
+    const first = await harness.visit();
+    await first.open();
+    await importStarDict(first, "a", await pickedFiles(harness));
     const store = await harness.visit();
     const release = await harness.makeUnavailable();
-    const begin = performance.now();
 
-    await expect(store.open()).rejects.toThrow();
-
-    expect(performance.now() - begin).toBeLessThan(2500);
+    const opened = store.open();
+    await new Promise((resolve) => setTimeout(resolve, 500));
     await release();
+
+    expect(await opened).toEqual({ dictionaries: [small("a")], damaged: [] });
+    expectNothingUncaught(harness);
   });
 
   it("waits after a crash until they are free", async () => {

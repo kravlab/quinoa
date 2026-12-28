@@ -78,24 +78,23 @@ export function describeAppUpdatesContract(
       expect(otherTold).toHaveBeenCalledTimes(1);
     });
 
-    it("tells of each takeover until a listener ends it", async () => {
+    it("tells each listener of each takeover", async () => {
       const { install, openTab } = start();
       await install();
       const updates = await openTab();
       const first = vi.fn();
       const second = vi.fn();
-      const end = updates.onTakenOver(first);
+      updates.onTakenOver(first);
       updates.onTakenOver(second);
       await install();
       await updates.activate();
       await vi.waitFor(() => expect(second).toHaveBeenCalledTimes(1));
 
-      end();
       await install();
       await updates.activate();
 
       await vi.waitFor(() => expect(second).toHaveBeenCalledTimes(2));
-      expect(first).toHaveBeenCalledTimes(1);
+      expect(first).toHaveBeenCalledTimes(2);
     });
 
     // A page may have to reload before it has told that a new version waits

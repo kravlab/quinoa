@@ -9,7 +9,8 @@ const START_PAGE = "/index.html";
 /**
  * Whether `worker`, which controls the page, is of another version than the page,
  * whose entry script has the URL `entry`. It keeps the files of its own version only,
- * but may still have to delete those of the last one until it is activated.
+ * but may still have to delete those of the last one until it is activated. Rejects
+ * when the browser refuses the cache, as when the user blocks the data of sites.
  */
 async function replaces(
   worker: ServiceWorker,
@@ -20,15 +21,10 @@ async function replaces(
       worker.addEventListener("statechange", resolve, { once: true }),
     );
   }
-  try {
-    if (await caches.match(entry)) return false;
-    // Without the cache there is no version that a reload could give.
-    const page = await caches.match(START_PAGE, { ignoreSearch: true });
-    return page !== undefined;
-  } catch {
-    // The user blocks the data of sites.
-    return false;
-  }
+  if (await caches.match(entry)) return false;
+  // Without the cache there is no version that a reload could give.
+  const page = await caches.match(START_PAGE, { ignoreSearch: true });
+  return page !== undefined;
 }
 
 /**
@@ -47,6 +43,8 @@ export function createAppUpdates(
   const startedReplaced = controller
     ? replaces(controller, entry)
     : Promise.resolve(false);
+  // Whoever asks gets the rejection; until then it is not an unhandled one.
+  startedReplaced.catch(() => {});
   const waiting = createValue(false);
   const listeners = new Set<() => void>();
   /** The version whose takeover the listeners were told of last. */
@@ -66,6 +64,10 @@ export function createAppUpdates(
   const follow = (registration: ServiceWorkerRegistration) => {
     /** Reads anew whether a version waits. */
     const look = () => waiting.set(registration.waiting !== null);
+    /**
+     * Follows `worker` through its states: each change can start or end the waiting,
+     * and its activation is a takeover.
+     */
     const watch = (worker: ServiceWorker | null) =>
       worker?.addEventListener("statechange", () => {
         look();
@@ -97,10 +99,7 @@ export function createAppUpdates(
         worker.postMessage({ type: "SKIP_WAITING" });
       });
     },
-    onTakenOver(listener) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
+    onTakenOver: (listener) => void listeners.add(listener),
     startedReplaced: () => startedReplaced,
   };
 }

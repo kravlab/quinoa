@@ -45,6 +45,7 @@ export class OtherTabs {
       ({ data }: MessageEvent<ForwardedCall>) => this.#take(data),
     );
     this.#everyone = new BroadcastChannel(names.everyone);
+    /** Tells all tabs who owns the pool, so that they send their calls here. */
     const announce = () =>
       this.#everyone.postMessage({ type: "owner", id } satisfies Announcement);
     this.#everyone.addEventListener(

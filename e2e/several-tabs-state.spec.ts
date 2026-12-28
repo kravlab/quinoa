@@ -13,7 +13,7 @@ import {
   textFile,
   videoFixture,
 } from "./fixtures/file-dialog.ts";
-import { openVideo, slider, videoTime } from "./fixtures/player.ts";
+import { openVideo, pickVideo, slider, videoTime } from "./fixtures/player.ts";
 import {
   changeSound,
   expectChangedSound,
@@ -39,9 +39,7 @@ const CUE = textFile("timecode.srt", srt([0, 6, "Bottom text"]));
 async function openCopy(page: Page, name: string) {
   const dialog = await replaceFileDialog(page);
   await page.goto("/");
-  await dialog.willPick({ ...videoFixture("timecode.mp4"), name });
-  await page.getByRole("button", { name: "Open file" }).click();
-  await expect(slider(page)).toBeVisible();
+  await pickVideo(page, dialog, { ...videoFixture("timecode.mp4"), name });
 }
 
 test("keeps all of the Video state of the page that wrote last, which no open page picks up", async ({

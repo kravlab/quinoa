@@ -1,5 +1,6 @@
 // What the app does about a new version of itself (BUILD-12, BUILD-13).
 import type { AppUpdates } from "./app-updates.ts";
+import { UNEXPECTED_ERROR } from "./codes.ts";
 import type { Notices } from "./notices.ts";
 import { read, type Observable } from "./observable.ts";
 import type { PlaybackSession } from "./player.ts";
@@ -26,6 +27,7 @@ export function followNewVersions({
   notices: Notices;
   reloading: Pick<Reloading, "reload" | "reloadOnce">;
 }): void {
+  /** Read each time the Notice is made or changed, as a video may open meanwhile. */
   const params = () => ({ videoOpen: read(playbackSession) !== null });
   appUpdates.waiting.subscribe((waiting) => {
     if (waiting) {
@@ -39,7 +41,11 @@ export function followNewVersions({
   // In the tab that asked for it, the reload has begun already.
   appUpdates.onTakenOver(() => void reloading.reload());
   // The page got the old version just before the takeover, which it did not hear of.
-  void appUpdates.startedReplaced().then((replaced) => {
-    if (replaced) reloading.reloadOnce("replaced-version");
-  });
+  void appUpdates.startedReplaced().then(
+    (replaced) => {
+      if (replaced) reloading.reloadOnce("replaced-version");
+    },
+    // The page is taken for not replaced, and this is the one entry about it.
+    (cause) => reporter.logOnly(UNEXPECTED_ERROR, cause),
+  );
 }

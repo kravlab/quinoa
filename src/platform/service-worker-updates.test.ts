@@ -168,3 +168,20 @@ describe("createAppUpdates in a page that is of no version in the cache", () => 
     expect(await updates.startedReplaced()).toBe(false);
   });
 });
+
+describe("createAppUpdates in a page whose browser refuses the cache", () => {
+  // Vitest fails the run for a rejection that nobody has handled by then.
+  it("tells why it does not know the version, however late it is asked", async () => {
+    const { install, openReplacedTab, dispose } = browser();
+    onTestFinished(dispose);
+    await install();
+    const cause = new DOMException("refused", "SecurityError");
+    const match = vi.spyOn(caches, "match").mockRejectedValue(cause);
+    onTestFinished(() => match.mockRestore());
+
+    const updates = await openReplacedTab();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    await expect(updates.startedReplaced()).rejects.toBe(cause);
+  });
+});

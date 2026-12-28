@@ -18,7 +18,7 @@ export interface AppInstaller {
   prompt(): Promise<void>;
   /**
    * Calls `listener` each time the app has been installed, also when the user did
-   * it without the app; returns the function that ends it.
+   * it without the app, as long as the page lives.
    */
-  onInstalled(listener: () => void): () => void;
+  onInstalled(listener: () => void): void;
 }

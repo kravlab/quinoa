@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { NewerDataError, type Repositories } from "./app-storage.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { FakeAppStorage } from "./testing/fake-app-storage.ts";
+import { FakeAppUpdates } from "./testing/fake-app-updates.ts";
 import { FakeReloadMemory } from "./testing/fake-reload-memory.ts";
 import { withVideo } from "./testing/open-video.ts";
 import { recordOf } from "./testing/stored-video.ts";
@@ -194,6 +195,65 @@ describe("a newer version that wants the storage (BUILD-14)", () => {
 
     expect(harness.storage.writes.videoStates).toBe(1);
     expect(harness.reloads).toBe(1);
+  });
+
+  it("gets it at once from a tab that is leaving and still waits for a takeover", async () => {
+    const appUpdates = new FakeAppUpdates();
+    appUpdates.install();
+    const harness = new AppHarness({ appUpdates });
+    await settled();
+    appUpdates.install();
+    appUpdates.holdTakeovers();
+    harness.app.commands.run({ id: "app.reload" });
+    await settled();
+
+    const newer = openNewer(harness);
+    await settled();
+
+    expect(newer.opened).not.toBeNull();
+    expect(harness.reloads).toBe(0);
+  });
+
+  it("gets it from a tab that is leaving once the write under way has ended", async () => {
+    const harness = await withPlaying();
+    harness.appUpdates.install();
+    harness.appUpdates.install();
+    harness.appUpdates.holdTakeovers();
+    const letGo = harness.storage.holdWrites();
+    harness.app.commands.run({ id: "app.reload" });
+    await settled();
+
+    const newer = openNewer(harness);
+    await settled();
+    expect(newer.opened).toBeNull();
+
+    letGo();
+    await settled();
+    const { key } = recordOf("Episode 1.mp4");
+    const stored = await newer.opened?.videoStates.find(key);
+    expect(stored?.content.positionMs).toBe(4000);
+    expect(harness.reloads).toBe(0);
+  });
+
+  it("waits 1 s at most for that write, also in a tab that is leaving", async () => {
+    const harness = await withPlaying();
+    harness.appUpdates.install();
+    harness.appUpdates.install();
+    harness.appUpdates.holdTakeovers();
+    harness.storage.holdWrites();
+    harness.app.commands.run({ id: "app.reload" });
+    await settled();
+    const newer = openNewer(harness);
+    await settled();
+
+    harness.clock.advance(999);
+    await settled();
+    expect(newer.opened).toBeNull();
+
+    harness.clock.advance(1);
+    await settled();
+    expect(newer.opened).not.toBeNull();
+    expect(harness.reloads).toBe(0);
   });
 
   // The page still lives for a moment, and it is told that it is being left.

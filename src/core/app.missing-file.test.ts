@@ -21,6 +21,19 @@ describe("a missing file of the app (BUILD-15)", () => {
     expect((await missingFile(reloadMemory)).reloads).toBe(0);
   });
 
+  it("lets the version that waits take over (BUILD-13)", async () => {
+    const harness = new AppHarness();
+    await settled();
+    harness.appUpdates.install();
+    harness.appUpdates.install();
+
+    harness.app.fileMissing();
+    await settled();
+
+    expect(harness.appUpdates.asked).toBe(1);
+    expect(harness.reloads).toBe(1);
+  });
+
   it("is told as an unexpected error once a reload has not helped (ERR-14)", async () => {
     const reloadMemory = new FakeReloadMemory();
     await missingFile(reloadMemory);

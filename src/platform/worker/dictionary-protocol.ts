@@ -18,12 +18,6 @@ export interface PoolPlace {
   readonly directory: string;
 }
 
-/**
- * How long a Worker waits for the files of the pool, in milliseconds, when another
- * one had them before: the browser frees those of a Worker a moment after its end.
- */
-export const HANDOVER_MS = 5000;
-
 /** Which pool to open, and how. */
 export interface PoolOpening extends PoolPlace {
   /**
@@ -34,7 +28,7 @@ export interface PoolOpening extends PoolPlace {
 }
 
 /** What the page asks for when it opens the store. */
-export interface StoreOpening extends PoolOpening {
+export interface StoreOpening extends PoolPlace {
   /**
    * The ids of imports that have failed for this page, but that the pool may have
    * in full: nothing may be left of them.

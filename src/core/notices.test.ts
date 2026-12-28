@@ -133,6 +133,7 @@ describe("createNotices", () => {
 
   it("closes only those of the code whose parameters are the given ones", () => {
     const notices = createNotices();
+    /** A report that differs from the others of its code by its parameters only. */
     const unparsable = (track: 1 | 2, file: string): Report => ({
       code: "sub.unparsable",
       params: { track, file },

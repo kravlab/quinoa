@@ -14,7 +14,7 @@ import { DictionaryPool } from "./dictionary-pool.ts";
 import type {
   DictionaryCalls,
   LostFile,
-  PoolOpening,
+  PoolPlace,
   SentDictionaries,
   SentFile,
   SentImport,
@@ -56,6 +56,15 @@ const hunspellFile = (sent: SentFile | LostFile): PickedFile =>
       };
 
 const utf8 = new TextDecoder();
+
+/**
+ * How long the owner of the pool waits for its files, in milliseconds. Its Worker
+ * opens them only once it holds the owner lock, so whoever still has them is on
+ * the way out: the browser may free the files of a Worker later than its locks.
+ * That is so at a first opening too, for example after several tabs have reloaded
+ * together (BUILD-13).
+ */
+const HANDOVER_MS = 5000;
 
 /** The decoders for Hunspell files, which can have any encoding. */
 const decoderFor: DecoderFor = (label) => {
@@ -112,8 +121,11 @@ export class Dictionaries {
    * imports have left there (DICT-8). A damaged dictionary stays where it is, and
    * the others open all the same.
    */
-  async #openAll(opening: PoolOpening): Promise<void> {
-    const pool = await DictionaryPool.open(opening, this.#log);
+  async #openAll(place: PoolPlace): Promise<void> {
+    const pool = await DictionaryPool.open(
+      { ...place, waitMs: HANDOVER_MS },
+      this.#log,
+    );
     this.#opened = pool;
     for (const id of pool.ids()) {
       try {

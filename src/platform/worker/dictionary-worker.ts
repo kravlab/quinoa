@@ -1,11 +1,6 @@
 // Entry of the dictionary Worker (ARCH-24, DICT-1): it answers the calls of the
 // page, itself or through the Worker of the tab that owns the pool (DICT-2).
-import {
-  HANDOVER_MS,
-  type OpenRequest,
-  type Reply,
-  type Request,
-} from "./dictionary-protocol.ts";
+import type { OpenRequest, Reply, Request } from "./dictionary-protocol.ts";
 import { toErrorData } from "./error-data.ts";
 import { OwnerProxy } from "./owner-proxy.ts";
 import { electOwner } from "./pool-election.ts";
@@ -32,8 +27,7 @@ const fail = ({ call }: Request, cause: unknown) =>
  * The page does not notice when an owner goes away before it has answered.
  */
 async function open(request: OpenRequest): Promise<void> {
-  const { args } = request;
-  const names = tabNames(args.poolName);
+  const names = tabNames(request.args.poolName);
   // Its name is new, so nobody else holds it.
   await holdIfFree(names.lifeLock(id));
   if (await holdIfFree(names.ownerLock)) {
@@ -43,8 +37,7 @@ async function open(request: OpenRequest): Promise<void> {
   for (;;) {
     const owner = await electOwner(names);
     if (owner === null) {
-      // The one before may free the files later than the lock.
-      own(names, { ...request, args: { ...args, waitMs: HANDOVER_MS } });
+      own(names, request);
       return;
     }
     const proxy = new OwnerProxy({ names, id, owner, toPage });

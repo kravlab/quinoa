@@ -20,6 +20,7 @@ const toPage = (reply: Reply) => postMessage(reply);
 export function reportUncaughtErrors(
   crash = (error: ErrorData) => toPage({ type: "crashed", error }),
 ): void {
+  /** Reports what either event caught, as a crash or as a bug. */
   const send = (cause: unknown) => {
     const error = toErrorData(cause);
     if (isCrash(cause)) crash(error);

@@ -250,7 +250,7 @@ test("does not reload again for an entry script that stays gone, until the app h
   guard.allow(NOT_LOADED);
   const loads = countLoads(page);
   const script = `**${entryScript()}`;
-  let refused = 0;
+  let refused = 0; // How often refuse(), which arms an abort of the script, hit.
   const refuse = () =>
     page.route(script, async (route) => {
       await route.abort();

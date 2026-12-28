@@ -149,6 +149,7 @@ describe("the locks of the tabs", () => {
     const harness = usePool();
     const { ownerLock, lifeLock } = tabNames(harness.pool.poolName);
     const life = expect.stringContaining(lifeLock(""));
+    /** Waits for exactly these locks, as the browser changes them a moment late. */
     const seeLocks = (locks: { held: unknown[]; pending: unknown[] }) =>
       vi.waitFor(async () => {
         const { held, pending } = await locksOf(harness.pool);
@@ -171,7 +172,7 @@ describe("the locks of the tabs", () => {
 });
 
 describe("a tab that opens the pool", () => {
-  // The first tab at once, as `dictionary-crash.pool.test.ts` checks.
+  // The first tab waits as well, as `dictionary-crash.pool.test.ts` checks.
   it("waits for the files when it had to wait for another tab", async () => {
     const harness = usePool();
     const first = await harness.visit();
@@ -179,9 +180,10 @@ describe("a tab that opens the pool", () => {
     await importStarDict(first, "kept", await pickedFiles(harness));
     first.close();
     const release = await harness.makeUnavailable();
-    // It is chosen, but waits for the files, as it was open before.
+    // It is chosen, but waits for the files.
     const refused = expect(first.open()).rejects.toThrow("is closed");
     const { ownerLock } = tabNames(harness.pool.poolName);
+    /** Waits until a Worker has got or asked for the owner lock, to go on then. */
     const seeLock = (kind: "held" | "pending") =>
       vi.waitFor(async () => {
         expect((await locksOf(harness.pool))[kind]).toContain(ownerLock);

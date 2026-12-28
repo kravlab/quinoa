@@ -14,8 +14,8 @@ interface Opening {
   end: LookupFailure | null;
   /** What the opening found. */
   damaged: readonly DamagedDictionary[];
-  /** The signal of the call that `runRejecting` runs. */
-  rejecting?: AbortSignal | undefined;
+  /** The signal of the call that `runReportedByCaller` runs. */
+  callerReports?: AbortSignal | undefined;
 }
 
 /** An opening that nothing has happened to yet. */
@@ -38,10 +38,14 @@ export interface StoreOpenings {
   /** Runs a call of the store, which every call but `open` has to go through. */
   run<T>(call: () => Promise<T>): Promise<T>;
   /**
-   * Runs a call that rejects when a crash ends it, so that its caller reports the
-   * crash, unless `signal` has fired. Only one such call may run at a time.
+   * As `run`, for a call that rejects when a crash ends it and whose caller reports
+   * that, so that `onCrash` is not told, unless `signal` has fired. Only one such
+   * call may run at a time.
    */
-  runRejecting<T>(call: () => Promise<T>, signal: AbortSignal): Promise<T>;
+  runReportedByCaller<T>(
+    call: () => Promise<T>,
+    signal: AbortSignal,
+  ): Promise<T>;
 }
 
 /**
@@ -83,7 +87,9 @@ export function createStoreOpenings({
         return;
       }
       // A cancelled call rejects with the reason of its signal instead.
-      if (!opening.rejecting || opening.rejecting.aborted) onCrash(cause);
+      if (!opening.callerReports || opening.callerReports.aborted) {
+        onCrash(cause);
+      }
     });
     opening.damaged = stored.damaged;
     current = opening;
@@ -122,13 +128,13 @@ export function createStoreOpenings({
       await untilAborted(reopen(current.end), signal);
     },
     run,
-    async runRejecting(call, signal) {
+    async runReportedByCaller(call, signal) {
       const opening = current;
-      opening.rejecting = signal;
+      opening.callerReports = signal;
       try {
         return await run(call);
       } finally {
-        opening.rejecting = undefined;
+        opening.callerReports = undefined;
       }
     },
   };

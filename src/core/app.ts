@@ -128,7 +128,6 @@ export function createApp(
     reporter,
     notices,
   });
-  // For as long as the page lives, so nothing ends it.
   appInstaller.onInstalled(() => void persistence.askAfterInstallation());
   const dictionaries = createDictionaries({
     store: dictionaryStore,

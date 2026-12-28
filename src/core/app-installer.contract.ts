@@ -70,19 +70,18 @@ export function describeAppInstallerContract(
       expect(read(appInstaller.available)).toBe(false);
     });
 
-    it("tells its listeners of each installation until they end it", () => {
+    it("tells its listeners of each installation", () => {
       const { appInstaller, install } = setup();
       const told: string[] = [];
-      const end = appInstaller.onInstalled(() => told.push("one"));
+      appInstaller.onInstalled(() => told.push("one"));
       appInstaller.onInstalled(() => told.push("two"));
       expect(told).toEqual([]);
 
       install();
       expect(told).toEqual(["one", "two"]);
 
-      end();
       install();
-      expect(told).toEqual(["one", "two", "two"]);
+      expect(told).toEqual(["one", "two", "one", "two"]);
     });
 
     it("rejects with the reason of a browser that refuses", async () => {

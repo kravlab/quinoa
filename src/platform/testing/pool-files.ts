@@ -43,6 +43,7 @@ export async function holdPool({
 /** The locks for a pool, by their names: those held and those waited for (DICT-2). */
 export async function locksOf({ poolName }: TestPool) {
   const { held, pending } = await navigator.locks.query();
+  /** Keeps the locks of this pool, as the origin has those of other tests too. */
   const namesOf = (locks: readonly LockInfo[] = []) =>
     locks
       .map(({ name = "" }) => name)
