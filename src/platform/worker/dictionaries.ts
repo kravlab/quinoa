@@ -1,5 +1,8 @@
 // What the dictionary Worker does for the calls of the page.
-import { dictionaryFormat } from "../../core/dictionaries/dictionary-formats.ts";
+import {
+  dictionaryFormat,
+  otherImportsOf,
+} from "../../core/dictionaries/dictionary-formats.ts";
 import {
   LookupFailure,
   type StoredArticle,
@@ -57,15 +60,6 @@ const hunspellFile = (sent: SentFile | LostFile): PickedFile =>
 
 const utf8 = new TextDecoder();
 
-/**
- * How long the owner of the pool waits for its files, in milliseconds. Its Worker
- * opens them only once it holds the owner lock, so whoever still has them is on
- * the way out: the browser may free the files of a Worker later than its locks.
- * That is so at a first opening too, for example after several tabs have reloaded
- * together (BUILD-13).
- */
-const HANDOVER_MS = 5000;
-
 /** The decoders for Hunspell files, which can have any encoding. */
 const decoderFor: DecoderFor = (label) => {
   const decoder = textDecoderOf(label);
@@ -108,10 +102,7 @@ export class Dictionaries {
     if (!this.#opened) await this.#openAll(opening);
     for (const id of opening.unfinished) await this.remove({ id });
     return {
-      dictionaries: Array.from(
-        this.#dictionaries.values(),
-        ({ described }) => described,
-      ),
+      dictionaries: this.#described(),
       damaged: Array.from(this.#damaged, ([id, cause]) => ({ id, cause })),
     };
   }
@@ -122,10 +113,7 @@ export class Dictionaries {
    * the others open all the same.
    */
   async #openAll(place: PoolPlace): Promise<void> {
-    const pool = await DictionaryPool.open(
-      { ...place, waitMs: HANDOVER_MS },
-      this.#log,
-    );
+    const pool = await DictionaryPool.open(place, this.#log);
     this.#opened = pool;
     for (const id of pool.ids()) {
       try {
@@ -223,8 +211,12 @@ export class Dictionaries {
       onProgress,
     });
     try {
+      const imported = this.#read(id);
       return {
-        ...this.#read(id),
+        ...imported,
+        // Still in the turn of this import, so that of two tabs that import one
+        // dictionary only the later one is told of the other (DICT-31).
+        otherImports: otherImportsOf(imported, this.#described()),
         ...(formsFailure && { formsFailure: toErrorData(formsFailure) }),
       };
     } catch (cause) {
@@ -253,6 +245,14 @@ export class Dictionaries {
     } catch (cause) {
       throw lookupFailure(cause, this.#log);
     }
+  }
+
+  /** What the dictionaries that can be searched say of themselves. */
+  #described(): StoredDictionary[] {
+    return Array.from(
+      this.#dictionaries.values(),
+      ({ described }) => described,
+    );
   }
 
   /** Opens a complete dictionary for searching. */

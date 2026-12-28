@@ -28,6 +28,11 @@ export interface DictionaryReplacements {
    */
   entryOf(id: string): string;
   /**
+   * Whether a listed dictionary has replaced the dictionary `id`, whose file only
+   * `finish` may delete, as the order of the deletions matters there.
+   */
+  isReplaced(id: string): boolean;
+  /**
    * Deletes what the dictionary `id` has replaced, and gives it the entry of that.
    * Rejects when a file cannot be deleted; does nothing when there is none.
    */
@@ -76,6 +81,8 @@ export function createDictionaryReplacements({
       });
     },
     entryOf: (id) => replaced.get(id)?.[0] ?? id,
+    isReplaced: (id) =>
+      Array.from(replaced.values()).some((older) => older.includes(id)),
     async finish(id) {
       // The files go first, that of the entry last. When the page closes before
       // that, the next start finds two imports of one dictionary, of which only the

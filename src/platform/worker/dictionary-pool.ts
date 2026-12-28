@@ -4,11 +4,20 @@ import initSqlite, {
   type Database,
   type SAHPoolUtil,
 } from "@sqlite.org/sqlite-wasm";
-import type { PoolOpening } from "./dictionary-protocol.ts";
+import type { PoolPlace } from "./dictionary-protocol.ts";
 import type { SqliteLog } from "./sqlite-log.ts";
 
 /** What the file of a dictionary is called after its id. */
 const EXTENSION = ".sqlite3";
+
+/**
+ * How long the owner of the pool waits for its files, in milliseconds. Its Worker
+ * opens them only once it holds the owner lock, so whoever still has them is on
+ * the way out: the browser may free the files of a Worker later than its locks.
+ * That is so at a first opening too, for example after several tabs have reloaded
+ * together (BUILD-13).
+ */
+const HANDOVER_MS = 5000;
 
 /** The pause between two tries to open a pool that somebody else has open. */
 const RETRY_MS = 50;
@@ -29,11 +38,11 @@ export class DictionaryPool {
 
   /**
    * Opens the pool, or makes it when there is none. Rejects when somebody else
-   * has it open for longer than it may wait, and never takes a file away then
+   * has it open for longer than HANDOVER_MS, and never takes a file away then
    * (STORE-19).
    */
   static async open(
-    { poolName, directory, waitMs }: PoolOpening,
+    { poolName, directory }: PoolPlace,
     log: SqliteLog,
   ): Promise<DictionaryPool> {
     // SQLite takes its loggers from here once, while it starts.
@@ -49,7 +58,7 @@ export class DictionaryPool {
       // types of the library do not have it.
       forceReinitIfPreviouslyFailed: true,
     };
-    const until = performance.now() + waitMs;
+    const until = performance.now() + HANDOVER_MS;
     for (;;) {
       try {
         return new DictionaryPool(await sqlite.installOpfsSAHPoolVfs(options));

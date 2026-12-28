@@ -1,4 +1,8 @@
-import { LookupFailure } from "../dictionaries/dictionary-store.ts";
+import { describeDictionary } from "../dictionaries/describe-dictionary.ts";
+import {
+  LookupFailure,
+  type StoredDictionary,
+} from "../dictionaries/dictionary-store.ts";
 import { createImportTurns } from "../dictionaries/import-turns.ts";
 import type { FakeDictionaryFile } from "./fake-dictionary-file.ts";
 
@@ -12,6 +16,13 @@ export class FakeDictionaryPool {
   readonly inTurn = createImportTurns();
   /** What ends the calls of each open tab. The first tab owns the pool. */
   #tabs: AbortController[] = [];
+
+  /** What the dictionaries that are not damaged say of themselves. */
+  described(): StoredDictionary[] {
+    return Array.from(this.files)
+      .filter(([id]) => !this.damaged.has(id))
+      .map(([id, { meta }]) => describeDictionary(id, meta));
+  }
 
   /** Counts a tab among the open ones, whose calls `end` ends. */
   join(end: AbortController): void {

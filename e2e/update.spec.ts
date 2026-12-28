@@ -1,11 +1,11 @@
 // How open tabs go over to a new version of the app, on two production builds with
 // the real service worker and storage (QA-12, BUILD-12 to BUILD-14).
 import { replaceFileDialog, videoFixture } from "./fixtures/file-dialog.ts";
+import { countLoads } from "./fixtures/pages.ts";
 import { pickVideo, videoTime } from "./fixtures/player.ts";
 import { untilAppIsStored } from "./fixtures/service-worker.ts";
 import { expect, test } from "./fixtures/update-server.ts";
 import {
-  countLoads,
   expectResumed,
   expectVersion,
   playSlowly,

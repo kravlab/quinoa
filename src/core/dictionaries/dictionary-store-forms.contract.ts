@@ -105,7 +105,7 @@ export function describeForms(open: StartStore): void {
         cause: { message: expect.stringContaining("9000") },
       });
       const stored = { ...small("a"), withoutForms: "damaged" };
-      expect(imported).toEqual(stored);
+      expect(imported).toEqual({ ...stored, otherImports: [] });
       expect(await findIn(store, "a", "primary", "abs")).toEqual([]);
       expect(await findIn(store, "a", "primary", "ab")).toHaveLength(1);
       expect(await (await harness.visit()).open()).toEqual({

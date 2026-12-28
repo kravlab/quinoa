@@ -28,6 +28,12 @@ export interface StoredDictionary {
 /** A dictionary that was just imported. */
 export interface ImportedDictionary extends StoredDictionary {
   /**
+   * The ids of all other imports of the same dictionary that the store held then
+   * (DICT-31), whichever tab made them: those that were imported in full and can
+   * be searched. The store keeps them, so it is the caller who replaces them.
+   */
+  readonly otherImports: readonly string[];
+  /**
    * What `withoutForms` is the reason of, with its cause, for the log (ERR-17).
    * No later visit knows it.
    */
@@ -129,6 +135,10 @@ export class LookupFailure extends Error {
   }
 }
 
+/** Whether a call ended because the tab is gone that did the work (DICT-2). */
+export const isOwnerLost = (cause: unknown): boolean =>
+  cause instanceof LookupFailure && cause.reason === "owner-lost";
+
 /**
  * Imports dictionaries, keeps them for later visits and searches them.
  *
@@ -139,7 +149,8 @@ export class LookupFailure extends Error {
  * With several tabs of the app the store of one tab does the work for all of them
  * (DICT-2). A crash of it is a crash for each. When that tab closes, it is for the
  * others as after a crash, but with the reason "owner-lost", and `open` finds a new
- * one. What other tabs import or remove is told to nobody.
+ * one. What other tabs import or remove is told to nobody, but an import tells of
+ * those of the same dictionary.
  */
 export interface DictionaryStore {
   /**

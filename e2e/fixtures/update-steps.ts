@@ -4,18 +4,28 @@ import type { Page } from "@playwright/test";
 import { chooseInAppMenu } from "./app-menu.ts";
 import { playPause, slowDown } from "./controls.ts";
 import { videoFixture, type FileDialog } from "./file-dialog.ts";
+import { loggedError } from "./logged.ts";
 import { NEW_VERSION } from "./new-version.ts";
+import { countLoads } from "./pages.ts";
 import { pickVideo, videoTime } from "./player.ts";
 import { expect } from "./test.ts";
 
-/** Counts the documents that `page` loads from now on, each reload included. */
-export function countLoads(page: Page): () => number {
-  let loads = 0;
-  page.on("framenavigated", (frame) => {
-    if (frame === page.mainFrame()) loads += 1;
-  });
-  return () => loads;
-}
+/** Chrome's own message about a script that a page does not get. */
+export const NOT_LOADED =
+  /^console error: Failed to load resource: (net::ERR_FAILED|the server responded with a status of 404) /;
+
+/**
+ * What a page reports whose UI is gone with the old version. Its log has it, but the
+ * page does not show it, as it is about to go.
+ */
+export const MISSING_UI = [
+  NOT_LOADED,
+  /^uncaught error: Failed to fetch dynamically imported module: \S+$/,
+  loggedError(
+    "app.unexpected-error",
+    /TypeError: Failed to fetch dynamically imported module: /,
+  ),
+];
 
 /**
  * Demands that About shows the old version of the app, or the new one. The page

@@ -43,7 +43,12 @@ export function followNewVersions({
   // The page got the old version just before the takeover, which it did not hear of.
   void appUpdates.startedReplaced().then(
     (replaced) => {
-      if (replaced) reloading.reloadOnce("replaced-version");
+      if (!replaced || reloading.reloadOnce("replaced-version")) return;
+      // The reload has not helped, and one more would not either (BUILD-15).
+      reporter.report(
+        UNEXPECTED_ERROR,
+        new Error("The page is still of a replaced version."),
+      );
     },
     // The page is taken for not replaced, and this is the one entry about it.
     (cause) => reporter.logOnly(UNEXPECTED_ERROR, cause),

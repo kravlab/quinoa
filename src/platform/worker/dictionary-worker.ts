@@ -1,6 +1,6 @@
 // Entry of the dictionary Worker (ARCH-24, DICT-1): it answers the calls of the
 // page, itself or through the Worker of the tab that owns the pool (DICT-2).
-import type { OpenRequest, Reply, Request } from "./dictionary-protocol.ts";
+import type { OpenRequest, Request } from "./dictionary-protocol.ts";
 import { toErrorData } from "./error-data.ts";
 import { OwnerProxy } from "./owner-proxy.ts";
 import { electOwner } from "./pool-election.ts";
@@ -8,15 +8,13 @@ import { PoolOwner } from "./pool-owner.ts";
 import { tabNames, type TabNames } from "./pool-tabs.ts";
 import { reportUncaughtErrors } from "./report-uncaught-errors.ts";
 import { holdIfFree } from "./tab-life.ts";
+import { toPage } from "./to-page.ts";
 
 /** What the other tabs know this Worker by. */
 const id = crypto.randomUUID();
 
 /** What takes the calls of the page, once it is known. */
 let role: PoolOwner | OwnerProxy | null = null;
-
-/** Sends one message to the page. */
-const toPage = (reply: Reply) => postMessage(reply);
 
 /** Tells the page that this call failed because of `cause`. */
 const fail = ({ call }: Request, cause: unknown) =>

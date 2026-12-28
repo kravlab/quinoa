@@ -21,7 +21,7 @@
 | `versionchange`, `blocked`, `VersionError` (BUILD-14 to BUILD-16) | `src/platform/indexed-db-storage.ts`, `src/core/app-storage.ts`, `saving.ts` |
 | Contract suites | `src/core/app-updates.contract.ts`, `app-storage-versions.contract.ts`, `reload-memory.contract.ts`, `dictionaries/dictionary-store-tabs*.contract.ts` |
 | End to end, two tabs (QA-18) | `e2e/several-tabs.spec.ts`, `several-tabs-state.spec.ts` |
-| End to end, the update (QA-12) | `e2e/update.spec.ts`, `update-recovery.spec.ts`, `new-version.setup.ts`, `e2e/fixtures/update-server.ts`, `update-steps.ts`, `new-version.ts` |
+| End to end, the update (QA-12) | `e2e/update.spec.ts`, `update-recovery.spec.ts`, `update-missing-files.spec.ts`, `new-version.setup.ts`, `e2e/fixtures/update-server.ts`, `update-steps.ts`, `new-version.ts` |
 | The migration that only build B has | `scripts/vite-empty-migration-plugin.ts` |
 
 ## What the user decided
@@ -79,8 +79,8 @@ Updates:
   mechanism was not found.
 - **A lazily loaded chunk that stays missing** reloads the page again at each user action after a successful start.
 - **`versionchange` reloads every time,** without the once-only rule.
-- **During a plain Reload** the storage is not closed. `versionchange` in that window waits until the page goes (at most
-  about 4 s), so another tab could briefly show "Close other Quinoa windows".
+- **During a plain Reload** a `versionchange` closes the storage as soon as the save has ended, at most 1 s after the
+  reload began (BUILD-14).
 - **A rejected `activate()`** is logged as `app.unexpected-error` without a Notice; the page still reloads.
 - **The silent reload for newer data** still logs `store.settings-not-saved`.
 - **`missing-entry.js`** has no `no-cache` header: BUILD-5 names only the HTML, the service worker and the manifest. If
@@ -94,6 +94,8 @@ Dictionaries in several tabs:
 - **A second loss of the owner during an import** is shown as an unexpected error, like a crash.
 - **An import whose "done" got lost with the owner:** a third tab that becomes the owner first can list it for a moment.
   If the importing tab closes before it opens the pool again, the dictionary stays, complete.
+- **One dictionary imported by two tabs:** the later import deletes the file of the other tab. When that fails, or the
+  page closes before it, the next start may keep the older file instead of the newer one (DICT-31).
 
 Notices:
 
@@ -102,7 +104,8 @@ Notices:
 
 Tests:
 
-- **The end-to-end import test** holds the owner by a stub of `MessagePort.prototype.postMessage`.
+- **The end-to-end import test** relies on an import that takes some seconds, and fails when it ends before its owner is
+  closed.
 - **One pool test** holds files for 500 ms on purpose. The contract test "ends an import, of which nothing is left once it
   is opened again" relies on a size of 8 MB.
 - **Allowed console errors** in `update-recovery.spec.ts` are those of a page that is about to go.
@@ -110,7 +113,8 @@ Tests:
 
 **Tests not seen failing first,** or shown to fail only by a temporary mutation:
 
-- The tests of `update.spec.ts` and `update-recovery.spec.ts`, except the two of the missing entry script.
+- The tests of `update.spec.ts`, `update-recovery.spec.ts` and `update-missing-files.spec.ts`, except the two of the
+  missing entry script.
 - `tests/tooling/empty-migration-plugin.test.ts`: its four tests were written together and failed only on the missing
   module.
 - `service-worker-updates.test.ts`: the page that starts during a takeover. The two pages of no version in the cache and

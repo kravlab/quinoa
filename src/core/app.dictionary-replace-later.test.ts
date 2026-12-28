@@ -47,8 +47,15 @@ describe("an import that ends before the App settings are read", () => {
     const letGo = storage.holdOpen();
     const second = new AppHarness({ storage, dictionaryStore, idGenerator });
     await second.importDictionaries(...dictionaryNamed("again", "One"));
-    return { second, two, letGo };
+    return { second, one, two, letGo };
   }
+
+  it("deletes nothing before the stored one is listed, which gives it its place", async () => {
+    const { second, one, two } = await withEarlyImport(false);
+    const [{ id: next }] = second.dictionaries as [DictionaryRow];
+
+    expect(second.dictionaryStore.ids).toEqual([one, two, next]);
+  });
 
   it("replaces the stored dictionary as soon as that is listed", async () => {
     const { second, two, letGo } = await withEarlyImport(false);
@@ -165,6 +172,25 @@ describe("a replacement whose older file is still there", () => {
     expect(harness.dictionaryStore.ids).toEqual([two, last]);
     expect(await storedEntries(harness)).toEqual([
       { id: last, enabled: false },
+      { id: two, enabled: true },
+    ]);
+  });
+
+  it("deletes the one that still has the entry last, so that a later visit can finish it", async () => {
+    const { harness, one, two, next } = await withOlderFile();
+    const { dictionaryStore } = harness;
+    const cause = new Error("disk");
+    const removeFile = dictionaryStore.remove.bind(dictionaryStore);
+    vi.spyOn(dictionaryStore, "remove").mockImplementation((id) =>
+      id === next ? Promise.reject(cause) : removeFile(id),
+    );
+
+    await harness.importDictionaries(...dictionaryNamed("again", "One"));
+
+    const [{ id: last }] = harness.dictionaries as [DictionaryRow];
+    expect(dictionaryStore.ids).toEqual([one, two, next, last]);
+    expect(await storedEntries(harness)).toEqual([
+      { id: one, enabled: false },
       { id: two, enabled: true },
     ]);
   });

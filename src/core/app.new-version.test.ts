@@ -182,6 +182,25 @@ describe("an old version that starts after the takeover (BUILD-13)", () => {
     expect((await startReplaced(reloadMemory)).reloads).toBe(0);
   });
 
+  it("tells of an unexpected error when the reload has not helped", async () => {
+    const reloadMemory = new FakeReloadMemory();
+    const first = await startReplaced(reloadMemory);
+    expect(first.logger.entries).toEqual([]);
+
+    const second = await startReplaced(reloadMemory);
+
+    expect(second.notices).toEqual([
+      { code: "app.unexpected-error", params: {} },
+    ]);
+    expect(second.logger.entries).toMatchObject([
+      {
+        code: "app.unexpected-error",
+        level: "error",
+        cause: { message: "The page is still of a replaced version." },
+      },
+    ]);
+  });
+
   it("reloads also when the tab has done so for newer data already", async () => {
     const reloadMemory = new FakeReloadMemory();
     reloadMemory.note("newer-data");

@@ -2,6 +2,7 @@
 // and its pool under the production headers (DICT-4, DICT-8, STORE-19).
 import type { Page } from "@playwright/test";
 
+import { holdPoolFiles } from "../src/platform/worker/testing/hold-pool-files.ts";
 import {
   addButton,
   clickWord,
@@ -157,33 +158,15 @@ test("imports an incomplete dictionary once all of its files are picked again", 
  * the page is closed. An owner of the pool that is a tab of the app would serve
  * the other tabs instead of keeping them out (DICT-2).
  */
-async function holdPoolFiles(page: Page) {
+async function holdPoolElsewhere(page: Page) {
   // A file of the build, which comes with the headers of the app. Chrome shows it
   // as text; the page that it makes of a picture breaks the CSP.
   await page.goto("/manifest.webmanifest");
   const holder = await startWorker(page);
-  // The browser frees the files of a page that was closed a moment later.
+  // The browser frees the files of a page that was closed a moment later. The
+  // handle keeps what is held, which would be freed if nothing referred to it.
   await expect(() =>
-    holder.evaluate(async () => {
-      const root = await navigator.storage.getDirectory();
-      const pool = await root.getDirectoryHandle("dictionaries");
-      const files = await pool.getDirectoryHandle(".opaque");
-      // The types of the page know neither of the two.
-      type Held = { close(): void };
-      type Holdable = { createSyncAccessHandle(): Promise<Held> };
-      const listed = files as unknown as { values(): AsyncIterable<Holdable> };
-      const held: Held[] = [];
-      try {
-        for await (const file of listed.values()) {
-          held.push(await file.createSyncAccessHandle());
-        }
-      } catch (cause) {
-        for (const handle of held) handle.close();
-        throw cause;
-      }
-      // Kept, as a handle that nothing refers to would be freed.
-      Object.assign(globalThis, { quinoaHeld: held });
-    }),
+    holder.evaluateHandle(holdPoolFiles, "dictionaries"),
   ).toPass();
 }
 
@@ -200,7 +183,7 @@ test("tells that dictionaries are unavailable while something else holds the fil
     COMPRESSED,
   );
   await page.close();
-  await holdPoolFiles(await context.newPage());
+  await holdPoolElsewhere(await context.newPage());
   const app = await context.newPage();
   // Holds the Worker back until the pop-up is open.
   let releaseWorkerScript = () => {};

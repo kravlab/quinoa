@@ -127,23 +127,20 @@ test("goes on in the other pages when the page that owns the pool is closed", as
 });
 
 /**
- * Lets the next import in the Worker of `page` get no further than its first
- * pause, which the making of word forms takes to let other messages in: the
- * pause waits for a message that is not sent. Gives a function that resolves
- * once an import is held there.
+ * The files of a dictionary whose import takes seconds, though they are small: its
+ * word forms try every rule on every entry of the word list. A rule that makes the
+ * Headword itself writes nothing, so the time goes into the trying, during which
+ * the Worker lets messages in (ARCH-24).
  */
-async function holdNextImport(page: Page) {
-  const worker = dictionaryWorker(page);
-  type Scope = { quinoaImportHeld: Promise<void> };
-  await worker.evaluate(() => {
-    (globalThis as unknown as Scope).quinoaImportHeld = new Promise(
-      (resolve) => {
-        MessagePort.prototype.postMessage = () => resolve();
-      },
-    );
-  });
-  return () =>
-    worker.evaluate(() => (globalThis as unknown as Scope).quinoaImportHeld);
+function slowDictionaryFiles(bookname: string) {
+  const rules = Array<string>(3000).fill("SFX A 0 0 .");
+  return [
+    ...htmlDictionaryFiles(bookname, { cat: "<p>Slow to import.</p>" }),
+    ...hunspellPair(
+      ["SET UTF-8", `SFX A Y ${rules.length}`, ...rules],
+      Array<string>(3000).fill("cat/A"),
+    ),
+  ];
 }
 
 test("ends an import of the second page as done, though the owner is closed while it runs", async ({
@@ -158,30 +155,31 @@ test("ends an import of the second page as done, though the owner is closed whil
     video: "h264-aac",
   });
   await expect(row(second, PLAIN)).toBeVisible();
-  const held = await holdNextImport(page);
-  const bookname = "Quinoa test: held";
-  // Rules enough to reach a pause, all of which make the Headword itself.
-  const rules = Array<string>(3000).fill("SFX A 0 0 .");
-  await secondDialog.willPick(
-    ...htmlDictionaryFiles(bookname, { cat: "<p>Held for a while.</p>" }),
-    ...hunspellPair(
-      ["SET UTF-8", `SFX A Y ${rules.length}`, ...rules],
-      ["cat/A"],
-    ),
-  );
+  const bookname = "Quinoa test: slow";
+  await secondDialog.willPick(...slowDictionaryFiles(bookname));
   await addButton(second).click();
-  await held();
   // The row has the name of its files until the import is done.
   const progress = row(second, "made-up").getByRole("progressbar");
   await expect(progress).not.toHaveJSProperty("value", 0);
-  expect(await ownsPool(page)).toBe(true);
+  expect(await ownsPool(page), "the page to close owns the pool").toBe(true);
 
   await page.close();
 
-  await expect(enabledButton(second, bookname)).toBeVisible();
+  // The premise: the import had not ended then. Once the second page owns the
+  // pool, it has all that the closed one has sent, and imports it all once more,
+  // which takes far longer than this look at the row.
+  await expect(async () => expect(await ownsPool(second)).toBe(true)).toPass();
+  expect(
+    await progress.isVisible(),
+    "the import had not ended when its owner was closed",
+  ).toBe(true);
+  // As long as the whole import again, on a loaded machine too.
+  await expect(enabledButton(second, bookname)).toBeVisible({
+    timeout: 20_000,
+  });
   await expect(rows(second)).toHaveCount(2);
   await expect(otherNotices(second)).toHaveCount(0);
   const cat = await clickWord(second, "cat");
   await cat.getByRole("tab", { name: bookname }).click();
-  await expect(cat.getByRole("article")).toHaveText("Held for a while.");
+  await expect(cat.getByRole("article")).toHaveText("Slow to import.");
 });

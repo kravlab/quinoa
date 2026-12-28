@@ -85,7 +85,10 @@ describe("a tab whose owner of the pool goes away", () => {
     const listed = await reopened;
 
     expect(listed).toEqual({ dictionaries: [small("kept")], damaged: [] });
-    expect(await importStarDict(second, "a", files)).toEqual(small("a"));
+    expect(await importStarDict(second, "a", files)).toEqual({
+      ...small("a"),
+      otherImports: ["kept"],
+    });
     expect(await findIn(second, "a", "primary", "ab")).toHaveLength(1);
     expectNothingUncaught(harness);
   });

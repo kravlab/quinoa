@@ -11,6 +11,7 @@ import {
   expectOnlyKept,
   importStarDict,
   pickedFiles,
+  small,
   withKept,
   type OpenedStore,
   type StartStore,
@@ -111,11 +112,11 @@ export function describeFailures(open: StartStore): void {
 
       expect(failure).toBeInstanceOf(ImportFailure);
       expect(failure).toMatchObject({ reason: "storage-full" });
-      const next = await importStarDict(store, "b", files);
+      await importStarDict(store, "b", files);
       expect(await findIn(store, "b", "primary", "ab")).toHaveLength(1);
       const { dictionaries } = await (await harness.visit()).open();
       expect(dictionaries).toHaveLength(2);
-      expect(dictionaries).toContainEqual(next);
+      expect(dictionaries).toContainEqual(small("b"));
     });
   });
 }

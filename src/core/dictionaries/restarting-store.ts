@@ -2,6 +2,7 @@
 // that did the work (DICT-2, DICT-20).
 import { untilAborted } from "../until-aborted.ts";
 import {
+  isOwnerLost,
   LookupFailure,
   type DictionaryStore,
   type LookupFailureReason,
@@ -140,7 +141,7 @@ export function createRestartingStore({
         return await start();
       } catch (cause) {
         // Only a loss gives it another try, but no crash (DICT-20).
-        if (!isEnd(cause) || cause.reason !== "owner-lost") throw cause;
+        if (!isOwnerLost(cause)) throw cause;
       }
       await free(signal);
       signal.throwIfAborted();

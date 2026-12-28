@@ -3,10 +3,10 @@
 import type {
   DictionaryStore,
   HunspellPair,
+  ImportedDictionary,
   ImportJob,
   StoredArticle,
   StoredDictionaries,
-  StoredDictionary,
 } from "../../core/dictionaries/dictionary-store.ts";
 import type { ErrorData } from "./error-data.ts";
 
@@ -16,15 +16,6 @@ export interface PoolPlace {
   readonly poolName: string;
   /** Its directory in the origin private file system. */
   readonly directory: string;
-}
-
-/** Which pool to open, and how. */
-export interface PoolOpening extends PoolPlace {
-  /**
-   * How long to try again while somebody else has the pool open, in milliseconds;
-   * with 0 the first try is the only one.
-   */
-  readonly waitMs: number;
 }
 
 /** What the page asks for when it opens the store. */
@@ -61,7 +52,7 @@ export interface SentJob extends Omit<ImportJob, "files" | "hunspell"> {
 }
 
 /** An ImportedDictionary whose failure can be sent. */
-export interface SentImport extends StoredDictionary {
+export interface SentImport extends Omit<ImportedDictionary, "formsFailure"> {
   readonly formsFailure?: ErrorData;
 }
 

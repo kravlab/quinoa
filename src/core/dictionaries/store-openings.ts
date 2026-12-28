@@ -2,6 +2,7 @@
 // (DICT-2, DICT-20).
 import { untilAborted } from "../until-aborted.ts";
 import {
+  isOwnerLost,
   LookupFailure,
   type DamagedDictionary,
   type DictionaryStore,
@@ -82,7 +83,7 @@ export function createStoreOpenings({
     const opening = newOpening();
     const stored = await store.open((cause) => {
       opening.end = cause;
-      if (cause.reason === "owner-lost") {
+      if (isOwnerLost(cause)) {
         void reopenAtOnce();
         return;
       }

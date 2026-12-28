@@ -26,7 +26,7 @@ export function describeImports(start: StartHarness, open: StartStore): void {
 
       const imported = await importStarDict(store, "a", files);
 
-      expect(imported).toEqual(small("a"));
+      expect(imported).toEqual({ ...small("a"), otherImports: [] });
       expect(await (await harness.visit()).open()).toEqual({
         dictionaries: [small("a")],
         damaged: [],
@@ -46,6 +46,20 @@ export function describeImports(start: StartHarness, open: StartStore): void {
       expect(
         dictionaries.map(({ id, name }) => `${id}: ${name}`).sort(),
       ).toEqual(["a: Small", "b: Other", "c: Small"]);
+    });
+
+    it("tells which others are imports of the same dictionary (DICT-31)", async () => {
+      const { harness, store } = await open();
+      const files = await pickedFiles(harness);
+      const other = await pickedFiles(harness, { ifo: { bookname: "Other" } });
+
+      const told = [
+        await importStarDict(store, "a", files),
+        await importStarDict(store, "b", other),
+        await importStarDict(store, "c", files),
+      ].map(({ otherImports }) => otherImports);
+
+      expect(told).toEqual([[], [], ["a"]]);
     });
 
     it("does not open an unavailable storage, and takes nothing from it", async () => {

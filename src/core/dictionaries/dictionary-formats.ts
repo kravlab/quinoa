@@ -54,3 +54,12 @@ export const isSameDictionary = (
   dictionaryFormat(one.format).identityKeys.every(
     (key) => one.metadata[key] === other.metadata[key],
   );
+
+/** The ids of those among `all` that are other imports of the dictionary `one`. */
+export const otherImportsOf = (
+  one: StoredDictionary,
+  all: Iterable<StoredDictionary>,
+): readonly string[] =>
+  Array.from(all)
+    .filter((other) => other.id !== one.id && isSameDictionary(one, other))
+    .map(({ id }) => id);

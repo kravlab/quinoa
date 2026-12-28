@@ -1,17 +1,18 @@
 // What a tab does when an update meets it halfway: another page holds the database,
-// the data is newer than the app, a file of the app is gone. On two production
-// builds with the real service worker and storage (QA-12, BUILD-15, BUILD-16).
+// the data is newer than the app, or the page starts only after the takeover. On two
+// production builds with the real service worker and storage (QA-12, BUILD-13 to
+// BUILD-16). update-missing-files.spec.ts has the files of the app that are gone.
 import type { Page } from "@playwright/test";
 
-import { chooseUi, expectUi } from "./fixtures/app-menu.ts";
-import { entryScript, uiChunk } from "./fixtures/build.ts";
+import { chooseUi } from "./fixtures/app-menu.ts";
 import { loggedError } from "./fixtures/logged.ts";
+import { countLoads } from "./fixtures/pages.ts";
 import { untilAppIsStored } from "./fixtures/service-worker.ts";
 import { storedIn } from "./fixtures/storage.ts";
 import { expect, test } from "./fixtures/update-server.ts";
 import {
-  countLoads,
   expectVersion,
+  MISSING_UI,
   reloadFromServer,
 } from "./fixtures/update-steps.ts";
 
@@ -89,23 +90,6 @@ async function shownAfterBlocked(page: Page, text: string): Promise<number> {
   }, text);
   return (await handle.jsonValue()) as number;
 }
-
-/** Chrome's own message about a script that a page does not get. */
-const NOT_LOADED =
-  /^console error: Failed to load resource: (net::ERR_FAILED|the server responded with a status of 404) /;
-
-/**
- * What a page reports whose UI is gone with the old version. Its log has it, but the
- * page does not show it, as it is about to go.
- */
-const MISSING_UI = [
-  NOT_LOADED,
-  /^uncaught error: Failed to fetch dynamically imported module: \S+$/,
-  loggedError(
-    "app.unexpected-error",
-    /TypeError: Failed to fetch dynamically imported module: /,
-  ),
-];
 
 /**
  * How long a page may take to come back with the new version: a reload waits up to
@@ -217,84 +201,4 @@ test("reloads an old page that starts only after the new version has taken over"
   // Of the page that has left.
   MISSING_UI.forEach(guard.allow);
   guard.allow(loggedError("store.settings-not-saved", /NewerDataError/));
-});
-
-test("reloads once for an entry script that is gone with the old version, and starts the new one", async ({
-  page,
-  server,
-  guard,
-}) => {
-  const script = entryScript();
-  const letAnswer = server.hold(script);
-  const loads = countLoads(page);
-  const asked = page.waitForRequest(`**${script}`);
-  await page.goto("/", { waitUntil: "commit" });
-  await asked;
-  server.release();
-  const answered = page.waitForResponse(`**${script}`);
-
-  letAnswer();
-
-  // The premise: the new version has no file of this name.
-  expect((await answered).status()).toBe(404);
-  await expect.poll(loads).toBe(2);
-  await expectVersion(page, "new");
-  expect(loads()).toBe(2);
-  guard.allow(NOT_LOADED);
-});
-
-test("does not reload again for an entry script that stays gone, until the app has started", async ({
-  page,
-  guard,
-}) => {
-  guard.allow(NOT_LOADED);
-  const loads = countLoads(page);
-  const script = `**${entryScript()}`;
-  let refused = 0; // How often refuse(), which arms an abort of the script, hit.
-  const refuse = () =>
-    page.route(script, async (route) => {
-      await route.abort();
-      refused += 1;
-    });
-  await refuse();
-  await page.goto("/", { waitUntil: "commit" });
-  await expect.poll(() => refused).toBe(2);
-  // A page that reloads does so as soon as it hears of the script.
-  await page.waitForLoadState("load");
-  expect(loads()).toBe(2);
-
-  await page.unroute(script);
-  await page.reload();
-  await expectUi(page, "desktop");
-  await refuse();
-  await page.reload({ waitUntil: "commit" });
-
-  // The one of the test, and one that is allowed again.
-  await expect.poll(loads).toBe(5);
-  await expect.poll(() => refused).toBe(4);
-});
-
-test("reloads once for a file that is gone with the old version, and starts the new one", async ({
-  page,
-  server,
-  guard,
-}) => {
-  const chunk = uiChunk("desktop");
-  const letAnswer = server.hold(chunk);
-  const loads = countLoads(page);
-  const asked = page.waitForRequest(`**${chunk}`);
-  await page.goto("/", { waitUntil: "commit" });
-  await asked;
-  server.release();
-  const answered = page.waitForResponse(`**${chunk}`);
-
-  letAnswer();
-
-  // The premise: the new version has no file of this name.
-  expect((await answered).status()).toBe(404);
-  await expect.poll(loads).toBe(2);
-  await expectUi(page, "desktop");
-  await expectVersion(page, "new");
-  expect(loads()).toBe(2);
-  MISSING_UI.forEach(guard.allow);
 });

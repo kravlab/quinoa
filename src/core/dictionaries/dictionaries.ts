@@ -121,14 +121,35 @@ export function createDictionaries({
         .flatMap(({ id }) => known.get(id) ?? []),
     );
   const replacements = createDictionaryReplacements({ store, entries, known });
+  /** Reports that a file could not be deleted (ERR-14). */
+  const reportUnexpected = (cause: unknown) =>
+    reporter.report(UNEXPECTED_ERROR, cause);
   /**
    * Deletes what the dictionary `id` has replaced, if it has (DICT-31). When that
    * fails, the next start does it.
    */
   const finishReplacing = (id: string) =>
-    replacements
-      .finish(id)
-      .catch((cause: unknown) => reporter.report(UNEXPECTED_ERROR, cause));
+    replacements.finish(id).catch(reportUnexpected);
+
+  /**
+   * Resolves once the list has what earlier visits have left. Set before the first
+   * import begins, which waits for the store to open.
+   */
+  let storedListed = Promise.resolve();
+  /**
+   * Deletes those of `others`, the other imports of a dictionary just imported, that
+   * only another tab lists (DICT-31); their places and enablement are not taken
+   * over. When that fails or the page closes before it, the next start finds their
+   * files without entries, takes them for the newer ones and keeps one of them.
+   */
+  const removeUnlisted = async (others: readonly string[]) => {
+    await storedListed;
+    const unlisted = others.filter(
+      (id) => !list.find(id) && !replacements.isReplaced(id),
+    );
+    // Each on its own, so that one that fails keeps no other.
+    for (const id of unlisted) store.remove(id).catch(reportUnexpected);
+  };
 
   /** Closes the Notice about a dictionary that goes, if it has one (ERR-6). */
   const closeAbout = (dictionary: string) =>
@@ -165,7 +186,7 @@ export function createDictionaries({
     // The App settings are not waited for.
     hasStored: store.open().then(
       (stored) => {
-        void showStored(stored);
+        storedListed = showStored(stored);
         for (const { id, cause } of stored.damaged) {
           reporter.report(damagedReport(id, null), cause);
         }
@@ -178,8 +199,9 @@ export function createDictionaries({
     ),
     isUnavailable: unavailable.get,
     list,
-    // The failure is for the log only, so nothing that is kept has it.
-    onImported({ formsFailure, ...dictionary }, insteadOf) {
+    // The failure is for the log only, and the other imports go now, so nothing that
+    // is kept has them.
+    onImported({ formsFailure, otherImports, ...dictionary }, insteadOf) {
       const { id } = dictionary;
       const row = importedRow(dictionary, true);
       known.set(id, dictionary);
@@ -200,6 +222,7 @@ export function createDictionaries({
       }
       updateEnabled();
       void finishReplacing(id);
+      void removeUnlisted(otherImports);
       if (row.withoutForms) reporter.report(row.withoutForms, formsFailure);
     },
     pickFiles,

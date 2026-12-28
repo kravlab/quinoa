@@ -1,4 +1,5 @@
 import { describeDictionary } from "../dictionaries/describe-dictionary.ts";
+import { otherImportsOf } from "../dictionaries/dictionary-formats.ts";
 import {
   LookupFailure,
   type DictionaryStore,
@@ -191,12 +192,10 @@ export class FakeDictionaryStore implements DictionaryStore {
       { once: true },
     );
     this.#pool.join(this.#end);
-    const { files, damaged } = this.#pool;
+    const { damaged } = this.#pool;
     this.#unopened = new Set(damaged);
     return {
-      dictionaries: Array.from(files)
-        .filter(([id]) => !damaged.has(id))
-        .map(([id, { meta }]) => describeDictionary(id, meta)),
+      dictionaries: this.#pool.described(),
       damaged: Array.from(damaged, (id) => ({
         id,
         cause: new Error("A fake damage."),
@@ -223,8 +222,10 @@ export class FakeDictionaryStore implements DictionaryStore {
     // Both can happen between the commit and here.
     either.throwIfAborted();
     this.#pool.files.set(job.id, target);
+    const imported = describeDictionary(job.id, target.meta);
     return {
-      ...describeDictionary(job.id, target.meta),
+      ...imported,
+      otherImports: otherImportsOf(imported, this.#pool.described()),
       ...(formsFailure && { formsFailure }),
     };
   }

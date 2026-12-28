@@ -11,6 +11,7 @@ import {
   type DictionaryStoreHarness,
 } from "./dictionary-store-harness.contract.ts";
 import { describeRemovingInTabs } from "./dictionary-store-tabs-remove.contract.ts";
+import { describeReplacingInTabs } from "./dictionary-store-tabs-replace.contract.ts";
 import {
   LookupFailure,
   type DictionaryStore,
@@ -99,6 +100,7 @@ export function describeDictionaryStoreTabsContract(
 
   describe(`${name} in several tabs`, () => {
     describeRemovingInTabs(startTwo);
+    describeReplacingInTabs(startTwo);
 
     it("lists and finds in each what another one has imported", async () => {
       const { harness, first } = await start();
@@ -126,7 +128,7 @@ export function describeDictionaryStoreTabsContract(
         onProgress: (share) => told.push(share),
       });
 
-      expect(imported).toEqual(small("a"));
+      expect(imported).toEqual({ ...small("a"), otherImports: ["kept"] });
       expect(told.length).toBeGreaterThan(2);
       expect(told).toEqual(told.toSorted((a, b) => a - b));
       expect(told.at(-1)).toBe(1);

@@ -36,6 +36,19 @@ export function describeDamage(open: StartStore): void {
       await expectMissing(store, "hurt");
     });
 
+    it("is not told of as another import of a dictionary (DICT-31)", async () => {
+      const { harness, store } = await withHurt();
+      await store.open();
+
+      const { otherImports } = await importStarDict(
+        store,
+        "a",
+        await pickedFiles(harness),
+      );
+
+      expect(otherImports).toEqual(["kept"]);
+    });
+
     it("rejects a search that finds the damage, and the others go on", async () => {
       const { harness, store: first } = await withKept(open);
       await importStarDict(first, "hurt", await pickedFiles(harness));

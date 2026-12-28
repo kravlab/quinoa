@@ -9,6 +9,7 @@ import {
 import {
   LookupFailure,
   type DictionaryStore,
+  type ImportedDictionary,
   type ImportOptions,
   type StoredArticle,
   type StoredDictionary,
@@ -144,7 +145,7 @@ export function importStarDict(
   id: string,
   files: readonly PickedFile[],
   options: Partial<ImportOptions> = {},
-): Promise<StoredDictionary> {
+): Promise<ImportedDictionary> {
   return store.import(
     { id, format: "stardict", files },
     { signal: new AbortController().signal, onProgress() {}, ...options },

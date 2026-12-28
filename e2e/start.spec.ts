@@ -3,7 +3,7 @@ import { buildVersion } from "../scripts/build-version.ts";
 import { chooseInAppMenu } from "./fixtures/app-menu.ts";
 import { uiChunk } from "./fixtures/build.ts";
 import { loggedError } from "./fixtures/logged.ts";
-import { recordRequests } from "./fixtures/pages.ts";
+import { countLoads, recordRequests } from "./fixtures/pages.ts";
 import { expect, test } from "./fixtures/test.ts";
 
 test("loads the UI of the primary pointer", async ({ page, isMobile }) => {
@@ -48,14 +48,13 @@ test("reloads once for a UI that cannot be downloaded, and then reports it as an
     `**${uiChunk(isMobile ? "mobile" : "desktop")}`,
     (route) => route.abort(),
   );
-  let pages = 0;
-  page.on("framenavigated", () => (pages += 1));
+  const loads = countLoads(page);
   /** Which of these pages had an uncaught error, and which one logged it. */
   const failed: number[] = [];
   const logged: number[] = [];
-  page.on("pageerror", () => failed.push(pages));
+  page.on("pageerror", () => failed.push(loads()));
   page.on("console", (message) => {
-    if (message.text().startsWith("app.unexpected-error")) logged.push(pages);
+    if (message.text().startsWith("app.unexpected-error")) logged.push(loads());
   });
 
   await page.goto("/");
@@ -65,7 +64,7 @@ test("reloads once for a UI that cannot be downloaded, and then reports it as an
   await expect.poll(() => logged).toContain(2);
   // A third page would be on its way by now.
   await page.waitForLoadState("networkidle");
-  expect(pages).toBe(2);
+  expect(loads()).toBe(2);
   const failedImport =
     /^uncaught error: Failed to fetch dynamically imported module: \S+$/;
   // The app's own handlers already listen, and its Logger takes it (ERR-14).

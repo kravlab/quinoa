@@ -2,6 +2,7 @@
 // dictionary in one pool of files (ARCH-24, DICT-1).
 import { ImportFailure } from "../core/dictionaries/dictionary-importer.ts";
 import {
+  isOwnerLost,
   LookupFailure,
   type DictionaryStore,
   type ImportedDictionary,
@@ -55,10 +56,6 @@ function sentHunspellFile(picked: PickedFile): SentFile | LostFile {
     ? { name: picked.name, cause: toErrorData(picked.cause) }
     : sentFile(picked);
 }
-
-/** Whether a call ended because the tab is gone that did the work (DICT-2). */
-const isLoss = (cause: unknown): boolean =>
-  cause instanceof LookupFailure && cause.reason === "owner-lost";
 
 /** Keeps the dictionaries in a pool of the origin private file system. */
 export class WorkerDictionaryStore implements DictionaryStore {
@@ -141,7 +138,7 @@ export class WorkerDictionaryStore implements DictionaryStore {
      */
     const cancel = () => {
       cancelled = client.call("cancel", { id }).catch((cause) => {
-        if (!isLoss(cause)) this.#onUncaughtError(cause);
+        if (!isOwnerLost(cause)) this.#onUncaughtError(cause);
       });
     };
     signal.addEventListener("abort", cancel, { once: true });

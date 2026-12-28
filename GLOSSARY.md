@@ -26,6 +26,10 @@ _Avoid_: Preferences, config, global state
 A short message shown over the player about something that just happened, an error or a warning; it disappears or is closed, unlike a problem shown on the Subtitle track, dictionary or Tab it belongs to.
 _Avoid_: Toast, snackbar, alert, popup
 
+**Browser tab**:
+One open page of Quinoa; several can be open at once, and they share the imported dictionaries, the App settings and every Video state. "Another tab" and "the owner tab" mean a Browser tab, never a Tab of the Translation pop-up.
+_Avoid_: Tab, instance, client
+
 ### Subtitles
 
 **Subtitle track**:
