@@ -74,6 +74,11 @@ jobs:
       - &kvm
         run: sudo chmod 666 /dev/kvm
 
+      # The emulator demands 7.2 GB for the data of this Android, whatever size is
+      # configured, and the runner has less left. Nothing here uses the NDKs.
+      - &space
+        run: sudo rm -rf /usr/local/lib/android/sdk/ndk
+
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 36
@@ -157,6 +162,7 @@ jobs:
       - *node
       - *install
       - *kvm
+      - *space
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 36
