@@ -9,7 +9,19 @@ export interface BenchmarkRequest {
   parseRepeats: number;
 }
 
-/** Everything that was measured, in milliseconds and not summarized. */
+/** The storage that the import took, as the browser estimates it (DICT-28). */
+export interface StorageMeasurement {
+  /** The size of the dictionary files and the Hunspell pair together. */
+  filesBytes: number;
+  /** The most that the origin stored during the import, above what it did before. */
+  peakBytes: number;
+  /** What it stores after the import, above what it did before. */
+  keptBytes: number;
+  /** The factor of `filesBytes` that the app asks to be free before an import. */
+  spaceFactor: number;
+}
+
+/** Everything that was measured, with times in milliseconds and not summarized. */
 export interface BenchmarkMeasurements {
   /** The import, up to the moment in which the dictionary can be searched. */
   import: {
@@ -27,6 +39,7 @@ export interface BenchmarkMeasurements {
   };
   /** Each decoding and parsing of the SRT. */
   parses: number[];
+  storage: StorageMeasurement;
 }
 
 /** What the page offers to the runner as its globals. */

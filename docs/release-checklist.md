@@ -136,7 +136,7 @@ To get a Notice that stays, tap "Open" and pick both videos together [OPEN-2].
 
 The first result is the reference. Compare later runs on the same phone with it. There is no pass or fail limit.
 
-- [ ] In the repository, with Node 24.12 or later, run `node scripts/benchmark-data.ts --out <dir> --entries 100000 --cues 5000`. Expected: `<dir>` holds the files named `benchmark.*` and `manifest.json`.
+- [ ] In the repository, with Node 24.12 or later, run `pnpm fixtures:benchmark --out <dir> --entries 100000 --cues 5000`. Expected: `<dir>` holds the files named `benchmark.*` and `manifest.json`.
 - [ ] Copy to the phone every `benchmark.*` file except `benchmark.srt`. Expected: the files are visible on the phone.
 - [ ] In the installed app, open Dictionaries. If "Quinoa benchmark" is listed, tap Remove, then "Confirm remove". Expected: it is not listed.
 - [ ] Note the phone model, the Android version and the Chrome version.

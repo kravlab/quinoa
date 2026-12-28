@@ -16,8 +16,6 @@ import { srtText } from "./benchmark/srt.ts";
 import { seeded, words } from "./benchmark/words.ts";
 import { dictionaryFiles } from "./stardict/format.ts";
 
-export type { BenchmarkManifest, BenchmarkParameters };
-
 /** The base name of every generated file. */
 const NAME = "benchmark";
 

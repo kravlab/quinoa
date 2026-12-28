@@ -12,14 +12,18 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
 
 import {
   checkOrigin,
   type CheckOptions,
   type CheckResult,
-  type CliResult,
 } from "./check-origin.ts";
+import {
+  CHECK_PAUSE_MS,
+  parseWaitArgs,
+  report,
+  type CliResult,
+} from "./cli.ts";
 import { readHeaderRules } from "./headers.ts";
 
 /** What a run takes from its surroundings, so that tests can stand in for it. */
@@ -41,6 +45,7 @@ export interface DeployContext {
 class WranglerError extends Error {
   code: number;
 
+  /** The failure of the wrangler `command` that exited with `code`. */
   constructor(command: string, code: number) {
     super(`wrangler ${command} failed with exit code ${code}`);
     this.code = code;
@@ -102,11 +107,14 @@ async function preview(context: DeployContext): Promise<string> {
 }
 
 /**
- * Two or more DNS labels and nothing else: no scheme, path or port. The last
- * one holds a letter, which an IP address lacks.
+ * Three or more DNS labels and nothing else: no scheme, path or port. The last
+ * one holds a letter, which an IP address lacks. Two labels are an apex name,
+ * and the app goes on a subdomain. Labels are only counted: telling where a
+ * domain begins takes the public suffix list, so an apex name under a suffix of
+ * two labels, such as example.co.uk, passes too.
  */
 const HOST_NAME =
-  /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]*[a-z][a-z0-9-]*$/i;
+  /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.){2,}[a-z0-9-]*[a-z][a-z0-9-]*$/i;
 
 /** The domains under which the host gives subdomains away. */
 const PROVIDER_DOMAIN = /(^|\.)(workers|pages)\.dev$/i;
@@ -117,7 +125,7 @@ async function production(context: DeployContext): Promise<string> {
   // The app's data belongs to its origin, which must stay the project's (BUILD-2).
   if (!HOST_NAME.test(domain) || PROVIDER_DOMAIN.test(domain)) {
     throw new Error(
-      "QUINOA_DOMAIN must be a bare host name on a domain of the project, not of a hosting provider (see docs/release-checklist.md)",
+      "QUINOA_DOMAIN must be the bare name of a subdomain of the project's domain, not of a hosting provider's (see docs/release-checklist.md)",
     );
   }
   await wrangler(context, ["deploy", "--domain", domain]);
@@ -125,7 +133,7 @@ async function production(context: DeployContext): Promise<string> {
 }
 
 /** What one place that a build is published to needs and says. */
-interface Target {
+interface Destination {
   /** Its own variable, besides those of the account. */
   variable: string;
   publish(context: DeployContext): Promise<string>;
@@ -135,7 +143,7 @@ interface Target {
   summary(origin: string): string;
 }
 
-const TARGETS: Record<string, Target> = {
+const DESTINATIONS: Record<string, Destination> = {
   preview: {
     variable: "GITHUB_REF_NAME",
     publish: preview,
@@ -160,41 +168,39 @@ export async function runCli(
 ): Promise<CliResult> {
   const { root, env, check } = context;
   try {
-    const { values, positionals } = parseArgs({
-      args,
-      allowPositionals: true,
-      // Longer than check-origin's: a new address waits for its certificate.
-      options: { wait: { type: "string", default: "300" } },
-    });
+    // Longer than check-origin's: a new address waits for its certificate.
+    const { positionals, waitMs } = parseWaitArgs(args, 300);
     const [name = "", ...rest] = positionals;
-    const target = TARGETS[name];
-    const wait = Number(values.wait);
-    if (target === undefined || rest.length > 0 || !(wait >= 0)) {
+    const destination = DESTINATIONS[name];
+    if (destination === undefined || rest.length > 0 || waitMs === undefined) {
       return { code: 1, lines: [USAGE] };
     }
     const required = [
       "QUINOA_CLOUDFLARE_API_TOKEN",
       "QUINOA_CLOUDFLARE_ACCOUNT_ID",
-      target.variable,
+      destination.variable,
     ];
     const missing = required.filter((name) => !env[name]);
     if (missing.length > 0) {
       const line = `missing variables: ${missing.join(", ")} (see docs/release-checklist.md)`;
       return { code: 1, lines: [line] };
     }
-    const origin = await target.publish(context);
+    const origin = await destination.publish(context);
     const { files, differences } = await check({
       origin,
       directory: join(root, "dist"),
       rules: readHeaderRules(join(root, "headers.json")),
-      waitMs: wait * 1000,
-      pauseMs: 5_000,
+      waitMs,
+      pauseMs: CHECK_PAUSE_MS,
     });
     if (differences.length > 0) return { code: 1, lines: differences };
     if (env.GITHUB_STEP_SUMMARY) {
-      appendFileSync(env.GITHUB_STEP_SUMMARY, `${target.summary(origin)}\n`);
+      appendFileSync(
+        env.GITHUB_STEP_SUMMARY,
+        `${destination.summary(origin)}\n`,
+      );
     }
-    const line = `${target.label(origin)}: ${files} files checked, all as built`;
+    const line = `${destination.label(origin)}: ${files} files checked, all as built`;
     return { code: 0, lines: [line] };
   } catch (error) {
     const code = error instanceof WranglerError ? error.code : 1;
@@ -214,12 +220,11 @@ async function start(
 }
 
 if (import.meta.main) {
-  const { code, lines } = await runCli(process.argv.slice(2), {
+  const result = await runCli(process.argv.slice(2), {
     root: fileURLToPath(new URL("../", import.meta.url)),
     env: process.env,
     start,
     check: checkOrigin,
   });
-  for (const line of lines) console[code === 0 ? "log" : "error"](line);
-  process.exitCode = code;
+  report(result);
 }

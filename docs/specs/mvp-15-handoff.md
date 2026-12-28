@@ -10,10 +10,13 @@
 
 | Part | Files |
 | --- | --- |
-| CI: gate, Android suite, preview, production, benchmarks (QA-8, BUILD-22) | `.github/workflows/ci.yml` |
+| CI: gate, Android suite, preview, production (QA-8, BUILD-22) | `.github/workflows/ci.yml` |
+| CI of the benchmarks (QA-19) | `.github/workflows/benchmarks.yml` |
+| Android emulator of both workflows | `.github/actions/android-emulator/action.yml` |
 | How the host serves the build (BUILD-3) | `wrangler.jsonc` |
 | The deploy | `scripts/deploy.ts` |
 | Comparison of a published site with `dist/` and `headers.json` | `scripts/check-origin.ts` |
+| What both commands share | `scripts/cli.ts` |
 | Android smoke suite (QA-15) | `playwright.android.config.ts`, `e2e/android/`, `scripts/android-device.ts`, `scripts/preview-server.ts` |
 | Benchmark data (QA-19, QA-21) | `scripts/benchmark-data.ts`, `scripts/benchmark/{words,articles,hunspell,srt,samples,manifest}.ts` |
 | Benchmark page | `benchmarks/`, `vite.benchmarks.config.ts` |
@@ -46,15 +49,17 @@ Deploy:
   cancels the run of another branch, never that of `main`.
 - **`check-origin`** requests every file, compares bytes and headers, demands a 404 for a missing asset, and tries again
   until the time is up. It names itself in the User-Agent, as the host refuses some unknown clients on `workers.dev`.
-- **Only `workers.dev` and `pages.dev`** are refused as provider domains. An apex name is allowed.
+- **Only `workers.dev` and `pages.dev`** are refused as provider domains. An apex name is refused
+  too, since the review. An apex name under a suffix of two labels, such as `example.co.uk`, still passes: telling it apart
+  takes the public suffix list.
 
 Android suite:
 
 - **A real device is refused** unless `QUINOA_ANDROID_SERIAL` names it: every start of Chrome deletes what it has stored.
 - **The build is that of the gate,** from the artifact `dist`. The device reaches it through `adb reverse`, so its origin
   is a secure context.
-- **`hasTouch` and `isMobile`** emulate nothing: Playwright refuses `tap()` without the first, and the shared fixtures
-  read the second.
+- **`hasTouch`** is on because Playwright refuses `tap()` without it. It also makes the primary pointer coarse on any
+  device, so the test of the UI choice turns it off. **`isMobile`** emulates nothing: the shared fixtures read it.
 
 Benchmarks:
 
@@ -80,14 +85,15 @@ Benchmarks:
   certificate, and whether the host lets `check-origin` through.
 - **An existing DNS record or Worker on `QUINOA_DOMAIN`** is taken over without a question, as `wrangler` runs without a
   terminal in CI. The checklist warns of it.
-- **`benchmarks/` and `scripts/benchmark-run.ts`** have no unit tests; metrics, settings, report and time limit do.
+- **`benchmarks/` and `scripts/benchmark-run.ts`** have no unit tests, except `benchmarks/storage.ts`; metrics, settings,
+  report and time limit do.
 - **The checklist** was not walked through on a phone. In emulation a long press selected no text (ticket 12).
 - **`pnpm-lock.yaml`:** only additions, and `esbuild` as an optional peer of `vite`. No version changed.
 
 **Tests not seen failing first,** or shown to fail only by a temporary mutation:
 
 - The four scenarios of `e2e/android/smoke.spec.ts`.
-- `deploy.test.ts`: the summary of production and `wrangler.jsonc` (mutation).
+- `deploy.test.ts`: the summary of production, and `wrangler-config.test.ts` (mutation).
 - `check-origin.test.ts`: the User-Agent (mutation).
 
 ## Checks
@@ -117,6 +123,21 @@ Beside the gate:
 - **Job `preview`:** fails, as the repository does not hold the secrets of the host yet. Job `production` runs only on
   `main` and has never run.
 - After the gate only `ci.yml`, the budgets and this file changed. The tests of the benchmark settings pass.
+
+## Fixes after the review
+
+- **The space factor of DICT-28** is 5 now, by the user's decision; the specification says so too. The benchmarks measure
+  the storage of the import for the first time: at its peak it took 3.97 times the size of the files with 50,000 entries,
+  4.03 with 100,000 and 4.07 with 200,000 (Chrome on Linux). It was not measured on Android. The benchmarks warn when an
+  import takes more than the factor.
+- **The benchmarks** run in a workflow of their own, so that no run of `main` waits for them. They no longer wait for the
+  gate either.
+- **What to check in CI:** the shared action of the emulator, the new workflow, and the test of the UI choice, which now
+  passes only if the emulator itself reports a coarse pointer. None of them could run outside CI.
+
+Every step of `pnpm gate` ran on the final code but `gate:hunspell-tests`, as none of its inputs changed. All passed:
+Vitest 3998 tests with the coverage thresholds, `platform-webkit` 297, Playwright 269 with 22 skipped. This section was
+written after them; of these steps only the format check reads this file, and it ran again.
 
 ## Suggested skills for the next session
 

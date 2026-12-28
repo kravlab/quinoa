@@ -5,8 +5,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
 
+import {
+  CHECK_PAUSE_MS,
+  parseWaitArgs,
+  report,
+  type CliResult,
+} from "./cli.ts";
 import { headersFor, readHeaderRules, type HeaderRule } from "./headers.ts";
 
 /** What to check and how long to keep trying. */
@@ -68,7 +73,7 @@ function headerDifferences(
 }
 
 /** One URL path of the host and the file of the build that it must serve. */
-interface Target {
+interface ServedFile {
   path: string;
   file: string;
   /** Whether the host may answer with a redirect that ends at the file. */
@@ -111,10 +116,10 @@ async function get(
   }
 }
 
-/** How the host's answer for one target differs from what the build requires. */
-async function checkTarget(
+/** How the host's answer for one file differs from what the build requires. */
+async function checkServedFile(
   options: CheckOptions,
-  { path, file, mayRedirect }: Target,
+  { path, file, mayRedirect }: ServedFile,
 ): Promise<string[]> {
   const { origin, directory, rules } = options;
   const url = new URL(path, origin);
@@ -157,6 +162,7 @@ async function inParallel<T>(
   const results: T[] = [];
   // The workers share one iterator, so that each task is taken once.
   const queue = tasks.entries();
+  /** One worker: takes and runs tasks until the queue is empty. */
   const work = async () => {
     for (const [index, task] of queue) results[index] = await task();
   };
@@ -167,18 +173,18 @@ async function inParallel<T>(
 /** One look at every address that the check covers. */
 async function checkOnce(options: CheckOptions): Promise<CheckResult> {
   const files = buildFiles(options.directory).filter((f) => f !== "_headers");
-  const targets: Target[] = files.map((file) => ({
+  const servedFiles: ServedFile[] = files.map((file) => ({
     path: file === "index.html" ? "/" : `/${file}`,
     file,
   }));
   // The page has a second address, which a host may redirect to "/".
-  targets.push({
+  servedFiles.push({
     path: "/index.html",
     file: "index.html",
     mayRedirect: true,
   });
   const checks = [
-    ...targets.map((target) => () => checkTarget(options, target)),
+    ...servedFiles.map((served) => () => checkServedFile(options, served)),
     () => checkAbsent(options, "/assets/no-such-file.js"),
     () => checkAbsent(options, "/_headers"),
   ];
@@ -219,12 +225,6 @@ export async function checkOrigin(options: CheckOptions): Promise<CheckResult> {
 
 const USAGE = "usage: check-origin.ts <origin> [--wait <seconds>]";
 
-/** What a run of the command prints and the code it exits with. */
-export interface CliResult {
-  code: number;
-  lines: string[];
-}
-
 /**
  * The command `check-origin <origin> [--wait <seconds>]`, for the build in
  * `directory` and the header rules it must be served with.
@@ -234,22 +234,17 @@ export async function runCli(
   { directory, rules }: Pick<CheckOptions, "directory" | "rules">,
 ): Promise<CliResult> {
   try {
-    const { values, positionals } = parseArgs({
-      args,
-      allowPositionals: true,
-      options: { wait: { type: "string", default: "120" } },
-    });
+    const { positionals, waitMs } = parseWaitArgs(args, 120);
     const [origin, ...rest] = positionals;
-    const wait = Number(values.wait);
-    if (origin === undefined || rest.length > 0 || !(wait >= 0)) {
+    if (origin === undefined || rest.length > 0 || waitMs === undefined) {
       return { code: 1, lines: [USAGE] };
     }
     const { files, differences } = await checkOrigin({
       origin,
       directory,
       rules,
-      waitMs: wait * 1000,
-      pauseMs: 5_000,
+      waitMs,
+      pauseMs: CHECK_PAUSE_MS,
     });
     if (differences.length > 0) return { code: 1, lines: differences };
     const line = `${origin}: ${files} files checked, all as built`;
@@ -262,10 +257,9 @@ export async function runCli(
 
 if (import.meta.main) {
   const root = new URL("../", import.meta.url);
-  const { code, lines } = await runCli(process.argv.slice(2), {
+  const result = await runCli(process.argv.slice(2), {
     directory: fileURLToPath(new URL("dist/", root)),
     rules: readHeaderRules(fileURLToPath(new URL("headers.json", root))),
   });
-  for (const line of lines) console[code === 0 ? "log" : "error"](line);
-  process.exitCode = code;
+  report(result);
 }

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   budgetWarnings,
   makeReport,
+  spaceWarnings,
   toMarkdown,
   workflowWarning,
 } from "../../scripts/benchmark/report.ts";
@@ -26,6 +27,12 @@ const run = {
     lookupMissingP95: 0.8,
     parse: 12,
   },
+  storage: {
+    filesBytes: 1000,
+    peakBytes: 2500,
+    keptBytes: 2000,
+    spaceFactor: 4,
+  },
 } as const;
 
 describe("makeReport", () => {
@@ -39,6 +46,7 @@ describe("makeReport", () => {
       parameters: { entries: 1000, cues: 50 },
       browser: "Chrome/1.2.3.4",
       commit: "0123abc",
+      storage: { ...run.storage, ratio: 2.5, status: "within" },
     });
     expect(metrics).toHaveLength(10);
     expect(metrics).toEqual(
@@ -67,6 +75,29 @@ describe("makeReport", () => {
   });
 });
 
+describe("makeReport on the storage", () => {
+  it.each([
+    ["within the factor when the peak is just as much", 4000, 4, "within"],
+    ["over the factor when the peak is more", 4001, 4.001, "over"],
+  ])("is %s", (_case, peakBytes, ratio, status) => {
+    const storage = { ...run.storage, peakBytes };
+
+    expect(makeReport({ ...run, storage }, {}).storage).toMatchObject({
+      ratio,
+      status,
+    });
+  });
+
+  // An import stores its dictionary: without growth the browser told nothing.
+  it("fails when the storage did not grow", () => {
+    const storage = { ...run.storage, peakBytes: 0 };
+
+    expect(() => makeReport({ ...run, storage }, {})).toThrow(
+      "The storage of the import was not measured: it did not grow.",
+    );
+  });
+});
+
 describe("toMarkdown", () => {
   it("shows the run and a table of the metrics", () => {
     const budgets = { import: 1000, parse: 12.5 };
@@ -87,7 +118,21 @@ describe("toMarkdown", () => {
 | Lookup of a missing Word, median | 0.30 | - | no budget |
 | Lookup of a missing Word, 95th percentile | 0.80 | - | no budget |
 | Decoding and parsing of the SRT, median | 12.00 | 12.5 | within |
+
+| Storage of the import | Files, bytes | Peak growth, bytes | Kept, bytes | Peak per byte of files | Space factor | Status |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Dictionary with its Hunspell pair | 1000 | 2500 | 2000 | 2.50 | 4 | within |
 `);
+  });
+});
+
+describe("toMarkdown of a storage over the factor", () => {
+  it("marks the status", () => {
+    const storage = { ...run.storage, peakBytes: 4500 };
+
+    expect(toMarkdown(makeReport({ ...run, storage }, {}))).toContain(
+      "| 1000 | 4500 | 2000 | 4.50 | 4 | **over** |",
+    );
   });
 });
 
@@ -107,5 +152,19 @@ describe("budgetWarnings", () => {
       "::warning title=Benchmark over budget (linux)::Dictionary import, total: 1234.50 ms, budget 1000 ms",
       "::warning title=Benchmark over budget (linux)::Lookup of an inflected form, 95th percentile: 1.13 ms, budget 1 ms",
     ]);
+  });
+});
+
+describe("spaceWarnings", () => {
+  it("warns when the peak took more than the space factor", () => {
+    const storage = { ...run.storage, peakBytes: 4500 };
+
+    expect(spaceWarnings(makeReport({ ...run, storage }, {}))).toEqual([
+      "::warning title=Import over the space factor (linux)::Peak storage growth 4500 bytes is 4.50 times the 1000 bytes of the files, space factor 4",
+    ]);
+  });
+
+  it("has no line within the factor", () => {
+    expect(spaceWarnings(makeReport(run, {}))).toEqual([]);
   });
 });

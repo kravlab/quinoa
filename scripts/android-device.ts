@@ -47,6 +47,23 @@ export function chooseSerial(
   return only;
 }
 
+/**
+ * How many times longer than in CI the smoke suite may take, which
+ * QUINOA_ANDROID_TIMEOUT_SCALE says.
+ */
+export function timeoutScale(
+  env: Record<string, string | undefined> = process.env,
+): number {
+  const value = env["QUINOA_ANDROID_TIMEOUT_SCALE"] || "1";
+  const scale = Number(value);
+  if (!Number.isFinite(scale) || scale <= 0) {
+    throw new Error(
+      `QUINOA_ANDROID_TIMEOUT_SCALE must be a finite number greater than 0, not ${value}.`,
+    );
+  }
+  return scale;
+}
+
 /** Connects to the device that chooseSerial() picks; the caller closes it. */
 export async function connectDevice(): Promise<AndroidDevice> {
   // The driver app is only for input outside the browser, which nothing here uses.

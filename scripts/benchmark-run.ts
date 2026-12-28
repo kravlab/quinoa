@@ -1,6 +1,6 @@
 // Runs the benchmarks on one target and writes their report (QA-19). A metric over
-// its budget only warns; a measurement that fails or gives a wrong result, and the
-// time limit, fail the run.
+// its budget, and an import over the space factor (DICT-28), only warn; a
+// measurement that fails or gives a wrong result, and the time limit, fail the run.
 import { execFile } from "node:child_process";
 import {
   appendFileSync,
@@ -20,6 +20,7 @@ import { metricsOf } from "./benchmark/metrics.ts";
 import {
   budgetWarnings,
   makeReport,
+  spaceWarnings,
   toMarkdown,
   type BenchmarkReport,
 } from "./benchmark/report.ts";
@@ -82,6 +83,7 @@ async function measure(
       browser,
       commit: buildVersion(root),
       metrics: metricsOf(measurements),
+      storage: measurements.storage,
     },
     budgetsMs[target],
   );
@@ -99,7 +101,8 @@ function publish(report: BenchmarkReport, directory: string): void {
   const summary = process.env["GITHUB_STEP_SUMMARY"];
   if (summary) appendFileSync(summary, markdown);
   console.log(markdown);
-  for (const warning of budgetWarnings(report)) console.log(warning);
+  const warnings = [...budgetWarnings(report), ...spaceWarnings(report)];
+  for (const warning of warnings) console.log(warning);
 }
 
 /** Runs the command with the options of `argv`. */

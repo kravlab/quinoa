@@ -44,8 +44,8 @@ describe("a pick without enough free space", () => {
   it("is refused as a whole, whatever else is in it (DICT-28, ERR-20)", async () => {
     const harness = new AppHarness();
     await settled();
-    // 3 files of 100 and 2 of 50 are 400 bytes, of which 4 times are needed.
-    harness.storageQuota.setSpace({ usage: 1000, quota: 2599 });
+    // 3 files of 100 and 2 of 50 are 400 bytes, of which 5 times are needed.
+    harness.storageQuota.setSpace({ usage: 1000, quota: 2999 });
 
     await harness.importDictionaries(
       ...filesOf("one", 100),
@@ -55,7 +55,7 @@ describe("a pick without enough free space", () => {
 
     const refusal = {
       code: "dict.not-enough-space",
-      params: { neededBytes: 1600, freeBytes: 1599 },
+      params: { neededBytes: 2000, freeBytes: 1999 },
     };
     const ignored = {
       code: "open.files-ignored",
@@ -73,7 +73,7 @@ describe("a pick without enough free space", () => {
     const harness = new AppHarness();
     await settled();
     // 6 files of the dictionaries and 2 of the pair, of 100 bytes each.
-    harness.storageQuota.setSpace({ usage: 0, quota: 3199 });
+    harness.storageQuota.setSpace({ usage: 0, quota: 3999 });
 
     await harness.importDictionaries(
       ...filesOf("one", 100),
@@ -84,7 +84,7 @@ describe("a pick without enough free space", () => {
     expect(harness.notices).toEqual([
       {
         code: "dict.not-enough-space",
-        params: { neededBytes: 3200, freeBytes: 3199 },
+        params: { neededBytes: 4000, freeBytes: 3999 },
       },
     ]);
   });
@@ -99,7 +99,7 @@ describe("a pick without enough free space", () => {
     expect(harness.notices).toEqual([
       {
         code: "dict.not-enough-space",
-        params: { neededBytes: 1200, freeBytes: 0 },
+        params: { neededBytes: 1500, freeBytes: 0 },
       },
     ]);
   });
@@ -108,7 +108,7 @@ describe("a pick without enough free space", () => {
     const harness = await withFailed();
     const rows = harness.dictionaries;
     const notices = harness.notices;
-    harness.storageQuota.setSpace({ usage: 0, quota: 1199 });
+    harness.storageQuota.setSpace({ usage: 0, quota: 1499 });
 
     await pickAgain(harness, filesOf("one", 100));
 
@@ -116,7 +116,7 @@ describe("a pick without enough free space", () => {
     expect(harness.notices).toEqual([
       {
         code: "dict.not-enough-space",
-        params: { neededBytes: 1200, freeBytes: 1199 },
+        params: { neededBytes: 1500, freeBytes: 1499 },
       },
       ...notices,
     ]);
@@ -127,8 +127,8 @@ describe("a pick with exactly the free space it needs", () => {
   it("does not count the pair when its only dictionary is incomplete (DICT-28)", async () => {
     const harness = new AppHarness();
     await settled();
-    // 2 files of 100 are 200 bytes, of which 4 times are needed.
-    harness.storageQuota.setSpace({ usage: 0, quota: 800 });
+    // 2 files of 100 are 200 bytes, of which 5 times are needed.
+    harness.storageQuota.setSpace({ usage: 0, quota: 1000 });
 
     await harness.importDictionaries(
       ...filesOf("one", 100).slice(1),
@@ -141,7 +141,7 @@ describe("a pick with exactly the free space it needs", () => {
   it("is imported (DICT-28)", async () => {
     const harness = new AppHarness();
     await settled();
-    harness.storageQuota.setSpace({ usage: 1000, quota: 2200 });
+    harness.storageQuota.setSpace({ usage: 1000, quota: 2500 });
     // The files are not read, as they are not as long as they say.
     harness.dictionaryStore.holdImports(0.5);
 
@@ -157,7 +157,7 @@ describe("a pick with exactly the free space it needs", () => {
     {
       title: "that counts its pair once for two dictionaries",
       // 8 files of 100.
-      quota: 3200,
+      quota: 4000,
       files: [
         ...filesOf("one", 100),
         ...filesOf("two", 100),
@@ -167,7 +167,7 @@ describe("a pick with exactly the free space it needs", () => {
     {
       title: "that does not count a stray file beside its pair",
       // 5 files of 100.
-      quota: 2000,
+      quota: 2500,
       files: [
         ...filesOf("one", 100),
         ...pairOf("en", 100),
@@ -177,7 +177,7 @@ describe("a pick with exactly the free space it needs", () => {
     {
       title: "that does not count several pairs",
       // 3 files of 100.
-      quota: 1200,
+      quota: 1500,
       files: [
         ...filesOf("one", 100),
         ...pairOf("en", 100),

@@ -143,6 +143,7 @@ describe("checkOrigin", () => {
   // Cloudflare refuses a client without a standard User-Agent on workers.dev.
   it("names itself in the User-Agent of every request", async () => {
     const agents: (string | undefined)[] = [];
+    /** Answers as `right` does, after noting the User-Agent of the request. */
     const record =
       (right: Answer): Answer =>
       (request, response) => {
@@ -215,6 +216,7 @@ describe("checkOrigin", () => {
 });
 
 describe("runCli", () => {
+  /** Runs the command with `args` against the build of the test host. */
   const run = (...args: string[]) => runCli(args, { directory, rules: RULES });
 
   it("says how many files of a correct host it checked", async () => {

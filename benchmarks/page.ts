@@ -28,7 +28,7 @@ async function runBenchmarks({
   );
   const store = new WorkerDictionaryStore({ onUncaughtError: reportError });
   await store.open();
-  const { dictionary, ...times } = await measureImport(store, {
+  const { dictionary, storage, ...times } = await measureImport(store, {
     files,
     hunspell: { aff: aff!, dic: dic! },
     name: manifest.bookname,
@@ -39,7 +39,7 @@ async function runBenchmarks({
     repeats: parseRepeats,
     cues: parameters.cues,
   });
-  return { import: times, lookups, parses };
+  return { import: times, lookups, parses, storage };
 }
 
 Object.assign(globalThis, { runBenchmarks } satisfies BenchmarkPage);

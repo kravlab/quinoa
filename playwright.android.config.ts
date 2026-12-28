@@ -3,13 +3,14 @@
 // that is already in dist: `pnpm android:smoke`.
 import { defineConfig } from "@playwright/test";
 
+import { timeoutScale } from "./scripts/android-device.ts";
 import { PREVIEW_URL, previewServer } from "./scripts/preview-server.ts";
 
 /**
  * How many times longer than in CI everything may take. For an emulator without
  * hardware acceleration, set QUINOA_ANDROID_TIMEOUT_SCALE to 10 or more.
  */
-const scale = Number(process.env["QUINOA_ANDROID_TIMEOUT_SCALE"] || 1);
+const scale = timeoutScale();
 
 export default defineConfig({
   testDir: "e2e/android",
@@ -26,8 +27,10 @@ export default defineConfig({
     trace: "off",
     // As in playwright.config.ts: only the test of the service worker allows it.
     serviceWorkers: "block",
-    // Neither emulates anything here. isMobile tells the fixtures that this is a
-    // phone, and without hasTouch Playwright refuses to tap.
+    // isMobile tells the fixtures that this is a phone. hasTouch is set because
+    // tests of this suite tap, which Playwright refuses without it. As a side
+    // effect it forces touch emulation, which makes the primary pointer coarse:
+    // the test of the UI choice opts out of it.
     isMobile: true,
     hasTouch: true,
   },

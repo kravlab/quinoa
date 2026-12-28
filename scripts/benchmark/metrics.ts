@@ -38,7 +38,7 @@ export function metricsOf({
   import: { total, articles, forms },
   lookups,
   parses,
-}: BenchmarkMeasurements): Record<Metric, number> {
+}: Omit<BenchmarkMeasurements, "storage">): Record<Metric, number> {
   const metrics = {
     import: total,
     importArticles: articles,

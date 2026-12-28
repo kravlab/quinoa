@@ -70,22 +70,8 @@ jobs:
           name: dist
           path: dist
 
-      # Without hardware acceleration the emulator is many times slower.
-      - &kvm
-        run: sudo chmod 666 /dev/kvm
-
-      # The emulator demands 7.2 GB for the data of this Android, whatever size is
-      # configured, and the runner has less left. Nothing here uses the NDKs.
-      - &space
-        run: sudo rm -rf /usr/local/lib/android/sdk/ndk
-
-      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      - uses: ./.github/actions/android-emulator
         with:
-          api-level: 36
-          # With Chrome, and as a debug build of Android, whose Chrome reads the
-          # command line that Playwright gives it.
-          target: google_apis
-          arch: x86_64
           script: pnpm android:smoke
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -131,47 +117,3 @@ jobs:
           QUINOA_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.QUINOA_CLOUDFLARE_ACCOUNT_ID }}
           # Secret, so that no log shows the address.
           QUINOA_DOMAIN: ${{ secrets.QUINOA_DOMAIN }}
-
-  # No deploy waits for the benchmarks (QA-19): nothing needs these two jobs. Their
-  # reports are also in the summary of the run.
-  benchmark-linux:
-    needs: gate
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - *checkout
-      - *pnpm
-      - *node
-      - *install
-      - run: pnpm benchmark:linux
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: benchmark-linux
-          path: .benchmarks/report/linux
-          # The directory above has a name with a dot.
-          include-hidden-files: true
-          if-no-files-found: error
-
-  benchmark-android:
-    needs: gate
-    runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    steps:
-      - *checkout
-      - *pnpm
-      - *node
-      - *install
-      - *kvm
-      - *space
-      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          script: pnpm benchmark:android
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: benchmark-android
-          path: .benchmarks/report/android
-          include-hidden-files: true
-          if-no-files-found: error

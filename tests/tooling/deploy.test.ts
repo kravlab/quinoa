@@ -10,7 +10,6 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import ts from "typescript";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { CheckOptions } from "../../scripts/check-origin.ts";
@@ -180,9 +179,9 @@ describe("runCli", () => {
   });
 
   it.each<[string, string[]]>([
-    ["no target", []],
-    ["another target", ["staging"]],
-    ["a second target", ["preview", "production"]],
+    ["no destination", []],
+    ["another destination", ["staging"]],
+    ["a second destination", ["preview", "production"]],
     ["a wait that is no number", ["preview", "--wait", "soon"]],
     ["an unknown option", ["preview", "--wiat", "7"]],
   ])("starts nothing for %s", async (_title, args) => {
@@ -240,8 +239,8 @@ describe("runCli", () => {
     });
   });
 
-  it("allows an apex name", async () => {
-    const env = { ...PRODUCTION, QUINOA_DOMAIN: "example.com" };
+  it("allows a name deeper than one subdomain", async () => {
+    const env = { ...PRODUCTION, QUINOA_DOMAIN: "sub.app.example.com" };
     await expect(run(["production"], env)).resolves.toMatchObject({ code: 0 });
   });
 
@@ -256,15 +255,17 @@ describe("runCli", () => {
     "-app.example.com",
     "localhost",
     "192.0.2.1",
+    // An apex name: the app goes on a subdomain of the project's domain.
+    "example.com",
     "quinoa.example.workers.dev",
     "quinoa.pages.dev",
-    "Workers.DEV",
+    "quinoa.Workers.DEV",
   ])("refuses %s as the domain, without printing it", async (domain) => {
     const env = { ...PRODUCTION, QUINOA_DOMAIN: domain };
     await expect(run(["production"], env)).resolves.toEqual({
       code: 1,
       lines: [
-        "QUINOA_DOMAIN must be a bare host name on a domain of the project, not of a hosting provider (see docs/release-checklist.md)",
+        "QUINOA_DOMAIN must be the bare name of a subdomain of the project's domain, not of a hosting provider's (see docs/release-checklist.md)",
       ],
     });
     expect(starts).toEqual([]);
@@ -279,22 +280,5 @@ describe("the command", () => {
     const { status, stderr } = spawnSync(process.execPath, args, options);
     expect(stderr).toContain("missing variables: QUINOA_CLOUDFLARE_API_TOKEN");
     expect(status).toBe(1);
-  });
-});
-
-// BUILD-2, BUILD-22: the repository names no address, and only previews are on
-// the domain of the provider.
-it("wrangler.jsonc holds what the rules ask of the host", () => {
-  const file = join(root, "wrangler.jsonc");
-  const text = readFileSync(file, "utf8");
-  expect(ts.parseConfigFileTextToJson(file, text).config).toEqual({
-    $schema: expect.any(String),
-    name: "quinoa",
-    compatibility_date: expect.any(String),
-    workers_dev: false,
-    preview_urls: true,
-    assets: { directory: "./dist", not_found_handling: "none" },
-    previews: {},
-    send_metrics: false,
   });
 });

@@ -16,6 +16,7 @@
     "fixtures:srt": "node scripts/srt-fixtures.ts",
     "fixtures:stardict": "node scripts/stardict-fixtures.ts",
     "fixtures:stardict:check": "node scripts/stardict-cross-check.ts",
+    "fixtures:benchmark": "node scripts/benchmark-data.ts",
     "gate": "pnpm run --sequential \"/^gate:/\"",
     "gate:format": "prettier --check .",
     "gate:lint": "eslint .",

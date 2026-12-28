@@ -6,10 +6,10 @@ import type { HunspellPair } from "./dictionary-store.ts";
 
 /**
  * How many bytes of free space a pick needs for each byte of its files, which may
- * be packed and get indexes once imported (DICT-28). To be checked against the
- * measurements of QA-19.
+ * be packed and get indexes once imported (DICT-28). The benchmarks of QA-19
+ * check it against the storage that an import takes.
  */
-const SPACE_FACTOR = 4;
+export const SPACE_FACTOR = 5;
 
 /**
  * What to report when `space` has no room for all of `dictionaries` together,

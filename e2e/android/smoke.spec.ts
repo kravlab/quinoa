@@ -43,10 +43,16 @@ async function expectPlays(page: Page) {
   await expect.poll(() => videoTime(page)).toBeGreaterThan(0.5);
 }
 
-test("starts with the mobile UI of its own accord", async ({ page }) => {
-  await page.goto("/");
+test.describe("with no touch emulation", () => {
+  // The app picks its UI by the primary pointer (UI-2), which `hasTouch` would
+  // make coarse on any device. Without it, the device answers for itself.
+  test.use({ hasTouch: false });
 
-  await expectUi(page, "mobile");
+  test("starts with the mobile UI of its own accord", async ({ page }) => {
+    await page.goto("/");
+
+    await expectUi(page, "mobile");
+  });
 });
 
 test("opens a video and its SRT picked together through a file input, and plays them", async ({

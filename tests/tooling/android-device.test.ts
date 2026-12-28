@@ -1,7 +1,7 @@
 // Which attached Android device the smoke suite and the benchmarks run on (QA-15).
 import { describe, expect, it } from "vitest";
 
-import { chooseSerial } from "../../scripts/android-device.ts";
+import { chooseSerial, timeoutScale } from "../../scripts/android-device.ts";
 
 describe("chooseSerial", () => {
   it("is the only attached emulator", () => {
@@ -45,6 +45,37 @@ describe("chooseSerial", () => {
   it("ignores an empty QUINOA_ANDROID_SERIAL", () => {
     expect(chooseSerial(["emulator-5554"], { QUINOA_ANDROID_SERIAL: "" })).toBe(
       "emulator-5554",
+    );
+  });
+});
+
+describe("timeoutScale", () => {
+  it("is the number in QUINOA_ANDROID_TIMEOUT_SCALE", () => {
+    expect(timeoutScale({ QUINOA_ANDROID_TIMEOUT_SCALE: "2.5" })).toBe(2.5);
+  });
+
+  // A variable declared without a value scales nothing.
+  it.each([undefined, ""])("is 1 if the variable is %j", (value) => {
+    expect(timeoutScale({ QUINOA_ANDROID_TIMEOUT_SCALE: value })).toBe(1);
+  });
+
+  // NaN as a timeout would silently switch the timeouts off.
+  it("refuses a value that is no number", () => {
+    expect(() => timeoutScale({ QUINOA_ANDROID_TIMEOUT_SCALE: "ten" })).toThrow(
+      /QUINOA_ANDROID_TIMEOUT_SCALE.*ten/,
+    );
+  });
+
+  // To Playwright, a timeout of 0 is no timeout.
+  it("refuses zero", () => {
+    expect(() => timeoutScale({ QUINOA_ANDROID_TIMEOUT_SCALE: "0" })).toThrow(
+      "greater than 0",
+    );
+  });
+
+  it("refuses a negative number", () => {
+    expect(() => timeoutScale({ QUINOA_ANDROID_TIMEOUT_SCALE: "-2" })).toThrow(
+      "greater than 0",
     );
   });
 });
