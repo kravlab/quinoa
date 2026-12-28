@@ -14,8 +14,19 @@
       "lookupFormP95": 5,
       "lookupMissingMedian": 1,
       "lookupMissingP95": 5,
-      "parse": 40
+      "parse": 80
     },
-    "android": {}
+    "android": {
+      "import": 160000,
+      "importArticles": 80000,
+      "importForms": 85000,
+      "lookupHeadwordMedian": 5,
+      "lookupHeadwordP95": 25,
+      "lookupFormMedian": 5,
+      "lookupFormP95": 25,
+      "lookupMissingMedian": 5,
+      "lookupMissingP95": 25,
+      "parse": 350
+    }
   }
 }

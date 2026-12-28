@@ -68,12 +68,13 @@ Benchmarks:
 
 ## Risks and what to check
 
-- **The smoke suite has never passed on Android.** It was run only in an emulator without hardware acceleration, where
-  Chrome 133 of the API 36 image crashed while it started, before any test body ran. Whether the slowness or the image is
-  the cause is not known. In the second case the job `android` fails in CI too, and it blocks production.
-- **The Android benchmark has never run,** for the same reason. Its budgets are empty; they come from its first report.
-- **The Linux budgets** are 2 to 5 times one run outside CI, under load, measured. Set them from the
-  first CI report (QA-19).
+- **The runner's disk is tight.** The emulator demands 7.2 GB for the data of the API 36 image, whatever size is
+  configured, and the first CI run had 5.7 GB left. The Android jobs now delete the runner's NDKs first. A larger image of
+  the runner can bring the failure back; the log then says `Not enough space to create userdata partition`.
+- **The smoke suite passes only with hardware acceleration.** In an emulator without it, Chrome 133 crashed while it
+  started. The CI runner has it.
+- **The budgets** rest on two CI runs for Linux and one for Android. The runners differ: the SRT took 18 ms in one run and
+  37 ms in the other.
 - **Nothing was deployed to a real account.** A stand-in for the host's API accepted both commands. Open: the permissions
   that the token needs (the checklist takes the host's template), a branch name with a `/`, the time until the first
   certificate, and whether the host lets `check-origin` through.
@@ -107,14 +108,15 @@ The skipped scenarios belong to the other UI or device. This section was written
 
 Beside the gate:
 
-- **Android smoke suite:** 0 of 4 on the emulator, see above. A copy without the lines that need a device: 4 of 4 in
-  desktop Chrome with a phone's viewport and touch.
-- **`pnpm benchmark:linux`:** passes, 100,000 entries and 5,000 Cues; the import took 8.4 s.
+- **Android smoke suite** in CI (commit `f0417d9`): 4 of 4 in Chrome 133 on the API 36 emulator.
+- **Benchmarks** in CI, 100,000 entries and 5,000 Cues: the import took 8.8 s and 11.9 s on Linux and 70.7 s on Android.
 - **`scripts/deploy.ts`, both targets,** against a stand-in for the host's API and without a network: wrangler finished
   both, and the check of the unreachable site ended with exit code 1.
 - **The host's local server** (`wrangler dev`) redirects `/index.html` to `/`. The service worker still stores the page,
   and the app starts offline.
-- **Left out:** `pnpm benchmark:android` (no Chrome on the emulator) and the workflow itself, which runs only on GitHub.
+- **Job `preview`:** fails, as the repository does not hold the secrets of the host yet. Job `production` runs only on
+  `main` and has never run.
+- After the gate only `ci.yml`, the budgets and this file changed. The tests of the benchmark settings pass.
 
 ## Suggested skills for the next session
 
