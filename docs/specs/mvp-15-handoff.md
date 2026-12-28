@@ -80,11 +80,11 @@ Benchmarks:
   started. The CI runner has it.
 - **The budgets** rest on two CI runs for Linux and one for Android. The runners differ: the SRT took 18 ms in one run and
   37 ms in the other.
-- **Nothing was deployed to a real account.** A stand-in for the host's API accepted both commands. Open: the permissions
-  that the token needs (the checklist takes the host's template), a branch name with a `/`, the time until the first
-  certificate, and whether the host lets `check-origin` through.
-- **An existing DNS record or Worker on `QUINOA_DOMAIN`** is taken over without a question, as `wrangler` runs without a
-  terminal in CI. The checklist warns of it.
+- **Production was never deployed.** Previews work on the real account, also for a branch name with a `/`, and
+  `check-origin` passes there. Open: the first deploy of production, its certificate and the check of its address.
+- **The Worker and its domain** are set up by hand, once (`docs/release-checklist.md`). CI deploys without naming the
+  domain, so its token covers this one Worker. `wrangler deploy` then leaves the domains alone: read in its code, not
+  tried.
 - **`benchmarks/` and `scripts/benchmark-run.ts`** have no unit tests, except `benchmarks/storage.ts`; metrics, settings,
   report and time limit do.
 - **The checklist** was not walked through on a phone. In emulation a long press selected no text (ticket 12).
@@ -120,19 +120,15 @@ Beside the gate:
   both, and the check of the unreachable site ended with exit code 1.
 - **The host's local server** (`wrangler dev`) redirects `/index.html` to `/`. The service worker still stores the page,
   and the app starts offline.
-- **Job `preview`:** fails (commit `9a7e4ed`). The secrets of the host are set now, but its API answers the first request
-  of `wrangler preview` with "No access to the specified resource". The likely cause, not confirmed: the Worker does not
-  exist yet, and the token lacks the `Admin` role on Workers that creating one takes. Once a preview passes with that
-  role, the token step of `docs/release-checklist.md` has to name it. Job `production` runs only on `main` and has never
-  run.
+- **Job `preview`:** passes (commit `9b81114`). Job `production` runs only on `main` and has never run.
 - After the gate only `ci.yml`, the budgets and this file changed. The tests of the benchmark settings pass.
 
 ## Fixes after the review
 
 - **The space factor of DICT-28** is 5 now, by the user's decision; the specification says so too. The benchmarks measure
   the storage of the import for the first time: at its peak it took 3.97 times the size of the files with 50,000 entries,
-  4.03 with 100,000 and 4.07 with 200,000 (Chrome on Linux). It was not measured on Android. The benchmarks warn when an
-  import takes more than the factor.
+  4.03 with 100,000 and 4.07 with 200,000 (Chrome on Linux). On Android it took 4.03 times with 100,000. The benchmarks
+  warn when an import takes more than the factor.
 - **The benchmarks** run in a workflow of their own, so that no run of `main` waits for them. They no longer wait for the
   gate either.
 - **What to check in CI:** the shared action of the emulator, the new workflow, and the test of the UI choice, which now
