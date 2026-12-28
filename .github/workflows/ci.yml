@@ -105,8 +105,8 @@ jobs:
       - *build
       - run: node scripts/deploy.ts preview
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          QUINOA_CLOUDFLARE_API_TOKEN: ${{ secrets.QUINOA_CLOUDFLARE_API_TOKEN }}
+          QUINOA_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.QUINOA_CLOUDFLARE_ACCOUNT_ID }}
 
   # Only after the whole gate, and the very files that passed it (QA-8, BUILD-22).
   production:
@@ -122,8 +122,8 @@ jobs:
       - *build
       - run: node scripts/deploy.ts production
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          QUINOA_CLOUDFLARE_API_TOKEN: ${{ secrets.QUINOA_CLOUDFLARE_API_TOKEN }}
+          QUINOA_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.QUINOA_CLOUDFLARE_ACCOUNT_ID }}
           # Secret, so that no log shows the address.
           QUINOA_DOMAIN: ${{ secrets.QUINOA_DOMAIN }}
 

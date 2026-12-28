@@ -23,7 +23,9 @@ export async function buildNewVersion(): Promise<void> {
   await build({
     logLevel: "warn",
     plugins: [emptyMigrationPlugin()],
-    define: { "import.meta.env.BUILD_VERSION": JSON.stringify(NEW_VERSION) },
+    define: {
+      "import.meta.env.QUINOA_BUILD_VERSION": JSON.stringify(NEW_VERSION),
+    },
     build: {
       outDir: directory,
       // The UI is the same in both, and so would be the names of its files: no file

@@ -1,5 +1,4 @@
-// The deploy that CI runs on the built app (BUILD-22), with stand-ins for wrangler
-// and for the check of the published address: no test needs the network.
+// The deploy that CI runs (BUILD-22), with stand-ins for wrangler and the check.
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -20,8 +19,8 @@ import { readHeaderRules } from "../../scripts/headers.ts";
 import { root } from "./fixture-tree.ts";
 
 const TOKENS = {
-  CLOUDFLARE_API_TOKEN: "dummy-token",
-  CLOUDFLARE_ACCOUNT_ID: "dummy-account",
+  QUINOA_CLOUDFLARE_API_TOKEN: "dummy-token",
+  QUINOA_CLOUDFLARE_ACCOUNT_ID: "dummy-account",
 };
 const PREVIEW = { ...TOKENS, GITHUB_REF_NAME: "feat/example" };
 const PRODUCTION = { ...TOKENS, QUINOA_DOMAIN: "app.example.com" };
@@ -88,11 +87,11 @@ async function withSummary(test: (file: string) => Promise<void>) {
 describe("runCli", () => {
   it("names every missing variable of a preview in one line", async () => {
     await expect(
-      run(["preview"], { CLOUDFLARE_API_TOKEN: "" }),
+      run(["preview"], { QUINOA_CLOUDFLARE_API_TOKEN: "" }),
     ).resolves.toEqual({
       code: 1,
       lines: [
-        "missing variables: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, GITHUB_REF_NAME (see docs/release-checklist.md)",
+        "missing variables: QUINOA_CLOUDFLARE_API_TOKEN, QUINOA_CLOUDFLARE_ACCOUNT_ID, GITHUB_REF_NAME (see docs/release-checklist.md)",
       ],
     });
   });
@@ -111,7 +110,13 @@ describe("runCli", () => {
         {
           cwd: root,
           stdio: "inherit",
-          env: { ...PREVIEW, WRANGLER_OUTPUT_FILE_PATH: expect.any(String) },
+          env: {
+            ...PREVIEW,
+            // The names that wrangler itself reads.
+            CLOUDFLARE_API_TOKEN: "dummy-token",
+            CLOUDFLARE_ACCOUNT_ID: "dummy-account",
+            WRANGLER_OUTPUT_FILE_PATH: expect.any(String),
+          },
         },
       ],
     ]);
@@ -209,7 +214,7 @@ describe("runCli", () => {
     await expect(run(["production"], {})).resolves.toEqual({
       code: 1,
       lines: [
-        "missing variables: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, QUINOA_DOMAIN (see docs/release-checklist.md)",
+        "missing variables: QUINOA_CLOUDFLARE_API_TOKEN, QUINOA_CLOUDFLARE_ACCOUNT_ID, QUINOA_DOMAIN (see docs/release-checklist.md)",
       ],
     });
   });
@@ -269,15 +274,10 @@ describe("runCli", () => {
 describe("the command", () => {
   it("prints why it failed and exits with the code", () => {
     const script = join(root, "scripts/deploy.ts");
-    const { status, stderr } = spawnSync(
-      process.execPath,
-      [script, "preview"],
-      {
-        env: {},
-        encoding: "utf8",
-      },
-    );
-    expect(stderr).toContain("missing variables: CLOUDFLARE_API_TOKEN");
+    const args = [script, "preview"];
+    const options = { env: {}, encoding: "utf8" } as const;
+    const { status, stderr } = spawnSync(process.execPath, args, options);
+    expect(stderr).toContain("missing variables: QUINOA_CLOUDFLARE_API_TOKEN");
     expect(status).toBe(1);
   });
 });

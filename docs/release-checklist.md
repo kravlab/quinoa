@@ -39,8 +39,8 @@ For manual testing during development, use the preview of the branch over HTTPS 
 
 In the repository, open Settings, then Secrets and variables, then Actions. On the Secrets tab, select New repository secret, fill in Name and Secret, and select Add secret.
 
-- [ ] Add `CLOUDFLARE_API_TOKEN`, the API token. Expected: the name is in the list of secrets.
-- [ ] Add `CLOUDFLARE_ACCOUNT_ID`, the account ID. Expected: the name is in the list of secrets.
+- [ ] Add `QUINOA_CLOUDFLARE_API_TOKEN`, the API token. Expected: the name is in the list of secrets.
+- [ ] Add `QUINOA_CLOUDFLARE_ACCOUNT_ID`, the account ID. Expected: the name is in the list of secrets.
 - [ ] Add `QUINOA_DOMAIN`, the bare host name such as `app.example.com`, without `https://`. Expected: the name is in the list of secrets.
 
 **Warning:** never change `QUINOA_DOMAIN` after the first release. All user data belongs to the address of the app, so every user would lose it [BUILD-2].

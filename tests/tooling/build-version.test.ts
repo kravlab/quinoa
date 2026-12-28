@@ -61,7 +61,7 @@ describe("the production build", () => {
     const fixture = createViteFixture({
       "index.html":
         '<!doctype html><script type="module" src="/main.js"></script>\n',
-      "main.js": "console.info(import.meta.env.BUILD_VERSION);\n",
+      "main.js": "console.info(import.meta.env.QUINOA_BUILD_VERSION);\n",
     });
     try {
       await build({

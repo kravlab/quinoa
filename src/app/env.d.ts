@@ -2,5 +2,5 @@
 
 interface ImportMetaEnv {
   /** The commit that was built, from the Vite configuration (BUILD-23). */
-  readonly BUILD_VERSION: string;
+  readonly QUINOA_BUILD_VERSION: string;
 }

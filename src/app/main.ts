@@ -79,7 +79,7 @@ if (missing.length > 0) {
     clock: createSystemClock(),
     idGenerator: createIdGenerator(),
     logger: createConsoleLogger(),
-    buildVersion: import.meta.env.BUILD_VERSION,
+    buildVersion: import.meta.env.QUINOA_BUILD_VERSION,
     reloadPage: () => location.reload(),
     reloadMemory: createReloadMemory(),
   });

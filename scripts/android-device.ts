@@ -15,18 +15,20 @@ const run = promisify(execFile);
 const CHROME = "com.android.chrome";
 
 /**
- * Which of the attached devices to use: the one that ANDROID_SERIAL names, as for
- * adb itself, or else the only one. A real device must be named, because
- * launchChrome() deletes what its Chrome has stored.
+ * Which of the attached devices to use: the one that QUINOA_ANDROID_SERIAL names,
+ * or else the only one. A real device must be named, because launchChrome() deletes
+ * what its Chrome has stored.
  */
 export function chooseSerial(
   serials: readonly string[],
   env: Record<string, string | undefined> = process.env,
 ): string {
-  const named = env["ANDROID_SERIAL"];
+  const named = env["QUINOA_ANDROID_SERIAL"];
   if (named) {
     if (serials.includes(named)) return named;
-    throw new Error(`ANDROID_SERIAL names ${named}, which is not attached.`);
+    throw new Error(
+      `QUINOA_ANDROID_SERIAL names ${named}, which is not attached.`,
+    );
   }
   const [only, ...others] = serials;
   if (only === undefined) {
@@ -34,12 +36,12 @@ export function chooseSerial(
   }
   if (others.length > 0) {
     throw new Error(
-      `There are several Android devices: ${serials.join(", ")}. Name one in ANDROID_SERIAL.`,
+      `There are several Android devices: ${serials.join(", ")}. Name one in QUINOA_ANDROID_SERIAL.`,
     );
   }
   if (!only.startsWith("emulator-")) {
     throw new Error(
-      `${only} is no emulator, and the run deletes everything stored in its Chrome. Name it in ANDROID_SERIAL to allow that.`,
+      `${only} is no emulator, and the run deletes everything stored in its Chrome. Name it in QUINOA_ANDROID_SERIAL to allow that.`,
     );
   }
   return only;

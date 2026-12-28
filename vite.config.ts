@@ -21,7 +21,7 @@ export default defineConfig({
   ],
   // The commit that is built, for About and the console (BUILD-23).
   define: {
-    "import.meta.env.BUILD_VERSION": JSON.stringify(
+    "import.meta.env.QUINOA_BUILD_VERSION": JSON.stringify(
       buildVersion(import.meta.dirname),
     ),
   },

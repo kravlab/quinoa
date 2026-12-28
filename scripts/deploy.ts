@@ -47,13 +47,24 @@ class WranglerError extends Error {
   }
 }
 
-/** Runs the wrangler of the repository with `args`; throws when it fails. */
+/**
+ * Runs the wrangler of the repository with `args`; throws when it fails. It gets the
+ * keys under the names that it reads itself, which lack the prefix of the project.
+ */
 async function wrangler(
   { root, env, start }: DeployContext,
   args: [command: string, ...options: string[]],
 ): Promise<void> {
   const bin = join(root, "node_modules/wrangler/bin/wrangler.js");
-  const options: SpawnOptions = { cwd: root, stdio: "inherit", env };
+  const options: SpawnOptions = {
+    cwd: root,
+    stdio: "inherit",
+    env: {
+      ...env,
+      CLOUDFLARE_API_TOKEN: env.QUINOA_CLOUDFLARE_API_TOKEN,
+      CLOUDFLARE_ACCOUNT_ID: env.QUINOA_CLOUDFLARE_ACCOUNT_ID,
+    },
+  };
   // With Node itself and no shell, so that no branch name is read as code.
   const code = await start(process.execPath, [bin, ...args], options);
   if (code !== 0) throw new WranglerError(args[0], code);
@@ -162,8 +173,8 @@ export async function runCli(
       return { code: 1, lines: [USAGE] };
     }
     const required = [
-      "CLOUDFLARE_API_TOKEN",
-      "CLOUDFLARE_ACCOUNT_ID",
+      "QUINOA_CLOUDFLARE_API_TOKEN",
+      "QUINOA_CLOUDFLARE_ACCOUNT_ID",
       target.variable,
     ];
     const missing = required.filter((name) => !env[name]);

@@ -33,8 +33,11 @@
 
 Deploy:
 
-- **The domain and the keys** are GitHub Actions secrets (`QUINOA_DOMAIN`, `CLOUDFLARE_API_TOKEN`,
-  `CLOUDFLARE_ACCOUNT_ID`). Without them the jobs `preview` and `production` fail and name the missing ones.
+- **Every environment variable of the project** has the prefix `QUINOA_`, by the user's decision. This also renamed
+  `BUILD_VERSION` of ticket 13 to `QUINOA_BUILD_VERSION`. `scripts/deploy.ts` hands wrangler the keys under wrangler's own
+  names. Variables that GitHub sets (`CI`, `GITHUB_*`) keep theirs.
+- **The domain and the keys** are GitHub Actions secrets (`QUINOA_DOMAIN`, `QUINOA_CLOUDFLARE_API_TOKEN`,
+  `QUINOA_CLOUDFLARE_ACCOUNT_ID`). Without them the jobs `preview` and `production` fail and name the missing ones.
 - **Previews** use `wrangler preview`, which the host's documentation recommends for branches over version URLs. Its
   status is open beta.
 - **A preview does not wait for the Android suite,** as it is also there to look at what fails on a device. Production
@@ -47,7 +50,7 @@ Deploy:
 
 Android suite:
 
-- **A real device is refused** unless `ANDROID_SERIAL` names it: every start of Chrome deletes what it has stored.
+- **A real device is refused** unless `QUINOA_ANDROID_SERIAL` names it: every start of Chrome deletes what it has stored.
 - **The build is that of the gate,** from the artifact `dist`. The device reaches it through `adb reverse`, so its origin
   is a secure context.
 - **`hasTouch` and `isMobile`** emulate nothing: Playwright refuses `tap()` without the first, and the shared fixtures
