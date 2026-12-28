@@ -120,8 +120,11 @@ Beside the gate:
   both, and the check of the unreachable site ended with exit code 1.
 - **The host's local server** (`wrangler dev`) redirects `/index.html` to `/`. The service worker still stores the page,
   and the app starts offline.
-- **Job `preview`:** fails, as the repository does not hold the secrets of the host yet. Job `production` runs only on
-  `main` and has never run.
+- **Job `preview`:** fails (commit `9a7e4ed`). The secrets of the host are set now, but its API answers the first request
+  of `wrangler preview` with "No access to the specified resource". The likely cause, not confirmed: the Worker does not
+  exist yet, and the token lacks the `Admin` role on Workers that creating one takes. Once a preview passes with that
+  role, the token step of `docs/release-checklist.md` has to name it. Job `production` runs only on `main` and has never
+  run.
 - After the gate only `ci.yml`, the budgets and this file changed. The tests of the benchmark settings pass.
 
 ## Fixes after the review
