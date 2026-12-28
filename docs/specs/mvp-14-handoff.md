@@ -136,6 +136,17 @@ This file and the status of the ticket were written after these checks. None of 
 The first run with coverage failed: three functions of `src/core` were never called. One was a `catch` that the contract
 of `DictionaryStore` makes unreachable (`store-openings.ts`), two were stubs of `TracksHarness`. All three are gone.
 
+## The CI run
+
+The CI run for `005906a` was cancelled at the limit of 15 minutes. No step had failed: everything before Playwright
+passed, and 240 of its 291 tests had run without a failure.
+
+- **Root cause:** the run before took 13 minutes, this ticket added tests (Vitest from 3611 to 3817, Playwright from 270
+  to 291), and Playwright uses one worker in CI.
+- **Fix:** `timeout-minutes` in `.github/workflows/ci.yml` is 25 now, as the user decided. Two jobs side by side would be
+  faster, but CI would no longer run the one command `pnpm gate`.
+- **What to check:** that the run of the commit with this section is green.
+
 ## Suggested skills for the next session
 
 `code-review`, `review-feedback`, `code-quality`, `debugging`, `tdd`, `playwright-best-practices`, `vitest`, `vite`.
