@@ -143,3 +143,10 @@ written after them; of these steps only the format check reads this file, and it
 
 `code-review`, `review-feedback`, `code-quality`, `debugging`, `tdd`, `playwright-best-practices`, `vitest`, `vite`,
 `pnpm`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `2cba2e6`
+- Reviewed commit: `882f223`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `f6399fa`
