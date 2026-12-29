@@ -107,3 +107,10 @@ No check reads this file or the tickets.
 ## Suggested skills for the next session
 
 `code-review`, `review-feedback`, `code-quality`, `debugging`, `tdd`, `vitest`, `pnpm`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `7175055`
+- Reviewed commit: `e1930ba`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `ca6f48e`
