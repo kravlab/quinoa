@@ -2,6 +2,7 @@
 // WebKit of the project's Playwright.
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -14,7 +15,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { root } from "./fixture-tree.ts";
+import { root, writeTree } from "./fixture-tree.ts";
 
 /** A version that the stand-in of nvm cannot install. */
 const MISSING = "98.0.404";
@@ -66,11 +67,13 @@ beforeEach(() => {
   checkout = join(directory, "checkout");
   home = join(directory, "home");
   browsers = join(directory, "browsers");
-  const [nvm, bin] = [join(directory, "nvm"), join(directory, "bin")];
-  for (const path of [checkout, home, browsers, nvm, bin]) mkdirSync(path);
-  writeFileSync(join(nvm, "nvm.sh"), NVM);
-  writeFileSync(join(bin, "pnpm"), PNPM, { mode: 0o755 });
-  writeFileSync(join(checkout, "pnpm-lock.yaml"), "1.2.3");
+  for (const path of [home, browsers]) mkdirSync(path);
+  writeTree(directory, {
+    "nvm/nvm.sh": NVM,
+    "bin/pnpm": PNPM,
+    "checkout/pnpm-lock.yaml": "1.2.3",
+  });
+  chmodSync(join(directory, "bin/pnpm"), 0o755);
 });
 
 afterEach(() => {
@@ -90,6 +93,9 @@ function setUp() {
         NVM_DIR: join(directory, "nvm"),
         PATH: `${join(directory, "bin")}:${process.env.PATH ?? ""}`,
         PLAYWRIGHT_BROWSERS_PATH: browsers,
+        // Only the script may set it: from outside, it would hide that the
+        // script no longer does.
+        PLAYWRIGHT_SKIP_BROWSER_GC: "",
       },
     },
   );
