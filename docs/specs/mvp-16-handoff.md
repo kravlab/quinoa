@@ -26,6 +26,8 @@
 - **The ticket stays open** until `pnpm gate` has passed in a new cloud session, which is its point 3. Point 1 has been
   shown already and gets its mark together with point 3.
 - **The test that failed once** in such a session became ticket 19 and is not fixed here.
+- **The download host of Playwright is allowed** in the settings of the environment. Playwright no longer tries addresses
+  that the network refuses, and the change made the environment take a new snapshot.
 
 ## Decisions made on the way
 
@@ -44,17 +46,16 @@
 
 ## Risks and what to check
 
-- **Not shown yet: WebKit in a new cloud session.** That part ran only by hand, in a running session. Whether the setup
-  finds `pnpm` on its PATH also shows only there.
 - **The time limit of the setup is 240 seconds** for the whole script. The system packages of WebKit come from the Ubuntu
   mirror, which was once very slow in CI (see `mvp-02-handoff.md`). A session then has Node but no WebKit.
-- **The log shows failed downloads of WebKit also when all is well:** Playwright tries addresses that the network of the
-  environment refuses before the one that it allows.
 - **The setup runs on the branch that a session starts with.** `main` has neither the script nor `.node-version` until
   `feat/mvp` is merged. Until then only a session that starts with `feat/mvp` gets the Node, not one that switches later.
-- **The result of the setup is cached** for about two days, says the documentation of cloud environments. It does not say
-  whether repositories of one environment share the cache. If they do, a session can start from a cache made without
-  this script, and keeps Node 22. A new version in `.node-version` also waits for the next run of the setup.
+- **A commit does not renew the setup.** Its result is a snapshot of the disk, and later sessions start from it without
+  running the script. The first session after `7dbd687` still came up without WebKit. The snapshot is made anew when the
+  setup script or the allowed hosts of the environment change, or after about two days, says the documentation. A new
+  version in `.node-version`, in the script or of Playwright waits for that.
+- **Not known: whether repositories of one environment share the snapshot.** If they do, a session can start from one made
+  without this script, and keeps Node 22.
 - **A login shell** (`bash -l`) still finds Node 22: the image's profile puts its own Node first.
 - **The path of nvm,** `/opt/nvm`, belongs to the image and can change with it. The script then fails and Node 22 stays.
 
