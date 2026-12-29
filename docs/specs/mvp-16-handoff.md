@@ -23,8 +23,7 @@
 - **The script also installs WebKit,** which the ticket does not name. Its point 3 cannot hold without it: the image has
   only Chromium, and `gate:test-webkit` fails there. A ticket of its own and an install by hand were offered and not
   chosen.
-- **The ticket stays open** until `pnpm gate` has passed in a new cloud session, which is its point 3. Point 1 has been
-  shown already and gets its mark together with point 3.
+- **The ticket is resolved:** all three points have been shown in a new cloud session.
 - **The test that failed once** in such a session became ticket 19 and is not fixed here.
 - **The download host of Playwright is allowed** in the settings of the environment. Playwright no longer tries addresses
   that the network refuses, and the change made the environment take a new snapshot.
@@ -84,7 +83,16 @@ After WebKit joined the script:
 - **The script for real,** with a copy of nvm, and a home directory, a checkout and a directory for browsers of its own:
   24 seconds, with the system packages of WebKit already there. An earlier install with these packages took 57 seconds.
 - **The changed test file:** Prettier, ESLint, the type check of `tsconfig.scripts.json` and its 7 tests pass. The whole
-  gate did not run again here; the next cloud session runs it.
+  gate did not run again here, but in the cloud session below.
+
+In a new cloud session that started from `7dbd687` with a new snapshot:
+
+- **The setup** took about 23 seconds, found `pnpm` and installed Node 24.24.0 and WebKit 27.2. The Chromium of the image
+  stayed.
+- **`pnpm gate` passed with exit code 0:** Vitest 4005 and 297 (`platform-webkit`), Playwright 269 passed and 22 skipped.
+
+**CI of `7dbd687` failed** before any test ran: `scripts/hunspell-tests.ts` got HTTP status 503 for one file from GitHub.
+The script does not try again. Check the CI of the last commit.
 
 Beside that:
 

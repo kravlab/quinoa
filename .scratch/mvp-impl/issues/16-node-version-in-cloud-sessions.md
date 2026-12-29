@@ -10,9 +10,9 @@ repository changes. The user approves the script before it is saved.
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] In a new cloud session `node --version` gives the version of
+- [x] In a new cloud session `node --version` gives the version of
       `.node-version`.
 - [x] pnpm no longer prints "Unsupported engine".
-- [ ] `pnpm gate` passes in that session.
+- [x] `pnpm gate` passes in that session.
