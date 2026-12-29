@@ -1,9 +1,11 @@
-// The setup of a cloud session, which gives it the Node of .node-version.
+// The setup of a cloud session, which gives it the Node of .node-version and the
+// WebKit of the project's Playwright.
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -33,16 +35,42 @@ nvm() {
 }
 `;
 
+/**
+ * Stands in for pnpm and for the Playwright that it installs. The lock file of
+ * the checkout holds nothing but the version of Playwright, and WebKit gets the
+ * same version. Like the real one, this Playwright removes the browsers that it
+ * does not know, unless told not to.
+ */
+const PNPM = `#!/bin/sh
+set -e
+case "$*" in
+"install --frozen-lockfile")
+  mkdir -p node_modules
+  cp pnpm-lock.yaml node_modules/playwright
+  ;;
+"exec playwright install --with-deps webkit")
+  [ -n "$PLAYWRIGHT_SKIP_BROWSER_GC" ] || rm -rf "$PLAYWRIGHT_BROWSERS_PATH"/*
+  mkdir -p "$PLAYWRIGHT_BROWSERS_PATH/webkit-$(cat node_modules/playwright)"
+  ;;
+*) exit 1 ;;
+esac
+`;
+
 let directory: string;
 let checkout: string;
 let home: string;
+let browsers: string;
 
 beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), "quinoa-env-setup-"));
   checkout = join(directory, "checkout");
   home = join(directory, "home");
-  for (const path of [checkout, home, join(directory, "nvm")]) mkdirSync(path);
-  writeFileSync(join(directory, "nvm/nvm.sh"), NVM);
+  browsers = join(directory, "browsers");
+  const [nvm, bin] = [join(directory, "nvm"), join(directory, "bin")];
+  for (const path of [checkout, home, browsers, nvm, bin]) mkdirSync(path);
+  writeFileSync(join(nvm, "nvm.sh"), NVM);
+  writeFileSync(join(bin, "pnpm"), PNPM, { mode: 0o755 });
+  writeFileSync(join(checkout, "pnpm-lock.yaml"), "1.2.3");
 });
 
 afterEach(() => {
@@ -56,7 +84,13 @@ function setUp() {
     [join(root, "scripts/claude_env_setup.sh"), checkout],
     {
       encoding: "utf8",
-      env: { ...process.env, HOME: home, NVM_DIR: join(directory, "nvm") },
+      env: {
+        ...process.env,
+        HOME: home,
+        NVM_DIR: join(directory, "nvm"),
+        PATH: `${join(directory, "bin")}:${process.env.PATH ?? ""}`,
+        PLAYWRIGHT_BROWSERS_PATH: browsers,
+      },
     },
   );
 }
@@ -105,5 +139,28 @@ describe("the setup of a cloud session", () => {
     expect(status).not.toBe(0);
     expect(stderr).toContain(".node-version: No such file or directory");
     expect(existsSync(join(home, ".local/bin/node"))).toBe(false);
+  });
+
+  it("gives the session the WebKit of the project's Playwright", () => {
+    pin("98.7.6");
+
+    expect(setUp()).toMatchObject({ status: 0, stderr: "" });
+    expect(readdirSync(browsers)).toEqual(["webkit-1.2.3"]);
+  });
+
+  it("keeps the browsers of the image", () => {
+    pin("98.7.6");
+    mkdirSync(join(browsers, "chromium-1"));
+
+    expect(setUp()).toMatchObject({ status: 0, stderr: "" });
+    expect(readdirSync(browsers)).toContain("chromium-1");
+  });
+
+  it("fails and still gives the session its Node when WebKit cannot come", () => {
+    pin("98.7.6");
+    rmSync(join(checkout, "pnpm-lock.yaml"));
+
+    expect(setUp().status).not.toBe(0);
+    expect(sessionNode()).toBe("v98.7.6");
   });
 });

@@ -10,8 +10,8 @@
 
 | Part | File |
 | --- | --- |
-| The setup: installs the Node of `.node-version` | `scripts/claude_env_setup.sh` |
-| Its tests, with a stand-in for nvm and no network | `tests/tooling/claude-env-setup.test.ts` |
+| The setup: the Node of `.node-version` and WebKit | `scripts/claude_env_setup.sh` |
+| Its tests, with stand-ins for nvm and pnpm | `tests/tooling/claude-env-setup.test.ts` |
 
 ## What the user decided
 
@@ -20,7 +20,12 @@
   hook as well was offered and not chosen.
 - **nvm of the image installs Node,** also when the image holds the same version already. It takes the version from the
   file, checks the checksum, and gives the official build, as in CI. The Node 24 of the image differs from that build.
-- **The ticket stays open** until a new cloud session has shown its points 1 and 3. Only point 2 is ticked.
+- **The script also installs WebKit,** which the ticket does not name. Its point 3 cannot hold without it: the image has
+  only Chromium, and `gate:test-webkit` fails there. A ticket of its own and an install by hand were offered and not
+  chosen.
+- **The ticket stays open** until `pnpm gate` has passed in a new cloud session, which is its point 3. Point 1 has been
+  shown already and gets its mark together with point 3.
+- **The test that failed once** in such a session became ticket 19 and is not fixed here.
 
 ## Decisions made on the way
 
@@ -30,12 +35,21 @@
   `set -euo pipefail` in a new install, a repeated one and for an unknown version. With a broken download nvm stops at
   an unbound variable of its own: the script fails with status 1 and makes no link, as it should, but the last line of
   the log names that variable. The real cause, the missing archive, stands above it.
-- **A failure** ends the script with a status other than 0 before the link is touched, so the session keeps the Node it
-  had.
+- **A failure** of the Node install ends the script with a status other than 0 before the link is touched, so the
+  session keeps the Node it had.
+- **WebKit comes as in CI:** the dependencies of the project from the lock file, then `playwright install --with-deps
+  webkit` of its own Playwright. It comes after Node, so a session has its Node even when this part fails.
+- **`PLAYWRIGHT_SKIP_BROWSER_GC`** is set, because an install of Playwright removes every browser that no Playwright it
+  knows of asks for. The Chromium of the image must not depend on that.
 
 ## Risks and what to check
 
-- **Not shown yet: a new cloud session.** The script ran only by hand, in the scratchpad of a running session.
+- **Not shown yet: WebKit in a new cloud session.** That part ran only by hand, in a running session. Whether the setup
+  finds `pnpm` on its PATH also shows only there.
+- **The time limit of the setup is 240 seconds** for the whole script. The system packages of WebKit come from the Ubuntu
+  mirror, which was once very slow in CI (see `mvp-02-handoff.md`). A session then has Node but no WebKit.
+- **The log shows failed downloads of WebKit also when all is well:** Playwright tries addresses that the network of the
+  environment refuses before the one that it allows.
 - **The setup runs on the branch that a session starts with.** `main` has neither the script nor `.node-version` until
   `feat/mvp` is merged. Until then only a session that starts with `feat/mvp` gets the Node, not one that switches later.
 - **The result of the setup is cached** for about two days, says the documentation of cloud environments. It does not say
@@ -46,8 +60,9 @@
 
 ## Checks
 
-The ticket demands the whole `pnpm gate`, so all of it ran once, on Node 24.24.0 that the script had installed, with the
-final code. It ended with exit code 0:
+The ticket demands the whole `pnpm gate`. It ran on the code of commit `84a29fa`, before the script installed WebKit, on
+Node 24.24.0 that the script had installed. In the session of the implementation it ended with exit code 0, but WebKit
+had been installed there by hand days before:
 
 | Check | Result |
 | --- | --- |
@@ -57,16 +72,28 @@ final code. It ended with exit code 0:
 | Production build | passes, 21 files in the precache |
 | Playwright, all projects | 269 passed, 22 skipped |
 
-Beside the gate:
+In a new cloud session that started from `84a29fa`:
 
-- **The script for real,** with a copy of nvm and a home directory of its own: 4 seconds for a new install, below one
-  second for a repeated one. The binary is identical to the one of nodejs.org.
+- **Node:** `node --version` gives 24.24.0, and `pnpm install` prints no "Unsupported engine".
+- **`pnpm gate` failed twice.** The first run failed at one test of 4002, now ticket 19. In the second run all 4002
+  passed, and `gate:test-webkit` failed because WebKit was missing. The build and Playwright did not run.
+
+After WebKit joined the script:
+
+- **The script for real,** with a copy of nvm, and a home directory, a checkout and a directory for browsers of its own:
+  24 seconds, with the system packages of WebKit already there. An earlier install with these packages took 57 seconds.
+- **The changed test file:** Prettier, ESLint, the type check of `tsconfig.scripts.json` and its 7 tests pass. The whole
+  gate did not run again here; the next cloud session runs it.
+
+Beside that:
+
+- **The Node binary** is identical to the one of nodejs.org.
 - **"Unsupported engine"** appears on `pnpm install` with Node 22.24.0 and no longer with 24.24.0, in an empty project
   with the `engines` of this one.
-- **The four tests** each failed first, for the reason they name.
+- **The seven tests** each failed first, for the reason they name.
 - No linter for shell scripts is part of the project, so none ran.
 
-This file and the ticket were written after the gate; no check reads them.
+No check reads this file or the tickets.
 
 ## Suggested skills for the next session
 
