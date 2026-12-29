@@ -12,11 +12,11 @@ at once, as now.
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A 503 followed by a good answer gives the file, and the run passes.
-- [ ] When every try fails, the run fails and names the file and the
+- [x] A 503 followed by a good answer gives the file, and the run passes.
+- [x] When every try fails, the run fails and names the file and the
       last status or error.
-- [ ] A 404 and a wrong SHA-256 are not tried again.
-- [ ] The rules are covered by tests without a network and without real
+- [x] A 404 and a wrong SHA-256 are not tried again.
+- [x] The rules are covered by tests without a network and without real
       pauses.

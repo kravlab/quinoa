@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { hunspellTests, type HunspellTestList } from "./hunspell/tests-list.ts";
@@ -25,6 +26,80 @@ function isCached(path: string, expected: string): boolean {
   return existsSync(path) && sha256(readFileSync(path)) === expected;
 }
 
+/** How the files are downloaded. */
+export interface DownloadOptions {
+  /** Asks for one URL. */
+  download?: (url: string) => Promise<Response>;
+  /** Waits for so many milliseconds. */
+  pause?: (ms: number) => Promise<void>;
+  /** The pauses between the tries of one file, so one fewer than the tries. */
+  pausesMs?: readonly number[];
+}
+
+/** Five tries of each file, which end after 15 seconds of pauses. */
+const PAUSES_MS = [1000, 2000, 4000, 8000];
+
+/** Whether `status` tells of a failure that may be gone at the next try. */
+function isTemporary(status: number): boolean {
+  return status === 429 || status >= 500;
+}
+
+/** Why one try of a download gave no bytes. */
+interface Failure {
+  message: string;
+  /** Whether the next try may do better. */
+  temporary: boolean;
+  /** Holds the error of a lost connection, whose own cause tells the reason. */
+  options?: ErrorOptions;
+}
+
+/**
+ * One try to download the bytes at `url`. A `download` that rejects has lost
+ * the connection.
+ */
+async function tryDownload(
+  url: string,
+  download: (url: string) => Promise<Response>,
+): Promise<Uint8Array | Failure> {
+  try {
+    const response = await download(url);
+    if (response.ok) return await response.bytes();
+    return {
+      message: `HTTP status ${response.status}`,
+      temporary: isTemporary(response.status),
+    };
+  } catch (error) {
+    const { message } = error as Error;
+    return { message, temporary: true, options: { cause: error } };
+  }
+}
+
+/**
+ * The bytes at `url`, asked for again after a pause when the server fails only
+ * for a moment. An error names the file `name`.
+ */
+async function downloadBytes(
+  name: string,
+  url: string,
+  {
+    download = fetch,
+    pause = (ms) => setTimeout(ms),
+    pausesMs = PAUSES_MS,
+  }: DownloadOptions,
+): Promise<Uint8Array> {
+  for (let tries = 1; ; tries += 1) {
+    const result = await tryDownload(url, download);
+    if (result instanceof Uint8Array) return result;
+    const failure = `${name}: ${result.message}`;
+    if (!result.temporary) throw new Error(failure);
+    const pauseMs = pausesMs[tries - 1];
+    if (pauseMs === undefined) {
+      throw new Error(`${failure} (tries: ${tries})`, result.options);
+    }
+    await pause(pauseMs);
+  }
+}
+
 /**
  * Downloads into `directory` every file of `list` that it does not already
  * hold with the right sum, and removes whatever the list does not name, so that
@@ -33,7 +108,7 @@ function isCached(path: string, expected: string): boolean {
 export async function downloadHunspellTests(
   list: HunspellTestList,
   directory: string,
-  download: (url: string) => Promise<Response> = fetch,
+  options: DownloadOptions = {},
 ): Promise<number> {
   let downloaded = 0;
   mkdirSync(directory, { recursive: true });
@@ -46,13 +121,11 @@ export async function downloadHunspellTests(
     if (isCached(join(directory, name), sum)) {
       continue;
     }
-    const response = await download(
+    const bytes = await downloadBytes(
+      name,
       `https://raw.githubusercontent.com/hunspell/hunspell/${list.commit}/tests/${name}`,
+      options,
     );
-    if (!response.ok) {
-      throw new Error(`${name}: HTTP status ${response.status}`);
-    }
-    const bytes = await response.bytes();
     if (sha256(bytes) !== sum) {
       throw new Error(`${name}: the download has another SHA-256`);
     }
