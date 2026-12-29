@@ -19,7 +19,7 @@ What Quinoa remembers about one video between Playback sessions: its Subtitle tr
 _Avoid_: Per-file state, resume point, saved session
 
 **App settings**:
-What Quinoa remembers for all videos at once, independent of any one video.
+What Quinoa remembers for all videos at once, independent of any one video, apart from the Dictionary list.
 _Avoid_: Preferences, config, global state
 
 **Notice**:
@@ -27,7 +27,7 @@ A short message shown over the player about something that just happened, an err
 _Avoid_: Toast, snackbar, alert, popup
 
 **Browser tab**:
-One open page of Quinoa; several can be open at once, and they share the imported dictionaries, the App settings and every Video state. "Another tab" and "the owner tab" mean a Browser tab, never a Tab of the Translation pop-up.
+One open page of Quinoa; several can be open at once, and they share the Dictionary list, the App settings and every Video state. "Another tab" and "the owner tab" mean a Browser tab, never a Tab of the Translation pop-up.
 _Avoid_: Tab, instance, client
 
 ### Subtitles
@@ -69,6 +69,10 @@ _Avoid_: Subtitle source, subtitle site
 **Translation source**:
 One configured place a translation comes from; each StarDict dictionary the user connects is its own Translation source.
 _Avoid_: Provider, translator, engine
+
+**Dictionary list**:
+The imported dictionaries in the order of their Tabs, each enabled or disabled; every Browser tab has the same one.
+_Avoid_: Dictionary settings (the panel that shows it), registry
 
 **Translation pop-up**:
 The panel that opens when a Word is clicked and shows its translation, with one Tab per Translation source.

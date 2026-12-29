@@ -1,7 +1,7 @@
 # Quinoa MVP specification
 
 Status: draft for review
-Last changed: 2026-12-25
+Last changed: 2026-12-29
 
 Sections 7 to 11 are in [mvp-part-2.md](mvp-part-2.md); sections 12 to 15 and Appendices A and B are in [mvp-part-3.md](mvp-part-3.md). The three files (this one, mvp-part-2.md and mvp-part-3.md) are one specification.
 
@@ -15,7 +15,7 @@ The MVP:
 - shows up to two SRT Subtitle tracks at once, Track 1 at the bottom and Track 2 at the top, each with its own Subtitle encoding, Frame rate correction, Subtitle offset, font size and visibility;
 - has the standard playback controls, fullscreen, playback speed from 0.5 to 2.0 and Cue navigation, with fixed keys in the desktop UI and panel buttons in both UIs;
 - makes every Word of a shown Cue clickable and shows its translation in a Translation pop-up with one Tab per enabled StarDict dictionary, imported once into the app's own SQLite representation;
-- remembers App settings and one Video state per Video fingerprint;
+- remembers App settings, the Dictionary list and one Video state per Video fingerprint;
 - reports errors and warnings at the object they belong to and as Notices;
 - is a PWA served from one origin on its own domain, installable and fully usable offline after the first visit.
 
@@ -70,6 +70,7 @@ Rationale: [Shape and contents of the MVP specification](../../.scratch/mvp/issu
   - `Hasher` with `digest(bytes)` returning `Promise<Uint8Array>` (SHA-256); `platform` implements it on `crypto.subtle.digest`;
   - `StorageQuota` with `estimate()` returning the origin's usage and quota in bytes and `persist()` returning whether storage is persisted; `platform` implements it on `navigator.storage.estimate()` and `navigator.storage.persist()`; when to call them is policy in `core` (DICT-9, STORE-17);
   - `Logger` taking a code, a level, parameters and a cause; `platform` implements it on the console (ERR-17).
+- **ARCH-25** `core` MUST reach the other Browser tabs through one seam of its own, which sends a message to every other open tab, gives the messages of the others and tells when a tab has closed; `platform` implements the messages on `BroadcastChannel`.
 
 ### Allowed globals in `core`
 
@@ -83,7 +84,7 @@ Rationale: [Shape and contents of the MVP specification](../../.scratch/mvp/issu
 
 - **ARCH-24** Dictionary import and lookup MUST run in one dedicated dictionary Worker behind a `core` interface (DICT-1). Subtitle decoding, parsing and the Video fingerprint MUST run on the main thread (SUB-8, OPEN-9).
 
-Rationale: [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [Code quality tooling for the MVP](../../.scratch/mvp/issues/22-code-quality-tooling.md), [Subtitle text encodings in the MVP](../../.scratch/mvp/issues/15-subtitle-text-encodings.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [ADR 0001](../adr/0001-pwa-stack.md); the Kotlin Multiplatform alternative that was not chosen: [Video playback options for Kotlin Multiplatform](../../.scratch/mvp/issues/02-kmp-video-playback.md), [Webview options for Kotlin Multiplatform](../../.scratch/mvp/issues/03-kmp-webview.md), [Can a PWA meet Quinoa's requirements on Linux and Android?](../../.scratch/mvp/issues/01-pwa-feasibility.md).
+Rationale: [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [Code quality tooling for the MVP](../../.scratch/mvp/issues/22-code-quality-tooling.md), [Subtitle text encodings in the MVP](../../.scratch/mvp/issues/15-subtitle-text-encodings.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Dictionary lists that stay in step between tabs](../../.scratch/mvp-impl/issues/17-dictionary-lists-in-step-between-tabs.md), [ADR 0001](../adr/0001-pwa-stack.md), [ADR 0003](../adr/0003-dictionary-list-merged-between-tabs.md); the Kotlin Multiplatform alternative that was not chosen: [Video playback options for Kotlin Multiplatform](../../.scratch/mvp/issues/02-kmp-video-playback.md), [Webview options for Kotlin Multiplatform](../../.scratch/mvp/issues/03-kmp-webview.md), [Can a PWA meet Quinoa's requirements on Linux and Android?](../../.scratch/mvp/issues/01-pwa-feasibility.md).
 
 ## 4. Opening a video
 
