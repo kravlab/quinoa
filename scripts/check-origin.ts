@@ -3,7 +3,7 @@
 // BUILD-5). Run as `node scripts/check-origin.ts <origin> [--wait <seconds>]`.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { setTimeout } from "node:timers/promises";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -12,6 +12,7 @@ import {
   report,
   type CliResult,
 } from "./cli.ts";
+import { fetchErrorReason } from "./fetch-error.ts";
 import { headersFor, readHeaderRules, type HeaderRule } from "./headers.ts";
 
 /** What to check and how long to keep trying. */
@@ -109,10 +110,7 @@ async function get(
     });
     return { response, body: Buffer.from(await response.arrayBuffer()) };
   } catch (error) {
-    // fetch says only "fetch failed"; its cause names what did.
-    const { cause } = error as Error;
-    const { message } = (cause ?? error) as Error;
-    return `${url.pathname}: request failed: ${message}`;
+    return `${url.pathname}: request failed: ${fetchErrorReason(error)}`;
   }
 }
 
@@ -219,7 +217,7 @@ export async function checkOrigin(options: CheckOptions): Promise<CheckResult> {
     const result = await checkOnce(options);
     const late = Date.now() + options.pauseMs >= deadline;
     if (result.differences.length === 0 || late) return result;
-    await setTimeout(options.pauseMs);
+    await sleep(options.pauseMs);
   }
 }
 

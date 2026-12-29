@@ -6,7 +6,10 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { downloadHunspellTests } from "../../scripts/hunspell-tests.ts";
+import {
+  downloadHunspellTests,
+  type DownloadOptions,
+} from "../../scripts/hunspell-tests.ts";
 import { writeTree } from "./fixture-tree.ts";
 import { temporaryDirectory } from "./stardict-run.ts";
 
@@ -52,6 +55,46 @@ function answering(...answers: (() => Response)[]) {
   return { download, pause };
 }
 
+/** The text of the made-up file a.aff. */
+const TEXT = "SET UTF-8\n";
+
+/**
+ * Downloads a.aff into a new cache from a server that gives `answers`. `run` is
+ * the call, still to be awaited.
+ */
+function downloadOne(
+  answers: (() => Response)[],
+  options: DownloadOptions = {},
+) {
+  const cache = temporaryDirectory();
+  const { download, pause } = answering(...answers);
+  const run = downloadHunspellTests(listOf({ "a.aff": TEXT }), cache, {
+    download,
+    pause,
+    ...options,
+  });
+  return { cache, download, pause, run };
+}
+
+/** The text of a.aff in `cache`. */
+function cachedText(cache: string): string {
+  return readFileSync(join(cache, "a.aff"), "utf8");
+}
+
+/** An answer with `status`, which is not OK. */
+function failing(status: number) {
+  return () => new Response("busy", { status });
+}
+
+/** The error of `fetch` for a request that failed with `code`. */
+function fetchError(code: string, message: string) {
+  const cause = Object.assign(new Error(message), { code });
+  return new TypeError("fetch failed", { cause });
+}
+
+/** An answer with the whole of a.aff. */
+const good = () => new Response(TEXT);
+
 describe("downloadHunspellTests", () => {
   it("downloads a missing file from the pinned commit into the cache", async () => {
     const cache = join(temporaryDirectory(), "cache");
@@ -89,14 +132,9 @@ describe("downloadHunspellTests", () => {
   });
 
   it("fails on a download with another sum and does not cache it", async () => {
-    const cache = temporaryDirectory();
-    const { download, pause } = answering(() => new Response("tampered"));
-
-    const run = downloadHunspellTests(
-      listOf({ "a.aff": "SET UTF-8\n" }),
-      cache,
-      { download, pause },
-    );
+    const { cache, download, run } = downloadOne([
+      () => new Response("tampered"),
+    ]);
 
     await expect(run).rejects.toThrow(
       "a.aff: the download has another SHA-256",
@@ -105,20 +143,15 @@ describe("downloadHunspellTests", () => {
     expect(download).toHaveBeenCalledTimes(1);
   });
 
-  it("fails at once on status 404, naming the file and the status", async () => {
-    const { download, pause } = answering(
-      () => new Response("404: Not Found", { status: 404 }),
-    );
+  it.each([400, 403, 404, 408, 499])(
+    "fails at once on status %i, naming the file and the status",
+    async (status) => {
+      const { download, run } = downloadOne([failing(status)]);
 
-    const run = downloadHunspellTests(
-      listOf({ "a.aff": "SET UTF-8\n" }),
-      temporaryDirectory(),
-      { download, pause },
-    );
-
-    await expect(run).rejects.toThrow("a.aff: HTTP status 404");
-    expect(download).toHaveBeenCalledTimes(1);
-  });
+      await expect(run).rejects.toThrow(`a.aff: HTTP status ${status}`);
+      expect(download).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("removes the files that the list does not name", async () => {
     const cache = temporaryDirectory();
@@ -147,90 +180,62 @@ describe("downloadHunspellTests", () => {
   });
 
   it("downloads a file again, after a pause, when the server answers 503", async () => {
-    const cache = temporaryDirectory();
-    const { download, pause } = answering(
-      () => new Response("busy", { status: 503 }),
-      () => new Response("SET UTF-8\n"),
-    );
+    const { cache, pause, run } = downloadOne([failing(503), good]);
 
-    await downloadHunspellTests(listOf({ "a.aff": "SET UTF-8\n" }), cache, {
-      download,
-      pause,
-    });
+    await run;
 
-    expect(readFileSync(join(cache, "a.aff"), "utf8")).toBe("SET UTF-8\n");
+    expect(cachedText(cache)).toBe(TEXT);
     expect(pause.mock.calls).toEqual([[1000]]);
   });
 
   it.each([429, 500, 599])(
     "downloads again after status %i",
     async (status) => {
-      const cache = temporaryDirectory();
-      const { download, pause } = answering(
-        () => new Response("busy", { status }),
-        () => new Response("SET UTF-8\n"),
-      );
+      const { cache, run } = downloadOne([failing(status), good]);
 
-      await downloadHunspellTests(listOf({ "a.aff": "SET UTF-8\n" }), cache, {
-        download,
-        pause,
-      });
+      await run;
 
-      expect(readFileSync(join(cache, "a.aff"), "utf8")).toBe("SET UTF-8\n");
+      expect(cachedText(cache)).toBe(TEXT);
     },
   );
 
-  it("downloads again after the connection is lost before an answer", async () => {
-    const cache = temporaryDirectory();
-    const { download, pause } = answering(
-      () => {
-        throw new TypeError("fetch failed");
-      },
-      () => new Response("SET UTF-8\n"),
-    );
+  it.each(["ECONNRESET", "ENOTFOUND", "UND_ERR_CONNECT_TIMEOUT"])(
+    "downloads again after the connection is lost with %s",
+    async (code) => {
+      const { cache, pause, run } = downloadOne([
+        () => {
+          throw fetchError(code, "lost");
+        },
+        good,
+      ]);
 
-    await downloadHunspellTests(listOf({ "a.aff": "SET UTF-8\n" }), cache, {
-      download,
-      pause,
-    });
+      await run;
 
-    expect(readFileSync(join(cache, "a.aff"), "utf8")).toBe("SET UTF-8\n");
-    expect(pause.mock.calls).toEqual([[1000]]);
-  });
+      expect(cachedText(cache)).toBe(TEXT);
+      expect(pause.mock.calls).toEqual([[1000]]);
+    },
+  );
 
   it("downloads again after the connection is lost within the file", async () => {
-    const cache = temporaryDirectory();
     const cutOff = new ReadableStream({
       start(controller) {
         controller.enqueue(new TextEncoder().encode("SET"));
-        controller.error(new TypeError("terminated"));
+        controller.error(fetchError("UND_ERR_SOCKET", "other side closed"));
       },
     });
-    const { download, pause } = answering(
+    const { cache, pause, run } = downloadOne([
       () => new Response(cutOff),
-      () => new Response("SET UTF-8\n"),
-    );
+      good,
+    ]);
 
-    await downloadHunspellTests(listOf({ "a.aff": "SET UTF-8\n" }), cache, {
-      download,
-      pause,
-    });
+    await run;
 
-    expect(readFileSync(join(cache, "a.aff"), "utf8")).toBe("SET UTF-8\n");
+    expect(cachedText(cache)).toBe(TEXT);
     expect(pause.mock.calls).toEqual([[1000]]);
   });
 
   it("fails after the last try, naming the file and the last status", async () => {
-    const cache = temporaryDirectory();
-    const { download, pause } = answering(
-      () => new Response("busy", { status: 503 }),
-    );
-
-    const run = downloadHunspellTests(
-      listOf({ "a.aff": "SET UTF-8\n" }),
-      cache,
-      { download, pause },
-    );
+    const { cache, download, pause, run } = downloadOne([failing(503)]);
 
     await expect(run).rejects.toThrow("a.aff: HTTP status 503 (tries: 5)");
     expect(download).toHaveBeenCalledTimes(5);
@@ -239,38 +244,57 @@ describe("downloadHunspellTests", () => {
   });
 
   it("tries once more than it is given pauses", async () => {
-    const { download, pause } = answering(
-      () => new Response("busy", { status: 503 }),
-    );
-
-    const run = downloadHunspellTests(
-      listOf({ "a.aff": "SET UTF-8\n" }),
-      temporaryDirectory(),
-      { download, pause, pausesMs: [30] },
-    );
+    const { pause, run } = downloadOne([failing(503)], { pausesMs: [30] });
 
     await expect(run).rejects.toThrow("a.aff: HTTP status 503 (tries: 2)");
     expect(pause.mock.calls).toEqual([[30]]);
   });
 
   it("fails after the last try, naming the file and the last error", async () => {
-    const lost = new TypeError("fetch failed");
-    const { download, pause } = answering(
-      () => new Response("busy", { status: 503 }),
+    const lost = fetchError("ECONNRESET", "read ECONNRESET");
+    const { run } = downloadOne([
+      failing(503),
       () => {
         throw lost;
       },
-    );
-
-    const run = downloadHunspellTests(
-      listOf({ "a.aff": "SET UTF-8\n" }),
-      temporaryDirectory(),
-      { download, pause },
-    );
+    ]);
 
     await expect(run).rejects.toMatchObject({
-      message: "a.aff: fetch failed (tries: 5)",
+      message: "a.aff: read ECONNRESET (tries: 5)",
       cause: lost,
     });
+  });
+
+  it("fails at once on an error that another try cannot mend", async () => {
+    const refused = fetchError(
+      "DEPTH_ZERO_SELF_SIGNED_CERT",
+      "self-signed certificate",
+    );
+    const { download, run } = downloadOne([
+      () => {
+        throw refused;
+      },
+    ]);
+
+    await expect(run).rejects.toMatchObject({
+      message: "a.aff: self-signed certificate",
+      cause: refused,
+    });
+    expect(download).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up a try that gets no answer in time, and tries again", async () => {
+    const download = vi.fn(
+      (_url: string, signal: AbortSignal) =>
+        new Promise<Response>((_resolve, reject) => {
+          signal.addEventListener("abort", () => {
+            reject(signal.reason as Error);
+          });
+        }),
+    );
+    const { run } = downloadOne([], { download, pausesMs: [30], timeoutMs: 1 });
+
+    await expect(run).rejects.toThrow(/^a\.aff: .*timeout \(tries: 2\)$/);
+    expect(download).toHaveBeenCalledTimes(2);
   });
 });
