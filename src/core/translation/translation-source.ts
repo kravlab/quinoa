@@ -54,6 +54,11 @@ export interface TranslationSource {
   readonly id: string;
   /** The title of its Tab. */
   readonly name: string;
+  /**
+   * What it was made from: a source with the same value and another id is a new
+   * import of the same thing (DICT-31). Without it there is no such source.
+   */
+  readonly original?: string;
   readonly translates: readonly TranslationKind[];
   /**
    * The result appears inside the Tab, or behind a button that opens a URL in a
@@ -75,4 +80,10 @@ export interface TranslationSourceType {
   readonly id: string;
   /** The configured sources of this type, in the order of their Tabs. */
   readonly sources: Observable<readonly TranslationSource[]>;
+  /**
+   * Whether another tab made the change that led to the `sources` of now, which an
+   * open pop-up follows in another way (POP-27). A type without it changes only in
+   * this tab.
+   */
+  isChangedElsewhere?(): boolean;
 }

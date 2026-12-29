@@ -224,6 +224,12 @@ describe("an import of a dictionary that is imported already", () => {
         format: "another",
       })),
     });
+    // So that the store agrees, which compares the files themselves.
+    const importFile = dictionaryStore.import.bind(dictionaryStore);
+    vi.spyOn(dictionaryStore, "import").mockImplementation(async (...args) => ({
+      ...(await importFile(...args)),
+      otherImports: [],
+    }));
     const second = await nextVisit(first);
 
     await second.importDictionaries(...dictionaryNamed("one", "One"));

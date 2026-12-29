@@ -267,7 +267,11 @@ describe("a newer version that wants the storage (BUILD-14)", () => {
     harness.app.commands.run({ id: "play.set-volume", args: { volume: 0.4 } });
     await settled();
 
-    expect(harness.storage.writes).toEqual({ appSettings: 0, videoStates });
+    expect(harness.storage.writes).toEqual({
+      appSettings: 0,
+      videoStates,
+      dictionaryList: 0,
+    });
     expect(harness.notices).toEqual([]);
     expect(harness.logger.entries).toEqual([]);
   });

@@ -12,7 +12,9 @@ import {
   reloadFromServer,
 } from "./fixtures/update-steps.ts";
 
-test.use({ serviceWorkers: "allow" });
+// With the scripts intercepted, Chrome can install the same service worker anew at
+// every load once it has taken over, and the tabs then reload without end.
+test.use({ serviceWorkers: "allow", guardsWorkers: false });
 
 /** One for each tab: they share the files that the replaced dialog writes. */
 const VIDEO = "timecode.mp4";

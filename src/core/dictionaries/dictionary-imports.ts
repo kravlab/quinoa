@@ -4,6 +4,7 @@ import { UNEXPECTED_ERROR } from "../codes.ts";
 import type { PickedFile } from "../file-access.ts";
 import type { IdGenerator } from "../id-generator.ts";
 import type { Notices } from "../notices.ts";
+import type { SharedImport } from "../other-tabs.ts";
 import type { Reporter } from "../reporter.ts";
 import type { StoragePersistence } from "../storage-persistence.ts";
 import type { StorageQuota } from "../storage-quota.ts";
@@ -11,7 +12,7 @@ import {
   ImportFailure,
   type ImportFailureReason,
 } from "./dictionary-importer.ts";
-import type { DictionaryList, ImportFailedReport } from "./dictionary-list.ts";
+import type { ImportFailedReport, ImportRow } from "./dictionary-list.ts";
 import type {
   DictionaryStore,
   HunspellPair,
@@ -54,16 +55,30 @@ export interface ImportControls {
 /** The imports as the owner of the list sees them. */
 export interface DictionaryImports {
   readonly controls: ImportControls;
-  /** Ends every import, as there is no store for them; their rows stay. */
+  /** The rows of the imports that wait, run or have failed, oldest first. */
+  rows(): readonly ImportRow[];
+  /**
+   * Whether this is the id of an import of this tab that has not succeeded, also of a
+   * cancelled one, which may still be ending.
+   */
+  isUnfinished(id: string): boolean;
+  /**
+   * The imports that wait or run, as the other tabs are to list them (DICT-33): also a
+   * cancelled one, which has no row any more, until the store has let go of it.
+   */
+  unsettled(): readonly SharedImport[];
+  /** Ends every import and drops all rows, as there is no store for them. */
   cancelAll(): void;
 }
 
-/** The imports into `store`, whose rows are in `list` until they have ended. */
+/** The imports into `store`. */
 export function createDictionaryImports({
   store,
   hasStored,
   isUnavailable,
-  list,
+  isDamaged,
+  onChanged,
+  onUnsettledChanged,
   onImported,
   pickFiles,
   storageQuota,
@@ -80,9 +95,14 @@ export function createDictionaryImports({
   hasStored: Promise<boolean>;
   /** Whether nothing can be imported now (STORE-19). */
   isUnavailable: () => boolean;
-  list: DictionaryList;
+  /** Whether this dictionary is listed as damaged. */
+  isDamaged: (id: string) => boolean;
+  /** Told when the rows have changed, but not of an import that has succeeded. */
+  onChanged: () => void;
+  /** Told when what `unsettled` gives has changed. */
+  onUnsettledChanged: () => void;
   /**
-   * Told of every dictionary that the store has got; its row is still importing.
+   * Told of every dictionary that the store has got; its row has gone just now.
    * `insteadOf` is the id of the row whose files were picked again, when the pick
    * had this dictionary only.
    */
@@ -96,7 +116,23 @@ export function createDictionaryImports({
   /** Where the Notices of `reporter` are, to close them. */
   notices: Notices;
 }): DictionaryImports {
-  const { update, remove } = list;
+  let rows: readonly ImportRow[] = [];
+  /** The ids of all imports that have not succeeded. */
+  const unfinished = new Set<string>();
+  /** The row with this id, if any. */
+  const find = (id: string) => rows.find((row) => row.id === id);
+  /** Makes these the rows and tells of it. */
+  const setRows = (next: readonly ImportRow[]) => {
+    rows = next;
+    onChanged();
+  };
+  /** Puts `row` in the place of the one with its id. */
+  const update = (row: ImportRow) =>
+    setRows(rows.map((one) => (one.id === row.id ? row : one)));
+  /** The rows without the one with this id. */
+  const without = (id: string) => rows.filter((row) => row.id !== id);
+  /** Takes the row with this id away. */
+  const remove = (id: string) => setRows(without(id));
 
   /** Shows and reports that a dictionary was not imported (DICT-8). */
   const fail = (
@@ -115,7 +151,7 @@ export function createDictionaryImports({
   };
 
   /** Whether there is a row of a failed import with this id. */
-  const hasFailed = (id: string) => list.find(id)?.state === "failed";
+  const hasFailed = (id: string) => find(id)?.state === "failed";
   /** Takes away such a row, and the Notice about it (ERR-6). */
   const dismissFailed = (id: string) => {
     if (!hasFailed(id)) return;
@@ -125,7 +161,7 @@ export function createDictionaryImports({
 
   /**
    * Whether the store has had a dictionary. The list cannot tell, as it waits for
-   * the App settings too.
+   * the stored Dictionary list too.
    */
   let anyStored = false;
   /** For which row the only dictionary of a pick was picked, by its id. */
@@ -140,11 +176,14 @@ export function createDictionaryImports({
       if (!anyStored) await persistence.askBeforeImport();
     },
     events: {
+      unsettledChanged: onUnsettledChanged,
       progress({ id, name }, progress) {
         update({ id, name, state: "importing", progress });
       },
       imported(_, dictionary) {
         anyStored = true;
+        unfinished.delete(dictionary.id);
+        rows = without(dictionary.id);
         onImported(dictionary, pickedAgain.get(dictionary.id));
       },
       failed(one, cause) {
@@ -175,8 +214,9 @@ export function createDictionaryImports({
       // An import that failed was picked for another row itself, perhaps.
       pickedAgain.set(first.id, pickedAgain.get(again) ?? again);
     }
-    list.set([
-      ...list.get(),
+    for (const { id } of imports) unfinished.add(id);
+    setRows([
+      ...rows,
       ...imports.map(
         ({ id, name }) =>
           ({ id, name, state: "importing", progress: 0 }) as const,
@@ -218,9 +258,7 @@ export function createDictionaryImports({
         if (!isUnavailable()) await pickFiles((files) => accept(files));
       },
       async pickAgain(id) {
-        const row = list.find(id);
-        const isDamaged = row && "damaged" in row && row.damaged;
-        if (hasFailed(id) || isDamaged) {
+        if (hasFailed(id) || isDamaged(id)) {
           await pickFiles((files) => accept(files, id));
         }
       },
@@ -229,6 +267,12 @@ export function createDictionaryImports({
       },
       dismissFailed,
     },
-    cancelAll: queue.cancelAll,
+    rows: () => rows,
+    isUnfinished: (id) => unfinished.has(id),
+    unsettled: queue.unsettled,
+    cancelAll() {
+      queue.cancelAll();
+      setRows([]);
+    },
   };
 }

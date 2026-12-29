@@ -1,5 +1,5 @@
-// The page going out of sight, which may be the last thing it hears of: the
-// browser can end a hidden page without a further event.
+// The page going out of sight, which may be the last thing it hears of, as the
+// browser can end a hidden page without a further event, and its coming back.
 
 /**
  * Calls `onHidden` every time `target` becomes hidden, for as long as the page
@@ -10,8 +10,21 @@ export function watchPageHidden(
   target: Document = document,
 ): void {
   target.addEventListener("visibilitychange", () => {
-    // The event also tells that the page is back, which nobody asked about.
+    // The event also tells that the page is back, which `watchPageVisible` is for.
     if (target.visibilityState === "hidden") onHidden();
+  });
+}
+
+/**
+ * Calls `onVisible` every time `target` becomes visible again, for as long as the
+ * page lives. A page that is visible from the start gives no call for that.
+ */
+export function watchPageVisible(
+  onVisible: () => void,
+  target: Document = document,
+): void {
+  target.addEventListener("visibilitychange", () => {
+    if (target.visibilityState === "visible") onVisible();
   });
 }
 

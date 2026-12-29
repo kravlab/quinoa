@@ -6,7 +6,7 @@ import {
   type Repositories,
   type StorageEvents,
 } from "../core/app-storage.ts";
-import type { StoredRecord } from "../core/records.ts";
+import type { LiveRecord, StoredRecord } from "../core/records.ts";
 import {
   MIGRATIONS,
   schemaVersionOf,
@@ -31,6 +31,7 @@ interface StoreNames {
 const STORES: Readonly<Record<RecordKind, StoreNames>> = {
   appSettings: { records: "app-settings", log: "app-settings-log" },
   videoStates: { records: "video-states", log: "video-states-log" },
+  dictionaryList: { records: "dictionary-list", log: "dictionary-list-log" },
 };
 
 /**
@@ -90,6 +91,14 @@ function createRepository<Content>(
   names: StoreNames,
 ): RecordRepository<Content> {
   const both = [names.records, names.log];
+  /** The record with this key; null when there is none or only a tombstone. */
+  const liveIn = async (
+    records: IDBObjectStore,
+    key: string,
+  ): Promise<LiveRecord<Content> | null> => {
+    const row: Row<Content> | undefined = await resultOf(records.get(key));
+    return row && !row.record.deleted ? row.record : null;
+  };
   /**
    * Puts a record in the place of the one with its key and adds its line to the
    * log; resolves with the line. It is not async, so that a request the browser
@@ -147,10 +156,22 @@ function createRepository<Content>(
   return {
     async find(key) {
       const records = db.transaction(names.records).objectStore(names.records);
-      const row: Row<Content> | undefined = await resultOf(records.get(key));
-      return row && !row.record.deleted ? row.record : null;
+      return liveIn(records, key);
     },
     put: (record) => replace(record.key, record),
+    async update(key, change) {
+      const { line, next } = await write(db, both, async (transaction) => {
+        const records = transaction.objectStore(names.records);
+        // A copy already here, as the change may keep what it gives.
+        const next = structuredClone(change(await liveIn(records, key)));
+        const stored = store(transaction, next);
+        // As in `replace`; only the answer to the read has to be waited for.
+        transaction.commit();
+        return { line: await stored, next };
+      });
+      deleteOlder([line]);
+      return next;
+    },
     rekey: replace,
     async changesAfter(cursor) {
       const transaction = db.transaction(both);
@@ -253,6 +274,7 @@ export function createIndexedDbStorage({
       return {
         appSettings: createRepository(db, STORES.appSettings),
         videoStates: createRepository(db, STORES.videoStates),
+        dictionaryList: createRepository(db, STORES.dictionaryList),
         close: () => db.close(),
       };
     },

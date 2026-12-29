@@ -121,4 +121,15 @@ describe("FakeTranslationSourceType", () => {
     expect(type.id).toBe("fake");
     expect(seen).toEqual([[first], [second, first]]);
   });
+
+  it("tells with each new list whether it was set as by another tab", () => {
+    const type = new FakeTranslationSourceType();
+    const seen: boolean[] = [];
+    type.sources.subscribe(() => seen.push(type.isChangedElsewhere()));
+
+    type.setSourcesElsewhere([new FakeTranslationSource()]);
+    type.setSources([]);
+
+    expect(seen).toEqual([false, true, false]);
+  });
 });

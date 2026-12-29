@@ -19,6 +19,7 @@ import { UnreadableFile } from "./unreadable-file.ts";
 import type {
   LostFile,
   PoolPlace,
+  SentDictionaries,
   SentFile,
 } from "./worker/dictionary-protocol.ts";
 import { fromErrorData, toErrorData } from "./worker/error-data.ts";
@@ -57,6 +58,18 @@ function sentHunspellFile(picked: PickedFile): SentFile | LostFile {
     : sentFile(picked);
 }
 
+/** What the Worker holds, with the causes as errors again. */
+const storedDictionaries = ({
+  dictionaries,
+  damaged,
+}: SentDictionaries): StoredDictionaries => ({
+  dictionaries,
+  damaged: damaged.map(({ id, cause }) => ({
+    id,
+    cause: fromErrorData(cause),
+  })),
+});
+
 /** Keeps the dictionaries in a pool of the origin private file system. */
 export class WorkerDictionaryStore implements DictionaryStore {
   readonly #place: PoolPlace;
@@ -89,7 +102,7 @@ export class WorkerDictionaryStore implements DictionaryStore {
   ): Promise<StoredDictionaries> {
     const client = new DictionaryWorkerClient(this.#onUncaughtError);
     this.#client = client;
-    const { dictionaries, damaged } = await client
+    const sent = await client
       .call("open", {
         ...this.#place,
         // Those of the second set are about to fail, when `onCrash` opens it again.
@@ -104,13 +117,12 @@ export class WorkerDictionaryStore implements DictionaryStore {
       });
     client.onCrash = onCrash;
     this.#unfinished.clear();
-    return {
-      dictionaries,
-      damaged: damaged.map(({ id, cause }) => ({
-        id,
-        cause: fromErrorData(cause),
-      })),
-    };
+    return storedDictionaries(sent);
+  }
+
+  /** Asks the Worker, or through it that of the tab that owns the pool. */
+  async list(): Promise<StoredDictionaries> {
+    return storedDictionaries(await this.#started().call("list", {}));
   }
 
   /** Imports in the Worker. */

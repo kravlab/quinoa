@@ -1,29 +1,35 @@
-// The entries of the dictionaries in the stored App settings (STORE-2), as a test
-// reads and changes them behind the app.
-import { APP_SETTINGS_KEY, type DictionaryEntry } from "../records.ts";
+// The entries of the stored Dictionary list (STORE-21), as a test reads and changes
+// them behind the app.
+import { DICTIONARY_LIST_KEY, type DictionaryListEntry } from "../records.ts";
 import type { AppHarness } from "./app-harness.ts";
 
-/** The stored entries; undefined while there are no App settings. */
+/** An entry as the tests write it: `damaged` only stands there when it is true. */
+type Entry = Omit<DictionaryListEntry, "damaged"> & {
+  readonly damaged?: true;
+};
+
+/** The stored entries; undefined while there is no Dictionary list. */
 export async function storedEntries({
   storage,
-}: AppHarness): Promise<readonly DictionaryEntry[] | undefined> {
-  const { appSettings, close } = await storage.open();
-  const record = await appSettings.find(APP_SETTINGS_KEY);
+}: AppHarness): Promise<readonly Entry[] | undefined> {
+  const { dictionaryList, close } = await storage.open();
+  const record = await dictionaryList.find(DICTIONARY_LIST_KEY);
   close();
-  return record?.content.dictionaries;
+  return record?.content.dictionaries.map(({ damaged, ...entry }) =>
+    damaged ? { ...entry, damaged } : entry,
+  );
 }
 
-/** Makes these the only entries of dictionaries in the stored App settings. */
+/** Makes these the only entries of the stored Dictionary list. */
 export async function storeEntries(
   { storage }: AppHarness,
-  dictionaries: readonly DictionaryEntry[],
+  entries: readonly Entry[],
 ): Promise<void> {
-  const { appSettings, close } = await storage.open();
-  const record = await appSettings.find(APP_SETTINGS_KEY);
-  if (!record) throw new Error("There are no App settings yet.");
-  await appSettings.put({
-    ...record,
-    content: { ...record.content, dictionaries },
+  const { dictionaryList, close } = await storage.open();
+  await dictionaryList.update(DICTIONARY_LIST_KEY, (record) => {
+    if (!record) throw new Error("There is no Dictionary list yet.");
+    const dictionaries = entries.map((entry) => ({ damaged: false, ...entry }));
+    return { ...record, content: { dictionaries } };
   });
   close();
 }

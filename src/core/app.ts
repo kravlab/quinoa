@@ -1,73 +1,31 @@
 // Wires core together behind the seams it is given; the composition root calls it.
 import type { AppDependencies } from "./app-dependencies.ts";
+import type { App } from "./app-interface.ts";
 import { createAppSettings } from "./app-settings.ts";
 import { UNEXPECTED_ERROR } from "./codes.ts";
-import { createCommands, type Commands } from "./commands.ts";
-import {
-  createDictionaries,
-  type DictionariesView,
-} from "./dictionaries/dictionaries.ts";
+import { createCommands } from "./commands.ts";
+import { createDictionaries } from "./dictionaries/dictionaries.ts";
 import { dictionaryCommands } from "./dictionaries/dictionary-commands.ts";
 import type { PickFiles } from "./dictionaries/dictionary-imports.ts";
 import { createDictionarySources } from "./dictionaries/dictionary-sources.ts";
+import { createFindAgain } from "./dictionaries/find-again.ts";
 import { createRestartingStore } from "./dictionaries/restarting-store.ts";
-import type { Fullscreen } from "./fullscreen.ts";
 import { followNewVersions } from "./new-version.ts";
-import { createNotices, type Notice } from "./notices.ts";
-import { read, type Observable } from "./observable.ts";
+import { createNotices } from "./notices.ts";
+import { read } from "./observable.ts";
 import { createOneDialog } from "./one-dialog.ts";
 import { createPanels, type PanelId } from "./panels.ts";
-import { createPlayer, type Player } from "./player.ts";
+import { createPlayer } from "./player.ts";
 import { createReloading } from "./reloading.ts";
 import { createReporter } from "./reporter.ts";
 import { createSaving } from "./saving.ts";
 import { setVolume, stepVolume, toggleMute } from "./sound.ts";
 import { createStoragePersistence } from "./storage-persistence.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
-import type { UiChoice } from "./ui-choice.ts";
 import { FINGERPRINT_RULES } from "./video-fingerprint.ts";
 import { createVideoStates } from "./video-states.ts";
 
-export type { AppDependencies, PanelId };
-
-/** Everything the UI reads and does goes through this (ARCH-7). */
-export interface App {
-  readonly commands: Commands;
-  readonly player: Player;
-  /** What the UI may read of it: entering and leaving go through commands. */
-  readonly fullscreen: Pick<Fullscreen, "available" | "active">;
-  /** The panel open over the video (UI-9); null while there is none. */
-  readonly openPanel: Observable<PanelId | null>;
-  /** The UI that the user has chosen; another one applies at the next start (UI-3). */
-  readonly uiChoice: Observable<UiChoice>;
-  /**
-   * The UI choice to start with: the stored one, or "auto" when it cannot be read
-   * within 1 s (UI-2). It never rejects.
-   */
-  readonly uiChoiceAtStart: Promise<UiChoice>;
-  /** The commit that was built, which About shows (UI-4). */
-  readonly buildVersion: string;
-  readonly dictionaries: DictionariesView;
-  readonly notices: {
-    readonly visible: Observable<readonly Notice[]>;
-    /** Removes the Notice the user closed; an unknown id changes nothing. */
-    close(id: number): void;
-  };
-  /** Call it when the UI is shown, which a start needs to succeed (BUILD-15). */
-  uiStarted(): void;
-  /**
-   * Call it when a file of the app cannot be loaded, which a reload may repair
-   * (BUILD-15); the failure itself still goes to `reportUnexpectedError`.
-   */
-  fileMissing(): void;
-  /** For the global handlers of failures that no command caused (ERR-14). */
-  reportUnexpectedError(cause: unknown): void;
-  /**
-   * Call it when the page becomes hidden or is about to be left, which may be the
-   * last that is heard of it: it saves the open video (STORE-11).
-   */
-  pageHidden(): void;
-}
+export type { App, AppDependencies, PanelId };
 
 /**
  * An app with no video open. The rules of the Video fingerprint are its own
@@ -131,7 +89,9 @@ export function createApp(
   appInstaller.onInstalled(() => void persistence.askAfterInstallation());
   const dictionaries = createDictionaries({
     store: dictionaryStore,
-    entries: settings.dictionaryEntries,
+    saving,
+    otherTabs: dependencies.otherTabs,
+    clock,
     pickFiles,
     storageQuota,
     persistence,
@@ -139,9 +99,16 @@ export function createApp(
     reporter,
     notices,
   });
+  const { enabled } = dictionaries;
   const dictionarySources = createDictionarySources({
-    dictionaries: dictionaries.enabled,
-    store: dictionaryStore,
+    dictionaries: {
+      subscribe: (run) => enabled.subscribe((now) => run(now.dictionaries)),
+    },
+    isChangedElsewhere: () => read(enabled).changedElsewhere,
+    store: createFindAgain({
+      store: dictionaryStore,
+      readAgain: dictionaries.readAgain,
+    }),
     textDecoding,
     onDamaged: dictionaries.foundDamaged,
   });
@@ -292,5 +259,6 @@ export function createApp(
     fileMissing: () => void reloading.reloadOnce("missing-file"),
     reportUnexpectedError,
     pageHidden: () => void current()?.save(),
+    pageVisible: () => void dictionaries.readAgain(),
   };
 }

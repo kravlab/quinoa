@@ -60,7 +60,7 @@ describe("an imported dictionary", () => {
     ]);
   });
 
-  it("has its Tab at a later visit too, in the order of the App settings, unless it is disabled (DICT-25)", async () => {
+  it("has its Tab at a later visit too, in the order of the Dictionary list, unless it is disabled (DICT-25)", async () => {
     const first = await withWords();
     await first.importDictionaries(
       ...panicIn("One"),

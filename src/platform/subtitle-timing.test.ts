@@ -11,6 +11,7 @@ import { FakeClock } from "../core/testing/fake-clock.ts";
 import { FakeDictionaryStore } from "../core/testing/fake-dictionary-store.ts";
 import { FakeFullscreen } from "../core/testing/fake-fullscreen.ts";
 import { FakeIdGenerator } from "../core/testing/fake-id-generator.ts";
+import { FakeOtherTabs } from "../core/testing/fake-other-tabs.ts";
 import { FakeReloadMemory } from "../core/testing/fake-reload-memory.ts";
 import { FakeStorageQuota } from "../core/testing/fake-storage-quota.ts";
 import { RecordingLogger } from "../core/testing/recording-logger.ts";
@@ -79,6 +80,7 @@ async function openClip() {
     appInstaller: new FakeAppInstaller(),
     appUpdates: new FakeAppUpdates(),
     storage: new FakeAppStorage(),
+    otherTabs: new FakeOtherTabs(),
     hasher: createHasher(),
     clock: new FakeClock(),
     idGenerator: new FakeIdGenerator(),

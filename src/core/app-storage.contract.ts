@@ -14,6 +14,7 @@ import type {
 } from "./app-storage-harness.contract.ts";
 import { describeChanges } from "./app-storage-changes.contract.ts";
 import { describeRecords } from "./app-storage-records.contract.ts";
+import { describeUpdates } from "./app-storage-updates.contract.ts";
 import { describeVersions } from "./app-storage-versions.contract.ts";
 import type { AppStorage } from "./app-storage.ts";
 
@@ -46,6 +47,7 @@ export function describeAppStorageContract(
 
   describe(`${name} as AppStorage`, () => {
     describeRecords(start);
+    describeUpdates(start);
     describeChanges(start);
     describeVersions(startVersions);
   });

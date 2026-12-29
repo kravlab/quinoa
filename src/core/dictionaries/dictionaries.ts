@@ -1,39 +1,39 @@
 // The dictionaries of the user: their list, and what is stored of them.
+import type { Clock } from "../clock.ts";
 import { DICTIONARIES_UNAVAILABLE, UNEXPECTED_ERROR } from "../codes.ts";
 import type { IdGenerator } from "../id-generator.ts";
 import type { Notices } from "../notices.ts";
 import { createValue, type Observable } from "../observable.ts";
+import type { OtherTabs } from "../other-tabs.ts";
 import type { Reporter } from "../reporter.ts";
+import type { Saving } from "../saving.ts";
 import type { StoragePersistence } from "../storage-persistence.ts";
 import type { StorageQuota } from "../storage-quota.ts";
-import type { DictionaryEntries } from "./dictionary-entries.ts";
+import { createDamageMarks } from "./damage-marks.ts";
+import { enabledAs, foundDamaged } from "./dictionary-entries.ts";
 import {
   createDictionaryImports,
   type ImportControls,
   type PickFiles,
 } from "./dictionary-imports.ts";
-import {
-  createDictionaryList,
-  damagedReport,
-  importedRow,
-  isStored,
-  type DictionaryRow,
-} from "./dictionary-list.ts";
-import { createDictionaryReplacements } from "./dictionary-replacements.ts";
+import { isStored, type DictionaryRow } from "./dictionary-list.ts";
 import type {
   DictionaryStore,
   LookupFailure,
   StoredDictionaries,
-  StoredDictionary,
 } from "./dictionary-store.ts";
-import { inOrder } from "./in-order.ts";
-import { listStored } from "./list-stored.ts";
+import { createListReading } from "./list-reading.ts";
+import { createSavedDictionaryList } from "./saved-dictionary-list.ts";
+import type { EnabledDictionaries } from "./shown-list.ts";
+import { createTabExchange } from "./tab-exchange.ts";
+import { createTabList } from "./tab-list.ts";
 
 /** What the UI can follow about dictionaries. */
 export interface DictionariesView {
   /**
    * A picked dictionary comes last and keeps its place through every state, unless
-   * it replaces another one in the end, whose place it takes then (DICT-31).
+   * it replaces another one in the end, whose place it takes then (DICT-31). An
+   * import of another tab is listed in the same way while it waits or runs (DICT-33).
    */
   readonly list: Observable<readonly DictionaryRow[]>;
   /**
@@ -57,8 +57,13 @@ export interface DictionariesView {
 /** The dictionaries, with what the commands and the Translation sources need. */
 export interface DictionariesController extends ImportControls {
   readonly view: DictionariesView;
-  /** The imported dictionaries that are enabled, in the order of their Tabs. */
-  readonly enabled: Observable<readonly StoredDictionary[]>;
+  /** What is searched; told at once when a command or an import changes it. */
+  readonly enabled: Observable<EnabledDictionaries>;
+  /**
+   * Cancels an import of this tab, or has another tab cancel its own (DICT-33), whose
+   * row goes once that is done; does nothing for any other id.
+   */
+  cancelImport(id: string): void;
   /**
    * Has this imported dictionary searched from now on, or not any more (DICT-25);
    * does nothing for any other id.
@@ -73,8 +78,8 @@ export interface DictionariesController extends ImportControls {
   /**
    * Removes this imported dictionary, which may be damaged (DICT-32): its row, its
    * Tab, its Notice and its running lookups go at once, then its file and its
-   * entry. Rejects when the file cannot be deleted; the row stays away in this
-   * visit then. Does nothing for any other id.
+   * entry. Rejects when the file cannot be deleted; the row is back in its place
+   * then, with its Tab. Does nothing for any other id.
    */
   remove(id: string): Promise<void>;
   /**
@@ -82,12 +87,19 @@ export interface DictionariesController extends ImportControls {
    * is done once in a visit (DICT-20); does nothing for any other id.
    */
   foundDamaged(id: string, cause: LookupFailure): void;
+  /**
+   * Takes over what other tabs have changed (STORE-23) and gives whether all could be
+   * read. It never rejects: what cannot be read stays as it is, which is only logged.
+   */
+  readAgain(): Promise<boolean>;
 }
 
 /** The dictionaries that `store` keeps. */
 export function createDictionaries({
   store,
-  entries,
+  saving,
+  otherTabs,
+  clock,
   pickFiles,
   storageQuota,
   persistence,
@@ -96,7 +108,9 @@ export function createDictionaries({
   notices,
 }: {
   store: DictionaryStore;
-  entries: DictionaryEntries;
+  saving: Saving;
+  otherTabs: OtherTabs;
+  clock: Clock;
   pickFiles: PickFiles;
   storageQuota: StorageQuota;
   persistence: StoragePersistence;
@@ -105,125 +119,130 @@ export function createDictionaries({
   /** Where the Notices of `reporter` are, to close them. */
   notices: Notices;
 }): DictionariesController {
-  const list = createDictionaryList();
   const storedKnown = createValue(false);
   const unavailable = createValue(false);
-  const { update } = list;
-  const enabled = createValue<readonly StoredDictionary[]>([]);
-  /** What the store has told of each imported dictionary, by their ids. */
-  const known = new Map<string, StoredDictionary>();
-  /** Makes `enabled` follow the list; call it when a row that counts changes. */
-  const updateEnabled = () =>
-    enabled.set(
-      list
-        .get()
-        .filter((row) => row.state === "imported" && row.enabled)
-        .flatMap(({ id }) => known.get(id) ?? []),
-    );
-  const replacements = createDictionaryReplacements({ store, entries, known });
   /** Reports that a file could not be deleted (ERR-14). */
   const reportUnexpected = (cause: unknown) =>
     reporter.report(UNEXPECTED_ERROR, cause);
+
+  const exchange = createTabExchange({
+    otherTabs,
+    ownImports: () => imports.unsettled(),
+    cancelOwnImport: (id) => imports.controls.cancelImport(id),
+    readAgain: () => readAgain(),
+    onRowsChanged: () => tabList.update(),
+  });
+  const saved = createSavedDictionaryList({
+    saving,
+    clock,
+    idGenerator,
+    onWritten(isChangedByOthers) {
+      exchange.tellChanged();
+      if (isChangedByOthers) void readAgain();
+    },
+  });
+  const tabList = createTabList({
+    store,
+    saved,
+    importRows: () =>
+      unavailable.get() ? [] : [...imports.rows(), ...exchange.importRows()],
+    isUnfinished: (id) => imports.isUnfinished(id) || exchange.isUnfinished(id),
+    isFoundDamaged: (id) => marks.isFound(id),
+    // Its cause is gone (ERR-6).
+    onGone: (dictionary) =>
+      notices.closeAll("dict.hunspell-unusable", { dictionary }),
+    onPoolChanged: exchange.tellChanged,
+  });
+  const { list } = tabList;
+  const marks = createDamageMarks({
+    list,
+    reporter,
+    mark: (id) => tabList.changeEntry(id, foundDamaged),
+  });
   /**
    * Deletes what the dictionary `id` has replaced, if it has (DICT-31). When that
    * fails, the next start does it.
    */
   const finishReplacing = (id: string) =>
-    replacements.finish(id).catch(reportUnexpected);
-
-  /**
-   * Resolves once the list has what earlier visits have left. Set before the first
-   * import begins, which waits for the store to open.
-   */
-  let storedListed = Promise.resolve();
-  /**
-   * Deletes those of `others`, the other imports of a dictionary just imported, that
-   * only another tab lists (DICT-31); their places and enablement are not taken
-   * over. When that fails or the page closes before it, the next start finds their
-   * files without entries, takes them for the newer ones and keeps one of them.
-   */
-  const removeUnlisted = async (others: readonly string[]) => {
-    await storedListed;
-    const unlisted = others.filter(
-      (id) => !list.find(id) && !replacements.isReplaced(id),
-    );
-    // Each on its own, so that one that fails keeps no other.
-    for (const id of unlisted) store.remove(id).catch(reportUnexpected);
-  };
-
-  /** Closes the Notice about a dictionary that goes, if it has one (ERR-6). */
-  const closeAbout = (dictionary: string) =>
-    notices.closeAll("dict.hunspell-unusable", { dictionary });
-
-  /** Gives what earlier visits have left its rows and Tabs. */
-  const showStored = async (stored: StoredDictionaries) => {
-    const atStart = await entries.atStart;
-    const rows = listStored(stored, {
-      atStart,
-      entries,
-      list,
-      replacements,
-      known,
-    });
-    updateEnabled();
-    // Last, so that nobody takes them for missing before they have their Tabs.
-    storedKnown.set(true);
-    for (const { id } of rows) void finishReplacing(id);
-  };
+    tabList.finishReplacing(id).catch(reportUnexpected);
 
   /** Goes on without dictionaries, as the store did not open (STORE-19). */
   const becomeUnavailable = (cause: unknown) => {
     unavailable.set(true);
     imports.cancelAll();
-    list.set([]);
     storedKnown.set(true);
     notices.closeAll("dict.import-failed");
     reporter.report(DICTIONARIES_UNAVAILABLE, cause);
   };
+  /** What the store had when it opened; null when it did not. */
+  const opened = store.open().then(
+    (stored) => {
+      marks.unopened(stored.damaged);
+      return stored;
+    },
+    (cause: unknown) => {
+      becomeUnavailable(cause);
+      return null;
+    },
+  );
+  /** Gives what earlier visits have left its rows and Tabs. */
+  const start = async (stored: StoredDictionaries) => {
+    await saved.atStart;
+    const newer = tabList.start(stored);
+    // Last, so that nobody takes them for missing before they have their Tabs.
+    storedKnown.set(true);
+    for (const id of newer) void finishReplacing(id);
+  };
+  /** Finishes what a page has begun that ended too early. */
+  const repair = async () => {
+    if (!tabList.needsRepair() || !(await readAgain())) return;
+    for (const id of tabList.repair()) void finishReplacing(id);
+  };
+  /** Resolves once the list has what earlier visits have left. */
+  const started = opened.then((stored) => stored && start(stored));
+  const readAgain = createListReading({
+    store,
+    saved,
+    started,
+    isUnavailable: unavailable.get,
+    onBegin: exchange.readingBegins,
+    changes: tabList.changes,
+    takeOver(stored) {
+      marks.unopened(stored.damaged);
+      tabList.takeOver(stored);
+    },
+    reporter,
+  });
+  void started.then(repair);
 
   const imports = createDictionaryImports({
     store,
-    // The App settings are not waited for.
-    hasStored: store.open().then(
-      (stored) => {
-        storedListed = showStored(stored);
-        for (const { id, cause } of stored.damaged) {
-          reporter.report(damagedReport(id, null), cause);
-        }
-        return stored.dictionaries.length > 0;
-      },
-      (cause: unknown) => {
-        becomeUnavailable(cause);
-        return false;
-      },
-    ),
+    // The Dictionary list is not waited for.
+    hasStored: opened.then((stored) => !!stored?.dictionaries.length),
     isUnavailable: unavailable.get,
-    list,
+    isDamaged: (id) => {
+      const row = list.find(id);
+      return !!row && "damaged" in row && !!row.damaged;
+    },
+    onChanged: tabList.update,
+    onUnsettledChanged: exchange.tellImports,
     // The failure is for the log only, and the other imports go now, so nothing that
     // is kept has them.
     onImported({ formsFailure, otherImports, ...dictionary }, insteadOf) {
       const { id } = dictionary;
-      const row = importedRow(dictionary, true);
-      known.set(id, dictionary);
-      const older =
-        replacements.sameAs(id, list.get()) ??
-        // Nobody knows which dictionary that was, but the user has picked this one
-        // for it.
-        list
-          .get()
-          .filter((one) => one.state === "damaged")
-          .find((one) => one.id === insteadOf);
-      if (older) {
-        list.set(replacements.replace(list.get(), older, row));
-        closeAbout(older.id);
-      } else {
-        entries.imported(id);
-        update(row);
+      // Nobody knows which dictionary a damaged one was, but the user has picked this
+      // one for it.
+      const picked = list
+        .get()
+        .filter((one) => one.state === "damaged" && one.id === insteadOf)
+        .map((one) => one.id);
+      tabList.imported(dictionary, [...otherImports, ...picked]);
+      // Nothing is deleted before it is known what is stored.
+      if (storedKnown.get()) void finishReplacing(id);
+      const row = list.find(id);
+      if (row?.state === "imported" && row.withoutForms) {
+        reporter.report(row.withoutForms, formsFailure);
       }
-      updateEnabled();
-      void finishReplacing(id);
-      void removeUnlisted(otherImports);
-      if (row.withoutForms) reporter.report(row.withoutForms, formsFailure);
     },
     pickFiles,
     storageQuota,
@@ -241,13 +260,15 @@ export function createDictionaries({
       unavailable,
       storageNotPersisted: persistence.refused,
     },
-    enabled,
+    enabled: tabList.enabled,
+    cancelImport(id) {
+      imports.controls.cancelImport(id);
+      exchange.cancelImport(id);
+    },
     setEnabled(id, isEnabled) {
       const row = list.find(id);
       if (row?.state !== "imported" || row.enabled === isEnabled) return;
-      update({ ...row, enabled: isEnabled });
-      updateEnabled();
-      entries.setEnabled(replacements.entryOf(id), isEnabled);
+      tabList.changeEntry(id, (ids) => enabledAs(ids, isEnabled));
     },
     move(id, place) {
       const before = list
@@ -260,32 +281,14 @@ export function createDictionaries({
       // from there.
       after.splice(Math.max(0, place), 0, id);
       if (after.every((one, at) => one === before[at])) return;
-      list.set(inOrder(list.get(), after));
-      updateEnabled();
-      entries.order(after.map(replacements.entryOf));
+      tabList.order(after);
     },
     async remove(id) {
       const row = list.find(id);
       if (!row || !isStored(row)) return;
-      list.remove(id);
-      known.delete(id);
-      closeAbout(id);
-      // Before the file goes: this cancels the lookups in it.
-      updateEnabled();
-      // What it has replaced would come back in its place.
-      await replacements.finish(id);
-      // The file goes first. When that fails or the page closes meanwhile, a later
-      // visit has the dictionary in its place and as enabled as it was, or only an
-      // entry too many. A file without its entry would come back last and enabled.
-      await store.remove(id);
-      entries.removed(id);
+      await tabList.remove(id, started);
     },
-    foundDamaged(id, cause) {
-      const row = list.find(id);
-      if (row?.state !== "imported" || row.damaged) return;
-      const damaged = damagedReport(id, row.name);
-      update({ ...row, damaged });
-      reporter.report(damaged, cause);
-    },
+    foundDamaged: marks.found,
+    readAgain,
   };
 }

@@ -22,14 +22,14 @@ a reload.
 
 **Blocked by:** 14: Several tabs: dictionary pool ownership and version updates
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] An import, a removal, a replacement, a new order and a change of
+- [x] An import, a removal, a replacement, a new order and a change of
       enabled in one tab reach the list and the Tabs of every other tab.
-- [ ] A change in one tab does not bring back what another tab has
+- [x] A change in one tab does not bring back what another tab has
       removed.
-- [ ] STORE-12 and POP-13 say what the app does now.
-- [ ] The rules are covered by tests at the levels QA-1 requires, with
+- [x] STORE-12 and POP-13 say what the app does now.
+- [x] The rules are covered by tests at the levels QA-1 requires, with
       two pages of one context for the end-to-end part (QA-18).
 
 ## Comments

@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   SETTINGS_RECORD,
   VIDEO_STATE,
+  dictionaryListRecord,
   videoRecord,
   type StartStorage,
 } from "./app-storage-harness.contract.ts";
-import { APP_SETTINGS_KEY } from "./records.ts";
+import { APP_SETTINGS_KEY, DICTIONARY_LIST_KEY } from "./records.ts";
 
 /** Defines these tests; `start` gives a storage per test. */
 export function describeRecords(start: StartStorage): void {
@@ -31,6 +32,19 @@ export function describeRecords(start: StartStorage): void {
         SETTINGS_RECORD,
       );
       expect(await other.videoStates.find("v1:a")).toEqual(videoRecord("v1:a"));
+    });
+
+    it("finds a Dictionary list that was written, also over another connection (STORE-21)", async () => {
+      const connect = await start();
+      const { dictionaryList } = await connect();
+      expect(await dictionaryList.find(DICTIONARY_LIST_KEY)).toBeNull();
+
+      await dictionaryList.put(dictionaryListRecord());
+
+      const other = await connect();
+      expect(await other.dictionaryList.find(DICTIONARY_LIST_KEY)).toEqual(
+        dictionaryListRecord(),
+      );
     });
 
     it("replaces the record with the same key: the last writer wins (STORE-12)", async () => {
@@ -60,11 +74,12 @@ export function describeRecords(start: StartStorage): void {
 
     it("keeps the kinds of records apart, also under one key", async () => {
       const connect = await start();
-      const { appSettings, videoStates } = await connect();
+      const { appSettings, videoStates, dictionaryList } = await connect();
 
       await appSettings.put({ ...SETTINGS_RECORD, key: "same" });
 
       expect(await videoStates.find("same")).toBeNull();
+      expect(await dictionaryList.find("same")).toBeNull();
     });
 
     it("applies writes in the order of the calls, seen by the reads after them", async () => {

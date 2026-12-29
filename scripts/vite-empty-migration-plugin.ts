@@ -10,7 +10,7 @@ const MIGRATIONS = "MIGRATIONS";
 
 /** A migration, as text, that leaves the content of every kind of record as it is. */
 const EMPTY =
-  "{ appSettings: (content) => content, videoStates: (content) => content }";
+  "{ appSettings: (content) => content, videoStates: (content) => content, dictionaryList: (content) => content }";
 
 /**
  * Adds an empty migration after the last one of the app. Fails the build when it

@@ -45,15 +45,21 @@ export function dictionaryFormat(format: string): DictionaryFormat {
   return found;
 }
 
-/** Whether both are imports of one dictionary, as its format tells (DICT-31). */
+/**
+ * The same text for all imports of one dictionary, as its format tells (DICT-31). One
+ * of an unknown format can be listed too, but nobody knows of another import of it.
+ */
+export function identityOf({ id, format, metadata }: StoredDictionary): string {
+  const known = DICTIONARY_FORMATS.find((one) => one.format === format);
+  const values = known?.identityKeys.map((key) => metadata[key]) ?? [id];
+  return JSON.stringify([format, ...values]);
+}
+
+/** Whether both are imports of one dictionary (DICT-31). */
 export const isSameDictionary = (
   one: StoredDictionary,
   other: StoredDictionary,
-): boolean =>
-  one.format === other.format &&
-  dictionaryFormat(one.format).identityKeys.every(
-    (key) => one.metadata[key] === other.metadata[key],
-  );
+): boolean => identityOf(one) === identityOf(other);
 
 /** The ids of those among `all` that are other imports of the dictionary `one`. */
 export const otherImportsOf = (

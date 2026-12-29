@@ -1,4 +1,5 @@
-// The app records and what each of them holds (STORE-2, STORE-3, STORE-5).
+// The app records and what each of them holds (STORE-2, STORE-3, STORE-5,
+// STORE-21).
 import type { Speed } from "./speed.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 import type { TrackState } from "./subtitles/track-state.ts";
@@ -50,19 +51,28 @@ export interface AppSettings {
   readonly ui: UiChoice;
   /** The size last chosen for each track; null when none was. */
   readonly fontSizePercent: Readonly<Record<TrackNumber, number | null>>;
-  /**
-   * In the order of their Tabs. One whose dictionary is not available stays, as
-   * that dictionary may be there again at a later visit (STORE-19).
-   */
-  readonly dictionaries: readonly DictionaryEntry[];
-}
-
-/** What the user has chosen for one imported dictionary (STORE-2). */
-export interface DictionaryEntry {
-  /** The id the DictionaryStore keeps the dictionary under. */
-  readonly id: string;
-  readonly enabled: boolean;
 }
 
 /** The key of the one App settings record there is. */
 export const APP_SETTINGS_KEY = "app";
+
+/** The imported dictionaries and what is known of each (STORE-21). */
+export interface DictionaryListContent {
+  /**
+   * In the order of their Tabs. One whose dictionary is not available stays, as
+   * that dictionary may be there again at a later visit (STORE-19).
+   */
+  readonly dictionaries: readonly DictionaryListEntry[];
+}
+
+/** What the Dictionary list holds for one imported dictionary (STORE-21). */
+export interface DictionaryListEntry {
+  /** The id the DictionaryStore keeps the dictionary under. */
+  readonly id: string;
+  readonly enabled: boolean;
+  /** Whether a lookup has found it damaged (DICT-20). */
+  readonly damaged: boolean;
+}
+
+/** The key of the one Dictionary list record there is. */
+export const DICTIONARY_LIST_KEY = "dictionaries";

@@ -11,10 +11,12 @@ const TWO_MIGRATIONS: readonly Migration[] = [
   {
     appSettings: (content) => ({ settingsAt2: content }),
     videoStates: (content) => ({ stateAt2: content }),
+    dictionaryList: (content) => ({ listAt2: content }),
   },
   {
     appSettings: (content) => ({ settingsAt3: content }),
     videoStates: (content) => ({ stateAt3: content }),
+    dictionaryList: (content) => ({ listAt3: content }),
   },
 ];
 
@@ -44,6 +46,11 @@ describe("schema", () => {
       ...RECORD,
       schemaVersion: 3,
       content: { settingsAt3: { settingsAt2: "old" } },
+    });
+    expect(toCurrentSchema("dictionaryList", RECORD, TWO_MIGRATIONS)).toEqual({
+      ...RECORD,
+      schemaVersion: 3,
+      content: { listAt3: { listAt2: "old" } },
     });
   });
 

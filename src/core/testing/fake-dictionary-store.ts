@@ -12,6 +12,7 @@ import {
 import { untilAborted } from "../until-aborted.ts";
 import { eitherSignal } from "./either-signal.ts";
 import { hold } from "./fake-app-storage.ts";
+import { FakeCallGate } from "./fake-call-gate.ts";
 import { fakeImport } from "./fake-dictionary-import.ts";
 import { FakeDictionaryPool } from "./fake-dictionary-pool.ts";
 
@@ -30,27 +31,22 @@ export interface AskedFind {
  */
 export class FakeDictionaryStore implements DictionaryStore {
   readonly #pool: FakeDictionaryPool;
-  /** Those that were damaged at the last `open` already. */
-  #unopened: ReadonlySet<string> = new Set();
   /**
    * Fires when it crashes, when its tab closes, or when the tab that owns the pool
    * does; every `open` gives a new one.
    */
   #end = new AbortController();
   #full = false;
-  #openFailure: { readonly cause: unknown } | null = null;
-  #importFailure: { readonly cause: unknown } | null = null;
-  #findFailure: { readonly cause: unknown } | null = null;
-  #removalFailure: { readonly cause: unknown } | null = null;
+  readonly #openGate = new FakeCallGate();
+  readonly #importGate = new FakeCallGate();
+  readonly #findGate = new FakeCallGate();
+  readonly #removalGate = new FakeCallGate();
+  readonly #listGate = new FakeCallGate();
   #opens = 0;
   readonly #finds: AskedFind[] = [];
-  /** What openings wait for before they end. */
-  #heldOpen: Promise<void> | null = null;
   /** Where imports are held, and what they wait for there. */
   #held: { readonly share: number; readonly until: Promise<void> } | null =
     null;
-  /** What searches wait for before they begin. */
-  #heldFinds: Promise<void> | null = null;
   /** The ids of the dictionaries whose searches crash it. */
   #crashing: ReadonlySet<string> = new Set();
 
@@ -86,22 +82,27 @@ export class FakeDictionaryStore implements DictionaryStore {
 
   /** Makes every later `open` reject with `cause`; the dictionaries stay. */
   failOpen(cause: unknown): void {
-    this.#openFailure = { cause };
+    this.#openGate.fail(cause);
   }
 
   /** Makes every later import reject with `cause`, which stands for a bug. */
   failImports(cause: unknown): void {
-    this.#importFailure = { cause };
+    this.#importGate.fail(cause);
   }
 
   /** Makes every later search reject with `cause`. */
   failFinds(cause: unknown): void {
-    this.#findFailure = { cause };
+    this.#findGate.fail(cause);
   }
 
   /** Makes every later removal reject with `cause` and remove nothing. */
   failRemovals(cause: unknown): void {
-    this.#removalFailure = { cause };
+    this.#removalGate.fail(cause);
+  }
+
+  /** Makes every later `list` reject with `cause`. */
+  failLists(cause: unknown): void {
+    this.#listGate.fail(cause);
   }
 
   /**
@@ -109,12 +110,7 @@ export class FakeDictionaryStore implements DictionaryStore {
    * lets them all go and ends the holding.
    */
   holdOpen(): () => void {
-    const { held, letGo } = hold();
-    this.#heldOpen = held;
-    return () => {
-      this.#heldOpen = null;
-      letGo();
-    };
+    return this.#openGate.hold();
   }
 
   /**
@@ -135,12 +131,12 @@ export class FakeDictionaryStore implements DictionaryStore {
    * the holding.
    */
   holdFinds(): () => void {
-    const { held, letGo } = hold();
-    this.#heldFinds = held;
-    return () => {
-      this.#heldFinds = null;
-      letGo();
-    };
+    return this.#findGate.hold();
+  }
+
+  /** Holds every later `list` in the same way. */
+  holdLists(): () => void {
+    return this.#listGate.hold();
   }
 
   /**
@@ -167,10 +163,11 @@ export class FakeDictionaryStore implements DictionaryStore {
   /** Ends every failure, but neither a damage nor a crash. */
   restore(): void {
     this.#full = false;
-    this.#openFailure = null;
-    this.#importFailure = null;
-    this.#findFailure = null;
-    this.#removalFailure = null;
+    this.#openGate.restore();
+    this.#importGate.restore();
+    this.#findGate.restore();
+    this.#removalGate.restore();
+    this.#listGate.restore();
   }
 
   /** Lists what was imported, also by an app before. */
@@ -178,8 +175,8 @@ export class FakeDictionaryStore implements DictionaryStore {
     onCrash: (cause: LookupFailure) => void = () => {},
   ): Promise<StoredDictionaries> {
     this.#opens += 1;
-    if (this.#heldOpen) await this.#heldOpen;
-    if (this.#openFailure) throw this.#openFailure.cause;
+    await this.#openGate.pass();
+    const before = this.#end;
     this.#end = new AbortController();
     const { signal } = this.#end;
     // The first listener of the signal, so that it is told before a call rejects.
@@ -191,16 +188,16 @@ export class FakeDictionaryStore implements DictionaryStore {
       },
       { once: true },
     );
-    this.#pool.join(this.#end);
-    const { damaged } = this.#pool;
-    this.#unopened = new Set(damaged);
-    return {
-      dictionaries: this.#pool.described(),
-      damaged: Array.from(damaged, (id) => ({
-        id,
-        cause: new Error("A fake damage."),
-      })),
-    };
+    this.#pool.join(this.#end, before);
+    return this.#pool.stored();
+  }
+
+  /** Lists what every tab has imported. */
+  async list(): Promise<StoredDictionaries> {
+    const { signal } = this.#end;
+    signal.throwIfAborted();
+    await untilAborted(this.#listGate.pass(), signal);
+    return this.#pool.stored();
   }
 
   /** Imports after every import that was asked for before, also by another tab. */
@@ -237,7 +234,7 @@ export class FakeDictionaryStore implements DictionaryStore {
       onProgress(held.share);
       await untilAborted(held.until, signal);
     }
-    if (this.#importFailure) throw this.#importFailure.cause;
+    this.#importGate.throwIfFailing();
     /** The number never falls, also not after the share it was held at. */
     const onHigher = (share: number) => {
       if (share > (held?.share ?? 0)) onProgress(share);
@@ -271,10 +268,9 @@ export class FakeDictionaryStore implements DictionaryStore {
     by: "primary" | "secondary",
     key: string,
   ): Promise<readonly StoredArticle[]> {
-    await this.#heldFinds;
-    if (this.#findFailure) throw this.#findFailure.cause;
+    await this.#findGate.pass();
     const file = this.#pool.files.get(dictionary);
-    if (!file || this.#unopened.has(dictionary)) {
+    if (!file || this.#pool.unopened.has(dictionary)) {
       throw new LookupFailure(
         "missing",
         `There is no dictionary "${dictionary}".`,
@@ -289,8 +285,7 @@ export class FakeDictionaryStore implements DictionaryStore {
   /** Forgets the dictionary with all that was told of it. */
   async remove(id: string): Promise<void> {
     this.#end.signal.throwIfAborted();
-    if (this.#removalFailure) throw this.#removalFailure.cause;
-    this.#pool.files.delete(id);
-    this.#pool.damaged.delete(id);
+    this.#removalGate.throwIfFailing();
+    this.#pool.remove(id);
   }
 }

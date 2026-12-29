@@ -1,5 +1,7 @@
-// A dictionary whose file cannot be opened at the start, through the app (DICT-20).
+// A dictionary whose file cannot be opened at the start, or that a lookup has found
+// damaged, through the app (DICT-20).
 import { describe, expect, it } from "vitest";
+import { settled, type AppHarness } from "./testing/app-harness.ts";
 import { clickWord } from "./testing/clicked-word.ts";
 import { storedEntries, storeEntries } from "./testing/dictionary-entries.ts";
 import {
@@ -9,6 +11,14 @@ import {
   tabNames,
   withDictionaries,
 } from "./testing/managed-dictionaries.ts";
+import { inTwoTabs, openTab } from "./testing/open-tabs.ts";
+import { dictionaryNamed, IMPORTED } from "./testing/picked-dictionaries.ts";
+
+/** Clicks a Word, which every enabled dictionary is searched for. */
+async function lookUp(tab: AppHarness): Promise<void> {
+  clickWord(tab, "panic");
+  await settled();
+}
 
 describe("a dictionary found damaged at the start", () => {
   it("has a place among the imported ones, and can be moved (DICT-25)", async () => {
@@ -56,7 +66,7 @@ describe("a dictionary found damaged at the start", () => {
     expect(await storedEntries(second)).toEqual(entries);
   });
 
-  it("comes last without an entry, and gets one (STORE-2)", async () => {
+  it("comes last without an entry, and gets one (STORE-21)", async () => {
     const { harness: first, ids } = await withDictionaries("One", "Two");
     const [one, two] = ids as [string, string];
     await storeEntries(first, [{ id: two, enabled: true }]);
@@ -68,6 +78,74 @@ describe("a dictionary found damaged at the start", () => {
     expect(await storedEntries(second)).toEqual([
       { id: two, enabled: true },
       { id: one, enabled: true },
+    ]);
+  });
+});
+
+describe("a dictionary that a lookup has found damaged", () => {
+  /**
+   * Two tabs with "One" and "Two", where a lookup of the first one has found "One"
+   * damaged. As long as they are open, a later one can open its file.
+   */
+  async function withFoundDamaged() {
+    const { pool, first, ids } = await inTwoTabs("One", "Two");
+    const [one, two] = ids as [string, string];
+    first.dictionaryStore.damage(one);
+    await lookUp(first);
+    const report = {
+      code: "dict.damaged",
+      params: { dictionary: one, name: "One" },
+    };
+    return { pool, first, one, two, report };
+  }
+
+  it("is still marked on its row at a later visit (DICT-20, STORE-21)", async () => {
+    const { pool, first, one, two, report } = await withFoundDamaged();
+
+    const later = await openTab(first, pool);
+
+    expect(await storedEntries(first)).toEqual([
+      { id: one, enabled: true, damaged: true },
+      { id: two, enabled: true },
+    ]);
+    expect(later.dictionaries).toEqual([
+      { id: one, name: "One", ...IMPORTED, damaged: report },
+      { id: two, name: "Two", ...IMPORTED },
+    ]);
+  });
+
+  it("is reported by a later visit when a lookup of that finds it so, once (DICT-20)", async () => {
+    const { pool, first, report } = await withFoundDamaged();
+    const later = await openTab(first, pool);
+    expect(later.logger.entries).toEqual([]);
+
+    await lookUp(later);
+    await lookUp(later);
+
+    expect(
+      later.logger.entries.filter(({ code }) => code === "dict.damaged"),
+    ).toMatchObject([
+      { ...report, level: "error", cause: { reason: "damaged" } },
+    ]);
+  });
+
+  it("keeps the mark until a replacement has succeeded (DICT-31)", async () => {
+    const { pool, first, one, report } = await withFoundDamaged();
+    first.dictionaryStore.failImports(new Error("bug"));
+    await first.importDictionaries(...dictionaryNamed("again", "One"));
+    const afterFailure = await openTab(first, pool);
+    expect(afterFailure.dictionaries).toMatchObject([
+      { id: one, damaged: report },
+      IMPORTED,
+    ]);
+    first.dictionaryStore.restore();
+
+    await first.importDictionaries(...dictionaryNamed("again", "One"));
+
+    const afterSuccess = await openTab(first, pool);
+    expect(afterSuccess.dictionaries).toMatchObject([
+      { name: "One", ...IMPORTED },
+      { name: "Two", ...IMPORTED },
     ]);
   });
 });

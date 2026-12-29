@@ -50,9 +50,14 @@ export function withWorkerReporter(script: string): string {
   return script + WORKER_REPORTER;
 }
 
-/** Listens to every page of `context`, from before the first one opens. */
+/**
+ * Listens to every page of `context`, from before the first one opens. Without
+ * `inWorkers` it changes no script on its way, and so does not hear of a CSP
+ * violation in a Worker or an uncaught error in the service worker.
+ */
 export async function watchForProblems(
   context: BrowserContext,
+  { inWorkers = true }: { readonly inWorkers?: boolean } = {},
 ): Promise<Guard> {
   const reported: string[] = [];
   const allowed: RegExp[] = [];
@@ -87,11 +92,13 @@ export async function watchForProblems(
   // policy the server gave it. A route that a test adds for a script runs
   // instead of this one, so it must fall back to it, or fulfill the script
   // through withWorkerReporter().
-  await context.route("**/*.js", async (route) => {
-    const response = await route.fetch();
-    const script = await response.text();
-    await route.fulfill({ response, body: withWorkerReporter(script) });
-  });
+  if (inWorkers) {
+    await context.route("**/*.js", async (route) => {
+      const response = await route.fetch();
+      const script = await response.text();
+      await route.fulfill({ response, body: withWorkerReporter(script) });
+    });
+  }
 
   return {
     problems: () =>

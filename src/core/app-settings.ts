@@ -1,8 +1,6 @@
 // The App settings of the running app (STORE-2): the stored ones once they are
 // there, with what the user changes, each change written at once (STORE-10).
 import type { Clock } from "./clock.ts";
-import type { DictionaryEntries } from "./dictionaries/dictionary-entries.ts";
-import { inOrder } from "./dictionaries/in-order.ts";
 import type { IdGenerator } from "./id-generator.ts";
 import { liveRecord } from "./live-record.ts";
 import { createValue, type Observable } from "./observable.ts";
@@ -25,7 +23,6 @@ const NOTHING_CHOSEN: AppSettings = {
   muted: DEFAULT_SOUND.muted,
   ui: "auto",
   fontSizePercent: { 1: null, 2: null },
-  dictionaries: [],
 };
 
 /** Whether nobody could hear a difference between the two. */
@@ -59,8 +56,6 @@ export interface AppSettingsController {
   changeUi(choice: UiChoice): void;
   /** The size last chosen for each track, for the tracks to come (STORE-2). */
   readonly fontSizes: FontSizeMemory;
-  /** What is kept about each imported dictionary (STORE-2). */
-  readonly dictionaryEntries: DictionaryEntries;
 }
 
 /** The App settings that `saving` has stored, as soon as it has read them. */
@@ -113,16 +108,6 @@ export function createAppSettings({
     if (arrived) save();
     else early.push(change);
   };
-  /** The same for a change of the entries of the dictionaries alone. */
-  const makeOfEntries = (
-    change: (
-      before: AppSettings["dictionaries"],
-    ) => AppSettings["dictionaries"],
-  ) =>
-    make((current) => ({
-      ...current,
-      dictionaries: change(current.dictionaries),
-    }));
 
   const arrival = saving.opened.then((storage) => {
     arrived = true;
@@ -160,32 +145,6 @@ export function createAppSettings({
           ...current,
           fontSizePercent: { ...current.fontSizePercent, [track]: percent },
         }));
-      },
-    },
-    dictionaryEntries: {
-      atStart: arrival.then(() => settings.dictionaries),
-      imported(id) {
-        makeOfEntries((before) => [...before, { id, enabled: true }]);
-      },
-      setEnabled(id, enabled) {
-        makeOfEntries((before) =>
-          before.map((entry) =>
-            entry.id === id ? { ...entry, enabled } : entry,
-          ),
-        );
-      },
-      order(ids) {
-        makeOfEntries((before) => inOrder(before, ids));
-      },
-      removed(id) {
-        makeOfEntries((before) => before.filter((entry) => entry.id !== id));
-      },
-      replaced(older, newer) {
-        makeOfEntries((before) =>
-          before.map((entry) =>
-            entry.id === older ? { ...entry, id: newer } : entry,
-          ),
-        );
       },
     },
   };

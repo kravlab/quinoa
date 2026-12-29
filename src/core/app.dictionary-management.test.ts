@@ -58,7 +58,7 @@ describe("dict.set-enabled", () => {
     expect(read(tabsOf(second)[0]!.lookup)).toEqual({ kind: "not-found" });
   });
 
-  it("holds for a dictionary imported before the App settings were read (STORE-10)", async () => {
+  it("holds for a dictionary imported before the Dictionary list was read (STORE-10)", async () => {
     const { harness: first, ids } = await withDictionaries("One");
     const { storage, dictionaryStore, idGenerator } = first;
     const letGo = storage.holdOpen();
@@ -78,14 +78,14 @@ describe("dict.set-enabled", () => {
 
   it("writes nothing when the dictionary is so already", async () => {
     const { harness, ids } = await withDictionaries("One");
-    const [before, { appSettings: writes }] = [
+    const [before, { dictionaryList: writes }] = [
       harness.dictionaries,
       harness.storage.writes,
     ];
 
     await setEnabled(harness, { dictionary: ids[0]!, enabled: true });
 
-    expect(harness.storage.writes.appSettings).toBe(writes);
+    expect(harness.storage.writes.dictionaryList).toBe(writes);
     expect(harness.dictionaries).toBe(before);
   });
 });
@@ -123,7 +123,7 @@ describe("dict.move", () => {
     expect(rowNames(harness)).toEqual(["Two", "failed", "One", "Three"]);
   });
 
-  it("holds for dictionaries imported before the App settings were read (STORE-10)", async () => {
+  it("holds for dictionaries imported before the Dictionary list was read (STORE-10)", async () => {
     const { harness: first, ids } = await withDictionaries("One");
     const { storage, dictionaryStore, idGenerator } = first;
     const letGo = storage.holdOpen();
@@ -178,12 +178,12 @@ describe("dict.move", () => {
       ...dictionaryNamed("failed", "Failed").slice(1),
     );
     const { dictionaries: before } = harness;
-    const { appSettings: writes } = harness.storage.writes;
+    const { dictionaryList: writes } = harness.storage.writes;
     const row = before.find((one) => one.name === name);
 
     await move(harness, { dictionary: row?.id ?? "no such id", place });
 
-    expect(harness.storage.writes.appSettings).toBe(writes);
+    expect(harness.storage.writes.dictionaryList).toBe(writes);
     expect(harness.dictionaries).toBe(before);
   });
 });

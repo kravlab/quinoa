@@ -45,7 +45,7 @@ describe("dict.remove", () => {
     expect(rowNames(await nextVisit(harness))).toEqual(["Two"]);
   });
 
-  it("is an unexpected error when the file cannot be deleted, and the dictionary is back at a later visit as it was (ERR-14)", async () => {
+  it("is an unexpected error when the file cannot be deleted, and the row is back at once as it was (DICT-32, ERR-14)", async () => {
     const { harness, ids } = await withDictionaries("One", "Two");
     const entries = [
       { id: ids[0]!, enabled: false },
@@ -65,12 +65,13 @@ describe("dict.remove", () => {
     expect(harness.logger.entries).toEqual([
       { ...report, level: "error", cause },
     ]);
-    expect(rowNames(harness)).toEqual(["Two"]);
-    expect(await storedEntries(harness)).toEqual(entries);
-    expect((await nextVisit(harness)).dictionaries).toMatchObject([
+    const rows = [
       { name: "One", state: "imported", enabled: false },
       { name: "Two", state: "imported", enabled: true },
-    ]);
+    ];
+    expect(harness.dictionaries).toMatchObject(rows);
+    expect(await storedEntries(harness)).toEqual(entries);
+    expect((await nextVisit(harness)).dictionaries).toMatchObject(rows);
   });
 
   it("is done after all when the store crashes once, which is only logged (ERR-14)", async () => {
@@ -88,7 +89,7 @@ describe("dict.remove", () => {
     expect(await storedEntries(harness)).toEqual([{ id: two, enabled: true }]);
   });
 
-  it("is an unexpected error when the store crashes again, after which the others are searched and the dictionary is back at a later visit", async () => {
+  it("is an unexpected error when the store crashes again, after which the dictionary is back with its Tab and all are searched (DICT-32)", async () => {
     const { harness, ids } = await withDictionaries("One", "Two");
     const { dictionaryStore } = harness;
     const removeFile = dictionaryStore.remove.bind(dictionaryStore);
@@ -113,8 +114,11 @@ describe("dict.remove", () => {
     );
     clickWord(harness, "panic");
     await settled();
-    expect(tabNames(harness)).toEqual(["Two"]);
-    expect(read(tabsOf(harness)[0]!.lookup)).toEqual({ kind: "not-found" });
+    expect(tabNames(harness)).toEqual(["One", "Two"]);
+    expect(tabsOf(harness).map(({ lookup }) => read(lookup))).toEqual([
+      { kind: "not-found" },
+      { kind: "not-found" },
+    ]);
     expect(harness.dictionaryStore.ids).toEqual(ids);
     expect(rowNames(await nextVisit(harness))).toEqual(["One", "Two"]);
   });
@@ -152,7 +156,7 @@ describe("dict.remove", () => {
     expect(await storedEntries(harness)).toEqual([{ id: two, enabled: true }]);
   });
 
-  it("holds for one imported before the App settings were read (STORE-10)", async () => {
+  it("holds for one imported before the Dictionary list was read (STORE-10)", async () => {
     const { harness: first, ids } = await withDictionaries("One");
     const { storage, dictionaryStore, idGenerator } = first;
     const letGo = storage.holdOpen();
@@ -183,7 +187,7 @@ describe("dict.remove", () => {
       ...dictionaryNamed("running", "Running"),
     );
     const { dictionaries: before } = harness;
-    const { appSettings: writes } = harness.storage.writes;
+    const { dictionaryList: writes } = harness.storage.writes;
     expect(before).toMatchObject([
       IMPORTED,
       { name: "failed", state: "failed" },
@@ -194,7 +198,7 @@ describe("dict.remove", () => {
     await remove(harness, row?.id ?? "no such id");
 
     expect(harness.dictionaries).toBe(before);
-    expect(harness.storage.writes.appSettings).toBe(writes);
+    expect(harness.storage.writes.dictionaryList).toBe(writes);
     expect(harness.dictionaryStore.ids).toEqual(ids);
     letGo();
     await settled();

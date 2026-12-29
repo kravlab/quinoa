@@ -16,19 +16,19 @@ const isEnd = (cause: unknown): cause is LookupFailure =>
 
 /**
  * The dictionaries of `store`, which this opens again after a crash, once a call
- * needs it, and after the loss of the owner, at once. A search or a removal that
- * one of them ended is repeated then: once after a crash and once after a loss. An
- * import starts again once after a loss, with no word of it, but fails after a
- * crash.
+ * needs it, and after the loss of the owner, at once. A search, a removal or a
+ * listing that one of them ended is repeated then: once after a crash and once after
+ * a loss. An import starts again once after a loss, with no word of it, but fails
+ * after a crash.
  *
  * Calls at the same time share one reopening. When it fails, or a call ends for
- * the same reason again, that is the failure of these calls only. The repeated
- * searches and removals run one by one, in the order in which they were ended, and
- * the other calls, also an import that starts again, wait until no repeat is left.
+ * the same reason again, that is the failure of these calls only. The repeated calls
+ * run one by one, in the order in which they were ended, and the other calls, also
+ * an import that starts again, wait until no repeat is left.
  *
- * What a reopening finds is told to nobody. A dictionary that can no longer be
- * opened then is damaged for a search. A callback given to `open` is not used:
- * `onCrash` is told instead.
+ * What a reopening finds is told to nobody, but a later `list` gives it. A
+ * dictionary that can no longer be opened then is damaged for a search. A callback
+ * given to `open` is not used: `onCrash` is told instead.
  */
 export function createRestartingStore({
   store,
@@ -159,8 +159,9 @@ export function createRestartingStore({
         }
         return store.find(dictionary, by, key, signal);
       }, signal),
-    // Nothing can cancel a removal.
+    // Nothing can cancel a removal or a listing.
     remove: (id) =>
       runRepeated(() => store.remove(id), new AbortController().signal),
+    list: () => runRepeated(() => store.list(), new AbortController().signal),
   };
 }

@@ -19,6 +19,7 @@ import { FakeFileAccess } from "./fake-file-access.ts";
 import { FakeFullscreen } from "./fake-fullscreen.ts";
 import { FakeHasher } from "./fake-hasher.ts";
 import { FakeIdGenerator } from "./fake-id-generator.ts";
+import { FakeOtherTabs } from "./fake-other-tabs.ts";
 import { FakePlayerEngine, type OpenOutcome } from "./fake-player-engine.ts";
 import { FakeReloadMemory } from "./fake-reload-memory.ts";
 import { FakeStorageQuota } from "./fake-storage-quota.ts";
@@ -56,6 +57,7 @@ export class AppHarness {
   readonly dictionaryStore: FakeDictionaryStore;
   readonly storageQuota: FakeStorageQuota;
   readonly appUpdates: FakeAppUpdates;
+  readonly otherTabs: FakeOtherTabs;
   #reloads = 0;
   readonly #outcomes: OpenOutcome[] = [];
 
@@ -68,7 +70,8 @@ export class AppHarness {
    * time goes on and no id comes twice. One with a newer rule
    * in `fingerprintRules` is a visit after an update of the app, and one with the
    * `reloadMemory` of another one is the same tab after a reload. Harnesses with
-   * the same `appUpdates` are tabs of one browser.
+   * the same `appUpdates` are tabs of one browser, which reach each other when
+   * their `otherTabs` are on the same FakeTabs.
    */
   constructor({
     fullscreen = new FakeFullscreen(),
@@ -81,6 +84,7 @@ export class AppHarness {
     storageQuota = new FakeStorageQuota(),
     reloadMemory = new FakeReloadMemory(),
     appUpdates = new FakeAppUpdates(),
+    otherTabs = new FakeOtherTabs(),
   }: {
     fullscreen?: FakeFullscreen;
     translationSourceTypes?: readonly TranslationSourceType[];
@@ -92,6 +96,7 @@ export class AppHarness {
     fingerprintRules?: typeof FINGERPRINT_RULES;
     reloadMemory?: FakeReloadMemory;
     appUpdates?: FakeAppUpdates;
+    otherTabs?: FakeOtherTabs;
   } = {}) {
     this.fullscreen = fullscreen;
     this.storage = storage;
@@ -100,11 +105,13 @@ export class AppHarness {
     this.dictionaryStore = dictionaryStore;
     this.storageQuota = storageQuota;
     this.appUpdates = appUpdates;
+    this.otherTabs = otherTabs;
     this.app = createApp(
       {
         dictionaryStore,
         storageQuota,
         appUpdates,
+        otherTabs,
         fullscreen,
         translationSourceTypes,
         storage,

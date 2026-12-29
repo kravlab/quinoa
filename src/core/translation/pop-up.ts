@@ -21,13 +21,16 @@ export interface PopUp {
   readonly word: ClickedWord;
   /**
    * Follow the Translation sources there are, in their order; empty when none has
-   * a Tab. A Tab stays the same object as long as its source is there.
+   * a Tab. A Tab stays the same object as long as its source is there. One with an
+   * article also outlasts it when another tab has taken it away or replaced it
+   * (POP-27).
    */
   readonly tabs: Observable<readonly PopUpTab[]>;
   /**
    * The id of the Tab that is open until the user chooses one, which only the UI
    * knows of: the first that has a result or still looks it up, otherwise the
-   * first (POP-10). So it may move on while the lookups run; null without Tabs.
+   * first (POP-10). So it may move on while the lookups run, but not away from an
+   * article because of what another tab changes (POP-27); null without Tabs.
    */
   readonly openTab: Observable<string | null>;
 }

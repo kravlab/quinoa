@@ -8,52 +8,12 @@ import {
   importStarDict,
   pickedFiles,
   small,
-  type DictionaryStoreHarness,
+  type TabsHarness,
 } from "./dictionary-store-harness.contract.ts";
+import { describeListingInTabs } from "./dictionary-store-list.contract.ts";
 import { describeRemovingInTabs } from "./dictionary-store-tabs-remove.contract.ts";
 import { describeReplacingInTabs } from "./dictionary-store-tabs-replace.contract.ts";
-import {
-  LookupFailure,
-  type DictionaryStore,
-  type ImportJob,
-} from "./dictionary-store.ts";
-
-/** A storage without dictionaries that several tabs share. */
-export interface TabsHarness extends DictionaryStoreHarness {
-  /**
-   * Gives one more store on the storage, as another tab has it, which is not
-   * opened yet. Those given before go on; `visit` ends them all.
-   */
-  beside(): Promise<DictionaryStore>;
-  /** Ends this store as closing its tab does, and resolves once the tab is gone. */
-  leave(store: DictionaryStore): Promise<void>;
-  /**
-   * Starts an import on this open store that never ends by itself, and resolves
-   * once it runs. Only `signal` can end it, or the end of a store.
-   */
-  startEndless(
-    store: DictionaryStore,
-    signal?: AbortSignal,
-  ): Promise<RunningImport>;
-}
-
-/** An import that has told a progress. */
-export interface RunningImport {
-  readonly ended: Promise<unknown>;
-}
-
-/** Starts an import and resolves once it runs. */
-export async function startImport(
-  store: DictionaryStore,
-  job: ImportJob,
-  signal = new AbortController().signal,
-): Promise<RunningImport> {
-  let ended!: Promise<unknown>;
-  await new Promise<void>((resolve) => {
-    ended = store.import(job, { signal, onProgress: () => resolve() });
-  });
-  return { ended };
-}
+import { LookupFailure } from "./dictionary-store.ts";
 
 /** Expects that `ended` rejects as it does without the tab that did the work. */
 async function expectLost(ended: Promise<unknown>): Promise<void> {
@@ -101,6 +61,7 @@ export function describeDictionaryStoreTabsContract(
   describe(`${name} in several tabs`, () => {
     describeRemovingInTabs(startTwo);
     describeReplacingInTabs(startTwo);
+    describeListingInTabs(startTwo);
 
     it("lists and finds in each what another one has imported", async () => {
       const { harness, first } = await start();

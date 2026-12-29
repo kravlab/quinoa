@@ -6,7 +6,7 @@ import type {
   TranslationSource,
   TranslationSourceType,
 } from "../translation/translation-source.ts";
-import { dictionaryFormat } from "./dictionary-formats.ts";
+import { dictionaryFormat, identityOf } from "./dictionary-formats.ts";
 import {
   LookupFailure,
   type DictionaryStore,
@@ -22,12 +22,15 @@ import { lookUpWord } from "./word-lookup.ts";
  */
 export function createDictionarySources({
   dictionaries,
+  isChangedElsewhere,
   store,
   textDecoding,
   onDamaged,
 }: {
   dictionaries: Observable<readonly StoredDictionary[]>;
-  store: DictionaryStore;
+  /** As `TranslationSourceType` says, of `dictionaries`. */
+  isChangedElsewhere?: () => boolean;
+  store: Pick<DictionaryStore, "find">;
   textDecoding: TextDecoding;
   /**
    * Told the id of a dictionary at every lookup that finds it damaged (DICT-20),
@@ -38,16 +41,14 @@ export function createDictionarySources({
   /** What a format reads the texts of its articles with. */
   const decodeUtf8 = (bytes: Uint8Array) => textDecoding.decode(bytes, "utf-8");
   /** The Translation source of one dictionary. */
-  const sourceOf = ({
-    id,
-    name,
-    format,
-  }: StoredDictionary): TranslationSource => ({
-    id,
-    name,
+  const sourceOf = (dictionary: StoredDictionary): TranslationSource => ({
+    id: dictionary.id,
+    name: dictionary.name,
+    original: identityOf(dictionary),
     translates: ["word"],
     shownIn: "tab",
     async lookUp({ text }, signal) {
+      const { id, format } = dictionary;
       // The store is not asked at all for a text without a key.
       signal.throwIfAborted();
       let stored: readonly StoredArticle[];
@@ -79,5 +80,5 @@ export function createDictionarySources({
     );
     sources.set(usable.map(sourceOf));
   });
-  return { id: "imported-dictionary", sources };
+  return { id: "imported-dictionary", sources, isChangedElsewhere };
 }

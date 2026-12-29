@@ -3,12 +3,13 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   SETTINGS_RECORD,
+  dictionaryListRecord,
   videoRecord,
   videoTombstone,
 } from "../core/app-storage-harness.contract.ts";
 import { describeAppStorageContract } from "../core/app-storage.contract.ts";
 import { StorageFullError } from "../core/app-storage.ts";
-import { APP_SETTINGS_KEY } from "../core/records.ts";
+import { APP_SETTINGS_KEY, DICTIONARY_LIST_KEY } from "../core/records.ts";
 import type { Migration } from "../core/schema.ts";
 import { createIndexedDbStorage } from "./indexed-db-storage.ts";
 import {
@@ -35,6 +36,17 @@ async function openNew() {
   return { name, ...repositories };
 }
 
+it("commits an update as soon as it is written, as the page may be left (STORE-10)", async () => {
+  const { dictionaryList } = await openNew();
+  const commit = vi.spyOn(IDBTransaction.prototype, "commit");
+  onTestFinished(() => commit.mockRestore());
+  await dictionaryList.update(DICTIONARY_LIST_KEY, () =>
+    dictionaryListRecord(),
+  );
+
+  expect(commit).toHaveBeenCalledOnce();
+});
+
 // The log is an inner matter, but no other test would see it grow forever.
 describe("createIndexedDbStorage, in its change log", () => {
   it("keeps one line for each key after several writes", async () => {
@@ -59,6 +71,19 @@ describe("createIndexedDbStorage, in its change log", () => {
 
     expect(await contentOf(name, "video-states-log")).toEqual([
       { key: "v2:a", revision: 2 },
+    ]);
+  });
+
+  it("keeps one line for a key that was updated", async () => {
+    const { name, dictionaryList } = await openNew();
+    await dictionaryList.put(dictionaryListRecord());
+
+    await dictionaryList.update(DICTIONARY_LIST_KEY, () =>
+      dictionaryListRecord(),
+    );
+
+    expect(await contentOf(name, "dictionary-list-log")).toEqual([
+      { key: DICTIONARY_LIST_KEY, revision: 2 },
     ]);
   });
 
@@ -157,6 +182,25 @@ describe("createIndexedDbStorage, when a write fails", () => {
     ]);
   });
 
+  it("keeps the record that an update cannot replace, and tells why", async () => {
+    const { dictionaryList } = await openNew();
+    await dictionaryList.put(dictionaryListRecord());
+    const cause = new DOMException("full", "QuotaExceededError");
+    refuseWriteOf(DICTIONARY_LIST_KEY, cause);
+
+    const error = await dictionaryList
+      .update(DICTIONARY_LIST_KEY, () =>
+        dictionaryListRecord({ modifiedAt: 7 }),
+      )
+      .catch((e) => e);
+
+    expect(error).toBeInstanceOf(StorageFullError);
+    expect(error.cause).toBe(cause);
+    expect(await dictionaryList.find(DICTIONARY_LIST_KEY)).toEqual(
+      dictionaryListRecord(),
+    );
+  });
+
   it("rejects with a StorageFullError when there is no room (STORE-15)", async () => {
     const { videoStates } = await openNew();
     const cause = new DOMException("full", "QuotaExceededError");
@@ -173,16 +217,17 @@ describe("createIndexedDbStorage, when a write fails", () => {
 const MUTE: Migration = {
   appSettings: (content) => ({ ...Object(content), muted: false }),
   videoStates: (content) => content,
+  dictionaryList: (content) => content,
 };
 
 /** A new database at version 1 with a record of each kind and a tombstone. */
 async function writeAtVersion1(): Promise<string> {
   const name = databaseName();
   onTestFinished(() => deleteDatabase(name));
-  const { appSettings, videoStates, close } = await createIndexedDbStorage({
-    name,
-  }).open();
+  const { appSettings, videoStates, dictionaryList, close } =
+    await createIndexedDbStorage({ name }).open();
   await appSettings.put(SETTINGS_RECORD);
+  await dictionaryList.put(dictionaryListRecord());
   await videoStates.put(videoRecord("v1:a"));
   await videoStates.applyExternal([videoTombstone("v1:b", 1000)]);
   close();
@@ -194,7 +239,8 @@ describe("createIndexedDbStorage, when the schema is newer than the data", () =>
     const name = await writeAtVersion1();
 
     const storage = createIndexedDbStorage({ name, migrations: [MUTE] });
-    const { appSettings, videoStates, close } = await storage.open();
+    const { appSettings, videoStates, dictionaryList, close } =
+      await storage.open();
     onTestFinished(close);
 
     expect(await appSettings.find(APP_SETTINGS_KEY)).toEqual({
@@ -202,6 +248,9 @@ describe("createIndexedDbStorage, when the schema is newer than the data", () =>
       schemaVersion: 2,
       content: { ...SETTINGS_RECORD.content, muted: false },
     });
+    expect(await dictionaryList.find(DICTIONARY_LIST_KEY)).toEqual(
+      dictionaryListRecord({ schemaVersion: 2 }),
+    );
     expect(await videoStates.changesAfter(null)).toEqual({
       records: [
         { ...videoRecord("v1:a"), schemaVersion: 2 },

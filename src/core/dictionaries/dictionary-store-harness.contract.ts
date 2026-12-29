@@ -10,6 +10,7 @@ import {
   LookupFailure,
   type DictionaryStore,
   type ImportedDictionary,
+  type ImportJob,
   type ImportOptions,
   type StoredArticle,
   type StoredDictionary,
@@ -57,6 +58,30 @@ export interface DictionaryStoreHarness {
   }>;
   /** Frees and removes everything; called after every test. */
   dispose(): void | Promise<void>;
+}
+
+/** A storage without dictionaries that several tabs share. */
+export interface TabsHarness extends DictionaryStoreHarness {
+  /**
+   * Gives one more store on the storage, as another tab has it, which is not
+   * opened yet. Those given before go on; `visit` ends them all.
+   */
+  beside(): Promise<DictionaryStore>;
+  /** Ends this store as closing its tab does, and resolves once the tab is gone. */
+  leave(store: DictionaryStore): Promise<void>;
+  /**
+   * Starts an import on this open store that never ends by itself, and resolves
+   * once it runs. Only `signal` can end it, or the end of a store.
+   */
+  startEndless(
+    store: DictionaryStore,
+    signal?: AbortSignal,
+  ): Promise<RunningImport>;
+}
+
+/** An import that has told a progress. */
+export interface RunningImport {
+  readonly ended: Promise<unknown>;
 }
 
 /** Gives a harness that is disposed of when the test ends. */
@@ -150,6 +175,19 @@ export function importStarDict(
     { id, format: "stardict", files },
     { signal: new AbortController().signal, onProgress() {}, ...options },
   );
+}
+
+/** Starts an import and resolves once it runs. */
+export async function startImport(
+  store: DictionaryStore,
+  job: ImportJob,
+  signal = new AbortController().signal,
+): Promise<RunningImport> {
+  let ended!: Promise<unknown>;
+  await new Promise<void>((resolve) => {
+    ended = store.import(job, { signal, onProgress: () => resolve() });
+  });
+  return { ended };
 }
 
 /** Searches the dictionary with this id; by default nothing cancels it. */

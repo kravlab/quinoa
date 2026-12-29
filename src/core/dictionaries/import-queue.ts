@@ -1,5 +1,6 @@
 // The imports that wait for their turn or run, one at a time, and their
 // cancellation (DICT-7, ARCH-23).
+import type { SharedImport } from "../other-tabs.ts";
 import type {
   DictionaryStore,
   ImportedDictionary,
@@ -10,8 +11,10 @@ import type { RecognizedDictionary } from "./recognize-dictionaries.ts";
 /** A dictionary to import, with the id of its row and the Hunspell pair. */
 export type Import = RecognizedDictionary & Pick<ImportJob, "id" | "hunspell">;
 
-/** What the queue tells about an import, but never about a cancelled one. */
+/** What the queue tells; of a cancelled import only the first of these. */
 export interface ImportEvents {
+  /** What `unsettled` gives has changed; told before what has changed it. */
+  unsettledChanged(): void;
   /** It has come as far as `share`, from 0 to 1. */
   progress(one: Import, share: number): void;
   /** The store has it, as `stored`. */
@@ -31,10 +34,26 @@ export interface ImportQueue {
   cancel(id: string): boolean;
   /** The same for all of them. */
   cancelAll(): void;
+  /**
+   * The imports that wait or run, in their order; one that was cancelled as it ran is
+   * among them until the store has let go of it.
+   */
+  unsettled(): readonly SharedImport[];
 }
 
 /** Why core aborts an import: the user cancelled it, or there is no store. */
 class ImportCancelled extends Error {}
+
+/** An import that is queued or runs, or of which the store still has something. */
+interface Pending {
+  readonly one: Import;
+  /** What cancels it. */
+  readonly controller: AbortController;
+  /** How far it has come, from 0 to 1. */
+  progress: number;
+  /** Whether the store has been asked for it. */
+  isRunning: boolean;
+}
 
 /** A queue of imports into `store`. */
 export function createImportQueue({
@@ -53,59 +72,81 @@ export function createImportQueue({
   beforePick: () => Promise<void>;
   events: ImportEvents;
 }): ImportQueue {
-  /** What cancels each import that is queued or runs, by its id. */
-  const pending = new Map<string, AbortController>();
+  /** All of them by their ids. */
+  const pending = new Map<string, Pending>();
   /** The end of the import queued last, as only one may run at a time. */
   let last = opened;
 
+  /** Takes out an import of which nothing goes on any more. */
+  const settle = (id: string) => {
+    if (pending.delete(id)) events.unsettledChanged();
+  };
   /** Imports one dictionary unless it was cancelled. */
-  const run = async (one: Import, signal: AbortSignal) => {
+  const run = async (current: Pending) => {
+    const { one, controller } = current;
     const { id, format, files, hunspell } = one;
+    const { signal } = controller;
     // Cancelled while it waited for its turn.
     if (signal.aborted) return;
+    current.isRunning = true;
     try {
       const stored = await store.import(
         { id, format, files, hunspell },
-        { signal, onProgress: (share) => events.progress(one, share) },
+        {
+          signal,
+          onProgress(share) {
+            current.progress = share;
+            events.unsettledChanged();
+            events.progress(one, share);
+          },
+        },
       );
+      settle(id);
       events.imported(one, stored);
     } catch (cause) {
+      settle(id);
       if (!signal.aborted) events.failed(one, cause);
-    } finally {
-      pending.delete(id);
     }
   };
 
   /** Imports the dictionaries of one pick, unless none of them is left. */
-  const runPick = async (
-    pick: readonly { readonly one: Import; readonly signal: AbortSignal }[],
-  ) => {
-    if (pick.every(({ signal }) => signal.aborted)) return;
+  const runPick = async (pick: readonly Pending[]) => {
+    if (pick.every(({ controller }) => controller.signal.aborted)) return;
     await beforePick();
-    for (const { one, signal } of pick) await run(one, signal);
+    for (const one of pick) await run(one);
+  };
+
+  /** Does what `cancel` of the queue says. */
+  const cancel = (id: string) => {
+    const found = pending.get(id);
+    if (!found || found.controller.signal.aborted) return false;
+    if (!found.isRunning) settle(id);
+    found.controller.abort(new ImportCancelled());
+    return true;
   };
 
   return {
     add(pick) {
-      const cancellable = pick.map((one) => {
-        const controller = new AbortController();
-        pending.set(one.id, controller);
-        return { one, signal: controller.signal };
-      });
-      last = last.then(() => runPick(cancellable));
+      if (pick.length === 0) return;
+      const added = pick.map((one) => ({
+        one,
+        controller: new AbortController(),
+        progress: 0,
+        isRunning: false,
+      }));
+      for (const one of added) pending.set(one.one.id, one);
+      events.unsettledChanged();
+      last = last.then(() => runPick(added));
     },
-    cancel(id) {
-      const controller = pending.get(id);
-      if (!controller) return false;
-      pending.delete(id);
-      controller.abort(new ImportCancelled());
-      return true;
-    },
+    cancel,
     cancelAll() {
-      for (const controller of pending.values()) {
-        controller.abort(new ImportCancelled());
-      }
-      pending.clear();
+      for (const id of pending.keys()) cancel(id);
     },
+    unsettled: () =>
+      Array.from(pending.values(), ({ one: { id, name }, progress }) => ({
+        id,
+        name,
+        progress,
+      })),
   };
 }

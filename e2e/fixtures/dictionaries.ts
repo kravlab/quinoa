@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import type { Page, Worker } from "@playwright/test";
 
 import { dictionaryFiles } from "../../scripts/stardict/format.ts";
+import { tabNames } from "../../src/platform/worker/pool-tabs.ts";
 import { chooseInAppMenu } from "./app-menu.ts";
 import { dismiss } from "./controls.ts";
 import { onPhone } from "./device.ts";
@@ -66,6 +67,23 @@ export const hunspellPair = (
   textFile("en.aff", [...aff, ""].join("\n")),
   textFile("en.dic", [entries.length, ...entries, ""].join("\n")),
 ];
+
+/**
+ * The files of a dictionary whose import takes seconds, though they are small: its
+ * word forms try every rule on every entry of the word list. A rule that makes the
+ * Headword itself writes nothing, so the time goes into the trying, during which
+ * the Worker lets messages in (ARCH-24).
+ */
+export function slowDictionaryFiles(bookname: string): TestFile[] {
+  const rules = Array<string>(3000).fill("SFX A 0 0 .");
+  return [
+    ...htmlDictionaryFiles(bookname, { cat: "<p>Slow to import.</p>" }),
+    ...hunspellPair(
+      ["SET UTF-8", `SFX A Y ${rules.length}`, ...rules],
+      Array<string>(3000).fill("cat/A"),
+    ),
+  ];
+}
 
 /**
  * Every Notice on the screen but the one that the browser may delete what is
@@ -192,6 +210,26 @@ export function dictionaryWorker(page: Page): Worker {
   if (!worker) throw new Error("The page has no dictionary Worker.");
   return worker;
 }
+
+/** The lock that the Worker of the app's pool owner holds (DICT-2). */
+const OWNER_LOCK = tabNames("quinoa-dictionaries").ownerLock;
+
+/**
+ * Whether the dictionary Worker of `page` owns the pool. The browser's own list
+ * of locks says who holds it: the Worker takes a lock of its own for a moment to
+ * learn which holder it is itself.
+ */
+export const ownsPool = (page: Page) =>
+  dictionaryWorker(page).evaluate(async (ownerLock) => {
+    const probe = crypto.randomUUID();
+    return navigator.locks.request(probe, async () => {
+      const { held = [] } = await navigator.locks.query();
+      const self = held.find(({ name }) => name === probe)?.clientId;
+      return held.some(
+        ({ name, clientId }) => name === ownerLock && clientId === self,
+      );
+    });
+  }, OWNER_LOCK);
 
 /** What `openWithText` and `openDictionarySettings` show; every part has a default. */
 interface Shown {

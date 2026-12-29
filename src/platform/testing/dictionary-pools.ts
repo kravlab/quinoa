@@ -2,11 +2,11 @@
 // another on the same pool, and what is in it (QA-17).
 import { expect, onTestFinished, vi } from "vitest";
 import { cdp } from "vitest/browser";
-import { pickedFiles } from "../../core/dictionaries/dictionary-store-harness.contract.ts";
 import {
+  pickedFiles,
   startImport,
   type TabsHarness,
-} from "../../core/dictionaries/dictionary-store-tabs.contract.ts";
+} from "../../core/dictionaries/dictionary-store-harness.contract.ts";
 import type { HunspellPair } from "../../core/dictionaries/dictionary-store.ts";
 import { binary } from "../../core/testing/stardict-files.ts";
 import { WorkerDictionaryStore } from "../dictionary-store.ts";

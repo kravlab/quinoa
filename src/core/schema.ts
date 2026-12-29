@@ -5,7 +5,7 @@
 import type { StoredRecord } from "./records.ts";
 
 /** The kinds of app records, each of which has a store of its own. */
-export type RecordKind = "appSettings" | "videoStates";
+export type RecordKind = "appSettings" | "videoStates" | "dictionaryList";
 
 /**
  * Brings the content of a record from one schema version to the next: a pure

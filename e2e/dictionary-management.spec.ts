@@ -16,6 +16,7 @@ import {
   showDictionarySettings,
   TYPED,
 } from "./fixtures/dictionaries.ts";
+import { storedIn } from "./fixtures/storage.ts";
 import { expect, test } from "./fixtures/test.ts";
 
 const TEXT = "They polish";
@@ -89,6 +90,10 @@ test("removes a dictionary once that is confirmed, and leads back to the setting
 
   await showDictionarySettings(page);
   await enabledButton(page, PLAIN).click();
+  // A page that is left sooner may lose the change (STORE-10).
+  await expect
+    .poll(() => storedIn(page, "dictionary-list"))
+    .toMatchObject([{ dictionaries: [{ enabled: false }] }]);
   await openWithText(page, { text: TEXT });
 
   // A file left of the removed one would be an enabled dictionary again, whose

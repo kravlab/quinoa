@@ -4,7 +4,12 @@ import type {
   Repositories,
   StorageEvents,
 } from "../app-storage.ts";
-import type { AppSettings, StoredRecord, VideoState } from "../records.ts";
+import type {
+  AppSettings,
+  DictionaryListContent,
+  StoredRecord,
+  VideoState,
+} from "../records.ts";
 import type { RecordKind } from "../schema.ts";
 import { FakeConnections } from "./fake-connections.ts";
 
@@ -70,6 +75,7 @@ type Operation = "open" | "read" | "write";
 export class FakeAppStorage implements AppStorage {
   readonly #appSettings: RecordTable<AppSettings>;
   readonly #videoStates: RecordTable<VideoState>;
+  readonly #dictionaryList: RecordTable<DictionaryListContent>;
   /** The connections of every version of the app to these records. */
   readonly #shared: FakeConnections;
   /** The version of the app that this storage is of. */
@@ -90,6 +96,9 @@ export class FakeAppStorage implements AppStorage {
   constructor({ newerThan }: { newerThan?: FakeAppStorage } = {}) {
     this.#appSettings = newerThan ? newerThan.#appSettings : new RecordTable();
     this.#videoStates = newerThan ? newerThan.#videoStates : new RecordTable();
+    this.#dictionaryList = newerThan
+      ? newerThan.#dictionaryList
+      : new RecordTable();
     this.#shared = newerThan ? newerThan.#shared : new FakeConnections();
     this.#version = newerThan ? newerThan.#version + 1 : 1;
   }
@@ -104,6 +113,7 @@ export class FakeAppStorage implements AppStorage {
     return {
       appSettings: this.#appSettings.writes,
       videoStates: this.#videoStates.writes,
+      dictionaryList: this.#dictionaryList.writes,
     };
   }
 
@@ -112,12 +122,12 @@ export class FakeAppStorage implements AppStorage {
     this.#failures.set("open", cause);
   }
 
-  /** Makes every later read of both kinds reject with `cause`. */
+  /** Makes every later read of every kind, and every `update`, reject with `cause`. */
   failReads(cause: unknown): void {
     this.#failures.set("read", cause);
   }
 
-  /** Makes every later write of both kinds reject with `cause`. */
+  /** Makes every later write of every kind reject with `cause`. */
   failWrites(cause: unknown): void {
     this.#failures.set("write", cause);
   }
@@ -167,6 +177,7 @@ export class FakeAppStorage implements AppStorage {
     return {
       appSettings: this.#connect(this.#appSettings, check),
       videoStates: this.#connect(this.#videoStates, check),
+      dictionaryList: this.#connect(this.#dictionaryList, check),
       close: () => {
         disconnect();
         closed = true;
@@ -187,23 +198,37 @@ export class FakeAppStorage implements AppStorage {
     table: RecordTable<Content>,
     check: (operation: Operation) => void,
   ): RecordRepository<Content> {
-    /** Counts a write, and does it unless it is to fail. */
-    const write = async (work: () => void) => {
+    /** Counts a write, and does it unless it is to fail; gives what `work` does. */
+    const write = async <Result>(work: () => Result): Promise<Result> => {
       table.writes += 1;
       check("write");
-      work();
+      const result = work();
       await this.#writeGate;
+      return result;
+    };
+    /** A copy of the record with this key; null for none or a tombstone. */
+    const live = (key: string) => {
+      const record = table.rows.get(key)?.record;
+      return record && !record.deleted ? copyRecord(record) : null;
     };
     return {
       find: async (key) => {
         check("read");
-        const record = table.rows.get(key)?.record;
-        const found = record && !record.deleted ? copyRecord(record) : null;
+        const found = live(key);
         await this.#readGate;
         return found;
       },
       async put(record) {
         await write(() => table.store(record));
+      },
+      async update(key, change) {
+        return write(() => {
+          // It reads too, so it fails with the reads as well.
+          check("read");
+          const next = change(live(key));
+          table.store(next);
+          return copyRecord(next);
+        });
       },
       async rekey(from, record) {
         await write(() => {

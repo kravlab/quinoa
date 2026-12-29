@@ -1,5 +1,5 @@
 // What happens when the app cannot save (STORE-15, STORE-16), through the app.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { StorageFullError } from "./app-storage.ts";
 import { read } from "./observable.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
@@ -23,6 +23,17 @@ async function changeVolume(
 ): Promise<void> {
   app.commands.run({ id: "play.set-volume", args: { volume } });
   await settled();
+}
+
+/** Has only the Dictionary list of `storage` fail to be read. */
+function failDictionaryList(storage: FakeAppStorage): void {
+  const open = storage.open.bind(storage);
+  vi.spyOn(storage, "open").mockImplementation(async (events) => {
+    const repositories = await open(events);
+    const { dictionaryList } = repositories;
+    const find = () => Promise.reject(cause);
+    return { ...repositories, dictionaryList: { ...dictionaryList, find } };
+  });
 }
 
 /** The app once its storage is open. */
@@ -110,6 +121,7 @@ describe("a storage that cannot be used", () => {
       name: "does not give the App settings",
       fail: (storage: FakeAppStorage) => storage.failReads(cause),
     },
+    { name: "does not give the Dictionary list", fail: failDictionaryList },
   ])(
     "is told once when it $name, and gets no write (STORE-16)",
     async ({ fail }) => {
@@ -127,7 +139,11 @@ describe("a storage that cannot be used", () => {
       expect(harness.logger.entries).toEqual([
         { ...NOTHING_SAVED, level: "error", cause },
       ]);
-      expect(storage.writes).toEqual({ appSettings: 0, videoStates: 0 });
+      expect(storage.writes).toEqual({
+        appSettings: 0,
+        videoStates: 0,
+        dictionaryList: 0,
+      });
       expect(read(harness.app.player.sound).volume).toBe(0.4);
       expect(harness.engine.volume).toBe(0.4);
     },

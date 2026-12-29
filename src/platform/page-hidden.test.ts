@@ -1,15 +1,19 @@
-// The watchers of a page that goes, on targets of their own that the test sends
-// the events to: no test can hide or leave the page it runs in.
+// The watchers of a page that goes or comes back, on targets of their own that the
+// test sends the events to: no test can hide or leave the page it runs in.
 import { describe, expect, it } from "vitest";
-import { watchPageHidden, watchPageUnload } from "./page-hidden.ts";
+import {
+  watchPageHidden,
+  watchPageUnload,
+  watchPageVisible,
+} from "./page-hidden.ts";
 
-/** A watched document, and how often the watcher has called. */
-function watchedPage() {
+/** A document that `watch` watches, and how often that has called. */
+function watchedPage(watch: typeof watchPageHidden) {
   const page = document.implementation.createHTMLDocument();
   let visibility: DocumentVisibilityState = "visible";
   Object.defineProperty(page, "visibilityState", { get: () => visibility });
   let calls = 0;
-  watchPageHidden(() => (calls += 1), page);
+  watch(() => (calls += 1), page);
   return {
     calls: () => calls,
     /** Changes the visibility as the browser does: the state, then the event. */
@@ -22,7 +26,7 @@ function watchedPage() {
 
 describe("watchPageHidden()", () => {
   it("calls every time the page becomes hidden", () => {
-    const { calls, turn } = watchedPage();
+    const { calls, turn } = watchedPage(watchPageHidden);
     expect(calls()).toBe(0);
 
     turn("hidden");
@@ -30,6 +34,23 @@ describe("watchPageHidden()", () => {
 
     turn("visible");
     turn("hidden");
+    expect(calls()).toBe(2);
+  });
+});
+
+describe("watchPageVisible()", () => {
+  it("calls every time the page becomes visible again (STORE-23)", () => {
+    const { calls, turn } = watchedPage(watchPageVisible);
+    expect(calls()).toBe(0);
+
+    turn("hidden");
+    expect(calls()).toBe(0);
+
+    turn("visible");
+    expect(calls()).toBe(1);
+
+    turn("hidden");
+    turn("visible");
     expect(calls()).toBe(2);
   });
 });

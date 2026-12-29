@@ -48,7 +48,7 @@ export interface DamagedDictionary {
   readonly cause: Error;
 }
 
-/** What a store holds when it is opened, each in no order that matters. */
+/** What a store holds when it is asked, each in no order that matters. */
 export interface StoredDictionaries {
   /** Every dictionary that was imported in full and can be searched. */
   readonly dictionaries: readonly StoredDictionary[];
@@ -149,8 +149,8 @@ export const isOwnerLost = (cause: unknown): boolean =>
  * With several tabs of the app the store of one tab does the work for all of them
  * (DICT-2). A crash of it is a crash for each. When that tab closes, it is for the
  * others as after a crash, but with the reason "owner-lost", and `open` finds a new
- * one. What other tabs import or remove is told to nobody, but an import tells of
- * those of the same dictionary.
+ * one. What other tabs import or remove is told to nobody, but `list` can be asked,
+ * and an import tells of those of the same dictionary.
  */
 export interface DictionaryStore {
   /**
@@ -168,6 +168,16 @@ export interface DictionaryStore {
    * not told when `open` itself rejects, nor when the store is closed.
    */
   open(onCrash?: (cause: LookupFailure) => void): Promise<StoredDictionaries>;
+  /**
+   * Gives what the store holds now, whichever tab has imported or removed it
+   * (STORE-23), and changes nothing. An import that has not ended, of any tab, is
+   * not in it. Only the opening of the storage finds damaged dictionaries, so that
+   * one that was damaged since then is still among those that can be searched.
+   * To be called at any time after `open`, also while an import runs.
+   * Rejects with LookupFailure "crashed" after a crash or "owner-lost" after a loss,
+   * and with another error only for a bug.
+   */
+  list(): Promise<StoredDictionaries>;
   /**
    * Imports one dictionary in full or not at all (DICT-8). To be called when no
    * other import of this tab runs; one of another tab ends first, without a

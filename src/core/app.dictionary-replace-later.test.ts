@@ -4,12 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import type { DictionaryRow } from "./dictionaries/dictionary-list.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { storedEntries, storeEntries } from "./testing/dictionary-entries.ts";
-import { hold } from "./testing/fake-app-storage.ts";
 import {
   nextVisit,
   runSettled,
   withDictionaries,
 } from "./testing/managed-dictionaries.ts";
+import { holdRemovals } from "./testing/open-tabs.ts";
 import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
 
 /**
@@ -31,7 +31,7 @@ async function withOlderFile() {
   return { harness, one, two, next };
 }
 
-describe("an import that ends before the App settings are read", () => {
+describe("an import that ends before the Dictionary list is read", () => {
   /**
    * A later visit with "One", which is enabled or not, and "Two" stored, that has
    * imported "One" again before it lists them, which `letGo` has it do.
@@ -73,6 +73,32 @@ describe("an import that ends before the App settings are read", () => {
       { id: next, enabled: false },
       { id: two, enabled: true },
     ]);
+  });
+
+  it("gets no entry beside that of the stored one, so that a later visit can finish it", async () => {
+    const { second, one, two, letGo } = await withEarlyImport(false);
+    const { storage, dictionaryStore, idGenerator } = second;
+    const [{ id: next }] = second.dictionaries as [DictionaryRow];
+    // As when the page ends before the older file is deleted.
+    const removals = vi
+      .spyOn(dictionaryStore, "remove")
+      .mockReturnValue(new Promise(() => {}));
+    letGo();
+    await settled();
+    expect(await storedEntries(second)).toEqual([
+      { id: one, enabled: false },
+      { id: two, enabled: true },
+    ]);
+    removals.mockRestore();
+
+    const third = new AppHarness({ storage, dictionaryStore, idGenerator });
+    await settled();
+
+    expect(third.dictionaries).toMatchObject([
+      { id: next, enabled: false },
+      { id: two, enabled: true },
+    ]);
+    expect(dictionaryStore.ids).toEqual([two, next]);
   });
 
   it("replaces it together with an earlier import whose file is still there", async () => {
@@ -139,6 +165,26 @@ describe("a replacement whose older file is still there", () => {
       { id: two, enabled: true },
     ]);
     expect(second.logger.entries).toEqual([]);
+  });
+
+  it("is finished also when the store names the newer one first", async () => {
+    const { harness: first, two, next } = await withOlderFile();
+    const { storage, dictionaryStore, idGenerator } = first;
+    const pool = await dictionaryStore.list();
+    const dictionaries = pool.dictionaries.toReversed();
+    vi.spyOn(dictionaryStore, "open").mockResolvedValue({
+      ...pool,
+      dictionaries,
+    });
+
+    const second = new AppHarness({ storage, dictionaryStore, idGenerator });
+    await settled();
+
+    expect(second.dictionaries).toMatchObject([
+      { id: next, enabled: false },
+      { id: two, enabled: true },
+    ]);
+    expect(dictionaryStore.ids).toEqual([two, next]);
   });
 
   it("leaves one dictionary when it was replaced several times", async () => {
@@ -233,12 +279,7 @@ describe("a replacement whose older file is still there", () => {
   it("goes on while the older file is still being deleted", async () => {
     const { harness, ids } = await withDictionaries("One", "Two");
     const { dictionaryStore } = harness;
-    const { held, letGo } = hold();
-    const removeFile = dictionaryStore.remove.bind(dictionaryStore);
-    vi.spyOn(dictionaryStore, "remove").mockImplementation(async (id) => {
-      await held;
-      return removeFile(id);
-    });
+    const letGo = holdRemovals(harness);
     await harness.importDictionaries(...dictionaryNamed("again", "One"));
     await harness.importDictionaries(...dictionaryNamed("again", "One"));
     const [{ id: last }] = harness.dictionaries as [DictionaryRow];

@@ -2,12 +2,10 @@ import { describe, expect, it } from "vitest";
 import { describeDictionaryStoreContract } from "../dictionaries/dictionary-store.contract.ts";
 import {
   findIn,
+  startImport,
   type DictionaryStoreHarness,
 } from "../dictionaries/dictionary-store-harness.contract.ts";
-import {
-  describeDictionaryStoreTabsContract,
-  startImport,
-} from "../dictionaries/dictionary-store-tabs.contract.ts";
+import { describeDictionaryStoreTabsContract } from "../dictionaries/dictionary-store-tabs.contract.ts";
 import { FakeDictionaryPool } from "./fake-dictionary-pool.ts";
 import { FakeDictionaryStore } from "./fake-dictionary-store.ts";
 import { FakePickedFile } from "./fake-picked-file.ts";
@@ -161,6 +159,17 @@ describe("FakeDictionaryStore", () => {
     expect(store.ids).toEqual([]);
   });
 
+  it("fails every listing once told to, until restored", async () => {
+    const store = await storeWithOne();
+    const cause = new Error("A bug.");
+    store.failLists(cause);
+
+    await expect(store.list()).rejects.toBe(cause);
+
+    store.restore();
+    expect((await store.list()).dictionaries).toHaveLength(1);
+  });
+
   it("counts how often it was opened", async () => {
     const store = new FakeDictionaryStore();
     expect(store.opens).toBe(0);
@@ -216,6 +225,32 @@ describe("FakeDictionaryStore", () => {
     expect(await ended).toHaveLength(1);
     expect(await findIn(store, "a", "primary", "ab")).toHaveLength(1);
   });
+
+  it("holds every listing until they are let go, which gives what is there then", async () => {
+    const store = await storeWithOne();
+    const letGo = store.holdLists();
+    let listed: unknown = null;
+
+    const ended = store.list().then((stored) => (listed = stored));
+    for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+    expect(listed).toBeNull();
+    await store.remove("a");
+
+    letGo();
+    await ended;
+    expect(listed).toEqual({ dictionaries: [], damaged: [] });
+    expect(await store.list()).toEqual(listed);
+  });
+
+  it("ends a held listing when it crashes", async () => {
+    const store = await storeWithOne();
+    store.holdLists();
+    const ended = store.list();
+
+    store.crash();
+
+    await expect(ended).rejects.toMatchObject({ reason: "crashed" });
+  }, 1000);
 
   it("crashes during every search in the dictionaries it was told to", async () => {
     const store = await storeWithOne();

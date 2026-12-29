@@ -13,7 +13,7 @@ import { unlessAborted } from "./unless-aborted.ts";
 
 /** What a test may choose about the source. */
 type Description = Partial<
-  Pick<TranslationSource, "id" | "name" | "translates" | "shownIn">
+  Pick<TranslationSource, "id" | "name" | "original" | "translates" | "shownIn">
 >;
 
 /** One call of `lookUp`, as the test sees it. */
@@ -28,6 +28,7 @@ export interface FakeLookup {
 export class FakeTranslationSource implements TranslationSource {
   readonly id: string;
   readonly name: string;
+  readonly original?: string;
   readonly translates: readonly TranslationKind[];
   readonly shownIn: TranslationSource["shownIn"];
   /** How a lookup of each text the test chose ends. */
@@ -45,11 +46,13 @@ export class FakeTranslationSource implements TranslationSource {
   constructor({
     id = "fake",
     name = "Fake dictionary",
+    original,
     translates = ["word"],
     shownIn = "tab",
   }: Description = {}) {
     this.id = id;
     this.name = name;
+    this.original = original;
     this.translates = translates;
     this.shownIn = shownIn;
   }
@@ -109,6 +112,7 @@ export class FakeTranslationSource implements TranslationSource {
 export class FakeTranslationSourceType implements TranslationSourceType {
   readonly id = "fake";
   readonly #sources;
+  #changedElsewhere = false;
 
   /** Starts with these sources configured, in the order of their Tabs. */
   constructor(sources: readonly TranslationSource[] = []) {
@@ -122,6 +126,18 @@ export class FakeTranslationSourceType implements TranslationSourceType {
 
   /** Replaces the configured sources, as connecting a dictionary does. */
   setSources(sources: readonly TranslationSource[]): void {
+    this.#changedElsewhere = false;
     this.#sources.set(sources);
+  }
+
+  /** Replaces them as another tab does. */
+  setSourcesElsewhere(sources: readonly TranslationSource[]): void {
+    this.#changedElsewhere = true;
+    this.#sources.set(sources);
+  }
+
+  /** Whether the list was set as another tab does. */
+  isChangedElsewhere(): boolean {
+    return this.#changedElsewhere;
   }
 }

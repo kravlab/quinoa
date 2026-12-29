@@ -10,7 +10,9 @@ import type { Clock } from "./clock.ts";
 import type { Notices } from "./notices.ts";
 import {
   APP_SETTINGS_KEY,
+  DICTIONARY_LIST_KEY,
   type AppSettings,
+  type DictionaryListContent,
   type LiveRecord,
 } from "./records.ts";
 import type { Reloading } from "./reloading.ts";
@@ -27,14 +29,17 @@ export interface OpenedStorage {
   readonly repositories: Repositories;
   /** The App settings as they were then; null when none were ever written. */
   readonly appSettings: LiveRecord<AppSettings> | null;
+  /** The Dictionary list in the same way. */
+  readonly dictionaryList: LiveRecord<DictionaryListContent> | null;
 }
 
 /** The one way core reaches what it has stored. */
 export interface Saving {
   /**
-   * null when the storage does not open or the App settings cannot be read: then
-   * nothing is saved in this run of the app (STORE-16), as a write could replace
-   * what the app has not seen. It never rejects; the failure is reported.
+   * null when the storage does not open, or the App settings or the Dictionary list
+   * cannot be read: then nothing is saved in this run of the app (STORE-16), as a
+   * write could replace what the app has not seen. It never rejects; the failure is
+   * reported.
    */
   readonly opened: Promise<OpenedStorage | null>;
   /**
@@ -44,6 +49,14 @@ export interface Saving {
    * regular write is the retry (STORE-15).
    */
   write(work: (repositories: Repositories) => Promise<void>): Promise<void>;
+  /**
+   * Runs `work`, which reads something, once the storage is open; gives null when
+   * nothing is saved, or once a newer version of the app has the storage. Rejects
+   * as `work` does, so that the caller says what a failure means.
+   */
+  read<Result>(
+    work: (repositories: Repositories) => Promise<Result>,
+  ): Promise<Result | null>;
 }
 
 /** Opens `storage`, whose failures go to `reporter`. */
@@ -85,7 +98,7 @@ export function createSaving({
       notices.closeAll("build.close-other-windows");
     }
   };
-  /** Opens it and reads the App settings. */
+  /** Opens it and reads the App settings and the Dictionary list. */
   const open = async (): Promise<OpenedStorage | null> => {
     let repositories: Repositories | null = null;
     /** Lets the newer version have the storage once all is saved (BUILD-14). */
@@ -96,8 +109,11 @@ export function createSaving({
       });
     try {
       repositories = await connect(onNewerVersion);
-      const appSettings = await repositories.appSettings.find(APP_SETTINGS_KEY);
-      return { repositories, appSettings };
+      const [appSettings, dictionaryList] = await Promise.all([
+        repositories.appSettings.find(APP_SETTINGS_KEY),
+        repositories.dictionaryList.find(DICTIONARY_LIST_KEY),
+      ]);
+      return { repositories, appSettings, dictionaryList };
     } catch (cause) {
       // Nobody uses it, and it would hold back a schema upgrade of another tab.
       repositories?.close();
@@ -130,6 +146,10 @@ export function createSaving({
       }
       // Saving works again, so the cause of the Notice is gone (ERR-6).
       if (attempt.succeeded()) notices.closeAll("store.state-not-saved");
+    },
+    async read(work) {
+      const storage = await opened;
+      return storage && !givenUp ? work(storage.repositories) : null;
     },
   };
 }

@@ -4,7 +4,9 @@
 import type { AppStorage, Repositories, StorageEvents } from "./app-storage.ts";
 import {
   APP_SETTINGS_KEY,
+  DICTIONARY_LIST_KEY,
   type AppSettings,
+  type DictionaryListContent,
   type LiveRecord,
   type Tombstone,
   type VideoState,
@@ -100,6 +102,25 @@ export const SETTINGS_RECORD: LiveRecord<AppSettings> = {
     muted: true,
     ui: "mobile",
     fontSizePercent: { 1: 6, 2: null },
-    dictionaries: [{ id: "id of a dictionary", enabled: false }],
   },
 };
+
+/** The Dictionary list record; `change` says what is special about it. */
+export function dictionaryListRecord(
+  change: Partial<LiveRecord<DictionaryListContent>> = {},
+): LiveRecord<DictionaryListContent> {
+  return {
+    id: "id of the list",
+    key: DICTIONARY_LIST_KEY,
+    schemaVersion: 1,
+    modifiedAt: 3000,
+    deleted: false,
+    content: {
+      dictionaries: [
+        { id: "id of a dictionary", enabled: false, damaged: false },
+        { id: "id of another", enabled: true, damaged: true },
+      ],
+    },
+    ...change,
+  };
+}

@@ -1,10 +1,8 @@
 // The rows of the dictionary settings, one per dictionary (DICT-25).
 import type { Report } from "../codes.ts";
 import { createValue, type Value } from "../observable.ts";
-import type {
-  DamagedDictionary,
-  StoredDictionary,
-} from "./dictionary-store.ts";
+import type { DictionaryListEntry } from "../records.ts";
+import type { StoredDictionary } from "./dictionary-store.ts";
 
 /** Why a dictionary was not imported. */
 export type ImportFailedReport = Extract<
@@ -75,16 +73,19 @@ type NamedRow = {
 /** The row of a dictionary that could be opened, or was just imported. */
 export type ImportedRow = Extract<DictionaryRow, { state: "imported" }>;
 
-/** The row of a dictionary that the store has, as far as is known undamaged. */
+/**
+ * The row of a dictionary that the store has, as its entry has it: `damaged` is
+ * whether a lookup has found it so.
+ */
 export const importedRow = (
   { id, name, withoutForms: reason }: StoredDictionary,
-  enabled: boolean,
+  { enabled, damaged }: Omit<DictionaryListEntry, "id">,
 ): ImportedRow => ({
   id,
   name,
   state: "imported",
   enabled,
-  damaged: null,
+  damaged: damaged ? damagedReport(id, name) : null,
   withoutForms: reason
     ? {
         code: "dict.hunspell-unusable",
@@ -94,10 +95,7 @@ export const importedRow = (
 });
 
 /** The row of a dictionary that the store has, but could not open. */
-export const damagedRow = (
-  { id }: DamagedDictionary,
-  enabled: boolean,
-): StoredRow => ({
+export const damagedRow = (id: string, enabled: boolean): StoredRow => ({
   id,
   name: null,
   state: "damaged",
@@ -113,19 +111,21 @@ export type StoredRow = Extract<
 
 /**
  * Whether the store has the dictionary of this row, damaged or not. Such a one has
- * an entry in the App settings, and so a place among the others (DICT-25).
+ * an entry in the Dictionary list, and so a place among the others (DICT-25).
  */
 export const isStored = (row: DictionaryRow): row is StoredRow =>
   row.state === "imported" || row.state === "damaged";
 
-/** The rows with the changes of a single one. */
+/** The row of an import that waits, runs or has failed. */
+export type ImportRow = Exclude<DictionaryRow, StoredRow>;
+
+/** The row of an import that waits or runs, in this tab or another one (DICT-33). */
+export type RunningImportRow = Extract<DictionaryRow, { state: "importing" }>;
+
+/** The rows with a way to find a single one. */
 export interface DictionaryList extends Value<readonly DictionaryRow[]> {
   /** The row with this id; undefined without one. */
   find(id: string): DictionaryRow | undefined;
-  /** Puts `row` in the place of the one with its id. */
-  update(row: DictionaryRow): void;
-  /** Takes the row with this id out of the list. */
-  remove(id: string): void;
 }
 
 /** A list without rows. */
@@ -134,8 +134,5 @@ export function createDictionaryList(): DictionaryList {
   return {
     ...rows,
     find: (id) => rows.get().find((row) => row.id === id),
-    update: (row) =>
-      rows.set(rows.get().map((one) => (one.id === row.id ? row : one))),
-    remove: (id) => rows.set(rows.get().filter((row) => row.id !== id)),
   };
 }

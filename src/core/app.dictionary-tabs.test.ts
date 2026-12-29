@@ -85,23 +85,21 @@ describe("closing the tab that owns the dictionary pool", () => {
 });
 
 describe("a dictionary that another tab has removed", () => {
-  it("cannot be read in its Tab, but is not marked damaged (POP-13)", async () => {
+  it("has neither its Tab nor its row any more once a lookup has missed it, without a word (POP-13)", async () => {
     const { first, second, id } = await inTwoTabs();
     first.app.commands.run({ id: "dict.remove", args: { dictionary: id } });
     await settled();
     expect(first.dictionaryStore.ids).toEqual([]);
 
+    // These two tabs do not hear of each other.
+    expect(second.dictionaries).toMatchObject([{ id }]);
+
     clickWord(second, "panic");
+    expect(shownIn(second)).toEqual({ kind: "running" });
     await settled();
 
-    const report = { code: "dict.not-readable", params: { dictionary: id } };
-    expect(shownIn(second)).toEqual({ kind: "failed", report });
-    expect(second.dictionaries).toMatchObject([
-      { id, state: "imported", damaged: null },
-    ]);
-    expect(second.notices).toEqual([]);
-    expect(second.logger.entries).toMatchObject([
-      { ...report, cause: { reason: "missing" } },
-    ]);
+    expect(tabsOf(second)).toEqual([]);
+    expect(second.dictionaries).toEqual([]);
+    expectNothingTold(second);
   });
 });

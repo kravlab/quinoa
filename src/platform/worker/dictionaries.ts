@@ -101,6 +101,11 @@ export class Dictionaries {
   async open(opening: StoreOpening): Promise<SentDictionaries> {
     if (!this.#opened) await this.#openAll(opening);
     for (const id of opening.unfinished) await this.remove({ id });
+    return this.list();
+  }
+
+  /** Gives what the pool holds now, without the imports that have not ended. */
+  async list(): Promise<SentDictionaries> {
     return {
       dictionaries: this.#described(),
       damaged: Array.from(this.#damaged, ([id, cause]) => ({ id, cause })),

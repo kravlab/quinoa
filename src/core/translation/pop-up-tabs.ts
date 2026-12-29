@@ -5,6 +5,7 @@ import { createValue, onChange, read, type Observable } from "../observable.ts";
 import { Superseded } from "../open-engine.ts";
 import type { Reporter } from "../reporter.ts";
 import { cueText, type ClickedWord } from "../subtitles/words.ts";
+import { arrangeTabs, type PlacedTab } from "./arrange-tabs.ts";
 import type {
   TranslationRequest,
   TranslationResult,
@@ -17,7 +18,10 @@ export type TabLookup = { readonly kind: "running" } | TranslationResult;
 
 /** One Tab: what one Translation source has for the Word. */
 export interface PopUpTab {
-  /** The id of the source. */
+  /**
+   * The id of the source that it was made for, also when it stands for a new import of
+   * the same dictionary by now, or for none any more (POP-27).
+   */
   readonly id: string;
   /** The title of the Tab. */
   readonly name: string;
@@ -26,7 +30,7 @@ export interface PopUpTab {
 
 /** The Tabs of a pop-up as their owner sees them. */
 export interface OpenTabs {
-  /** In the order of the sources, which they follow. */
+  /** As `PopUp.tabs` says. */
   readonly tabs: Observable<readonly PopUpTab[]>;
   /** As `PopUp.openTab` says. */
   readonly openTab: Observable<string | null>;
@@ -115,6 +119,11 @@ export function openTabs(
       );
   const tabs = createValue<readonly PopUpTab[]>([]);
   const openTab = createValue<string | null>(null);
+  /**
+   * The id of the Tab that a change by another tab has found open with its article: it
+   * stays the open one until this tab makes a change (POP-27).
+   */
+  let keptOpen: string | null = null;
   /** Lets another Tab be the open one when the Tabs or their lookups say so. */
   const updateOpenTab = () => {
     const all = tabs.get();
@@ -122,7 +131,7 @@ export function openTabs(
       const { kind } = read(lookup);
       return kind === "running" || kind === "found";
     });
-    openTab.set((promising ?? all[0])?.id ?? null);
+    openTab.set(keptOpen ?? (promising ?? all[0])?.id ?? null);
   };
   /** A new Tab for `source`, whose lookup may change which one is open. */
   const addTab = (source: TranslationSource): CancellableTab => {
@@ -131,41 +140,47 @@ export function openTabs(
     onChange(added.tab.lookup, updateOpenTab);
     return added;
   };
-  /** The Tabs by the ids of their sources, in the same order. */
-  let byId = new Map<string, CancellableTab>();
+  /** The Tabs in their order. */
+  let placed: readonly PlacedTab<CancellableTab>[] = [];
   /**
-   * Gives every source there is now its Tab: the one it has already, as a source
-   * is the same one as long as its id is, or a new one with a lookup. Cancels the
-   * lookups of the sources that have gone.
+   * Gives every source there is now its Tab, a new one with a lookup, and cancels the
+   * lookups of the Tabs that go: those of the sources that have gone, but not one with
+   * an article when another tab has made the change (POP-27).
    */
-  const update = () => {
-    const before = byId;
-    byId = new Map(
-      shownSources().map((source) => [
-        source.id,
-        before.get(source.id) ?? addTab(source),
-      ]),
+  const update = (isChangedElsewhere: boolean) => {
+    const before = placed;
+    /** Whether another tab must not take this Tab, or its place as the open one. */
+    const isKept = ({ lookup }: PopUpTab) =>
+      isChangedElsewhere && read(lookup).kind === "found";
+    const open = tabs.get().find(({ id }) => id === openTab.get());
+    keptOpen = open && isKept(open) ? open.id : null;
+    placed = arrangeTabs(before, shownSources(), ({ tab }) => isKept(tab)).map(
+      (one) => ({ ...one, tab: one.tab ?? addTab(one.source) }),
     );
-    for (const [id, { cancel }] of before) if (!byId.has(id)) cancel();
-    const [now, shown] = [[...byId.values()].map(({ tab }) => tab), tabs.get()];
+    for (const { tab } of before) {
+      if (!placed.some((one) => one.tab === tab)) tab.cancel();
+    }
+    const [now, shown] = [placed.map(({ tab }) => tab.tab), tabs.get()];
     // Most changes of the sources concern nothing that the Tabs show.
     const isSame =
       now.length === shown.length && now.every((tab, at) => tab === shown[at]);
     if (!isSame) tabs.set(now);
     updateOpenTab();
   };
-  update();
-  const endings = sourceTypes.map(({ sources }) => onChange(sources, update));
+  update(false);
+  const endings = sourceTypes.map((type) =>
+    onChange(type.sources, () => update(type.isChangedElsewhere?.() ?? false)),
+  );
   return {
     tabs,
     openTab,
     retry(id) {
-      const source = shownSources().find((one) => one.id === id);
-      if (source) byId.get(id)?.retry(source);
+      const found = placed.find(({ tab }) => tab.tab.id === id);
+      found?.tab.retry(found.source);
     },
     close() {
       endings.forEach((end) => end());
-      byId.forEach(({ cancel }) => cancel());
+      placed.forEach(({ tab }) => tab.cancel());
     },
   };
 }

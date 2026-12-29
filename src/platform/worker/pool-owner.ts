@@ -76,6 +76,8 @@ export class PoolOwner {
         this.#others ??= this.#meetOthers();
         return stored;
       }
+      case "list":
+        return this.#dictionaries.list();
       case "import":
         return this.#dictionaries.import(args, (share) =>
           send({ type: "progress", call, share }),

@@ -10,6 +10,7 @@ import type { Fullscreen } from "./fullscreen.ts";
 import type { Hasher } from "./hasher.ts";
 import type { IdGenerator } from "./id-generator.ts";
 import type { Logger } from "./logger.ts";
+import type { OtherTabs } from "./other-tabs.ts";
 import type { PlayerEngine } from "./player-engine.ts";
 import type { ReloadMemory } from "./reload-memory.ts";
 import type { StorageQuota } from "./storage-quota.ts";
@@ -41,6 +42,8 @@ export interface AppDependencies {
   readonly appUpdates: AppUpdates;
   /** Where the app records are kept between visits (STORE-1). */
   readonly storage: AppStorage;
+  /** The other Browser tabs with the app, which share its storage (ARCH-25). */
+  readonly otherTabs: OtherTabs;
   /** Digests what tells one video from another (OPEN-9). */
   readonly hasher: Hasher;
   readonly clock: Clock;

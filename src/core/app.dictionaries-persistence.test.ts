@@ -139,7 +139,7 @@ describe("the request for persistent storage before an import", () => {
     expect(harness.notices).toMatchObject([{ code: "dict.import-failed" }]);
   });
 
-  it("is not made when an earlier visit has imported a dictionary, also before the App settings are read (STORE-17)", async () => {
+  it("is not made when an earlier visit has imported a dictionary, also before the Dictionary list is read (STORE-17)", async () => {
     const first = await refusedAtStart();
     await first.importDictionaries(...dictionaryNamed("one", "One"));
     first.storage.holdOpen();

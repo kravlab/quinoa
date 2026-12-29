@@ -1,6 +1,7 @@
 // The seam of STORE-1: where the app records are kept between visits.
 import type {
   AppSettings,
+  DictionaryListContent,
   LiveRecord,
   StoredRecord,
   VideoState,
@@ -70,6 +71,18 @@ export interface RecordRepository<Content> {
    */
   put(record: LiveRecord<Content>): Promise<void>;
   /**
+   * Reads the record with this key, null when there is none or only a tombstone,
+   * and writes what `change` makes of it in its place, as one transaction: no
+   * other write comes between, also none of another connection (STORE-22).
+   * `change` keeps the key and gives its record at once. When it throws, nothing
+   * is written and this rejects with what it has thrown. Resolves with what was
+   * stored, once the platform has committed it.
+   */
+  update(
+    key: string,
+    change: (current: LiveRecord<Content> | null) => LiveRecord<Content>,
+  ): Promise<LiveRecord<Content>>;
+  /**
    * Stores the record under its key and takes away the one at `from`, as one
    * write (OPEN-11). It is no deletion and leaves no tombstone: the record goes
    * on under its id.
@@ -95,6 +108,8 @@ export interface Repositories {
   readonly appSettings: RecordRepository<AppSettings>;
   /** One record for each video, under its Video fingerprint (SEAM-8). */
   readonly videoStates: RecordRepository<VideoState>;
+  /** One record, under DICTIONARY_LIST_KEY (STORE-21). */
+  readonly dictionaryList: RecordRepository<DictionaryListContent>;
   /**
    * Gives the connection up, which lets go of the stored data for others, such
    * as a newer version of the app. What was called before still completes; what

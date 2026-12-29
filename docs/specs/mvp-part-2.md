@@ -146,7 +146,7 @@ Rationale: [StarDict format, parsers, and a fast lookup representation](../../.s
 
 ### Writing
 
-- **STORE-10** App settings, the Dictionary list and a track's state MUST be written at once on every change; loading and unloading a track count as changes. Unloading a track MUST remove it and its bytes from the Video state.
+- **STORE-10** App settings, the Dictionary list and a track's state MUST be written at once on every change; loading and unloading a track count as changes. Unloading a track MUST remove it and its bytes from the Video state. A change of the Dictionary list MAY be lost when the page is left before the storage has answered the read that STORE-22 demands.
 - **STORE-11** The position MUST be written every 5 s during playback, scheduled through `Clock.after` and rescheduled after each write, and on pause, seek, Stop, closing the Playback session, `visibilitychange` to `hidden` and `beforeunload`, which MUST NOT ask the user anything.
   Why: a closed or killed tab can end without running a closing write. A reload hides the page only when it is being destroyed, so a write begun then can be lost; `beforeunload` comes earlier, but not every page that ends gets it.
 - **STORE-12** Each Playback session MUST write the whole Video state record, and the last writer MUST win; an open session MUST NOT pick up another tab's changes. App settings MUST work the same way; the Dictionary list MUST follow STORE-22 and STORE-23 instead.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   SETTINGS_RECORD,
+  dictionaryListRecord,
   videoRecord,
 } from "../app-storage-harness.contract.ts";
 import { describeAppStorageContract } from "../app-storage.contract.ts";
@@ -34,6 +35,10 @@ describe("FakeAppStorage", () => {
     await appSettings.put(SETTINGS_RECORD);
     await expect(appSettings.find(APP_SETTINGS_KEY)).rejects.toBe(cause);
     await expect(videoStates.changesAfter(null)).rejects.toBe(cause);
+    // It reads what it changes.
+    await expect(
+      appSettings.update(APP_SETTINGS_KEY, () => SETTINGS_RECORD),
+    ).rejects.toBe(cause);
 
     storage.restore();
     expect(await appSettings.find(APP_SETTINGS_KEY)).toEqual(SETTINGS_RECORD);
@@ -50,6 +55,7 @@ describe("FakeAppStorage", () => {
     await expect(videoStates.put(next)).rejects.toBe(cause);
     await expect(videoStates.rekey("v1:a", next)).rejects.toBe(cause);
     await expect(videoStates.applyExternal([next])).rejects.toBe(cause);
+    await expect(videoStates.update("v1:a", () => next)).rejects.toBe(cause);
     expect(await videoStates.find("v1:a")).toEqual(old);
 
     storage.restore();
@@ -127,14 +133,27 @@ describe("FakeAppStorage", () => {
 
   it("counts the writes to each repository, also those that fail", async () => {
     const storage = new FakeAppStorage();
-    const { appSettings, videoStates } = await storage.open();
-    expect(storage.writes).toEqual({ appSettings: 0, videoStates: 0 });
+    const { appSettings, videoStates, dictionaryList } = await storage.open();
+    expect(storage.writes).toEqual({
+      appSettings: 0,
+      videoStates: 0,
+      dictionaryList: 0,
+    });
 
     await appSettings.put(SETTINGS_RECORD);
+    await dictionaryList.put(dictionaryListRecord());
     await videoStates.put(videoRecord("v1:a"));
     storage.failWrites(cause);
     await expect(videoStates.put(videoRecord("v1:a"))).rejects.toBe(cause);
 
-    expect(storage.writes).toEqual({ appSettings: 1, videoStates: 2 });
+    await expect(
+      videoStates.update("v1:a", () => videoRecord("v1:a")),
+    ).rejects.toBe(cause);
+
+    expect(storage.writes).toEqual({
+      appSettings: 1,
+      videoStates: 3,
+      dictionaryList: 1,
+    });
   });
 });

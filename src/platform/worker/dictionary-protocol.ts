@@ -70,6 +70,11 @@ export interface DictionaryCalls {
     readonly args: StoreOpening;
     readonly result: SentDictionaries;
   };
+  /** Asks for the same as `open` of a pool that is open already. */
+  list: {
+    readonly args: Readonly<Record<string, never>>;
+    readonly result: SentDictionaries;
+  };
   import: { readonly args: SentJob; readonly result: SentImport };
   /**
    * Cancels the import of the dictionary with this id. The result comes once

@@ -6,6 +6,7 @@ import { chooseUi, type UiKind } from "../core/ui-choice.ts";
 import { createApiDetector } from "../platform/api-detector.ts";
 import { createAppInstaller } from "../platform/browser-app-installer.ts";
 import { createStorageQuota } from "../platform/browser-storage-quota.ts";
+import { createOtherTabs } from "../platform/broadcast-other-tabs.ts";
 import { createCharsetDetector } from "../platform/charset-detector.ts";
 import { createConsoleLogger } from "../platform/console-logger.ts";
 import { WorkerDictionaryStore } from "../platform/dictionary-store.ts";
@@ -13,7 +14,11 @@ import { createDocumentFullscreen } from "../platform/document-fullscreen.ts";
 import { createFileAccess } from "../platform/file-access.ts";
 import { createIndexedDbStorage } from "../platform/indexed-db-storage.ts";
 import { watchMissingFiles } from "../platform/missing-files.ts";
-import { watchPageHidden, watchPageUnload } from "../platform/page-hidden.ts";
+import {
+  watchPageHidden,
+  watchPageUnload,
+  watchPageVisible,
+} from "../platform/page-hidden.ts";
 import { createIdGenerator } from "../platform/random-id-generator.ts";
 import { registerServiceWorker } from "../platform/service-worker-registration.ts";
 import { createAppUpdates } from "../platform/service-worker-updates.ts";
@@ -70,6 +75,7 @@ if (missing.length > 0) {
     // This module is the entry script of the build.
     appUpdates: createAppUpdates(import.meta.url),
     storage: createIndexedDbStorage(),
+    otherTabs: createOtherTabs(),
     dictionaryStore: new WorkerDictionaryStore({
       // `app` is not there yet, but an error arrives only as a later message.
       onUncaughtError: (cause) => app.reportUnexpectedError(cause),
@@ -91,6 +97,8 @@ if (missing.length > 0) {
   // Both, because either one alone misses some of the ways a page ends.
   watchPageHidden(() => app.pageHidden());
   watchPageUnload(() => app.pageHidden());
+  // A hidden page may have been frozen, and its messages from other tabs late.
+  watchPageVisible(() => app.pageVisible());
   await startUi(app);
   // Last, so that its downloads do not slow the start (BUILD-7). Only a build has
   // the script.

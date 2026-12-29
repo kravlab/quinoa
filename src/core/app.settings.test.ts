@@ -81,7 +81,6 @@ describe("the App settings", () => {
       muted: true,
       ui: "auto",
       fontSizePercent: { 1: null, 2: null },
-      dictionaries: [],
     });
   });
 
@@ -119,7 +118,6 @@ describe("the App settings", () => {
         muted: false,
         ui: "auto",
         fontSizePercent: { 1: null, 2: null },
-        dictionaries: [],
       },
     };
     expect(await storedSettings(first)).toEqual(record);
@@ -190,7 +188,6 @@ describe("the font size chosen for a track", () => {
       muted: false,
       ui: "auto",
       fontSizePercent: { 1: 7, 2: null },
-      dictionaries: [],
     });
   });
 });
@@ -220,7 +217,6 @@ describe("a change made before the App settings are read", () => {
         muted: true,
         ui: "auto",
         fontSizePercent: { 1: null, 2: null },
-        dictionaries: [],
       },
     });
   });

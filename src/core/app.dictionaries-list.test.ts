@@ -1,5 +1,5 @@
-// The list of the imported dictionaries and their App settings entries, through
-// the app (DICT-25, STORE-2).
+// The list of the imported dictionaries and their entries in the Dictionary list,
+// through the app (DICT-25, STORE-21).
 import { describe, expect, it } from "vitest";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { storedEntries, storeEntries } from "./testing/dictionary-entries.ts";
@@ -8,7 +8,7 @@ import { dictionaryNamed, IMPORTED } from "./testing/picked-dictionaries.ts";
 
 /**
  * A first visit that has imported the dictionary "Czech" under the first id; the
- * App settings record has the second one.
+ * Dictionary list record has the second one.
  */
 async function visitWithCzech(): Promise<AppHarness> {
   const harness = new AppHarness();
@@ -37,7 +37,7 @@ describe("the list of dictionaries", () => {
     ]);
   });
 
-  it("starts in the order of the App settings, with a dictionary unknown there last", async () => {
+  it("starts in the order of the Dictionary list, with a dictionary unknown there last", async () => {
     const first = new AppHarness();
     await settled();
     await first.importDictionaries(
@@ -99,13 +99,13 @@ describe("the list of dictionaries", () => {
   });
 });
 
-describe("the App settings entry of a dictionary", () => {
-  it("is added at the end, enabled, once its import has succeeded (STORE-2)", async () => {
+describe("the entry of a dictionary in the Dictionary list", () => {
+  it("is added at the end, enabled, once its import has succeeded (STORE-21)", async () => {
     const harness = new AppHarness();
     await settled();
     await harness.importDictionaries(...dictionaryNamed("cs-en", "Czech"));
     expect(await storedEntries(harness)).toEqual([{ id: ID_1, enabled: true }]);
-    expect(harness.storage.writes.appSettings).toBe(1);
+    expect(harness.storage.writes.dictionaryList).toBe(1);
   });
 
   it("goes behind the others, of which one without its dictionary stays (STORE-19)", async () => {
@@ -116,7 +116,7 @@ describe("the App settings entry of a dictionary", () => {
 
     await second.importDictionaries(...dictionaryNamed("en-cs", "English"));
 
-    // The App settings record has taken the second id.
+    // The Dictionary list record has taken the second id.
     expect(await storedEntries(second)).toEqual([
       away,
       { id: ID_1, enabled: false },
@@ -178,8 +178,8 @@ describe("the App settings entry of a dictionary", () => {
   });
 });
 
-describe("a stored dictionary without an entry in the App settings", () => {
-  it("gets one at the next start, enabled, behind the others and as listed (STORE-2)", async () => {
+describe("a stored dictionary without an entry in the Dictionary list", () => {
+  it("gets one at the next start, enabled, behind the others and as listed (STORE-21)", async () => {
     const first = new AppHarness();
     await settled();
     await first.importDictionaries(
@@ -208,18 +208,18 @@ describe("a stored dictionary without an entry in the App settings", () => {
 
     const second = await nextVisit(first);
 
-    expect(second.storage.writes.appSettings).toBe(1);
+    expect(second.storage.writes.dictionaryList).toBe(1);
   });
 
-  it("gets none written over App settings that cannot be read (STORE-16)", async () => {
+  it("gets none written over a Dictionary list that cannot be read (STORE-16)", async () => {
     const first = await visitWithCzech();
     await storeEntries(first, []);
     first.storage.failReads(new Error("unreadable"));
-    const writes = first.storage.writes.appSettings;
+    const writes = first.storage.writes.dictionaryList;
 
     const second = await nextVisit(first);
 
-    expect(second.storage.writes.appSettings).toBe(writes);
+    expect(second.storage.writes.dictionaryList).toBe(writes);
     second.storage.restore();
     expect(await storedEntries(second)).toEqual([]);
   });

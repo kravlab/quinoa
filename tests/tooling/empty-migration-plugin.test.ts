@@ -60,7 +60,7 @@ describe("emptyMigrationPlugin", () => {
 
     expect(built.SCHEMA_VERSION).toBe(own.SCHEMA_VERSION + 1);
     const content = { speed: 1.5 };
-    for (const kind of ["appSettings", "videoStates"]) {
+    for (const kind of ["appSettings", "videoStates", "dictionaryList"]) {
       expect(built.MIGRATIONS.at(-1)[kind](content)).toBe(content);
     }
   });

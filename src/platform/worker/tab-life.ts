@@ -1,12 +1,12 @@
-// How the Worker of one tab knows that that of another one is gone (DICT-2): a tab
-// that closes tells nobody, but the browser frees its Web Locks.
+// How one tab knows that another one is gone (DICT-2, ARCH-25): a tab that closes
+// tells nobody, but the browser frees the Web Locks of its page and its Worker.
 
-/** A promise that never settles: a lock with it is held until the Worker ends. */
+/** A promise that never settles: a lock with it is held until its page or Worker ends. */
 export const forever = () => new Promise<never>(() => {});
 
 /**
- * Holds this lock until the Worker ends, if nobody else holds it; resolves with
- * whether it does.
+ * Holds this lock until this page or Worker ends, if nobody else holds it; resolves
+ * with whether it does.
  */
 export function holdIfFree(name: string): Promise<boolean> {
   return new Promise((resolve, reject) => {
@@ -25,8 +25,8 @@ export async function untilFreed(name: string): Promise<void> {
 }
 
 /**
- * Resolves once this Worker has handled every message that others had sent over a
- * BroadcastChannel by now. A lock can be granted before the last messages of its
+ * Resolves once this page or Worker has handled every message that others had sent
+ * over a BroadcastChannel by now. A lock can be granted before the last messages of its
  * holder arrive, but a message cannot overtake them.
  */
 export function untilDelivered(): Promise<void> {

@@ -1,25 +1,21 @@
 // Several tabs of the app on the production build, two pages of one context, with
 // their real dictionary Workers, Web Locks and storage (QA-18, DICT-2, STORE-12).
-import type { Page } from "@playwright/test";
-
-import { tabNames } from "../src/platform/worker/pool-tabs.ts";
 import {
   addButton,
   clickWord,
   COMPRESSED,
-  dictionaryWorker,
   enabledButton,
   fixtureFiles,
-  htmlDictionaryFiles,
-  hunspellPair,
   importDictionaries,
   openDictionarySettings,
   openWithText,
   otherNotices,
+  ownsPool,
   PLAIN,
   row,
   rows,
   showDictionarySettings,
+  slowDictionaryFiles,
 } from "./fixtures/dictionaries.ts";
 import { expect, test } from "./fixtures/test.ts";
 
@@ -29,26 +25,6 @@ const TEXT = "The cat and the dog";
 /** What the plain and the compressed fixture say for two of its Words. */
 const PLAIN_CAT = "A small animal that purrs.";
 const COMPRESSED_DOG = "/dog/An animal that barks.";
-
-/** The lock that the Worker of the app's pool owner holds (DICT-2). */
-const OWNER_LOCK = tabNames("quinoa-dictionaries").ownerLock;
-
-/**
- * Whether the dictionary Worker of `page` owns the pool. The browser's own list
- * of locks says who holds it: the Worker takes a lock of its own for a moment to
- * learn which holder it is itself.
- */
-const ownsPool = (page: Page) =>
-  dictionaryWorker(page).evaluate(async (ownerLock) => {
-    const probe = crypto.randomUUID();
-    return navigator.locks.request(probe, async () => {
-      const { held = [] } = await navigator.locks.query();
-      const self = held.find(({ name }) => name === probe)?.clientId;
-      return held.some(
-        ({ name, clientId }) => name === ownerLock && clientId === self,
-      );
-    });
-  }, OWNER_LOCK);
 
 test("serves a second page through the Worker of the first, which owns the pool", async ({
   page,
@@ -125,23 +101,6 @@ test("goes on in the other pages when the page that owns the pool is closed", as
   await expect(otherNotices(second)).toHaveCount(0);
   await expect(otherNotices(third)).toHaveCount(0);
 });
-
-/**
- * The files of a dictionary whose import takes seconds, though they are small: its
- * word forms try every rule on every entry of the word list. A rule that makes the
- * Headword itself writes nothing, so the time goes into the trying, during which
- * the Worker lets messages in (ARCH-24).
- */
-function slowDictionaryFiles(bookname: string) {
-  const rules = Array<string>(3000).fill("SFX A 0 0 .");
-  return [
-    ...htmlDictionaryFiles(bookname, { cat: "<p>Slow to import.</p>" }),
-    ...hunspellPair(
-      ["SET UTF-8", `SFX A Y ${rules.length}`, ...rules],
-      Array<string>(3000).fill("cat/A"),
-    ),
-  ];
-}
 
 test("ends an import of the second page as done, though the owner is closed while it runs", async ({
   page,
