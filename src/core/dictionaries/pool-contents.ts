@@ -85,10 +85,14 @@ export function createPoolContents({
     },
     imported(dictionary, otherImports) {
       changes += 1;
-      const isThere = (one: StoredDictionary) =>
+      /**
+       * Whether `one` stays after this import: another import of the same dictionary
+       * goes, unless the pool is said to have it still.
+       */
+      const staysAfterImport = (one: StoredDictionary) =>
         otherImports.includes(one.id) || !isSameDictionary(one, dictionary);
-      dictionaries = [...dictionaries.filter(isThere), dictionary];
-      gone = gone.filter(isThere);
+      dictionaries = [...dictionaries.filter(staysAfterImport), dictionary];
+      gone = gone.filter(staysAfterImport);
     },
     removed(id) {
       changes += 1;

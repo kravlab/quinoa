@@ -5,7 +5,7 @@ import {
   watchPageHidden,
   watchPageUnload,
   watchPageVisible,
-} from "./page-hidden.ts";
+} from "./page-visibility.ts";
 
 /** A document that `watch` watches, and how often that has called. */
 function watchedPage(watch: typeof watchPageHidden) {

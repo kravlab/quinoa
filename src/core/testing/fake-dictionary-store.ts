@@ -1,5 +1,3 @@
-import { describeDictionary } from "../dictionaries/describe-dictionary.ts";
-import { otherImportsOf } from "../dictionaries/dictionary-formats.ts";
 import {
   LookupFailure,
   type DictionaryStore,
@@ -192,16 +190,27 @@ export class FakeDictionaryStore implements DictionaryStore {
     return this.#pool.stored();
   }
 
-  /** Lists what every tab has imported. */
-  async list(): Promise<StoredDictionaries> {
+  /** Lists what every tab has imported, once these imports have ended. */
+  async list(
+    endedImports: readonly string[] = [],
+  ): Promise<StoredDictionaries> {
     const { signal } = this.#end;
     signal.throwIfAborted();
     await untilAborted(this.#listGate.pass(), signal);
+    await untilAborted(this.#pool.untilEnded(endedImports), signal);
     return this.#pool.stored();
   }
 
   /** Imports after every import that was asked for before, also by another tab. */
-  async import(
+  import(job: ImportJob, options: ImportOptions): Promise<ImportedDictionary> {
+    const ended = this.#import(job, options);
+    this.#pool.follow(job.id, ended);
+    // As it is: a signal could still fire while it was passed on.
+    return ended;
+  }
+
+  /** Does what `import` says, of which the pool does not know. */
+  async #import(
     job: ImportJob,
     { signal, onProgress }: ImportOptions,
   ): Promise<ImportedDictionary> {
@@ -218,13 +227,8 @@ export class FakeDictionaryStore implements DictionaryStore {
       });
     // Both can happen between the commit and here.
     either.throwIfAborted();
-    this.#pool.files.set(job.id, target);
-    const imported = describeDictionary(job.id, target.meta);
-    return {
-      ...imported,
-      otherImports: otherImportsOf(imported, this.#pool.described()),
-      ...(formsFailure && { formsFailure }),
-    };
+    const imported = this.#pool.add(job.id, target);
+    return { ...imported, ...(formsFailure && { formsFailure }) };
   }
 
   /** Writes the file of a dictionary at its turn. */

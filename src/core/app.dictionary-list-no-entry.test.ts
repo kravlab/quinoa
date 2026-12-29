@@ -1,15 +1,10 @@
 // A replacement of a dictionary of which the stored Dictionary list says nothing,
 // while the older file is still there, through the app (DICT-31, STORE-23).
 import { describe, expect, it } from "vitest";
-import { settled, type AppHarness } from "./testing/app-harness.ts";
-import { rowNames } from "./testing/managed-dictionaries.ts";
+import { settled } from "./testing/app-harness.ts";
+import { importNamed, rowNames } from "./testing/managed-dictionaries.ts";
 import { closeTab, inTwoTabs, openTab, startTab } from "./testing/open-tabs.ts";
-import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
 import { move, setEnabled } from "./testing/row-commands.ts";
-
-/** Imports a dictionary of this name. */
-const importNamed = (tab: AppHarness, name: string) =>
-  tab.importDictionaries(...dictionaryNamed(name, name));
 
 /**
  * Two tabs that list "Two" before a "One" whose tab could not save its entry and

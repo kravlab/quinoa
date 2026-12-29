@@ -121,7 +121,8 @@ export function openTabs(
   const openTab = createValue<string | null>(null);
   /**
    * The id of the Tab that a change by another tab has found open with its article: it
-   * stays the open one until this tab makes a change (POP-27).
+   * stays the open one, also through the changes of this tab, as long as that Tab is
+   * there (POP-27).
    */
   let keptOpen: string | null = null;
   /** Lets another Tab be the open one when the Tabs or their lookups say so. */
@@ -153,10 +154,12 @@ export function openTabs(
     const isKept = ({ lookup }: PopUpTab) =>
       isChangedElsewhere && read(lookup).kind === "found";
     const open = tabs.get().find(({ id }) => id === openTab.get());
-    keptOpen = open && isKept(open) ? open.id : null;
+    if (isChangedElsewhere) keptOpen = open && isKept(open) ? open.id : null;
     placed = arrangeTabs(before, shownSources(), ({ tab }) => isKept(tab)).map(
       (one) => ({ ...one, tab: one.tab ?? addTab(one.source) }),
     );
+    // Gone by the own removal or disabling of this tab, which ends the choice.
+    if (!placed.some(({ tab }) => tab.tab.id === keptOpen)) keptOpen = null;
     for (const { tab } of before) {
       if (!placed.some((one) => one.tab === tab)) tab.cancel();
     }

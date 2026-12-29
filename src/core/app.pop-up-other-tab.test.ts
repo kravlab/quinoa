@@ -6,7 +6,7 @@ import { Superseded } from "./open-engine.ts";
 import { settled, type AppHarness } from "./testing/app-harness.ts";
 import {
   clickWord,
-  popUpOf,
+  openTabOf,
   tabsOf,
   withWords,
 } from "./testing/clicked-word.ts";
@@ -38,9 +38,6 @@ async function withLookedUp(...sources: FakeTranslationSource[]) {
 /** The ids of the Tabs in order, each with how its lookup stands. */
 const shownIn = (harness: AppHarness) =>
   tabsOf(harness).map(({ id, lookup }) => `${id} ${read(lookup).kind}`);
-
-/** The id of the Tab that is open until the user chooses one. */
-const openTabOf = (harness: AppHarness) => read(popUpOf(harness)!.openTab);
 
 describe("a source that another tab takes away", () => {
   it("leaves its Tab in its place when that has found an article", async () => {
@@ -204,7 +201,16 @@ describe("a source that another tab replaces (DICT-31)", () => {
 });
 
 describe("the open Tab (POP-27)", () => {
-  it("stays the open one with an article, also when one before it finds something, until this tab changes the sources", async () => {
+  it("follows the usual rule through the changes of this tab while no other tab has made one", async () => {
+    const [b, c] = [finding("b"), finding("c")];
+    const { harness, type } = await withLookedUp(b, c);
+
+    type.setSources([c, b]);
+
+    expect(openTabOf(harness)).toBe("c");
+  });
+
+  it("stays the open one with an article, also when one before it finds something, and when this tab then changes the sources", async () => {
     const [b, c] = [finding("b"), finding("c")];
     const { harness, type } = await withLookedUp(b, c);
     const added = finding("a");
@@ -215,6 +221,21 @@ describe("the open Tab (POP-27)", () => {
     await settled();
     expect(shownIn(harness)).toEqual(["a found", "c found", "b found"]);
     expect(openTabOf(harness)).toBe("b");
+
+    type.setSources([c, b]);
+
+    expect(openTabOf(harness)).toBe("b");
+  });
+
+  it("is chosen by the usual rule once this tab has taken it away, also when it then comes back", async () => {
+    const [b, c] = [finding("b"), finding("c")];
+    const { harness, type } = await withLookedUp(b, c);
+    type.setSourcesElsewhere([c, b]);
+    expect(openTabOf(harness)).toBe("b");
+
+    type.setSources([c]);
+
+    expect(openTabOf(harness)).toBe("c");
 
     type.setSources([c, b]);
 

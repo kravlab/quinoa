@@ -6,6 +6,7 @@ import {
   type DictionaryRow,
 } from "./dictionaries/dictionary-list.ts";
 import { settled, type AppHarness } from "./testing/app-harness.ts";
+import { lookUp } from "./testing/clicked-word.ts";
 import { storedEntries } from "./testing/dictionary-entries.ts";
 import {
   pickAgain,
@@ -19,7 +20,7 @@ import {
   openTab,
 } from "./testing/open-tabs.ts";
 import { dictionaryNamed, IMPORTED } from "./testing/picked-dictionaries.ts";
-import { lookUp, move, remove, setEnabled } from "./testing/row-commands.ts";
+import { move, remove, setEnabled } from "./testing/row-commands.ts";
 
 /** Imports the dictionary "One" once more. */
 const importAgain = (tab: AppHarness) =>

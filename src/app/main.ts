@@ -18,7 +18,7 @@ import {
   watchPageHidden,
   watchPageUnload,
   watchPageVisible,
-} from "../platform/page-hidden.ts";
+} from "../platform/page-visibility.ts";
 import { createIdGenerator } from "../platform/random-id-generator.ts";
 import { registerServiceWorker } from "../platform/service-worker-registration.ts";
 import { createAppUpdates } from "../platform/service-worker-updates.ts";

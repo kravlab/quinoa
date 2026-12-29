@@ -3,24 +3,18 @@
 import { describe, expect, it } from "vitest";
 import { read } from "./observable.ts";
 import { settled, type AppHarness } from "./testing/app-harness.ts";
-import { popUpOf, tabsOf } from "./testing/clicked-word.ts";
+import { lookUp, openTabOf, tabsOf } from "./testing/clicked-word.ts";
+import { expectNothingTold } from "./testing/nothing-told.contract.ts";
 import {
   inTwoTabsWithPopUp,
-  lookUpWord,
   shownTabs,
   withPanic,
 } from "./testing/panic-dictionaries.ts";
 import { move, remove, setEnabled } from "./testing/row-commands.ts";
 
-/** Expects that the tab was told of nothing, and its log neither. */
-function expectNothingTold({ notices, logger }: AppHarness): void {
-  expect(notices).toEqual([]);
-  expect(logger.entries).toEqual([]);
-}
-
 /** The name of the Tab that is open until the user chooses one. */
-const openTabOf = (tab: AppHarness) =>
-  tabsOf(tab).find(({ id }) => id === read(popUpOf(tab)!.openTab))?.name;
+const openTabNameOf = (tab: AppHarness) =>
+  tabsOf(tab).find(({ id }) => id === openTabOf(tab))?.name;
 
 describe("a dictionary that another tab takes away while the pop-up is open", () => {
   /** What takes the dictionary `id` away. */
@@ -68,7 +62,7 @@ describe("a dictionary that another tab takes away while the pop-up is open", ()
         "Two",
       );
       const letGo = second.dictionaryStore.holdFinds();
-      await lookUpWord(second, "panic");
+      await lookUp(second, "panic");
       expect(shownTabs(second)).toEqual(["One running", "Two running"]);
       const [gone] = tabsOf(second);
 
@@ -91,7 +85,7 @@ describe("a dictionary that another tab takes away while the pop-up is open", ()
     expect(second.dictionaries).toEqual([]);
     expect(shownTabs(second)).toEqual(["One found"]);
 
-    await lookUpWord(second, "Don't");
+    await lookUp(second, "Don't");
 
     expect(tabsOf(second)).toEqual([]);
   });
@@ -146,7 +140,7 @@ describe("a dictionary that another tab replaces while the pop-up is open (DICT-
   it("has it there while its lookup still runs, and looks the Word up in the new import", async () => {
     const { first, second } = await inTwoTabsWithPopUp("Don't", "One", "Two");
     const letGo = second.dictionaryStore.holdFinds();
-    await lookUpWord(second, "panic");
+    await lookUp(second, "panic");
     const [old] = tabsOf(second);
 
     await first.importDictionaries(...withPanic("One"));
@@ -169,7 +163,7 @@ describe("what another tab adds to the open pop-up", () => {
       "Two",
     );
     await setEnabled(first, ids[0]!, false);
-    await lookUpWord(second, "panic");
+    await lookUp(second, "panic");
     expect(shownTabs(second)).toEqual(["Two found"]);
 
     await first.importDictionaries(...withPanic("Three"));
@@ -183,7 +177,7 @@ describe("what another tab adds to the open pop-up", () => {
     ]);
   });
 
-  it("is a new order, while the open Tab with an article stays the open one, until this tab makes a change", async () => {
+  it("is a new order, while the open Tab with an article stays the open one, also when this tab then makes a change", async () => {
     const { first, second, ids } = await inTwoTabsWithPopUp(
       "panic",
       "One",
@@ -191,7 +185,7 @@ describe("what another tab adds to the open pop-up", () => {
       "Three",
     );
     const [one, two, three] = ids as [string, string, string];
-    expect(openTabOf(second)).toBe("One");
+    expect(openTabNameOf(second)).toBe("One");
 
     await move(first, one, 2);
 
@@ -200,7 +194,7 @@ describe("what another tab adds to the open pop-up", () => {
       "Three found",
       "One found",
     ]);
-    expect(openTabOf(second)).toBe("One");
+    expect(openTabNameOf(second)).toBe("One");
 
     await move(second, three, 0);
 
@@ -209,7 +203,7 @@ describe("what another tab adds to the open pop-up", () => {
       "Two found",
       "One found",
     ]);
-    expect(openTabOf(second)).toBe("Three");
+    expect(openTabNameOf(second)).toBe("One");
     expect(second.dictionaries.map(({ id }) => id)).toEqual([three, two, one]);
   });
 });

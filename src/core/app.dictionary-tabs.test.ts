@@ -7,6 +7,7 @@ import { clickWord, tabsOf, withWords } from "./testing/clicked-word.ts";
 import { FakeDictionaryPool } from "./testing/fake-dictionary-pool.ts";
 import { FakeDictionaryStore } from "./testing/fake-dictionary-store.ts";
 import { FakeIdGenerator } from "./testing/fake-id-generator.ts";
+import { expectNothingTold } from "./testing/nothing-told.contract.ts";
 import { dictionaryFiles } from "./testing/picked-dictionaries.ts";
 import { idxRecord } from "./testing/stardict-files.ts";
 
@@ -35,12 +36,6 @@ async function inTwoTabs() {
 
 /** What the only Tab of the open pop-up shows now. */
 const shownIn = (harness: AppHarness) => read(tabsOf(harness)[0]!.lookup);
-
-/** Expects that the user was told nothing, and the log neither. */
-function expectNothingTold({ notices, logger }: AppHarness): void {
-  expect(notices).toEqual([]);
-  expect(logger.entries).toEqual([]);
-}
 
 describe("closing the tab that owns the dictionary pool", () => {
   it("does not keep a lookup of another tab from its result (DICT-20)", async () => {

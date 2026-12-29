@@ -4,14 +4,15 @@ import { expect, test as base } from "@playwright/test";
 
 import { watchForProblems, type Guard } from "./guard.ts";
 
-export const test = base.extend<{ guard: Guard; guardsWorkers: boolean }>({
-  // Off only where the browser must get the service worker as the server sends it.
-  guardsWorkers: [true, { option: true }],
+export const test = base.extend<{ guard: Guard; interceptsScripts: boolean }>({
+  // Off only where the server sends the scripts with the guard's reporter already,
+  // as the browser must get them untouched.
+  interceptsScripts: [true, { option: true }],
   // Automatic: it applies whether or not a test names it.
   guard: [
-    async ({ context, guardsWorkers }, use) => {
+    async ({ context, interceptsScripts }, use) => {
       const guard = await watchForProblems(context, {
-        inWorkers: guardsWorkers,
+        interceptScripts: interceptsScripts,
       });
 
       await use(guard);

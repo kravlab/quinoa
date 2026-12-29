@@ -171,13 +171,17 @@ export interface DictionaryStore {
   /**
    * Gives what the store holds now, whichever tab has imported or removed it
    * (STORE-23), and changes nothing. An import that has not ended, of any tab, is
-   * not in it. Only the opening of the storage finds damaged dictionaries, so that
-   * one that was damaged since then is still among those that can be searched.
+   * not in it. For the ids in `endedImports` it waits until the store has ended these
+   * imports, successful or not: those whose end this tab knows from another way than
+   * the store, as when it notices that a tab has closed before the store does. The
+   * answer is final for them. Any other id is fine. Only the opening of the storage
+   * finds damaged dictionaries, so that one that was damaged since then is still
+   * among those that can be searched.
    * To be called at any time after `open`, also while an import runs.
    * Rejects with LookupFailure "crashed" after a crash or "owner-lost" after a loss,
    * and with another error only for a bug.
    */
-  list(): Promise<StoredDictionaries>;
+  list(endedImports?: readonly string[]): Promise<StoredDictionaries>;
   /**
    * Imports one dictionary in full or not at all (DICT-8). To be called when no
    * other import of this tab runs; one of another tab ends first, without a

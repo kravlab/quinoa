@@ -162,6 +162,7 @@ export function createRestartingStore({
     // Nothing can cancel a removal or a listing.
     remove: (id) =>
       runRepeated(() => store.remove(id), new AbortController().signal),
-    list: () => runRepeated(() => store.list(), new AbortController().signal),
+    list: (endedImports) =>
+      runRepeated(() => store.list(endedImports), new AbortController().signal),
   };
 }

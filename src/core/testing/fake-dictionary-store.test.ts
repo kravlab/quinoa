@@ -37,6 +37,11 @@ const harnessOf = (store: FakeDictionaryStore): DictionaryStoreHarness => ({
     await store.open(onCrash);
     return { store, crash: async () => store.crash() };
   },
+  async visitAndFailRemovals() {
+    await store.open();
+    const cause = new Error("A fake failure.");
+    return { store, failRemovals: async () => store.failRemovals(cause) };
+  },
   dispose() {},
 });
 

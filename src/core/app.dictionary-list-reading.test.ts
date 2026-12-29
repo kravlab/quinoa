@@ -12,6 +12,7 @@ import {
   holdRemovals,
   inTwoTabs,
   listsOf,
+  loseEndsOfImports,
   startTab,
 } from "./testing/open-tabs.ts";
 import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
@@ -145,12 +146,8 @@ describe("a change that a tab makes while it reads the Dictionary list again", (
   it("is not listed as imported before the import has ended, nor when that was cancelled (DICT-7)", async () => {
     const { first } = await inTwoTabs("One");
     const { dictionaryStore } = first;
-    const importFile = dictionaryStore.import.bind(dictionaryStore);
     // The pool has it, but the answer does not come.
-    vi.spyOn(dictionaryStore, "import").mockImplementation(async (...args) => {
-      await importFile(...args);
-      return new Promise(() => {});
-    });
+    loseEndsOfImports(first);
     await first.importDictionaries(...dictionaryNamed("two", "Two"));
     const { id } = first.dictionaries[1]!;
     expect(dictionaryStore.ids).toContain(id);

@@ -11,6 +11,7 @@ import {
 import { createDictionarySources } from "./dictionary-sources.ts";
 import { importStarDict, small } from "./dictionary-store-harness.contract.ts";
 import type { StoredDictionary } from "./dictionary-store.ts";
+import type { EnabledDictionaries } from "./shown-list.ts";
 
 /** The files of a dictionary with these articles, each field with its type. */
 function filesOf(known: KnownArticles) {
@@ -32,12 +33,16 @@ function filesOf(known: KnownArticles) {
   });
 }
 
+/** The dictionaries as the app gives them, which no other tab has changed. */
+const searched = (dictionaries: readonly StoredDictionary[]) =>
+  createValue({ dictionaries, changedElsewhere: false });
+
 describeTranslationSourceContract("An imported dictionary", async (known) => {
   const store = new FakeDictionaryStore();
   await store.open();
   const dictionary = await importStarDict(store, "a", filesOf(known));
   const { sources } = createDictionarySources({
-    dictionaries: createValue([dictionary]),
+    dictionaries: searched([dictionary]),
     store,
     textDecoding: new FakeTextDecoding(),
     /** Takes no note of a damaged one. */
@@ -48,7 +53,7 @@ describeTranslationSourceContract("An imported dictionary", async (known) => {
 
 describe("the sources of the imported dictionaries", () => {
   /** The type with these dictionaries. */
-  const typeWith = (dictionaries: Observable<readonly StoredDictionary[]>) =>
+  const typeWith = (dictionaries: Observable<EnabledDictionaries>) =>
     createDictionarySources({
       dictionaries,
       store: new FakeDictionaryStore(),
@@ -59,7 +64,7 @@ describe("the sources of the imported dictionaries", () => {
 
   it("leave out one whose keys were made by other rules than those of the app (DICT-13)", () => {
     const { sources } = typeWith(
-      createValue([
+      searched([
         { ...small("old"), keyNormalizerVersion: 0 },
         small("same"),
         { ...small("new"), keyNormalizerVersion: 2 },
@@ -70,7 +75,7 @@ describe("the sources of the imported dictionaries", () => {
   });
 
   it("are cancelled also for a text with no key to search by (ARCH-23)", async () => {
-    const { sources } = typeWith(createValue([small("a")]));
+    const { sources } = typeWith(searched([small("a")]));
     const reason = { because: "another Word" };
 
     const lookup = read(sources)[0]!.lookUp(

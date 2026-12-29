@@ -1,6 +1,6 @@
 // The imported dictionaries as Translation sources: the type of them that the app
 // has itself (ARCH-16).
-import { createValue, type Observable } from "../observable.ts";
+import { createValue, read, type Observable } from "../observable.ts";
 import type { TextDecoding } from "../text-decoding.ts";
 import type {
   TranslationSource,
@@ -14,6 +14,7 @@ import {
   type StoredDictionary,
 } from "./dictionary-store.ts";
 import { KEY_NORMALIZER_VERSION } from "./key-normalizer.ts";
+import type { EnabledDictionaries } from "./shown-list.ts";
 import { lookUpWord } from "./word-lookup.ts";
 
 /**
@@ -22,14 +23,11 @@ import { lookUpWord } from "./word-lookup.ts";
  */
 export function createDictionarySources({
   dictionaries,
-  isChangedElsewhere,
   store,
   textDecoding,
   onDamaged,
 }: {
-  dictionaries: Observable<readonly StoredDictionary[]>;
-  /** As `TranslationSourceType` says, of `dictionaries`. */
-  isChangedElsewhere?: () => boolean;
+  dictionaries: Observable<EnabledDictionaries>;
   store: Pick<DictionaryStore, "find">;
   textDecoding: TextDecoding;
   /**
@@ -73,12 +71,16 @@ export function createDictionarySources({
     },
   });
   const sources = createValue<readonly TranslationSource[]>([]);
-  dictionaries.subscribe((now) => {
+  dictionaries.subscribe(({ dictionaries: now }) => {
     // The keys of the others are not those that a Word is searched by (DICT-13).
     const usable = now.filter(
       (one) => one.keyNormalizerVersion === KEY_NORMALIZER_VERSION,
     );
     sources.set(usable.map(sourceOf));
   });
-  return { id: "imported-dictionary", sources, isChangedElsewhere };
+  return {
+    id: "imported-dictionary",
+    sources,
+    isChangedElsewhere: () => read(dictionaries).changedElsewhere,
+  };
 }

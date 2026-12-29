@@ -14,7 +14,8 @@ import { LookupFailure, type DictionaryStore } from "./dictionary-store.ts";
 
 /**
  * Defines the tests of several tabs; `startTwo` gives the open stores of two tabs
- * per test, of which the first one owns the pool and has imported "kept".
+ * per test, of which the first one owns the pool and has imported "kept", and
+ * `startHarness` a storage that has none yet.
  */
 export function describeListingInTabs(
   startTwo: () => Promise<{
@@ -22,6 +23,7 @@ export function describeListingInTabs(
     readonly first: DictionaryStore;
     readonly second: DictionaryStore;
   }>,
+  startHarness: () => Promise<TabsHarness>,
 ): void {
   describe("list", () => {
     it.each([
@@ -58,6 +60,112 @@ export function describeListingInTabs(
         expect(listed).toEqual([kept, kept]);
         running.abort();
         await expect(ended).rejects.toBeDefined();
+      },
+    );
+
+    it.each([
+      { by: "first", askedBy: "second" },
+      { by: "second", askedBy: "first" },
+    ] as const)(
+      "gives the $askedBy tab an import of the $by one that it asks for as ended, once that has succeeded",
+      async ({ by, askedBy }) => {
+        const { harness, ...tabs } = await startTwo();
+        const large = await pickedFiles(harness, {
+          dict: "-".repeat(8 * 1024 * 1024),
+        });
+        let listed: ReturnType<DictionaryStore["list"]> | null = null;
+
+        await importStarDict(tabs[by], "large", large, {
+          onProgress: () => (listed ??= tabs[askedBy].list(["large"])),
+        });
+
+        const { dictionaries } = await listed!;
+        expect(dictionaries.map(({ id }) => id).sort()).toEqual([
+          "kept",
+          "large",
+        ]);
+      },
+    );
+
+    it("gives nothing of an import that it is asked for as ended, once that is cancelled", async () => {
+      const { harness, first, second } = await startTwo();
+      const running = new AbortController();
+      const { ended } = await harness.startEndless(first, running.signal);
+      let listed: unknown = null;
+      const listing = second
+        .list(["endless"])
+        .then((stored) => (listed = stored));
+      // Asked for later, but answered while the import runs.
+      await second.list();
+      expect(listed).toBeNull();
+
+      running.abort();
+
+      await expect(ended).rejects.toBeDefined();
+      expect(await listing).toEqual({
+        dictionaries: [small("kept")],
+        damaged: [],
+      });
+    });
+
+    it("does not wait longer for an import that waits itself than until its tab has closed", async () => {
+      const { harness, first, second } = await startTwo();
+      const running = new AbortController();
+      const endless = await harness.startEndless(first, running.signal);
+      const files = await pickedFiles(harness);
+      void importStarDict(second, "a", files).catch(() => {});
+      // Answered after the import has got in line.
+      await second.list();
+      const listing = first.list(["a"]);
+
+      await harness.leave(second);
+
+      expect(await listing).toEqual({
+        dictionaries: [small("kept")],
+        damaged: [],
+      });
+      running.abort();
+      await expect(endless.ended).rejects.toBeDefined();
+    });
+
+    it("rejects while it waits for the end of an import when the owner is lost", async () => {
+      const { harness, first, second } = await startTwo();
+      const { ended } = await harness.startEndless(second);
+      const lost = expect(ended).rejects.toBeDefined();
+      const listing = second.list(["endless"]).catch((cause: unknown) => cause);
+      // Answered once the other one waits.
+      await second.list();
+
+      await harness.leave(first);
+
+      expect(await listing).toMatchObject({ reason: "owner-lost" });
+      await lost;
+    });
+
+    it.each(["first", "second"] as const)(
+      "rejects in the %s tab while it waits for the end of an import when the store crashes",
+      async (askedBy) => {
+        const harness = await startHarness();
+        const { store: first, crash } = await harness.visitAndCrash();
+        const second = await harness.beside();
+        await second.open();
+        const asking = { first, second }[askedBy];
+        const large = await pickedFiles(harness, {
+          dict: "-".repeat(8 * 1024 * 1024),
+        });
+        let listing: Promise<unknown> | null = null;
+
+        const ended = importStarDict(second, "large", large, {
+          onProgress() {
+            if (listing) return;
+            listing = asking.list(["large"]).catch((cause: unknown) => cause);
+            // Answered once the other one waits.
+            void asking.list().then(crash);
+          },
+        });
+
+        await expect(ended).rejects.toMatchObject({ reason: "crashed" });
+        expect(await listing).toMatchObject({ reason: "crashed" });
       },
     );
 

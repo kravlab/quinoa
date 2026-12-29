@@ -4,10 +4,9 @@ import { describe, expect, it } from "vitest";
 import { LookupFailure } from "./dictionaries/dictionary-store.ts";
 import { read } from "./observable.ts";
 import { settled, type AppHarness } from "./testing/app-harness.ts";
-import { tabsOf } from "./testing/clicked-word.ts";
+import { lookUp, tabsOf } from "./testing/clicked-word.ts";
 import {
   inTwoTabsWithPopUp,
-  lookUpWord,
   shownTabs,
   withPanic,
 } from "./testing/panic-dictionaries.ts";
@@ -41,7 +40,7 @@ describe("a lookup in a dictionary that another tab has just removed", () => {
     const { first, second, ids } = await withDeafTab();
     await remove(first, ids[0]!);
 
-    await lookUpWord(second, "panic");
+    await lookUp(second, "panic");
 
     expect(shownTabs(second)).toEqual(["Two found"]);
     expect(second.dictionaries).toMatchObject([{ id: ids[1], ...IMPORTED }]);
@@ -55,7 +54,7 @@ describe("a lookup in a dictionary that another tab has just replaced", () => {
     const { first, second, ids } = await withDeafTab();
     await first.importDictionaries(...withPanic("One"));
 
-    await lookUpWord(second, "panic");
+    await lookUp(second, "panic");
 
     expect(shownTabs(second)).toEqual(["One found", "Two found"]);
     const next = tabsOf(second)[0]!.id;
@@ -85,7 +84,7 @@ describe("a Retry in a dictionary that another tab has just taken away", () => {
   ])("ends as a first lookup does: $name", async ({ takeAway, left }) => {
     const { first, second, ids } = await withDeafTab();
     second.dictionaryStore.failFinds(new LookupFailure("unreadable", "disk"));
-    await lookUpWord(second, "panic");
+    await lookUp(second, "panic");
     expect(shownTabs(second)).toEqual(["One failed", "Two failed"]);
     second.dictionaryStore.restore();
     const { length } = second.logger.entries;
@@ -104,7 +103,7 @@ describe("a lookup in a dictionary that is missing although it is listed", () =>
     const { dictionaryStore } = second;
     dictionaryStore.failFinds(new LookupFailure("missing", "for a moment"));
     const letGo = dictionaryStore.holdLists();
-    await lookUpWord(second, "panic");
+    await lookUp(second, "panic");
     expect(shownTabs(second)).toEqual(["One running", "Two running"]);
     dictionaryStore.restore();
 
@@ -122,7 +121,7 @@ describe("a lookup in a dictionary that is missing although it is listed", () =>
     dictionaryStore.failFinds(cause);
     const { length } = dictionaryStore.finds;
 
-    await lookUpWord(second, "panic");
+    await lookUp(second, "panic");
 
     expect(shownTabs(second)).toEqual(["One failed", "Two failed"]);
     // Two searches in each of the two dictionaries.
@@ -148,7 +147,7 @@ describe("a lookup in a dictionary that is missing although it is listed", () =>
     const { dictionaryStore } = second;
     dictionaryStore.failLists(new Error("disk"));
 
-    await lookUpWord(second, "panic");
+    await lookUp(second, "panic");
 
     expect(shownTabs(second)).toEqual(["One failed", "Two found"]);
     const searches = dictionaryStore.finds.filter(
@@ -166,7 +165,7 @@ describe("a lookup in a dictionary that is missing although it is listed", () =>
     await remove(first, ids[0]!);
     const { dictionaryStore } = second;
     const letGo = dictionaryStore.holdLists();
-    await lookUpWord(second, "panic");
+    await lookUp(second, "panic");
     const [tab] = tabsOf(second);
     const { length } = dictionaryStore.finds;
 

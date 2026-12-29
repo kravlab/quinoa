@@ -10,6 +10,7 @@ import {
   holdOldAnswer,
   inTwoTabs,
   listsOf,
+  loseEndsOfImports,
   openTab,
   startTab,
 } from "./testing/open-tabs.ts";
@@ -129,6 +130,32 @@ describe("an import whose tab closes", () => {
       { name: "Two", ...IMPORTED },
     ]);
     for (const rows of lists) expect(rows).toHaveLength(2);
+  });
+
+  it("is listed as imported in every other tab when it still succeeds before the owner of the pool notices that (STORE-23)", async () => {
+    const { pool, first, second } = await inTwoTabs("One");
+    const third = await openTab(first, pool);
+    loseEndsOfImports(second);
+    const letGo = second.dictionaryStore.holdImports(0.5);
+    await second.importDictionaries(...dictionaryNamed("two", "Two"));
+
+    // The others hear of its page before the owner hears of its Worker.
+    second.otherTabs.close();
+    await settled();
+    letGo();
+    await settled();
+    second.dictionaryStore.close();
+    await settled();
+
+    expect(first.dictionaryStore.ids).toHaveLength(2);
+    for (const tab of [first, third]) {
+      expect(tab.dictionaries).toMatchObject([
+        { name: "One", ...IMPORTED },
+        { name: "Two", ...IMPORTED },
+      ]);
+      expect(tab.notices).toEqual([]);
+      expect(tab.logger.entries).toEqual([]);
+    }
   });
 });
 

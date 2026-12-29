@@ -16,7 +16,10 @@ function sourceOf(
   dictionary: StoredDictionary,
 ): TranslationSource {
   const { sources } = createDictionarySources({
-    dictionaries: createValue([dictionary]),
+    dictionaries: createValue({
+      dictionaries: [dictionary],
+      changedElsewhere: false,
+    }),
     store,
     textDecoding: createTextDecoding(),
     // The lookup itself fails then too, which ends the measurement.

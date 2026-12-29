@@ -17,8 +17,12 @@ export interface TabExchange {
    * cancelled in the end.
    */
   isUnfinished(id: string): boolean;
-  /** To be called whenever the pool is about to be asked what it holds. */
-  readingBegins(): void;
+  /**
+   * To be called whenever the pool is about to be asked what it holds. Gives the ids of
+   * the imports whose end this reading has to tell of: the pool may not have ended them
+   * yet, as when it has not noticed that their tab has closed.
+   */
+  readingBegins(): readonly string[];
   /**
    * Has the tab that imports the dictionary with this id cancel that; does nothing
    * when no other tab does.
@@ -122,9 +126,11 @@ export function createTabExchange({
       return !!found && found.state !== "read";
     },
     readingBegins() {
-      for (const [id, one] of imports) {
-        if (one.state === "ended") imports.set(id, { ...one, state: "read" });
-      }
+      const ended = Array.from(imports).filter(
+        ([, { state }]) => state === "ended",
+      );
+      for (const [id, one] of ended) imports.set(id, { ...one, state: "read" });
+      return ended.map(([id]) => id);
     },
     cancelImport(id) {
       if (imports.get(id)?.state === "listed") {

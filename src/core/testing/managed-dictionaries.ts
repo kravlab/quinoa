@@ -14,6 +14,10 @@ export async function withDictionaries(...names: string[]) {
   return { harness, ids: harness.dictionaries.map(({ id }) => id) };
 }
 
+/** Imports a dictionary of this name, which is its base name too. */
+export const importNamed = (tab: AppHarness, name: string) =>
+  tab.importDictionaries(...dictionaryNamed(name, name));
+
 /** A later visit of the same user, with the same video open. */
 export const nextVisit = ({
   storage,

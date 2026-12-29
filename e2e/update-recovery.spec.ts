@@ -16,9 +16,7 @@ import {
   reloadFromServer,
 } from "./fixtures/update-steps.ts";
 
-// With the scripts intercepted, Chrome can install the same service worker anew at
-// every load once it has taken over, and the tabs then reload without end.
-test.use({ serviceWorkers: "allow", guardsWorkers: false });
+test.use({ serviceWorkers: "allow" });
 
 /**
  * Has the next document of `page` run no script of the app for 3 s after it has every

@@ -71,5 +71,13 @@ export function startProxiedPool(): PoolHarness {
       await store.open(onCrash);
       return { store, crash: () => failFiles("trap") };
     },
+    // The removals of the second tab are carried out by the first one.
+    async visitAndFailRemovals() {
+      owner = await harness.visit();
+      const failFiles = await openWithFailingFiles(owner);
+      const store = await next();
+      await store.open();
+      return { store, failRemovals: () => failFiles("write") };
+    },
   };
 }

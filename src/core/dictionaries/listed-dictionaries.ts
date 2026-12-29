@@ -24,7 +24,7 @@ import type { SavedDictionaryList } from "./saved-dictionary-list.ts";
 import { createShownList, type EnabledDictionaries } from "./shown-list.ts";
 
 /** The list and what changes the dictionaries of the store in it. */
-export interface TabList {
+export interface ListedDictionaries {
   readonly list: Pick<DictionaryList, "subscribe" | "get" | "find">;
   /** Only what `takeOver` changes counts as a change of another tab. */
   readonly enabled: Observable<EnabledDictionaries>;
@@ -78,7 +78,7 @@ export interface TabList {
 const idsOf = ({ id, replaced }: ResolvedDictionary) => [...replaced, id];
 
 /** A list without anything stored yet. */
-export function createTabList({
+export function createListedDictionaries({
   store,
   saved,
   importRows,
@@ -99,7 +99,7 @@ export function createTabList({
   onGone: (id: string) => void;
   /** Told when this tab has changed what the pool holds. */
   onPoolChanged: () => void;
-}): TabList {
+}): ListedDictionaries {
   const pool = createPoolContents({ isUnfinished });
   const shown = createShownList();
   /** The dictionaries whose removal has not ended. */
@@ -121,6 +121,7 @@ export function createTabList({
     deleteFile,
     entries,
     change: (one) => change(one),
+    isFoundDamaged,
   });
   /** The dictionaries to list, also those that are being removed. */
   const resolved = () =>

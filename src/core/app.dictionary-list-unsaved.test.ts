@@ -1,15 +1,11 @@
 // A Dictionary list or a pool that a tab cannot write or read again, while other tabs
 // go on, through the app (STORE-16, STORE-24).
 import { describe, expect, it } from "vitest";
-import { settled, type AppHarness } from "./testing/app-harness.ts";
-import { rowNames } from "./testing/managed-dictionaries.ts";
+import { settled } from "./testing/app-harness.ts";
+import { importNamed, rowNames } from "./testing/managed-dictionaries.ts";
 import { inTwoTabs, openTab } from "./testing/open-tabs.ts";
-import { dictionaryNamed, IMPORTED } from "./testing/picked-dictionaries.ts";
+import { IMPORTED } from "./testing/picked-dictionaries.ts";
 import { move, remove, setEnabled } from "./testing/row-commands.ts";
-
-/** Imports a dictionary of this name. */
-const importNamed = (tab: AppHarness, name: string) =>
-  tab.importDictionaries(...dictionaryNamed(name, name));
 
 /** The log entry of a failure that the user is not told of. */
 const logged = (cause: Error) => ({

@@ -77,7 +77,7 @@ export class PoolOwner {
         return stored;
       }
       case "list":
-        return this.#dictionaries.list();
+        return this.#dictionaries.list(args);
       case "import":
         return this.#dictionaries.import(args, (share) =>
           send({ type: "progress", call, share }),

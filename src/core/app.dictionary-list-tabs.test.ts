@@ -1,11 +1,12 @@
 // The Dictionary list that stays in step in all open tabs, through the app (STORE-23).
 import { describe, expect, it } from "vitest";
 import { settled, type AppHarness } from "./testing/app-harness.ts";
+import { lookUp } from "./testing/clicked-word.ts";
 import { damagedPair } from "./testing/hunspell-picks.ts";
 import { rowNames, tabNames } from "./testing/managed-dictionaries.ts";
 import { inTwoTabs, openTab } from "./testing/open-tabs.ts";
 import { dictionaryNamed, IMPORTED } from "./testing/picked-dictionaries.ts";
-import { lookUp, move, remove, setEnabled } from "./testing/row-commands.ts";
+import { move, remove, setEnabled } from "./testing/row-commands.ts";
 
 describe("a change of the Dictionary list in one tab", () => {
   it.each([

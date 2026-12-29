@@ -59,9 +59,9 @@ export function describeDictionaryStoreTabsContract(
   }
 
   describe(`${name} in several tabs`, () => {
-    describeRemovingInTabs(startTwo);
+    describeRemovingInTabs(startTwo, startHarness);
     describeReplacingInTabs(startTwo);
-    describeListingInTabs(startTwo);
+    describeListingInTabs(startTwo, startHarness);
 
     it("lists and finds in each what another one has imported", async () => {
       const { harness, first } = await start();

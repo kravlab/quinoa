@@ -31,8 +31,11 @@ export function createListReading({
   started: Promise<unknown>;
   /** Whether there are no dictionaries, so that nothing is read (STORE-19). */
   isUnavailable: () => boolean;
-  /** Told before each question to the store: its answer is not older than this. */
-  onBegin: () => void;
+  /**
+   * Told before each question to the store: its answer is not older than this. Gives the
+   * ids of the imports that the store has to have ended before it answers.
+   */
+  onBegin: () => readonly string[];
   /** Counts the changes of the pool that this tab has made. */
   changes: () => number;
   /** Lists what the store holds, once the entries are what was read. */
@@ -48,14 +51,14 @@ export function createListReading({
     if (isUnavailable()) return false;
     for (;;) {
       const before = changes();
-      onBegin();
+      const endedImports = onBegin();
       // The entries first: every tab changes the files before the entry, so files that
       // are newer than the entries are what an operation under way looks like. With
       // older ones, a removed dictionary would come back for a moment.
       const takeEntries = await saved.read().catch(logFailure);
       let stored: StoredDictionaries;
       try {
-        stored = await store.list();
+        stored = await store.list(endedImports);
       } catch (cause) {
         logFailure(cause);
         return false;

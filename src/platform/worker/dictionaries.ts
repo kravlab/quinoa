@@ -11,7 +11,6 @@ import {
 import type { DecoderFor } from "../../core/dictionaries/hunspell/encoding.ts";
 import { hunspellForms } from "../../core/dictionaries/hunspell/hunspell-forms.ts";
 import { importDictionary } from "../../core/dictionaries/import-dictionary.ts";
-import { createImportTurns } from "../../core/dictionaries/import-turns.ts";
 import type { PickedFile } from "../../core/file-access.ts";
 import { DictionaryPool } from "./dictionary-pool.ts";
 import type {
@@ -27,6 +26,7 @@ import type {
 import { fromErrorData, toErrorData, type ErrorData } from "./error-data.ts";
 import { isCrash } from "./is-crash.ts";
 import { pause } from "./pause.ts";
+import { PendingImports } from "./pending-imports.ts";
 import { readRange } from "./read-range.ts";
 import {
   SqliteDictionaryFile,
@@ -74,13 +74,7 @@ export class Dictionaries {
   readonly #dictionaries = new Map<string, SqliteDictionary>();
   /** Why those cannot be opened that are damaged, by their ids (DICT-20). */
   readonly #damaged = new Map<string, ErrorData>();
-  /** The import that runs and those that wait, by the ids of the dictionaries. */
-  readonly #imports = new Map<
-    string,
-    { readonly controller: AbortController; readonly ended: Promise<unknown> }
-  >();
-  /** Has them run one at a time (DICT-2). */
-  readonly #inTurn = createImportTurns();
+  readonly #imports = new PendingImports();
 
   /** Takes what SQLite logs, to tell the reasons of its errors. */
   constructor(log: SqliteLog) {
@@ -101,11 +95,17 @@ export class Dictionaries {
   async open(opening: StoreOpening): Promise<SentDictionaries> {
     if (!this.#opened) await this.#openAll(opening);
     for (const id of opening.unfinished) await this.remove({ id });
-    return this.list();
+    return this.list({ endedImports: [] });
   }
 
-  /** Gives what the pool holds now, without the imports that have not ended. */
-  async list(): Promise<SentDictionaries> {
+  /**
+   * Gives what the pool holds now, without the imports that have not ended, but waits
+   * for the end of those in `endedImports`.
+   */
+  async list({
+    endedImports,
+  }: DictionaryCalls["list"]["args"]): Promise<SentDictionaries> {
+    await this.#imports.untilEnded(endedImports);
     return {
       dictionaries: this.#described(),
       damaged: Array.from(this.#damaged, ([id, cause]) => ({ id, cause })),
@@ -125,11 +125,16 @@ export class Dictionaries {
         if (isComplete(pool, id, this.#log)) this.#read(id);
         else pool.remove(id);
       } catch (cause) {
-        // It says nothing about the file, and nothing works after it.
-        if (isCrash(cause)) throw cause;
-        this.#damaged.set(id, toErrorData(this.#log.explain(cause)));
+        this.#markDamaged(id, cause);
       }
     }
+  }
+
+  /** Keeps why the dictionary with this id cannot be opened; throws a crash. */
+  #markDamaged(id: string, cause: unknown): void {
+    // It says nothing about the file, and nothing works after it.
+    if (isCrash(cause)) throw cause;
+    this.#damaged.set(id, toErrorData(this.#log.explain(cause)));
   }
 
   /**
@@ -140,15 +145,9 @@ export class Dictionaries {
     job: SentJob,
     onProgress: (share: number) => void,
   ): Promise<SentImport> {
-    const { id } = job;
-    const controller = new AbortController();
-    const { signal } = controller;
-    const ended = this.#inTurn(
-      () => this.#write(job, signal, onProgress),
-      signal,
-    ).finally(() => this.#imports.delete(id));
-    this.#imports.set(id, { controller, ended });
-    return ended;
+    return this.#imports.run(job.id, (signal) =>
+      this.#write(job, signal, onProgress),
+    );
   }
 
   /**
@@ -157,12 +156,7 @@ export class Dictionaries {
    * (ARCH-23).
    */
   async cancel({ id }: DictionaryCalls["cancel"]["args"]): Promise<void> {
-    const pending = this.#imports.get(id);
-    if (pending) {
-      pending.controller.abort();
-      // How it ended matters only to the call that imports.
-      await pending.ended.catch(() => {});
-    }
+    await this.#imports.cancel(id);
     if (this.#dictionaries.has(id)) await this.remove({ id });
   }
 
@@ -172,10 +166,30 @@ export class Dictionaries {
    */
   async remove({ id }: DictionaryCalls["remove"]["args"]): Promise<void> {
     if (this.#imports.has(id)) return;
-    this.#dictionaries.get(id)?.close();
+    const searched = this.#dictionaries.get(id);
+    // The pool gives no promise for the deletion of a file that is open.
+    searched?.close();
     this.#dictionaries.delete(id);
-    this.#pool.remove(id);
+    try {
+      this.#pool.remove(id);
+    } catch (cause) {
+      if (isCrash(cause)) throw cause;
+      // A later step of the deletion fails once the pool has forgotten the file:
+      // opening it would make a new, empty one.
+      if (!this.#pool.ids().includes(id)) this.#damaged.delete(id);
+      else if (searched) this.#readAgain(id);
+      throw cause;
+    }
     this.#damaged.delete(id);
+  }
+
+  /** Opens again a dictionary that stays in the pool, or marks it as damaged. */
+  #readAgain(id: string): void {
+    try {
+      this.#read(id);
+    } catch (cause) {
+      this.#markDamaged(id, cause);
+    }
   }
 
   /** Imports all of a dictionary or leaves nothing of it (DICT-8). */

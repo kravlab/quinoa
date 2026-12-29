@@ -6,7 +6,7 @@ import { Superseded } from "./open-engine.ts";
 import { settled, type AppHarness } from "./testing/app-harness.ts";
 import {
   clickWord,
-  popUpOf,
+  openTabOf,
   tabsOf,
   withWords,
 } from "./testing/clicked-word.ts";
@@ -27,9 +27,6 @@ async function withSourcesOf(...ids: string[]) {
 
 /** The ids of the Tabs in order. */
 const idsOf = (harness: AppHarness) => tabsOf(harness).map(({ id }) => id);
-
-/** The id of the Tab that is open until the user chooses one. */
-const openTabOf = (harness: AppHarness) => read(popUpOf(harness)!.openTab);
 
 describe("the Tab that is open until the user chooses one (POP-10)", () => {
   it("is none without Tabs", async () => {

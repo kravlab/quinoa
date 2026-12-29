@@ -70,9 +70,12 @@ export interface DictionaryCalls {
     readonly args: StoreOpening;
     readonly result: SentDictionaries;
   };
-  /** Asks for the same as `open` of a pool that is open already. */
+  /**
+   * Asks for the same as `open` of a pool that is open already. The result comes once
+   * none of the imports with the ids `endedImports` waits or runs any more.
+   */
   list: {
-    readonly args: Readonly<Record<string, never>>;
+    readonly args: { readonly endedImports: readonly string[] };
     readonly result: SentDictionaries;
   };
   import: { readonly args: SentJob; readonly result: SentImport };

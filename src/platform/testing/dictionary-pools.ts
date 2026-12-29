@@ -146,6 +146,11 @@ export function startPool(): PoolHarness {
       const failFiles = await openWithFailingFiles(crashing, onCrash);
       return { store: crashing, crash: () => failFiles("trap") };
     },
+    async visitAndFailRemovals() {
+      const store = await visit();
+      const failFiles = await openWithFailingFiles(store);
+      return { store, failRemovals: () => failFiles("write") };
+    },
     async dispose() {
       await close();
       const root = await navigator.storage.getDirectory();

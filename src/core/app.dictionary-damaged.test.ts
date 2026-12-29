@@ -1,8 +1,8 @@
 // A dictionary whose file cannot be opened at the start, or that a lookup has found
 // damaged, through the app (DICT-20).
 import { describe, expect, it } from "vitest";
-import { settled, type AppHarness } from "./testing/app-harness.ts";
-import { clickWord } from "./testing/clicked-word.ts";
+import { settled } from "./testing/app-harness.ts";
+import { clickWord, lookUp } from "./testing/clicked-word.ts";
 import { storedEntries, storeEntries } from "./testing/dictionary-entries.ts";
 import {
   nextVisit,
@@ -11,14 +11,8 @@ import {
   tabNames,
   withDictionaries,
 } from "./testing/managed-dictionaries.ts";
-import { inTwoTabs, openTab } from "./testing/open-tabs.ts";
+import { holdRemovals, inTwoTabs, openTab } from "./testing/open-tabs.ts";
 import { dictionaryNamed, IMPORTED } from "./testing/picked-dictionaries.ts";
-
-/** Clicks a Word, which every enabled dictionary is searched for. */
-async function lookUp(tab: AppHarness): Promise<void> {
-  clickWord(tab, "panic");
-  await settled();
-}
 
 describe("a dictionary found damaged at the start", () => {
   it("has a place among the imported ones, and can be moved (DICT-25)", async () => {
@@ -146,6 +140,23 @@ describe("a dictionary that a lookup has found damaged", () => {
     expect(afterSuccess.dictionaries).toMatchObject([
       { name: "One", ...IMPORTED },
       { name: "Two", ...IMPORTED },
+    ]);
+  });
+
+  it("keeps the mark of a new import found so before the older file is deleted (DICT-31)", async () => {
+    const { pool, first } = await inTwoTabs("One");
+    const letGo = holdRemovals(first);
+    await first.importDictionaries(...dictionaryNamed("again", "One"));
+    const { id } = first.dictionaries[0]!;
+    first.dictionaryStore.damage(id);
+    await lookUp(first);
+
+    letGo();
+    await settled();
+
+    const later = await openTab(first, pool);
+    expect(later.dictionaries).toMatchObject([
+      { id, damaged: { code: "dict.damaged" } },
     ]);
   });
 });

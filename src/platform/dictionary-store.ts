@@ -121,8 +121,11 @@ export class WorkerDictionaryStore implements DictionaryStore {
   }
 
   /** Asks the Worker, or through it that of the tab that owns the pool. */
-  async list(): Promise<StoredDictionaries> {
-    return storedDictionaries(await this.#started().call("list", {}));
+  async list(
+    endedImports: readonly string[] = [],
+  ): Promise<StoredDictionaries> {
+    const client = this.#started();
+    return storedDictionaries(await client.call("list", { endedImports }));
   }
 
   /** Imports in the Worker. */

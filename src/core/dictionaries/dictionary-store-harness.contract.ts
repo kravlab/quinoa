@@ -56,6 +56,14 @@ export interface DictionaryStoreHarness {
     readonly store: DictionaryStore;
     crash(): Promise<void>;
   }>;
+  /**
+   * As `visit`, but gives an open store with a function that has every later
+   * removal fail, which leaves the file of the dictionary where it is.
+   */
+  visitAndFailRemovals(): Promise<{
+    readonly store: DictionaryStore;
+    failRemovals(): Promise<void>;
+  }>;
   /** Frees and removes everything; called after every test. */
   dispose(): void | Promise<void>;
 }

@@ -38,24 +38,29 @@ export const imported =
       ? entries
       : [...entries, { id, enabled: true, damaged: false }];
 
+/** Writes `mark` into every entry of the dictionaries `ids`. */
+const marked =
+  (
+    ids: readonly string[],
+    mark: Partial<Pick<DictionaryListEntry, "enabled" | "damaged">>,
+  ): EntriesChange =>
+  (entries) =>
+    entries.map((entry) =>
+      ids.includes(entry.id) ? { ...entry, ...mark } : entry,
+    );
+
 /**
  * Keeps whether a dictionary is enabled (DICT-25): `ids` are its own and those of
  * what it has replaced, as nobody knows which of them has the entry by then.
  */
-export const enabledAs =
-  (ids: readonly string[], enabled: boolean): EntriesChange =>
-  (entries) =>
-    entries.map((entry) =>
-      ids.includes(entry.id) ? { ...entry, enabled } : entry,
-    );
+export const enabledAs = (
+  ids: readonly string[],
+  enabled: boolean,
+): EntriesChange => marked(ids, { enabled });
 
 /** Keeps in the same way that a lookup has found a dictionary damaged (DICT-20). */
-export const foundDamaged =
-  (ids: readonly string[]): EntriesChange =>
-  (entries) =>
-    entries.map((entry) =>
-      ids.includes(entry.id) ? { ...entry, damaged: true } : entry,
-    );
+export const foundDamaged = (ids: readonly string[]): EntriesChange =>
+  marked(ids, { damaged: true });
 
 /**
  * Gives the entries of these dictionaries this order among themselves (DICT-25);
@@ -74,19 +79,25 @@ export const removed =
 
 /**
  * Makes the first entry of the dictionaries `olders` that of `newer`, which
- * replaces them (DICT-31), undamaged, and takes away their other ones. The place
- * and the enablement stay, unless `newer` has a disabled entry already. When none
- * of them has an entry, `newer` gets one as a dictionary just imported does.
+ * replaces them (DICT-31), and takes away their other ones. The place and the
+ * enablement stay, unless `newer` has a disabled entry already. The damage mark of
+ * the older ones goes: the entry is marked only if `isDamaged` says that `newer`
+ * itself has been found damaged (DICT-20). When none of them has an entry, `newer`
+ * gets one as a dictionary just imported does.
  */
 export const replaced =
-  (olders: readonly string[], newer: string): EntriesChange =>
+  (
+    olders: readonly string[],
+    newer: string,
+    isDamaged: boolean,
+  ): EntriesChange =>
   (entries) => {
     const older = entries.find(({ id }) => olders.includes(id));
     if (!older) return imported(newer)(entries);
     const own = entries.find(({ id }) => id === newer);
     const enabled = older.enabled && (own?.enabled ?? true);
     return entries.flatMap((entry) => {
-      if (entry === older) return [{ id: newer, enabled, damaged: false }];
+      if (entry === older) return [{ id: newer, enabled, damaged: isDamaged }];
       return entry === own || olders.includes(entry.id) ? [] : [entry];
     });
   };

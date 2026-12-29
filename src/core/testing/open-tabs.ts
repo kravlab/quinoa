@@ -67,6 +67,15 @@ export function closeTab({ otherTabs, dictionaryStore }: AppHarness): void {
   dictionaryStore.close();
 }
 
+/** Has this tab hear nothing of the end of a later import, as when it closes before. */
+export function loseEndsOfImports({ dictionaryStore }: AppHarness): void {
+  const importFile = dictionaryStore.import.bind(dictionaryStore);
+  dictionaryStore.import = async (job, options) => {
+    await importFile(job, options);
+    return new Promise(() => {});
+  };
+}
+
 /**
  * Has the pool hold each later import of this tab without a word of it until it is
  * cancelled, and then let go of it only once the function is called.

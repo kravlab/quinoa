@@ -31,6 +31,21 @@ export interface PoolState {
   describe(id: string): StoredDictionary | undefined;
 }
 
+/**
+ * Whether `newer` takes the place of the dictionary `older`, as it has replaced it
+ * or is another import of it (DICT-31). Which of two imports is the newer one is
+ * for the caller to know.
+ */
+export function takesPlaceOf(
+  { dictionary, replaced }: Pick<ResolvedDictionary, "dictionary" | "replaced">,
+  older: string,
+  describe: PoolState["describe"],
+): boolean {
+  if (replaced.includes(older)) return true;
+  const other = describe(older);
+  return !!dictionary && !!other && isSameDictionary(dictionary, other);
+}
+
 /** A place in the list, which its entry gives, and who has it now. */
 interface Place {
   readonly id: string;
@@ -67,11 +82,9 @@ export function resolveList(
     // Whatever has taken its place meanwhile is a later import.
     if (!olders && entries.some((entry) => entry.id === id)) continue;
     /** Whether the dictionary at this place is `id` or one that it has replaced. */
-    const isTaken = (place: Place) => {
-      if (place.id === id || olders?.includes(place.id)) return true;
-      const other = describe(place.id);
-      return dictionary && other && isSameDictionary(dictionary, other);
-    };
+    const isTaken = (place: Place) =>
+      place.id === id ||
+      takesPlaceOf({ dictionary, replaced: olders ?? [] }, place.id, describe);
     const taken = places.filter(isTaken);
     const replaced = Array.from(
       new Set([

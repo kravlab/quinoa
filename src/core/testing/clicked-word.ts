@@ -6,7 +6,7 @@ import type { PopUpTab } from "../translation/pop-up-tabs.ts";
 import type { PopUp } from "../translation/pop-up.ts";
 import type { TrackNumber } from "../subtitles/track-number.ts";
 import { splitWords, type ClickedWord } from "../subtitles/words.ts";
-import { AppHarness } from "./app-harness.ts";
+import { AppHarness, settled } from "./app-harness.ts";
 import { playbackSessionOf } from "./open-video.ts";
 import { srtFile } from "./srt-file.ts";
 import { srtText } from "./srt-text.ts";
@@ -62,6 +62,25 @@ export function clickWord(
   harness.app.commands.run({ id: "pop.open", args: { word } });
   return word;
 }
+
+/**
+ * Clicks the Word `text` of Track 1, which every enabled dictionary is searched
+ * for, and lets its lookups go as far as they can.
+ */
+export async function lookUp(
+  harness: AppHarness,
+  text = "panic",
+): Promise<void> {
+  clickWord(harness, text);
+  await settled();
+}
+
+/**
+ * The id of the Tab that is open until the user chooses one, of the pop-up that
+ * the test expects to be open.
+ */
+export const openTabOf = (harness: AppHarness) =>
+  read(popUpOf(harness)!.openTab);
 
 /**
  * What runs the command of `call` in an app, so that a table of cases can name

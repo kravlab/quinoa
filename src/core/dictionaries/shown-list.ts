@@ -1,7 +1,6 @@
 // The rows of the dictionary settings and the dictionaries that are searched, as
 // they follow from all that a tab knows (DICT-25, STORE-23).
 import { createValue, type Observable } from "../observable.ts";
-import { isSameDictionary } from "./dictionary-formats.ts";
 import {
   createDictionaryList,
   damagedRow,
@@ -13,7 +12,11 @@ import {
 } from "./dictionary-list.ts";
 import type { StoredDictionary } from "./dictionary-store.ts";
 import { inOrder } from "./in-order.ts";
-import type { PoolState, ResolvedDictionary } from "./resolve-list.ts";
+import {
+  takesPlaceOf,
+  type PoolState,
+  type ResolvedDictionary,
+} from "./resolve-list.ts";
 
 /** All that is to be listed. */
 export interface ListContents {
@@ -69,15 +72,11 @@ function placesOf(
 ): readonly string[] {
   const listed = new Set([...stored, ...imports].map(({ id }) => id));
   let ids = before;
-  for (const { id, dictionary, replaced } of stored) {
-    const older = ids.find((one) => {
-      if (listed.has(one)) return false;
-      const other = describe(one);
-      return (
-        replaced.includes(one) ||
-        (dictionary && other && isSameDictionary(dictionary, other))
-      );
-    });
+  for (const newer of stored) {
+    const { id } = newer;
+    const older = ids.find(
+      (one) => !listed.has(one) && takesPlaceOf(newer, one, describe),
+    );
     if (older === undefined) continue;
     ids = ids.flatMap((one) =>
       one === older ? [id] : one === id ? [] : [one],

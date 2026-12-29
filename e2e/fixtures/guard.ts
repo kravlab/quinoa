@@ -44,7 +44,8 @@ const WORKER_REPORTER = `
 
 /**
  * `script` with the guard's Worker reporter at its end. Every route that
- * fulfills a script must send this, or a Worker running it goes unwatched.
+ * fulfills a script, and every server whose scripts the guard does not intercept,
+ * must send this, or a Worker running it goes unwatched.
  */
 export function withWorkerReporter(script: string): string {
   return script + WORKER_REPORTER;
@@ -52,12 +53,13 @@ export function withWorkerReporter(script: string): string {
 
 /**
  * Listens to every page of `context`, from before the first one opens. Without
- * `inWorkers` it changes no script on its way, and so does not hear of a CSP
- * violation in a Worker or an uncaught error in the service worker.
+ * `interceptScripts` it changes no script on its way, and so hears of a CSP
+ * violation in a Worker or an uncaught error in the service worker only if the
+ * server sends the scripts through withWorkerReporter().
  */
 export async function watchForProblems(
   context: BrowserContext,
-  { inWorkers = true }: { readonly inWorkers?: boolean } = {},
+  { interceptScripts = true }: { readonly interceptScripts?: boolean } = {},
 ): Promise<Guard> {
   const reported: string[] = [];
   const allowed: RegExp[] = [];
@@ -92,7 +94,7 @@ export async function watchForProblems(
   // policy the server gave it. A route that a test adds for a script runs
   // instead of this one, so it must fall back to it, or fulfill the script
   // through withWorkerReporter().
-  if (inWorkers) {
+  if (interceptScripts) {
     await context.route("**/*.js", async (route) => {
       const response = await route.fetch();
       const script = await response.text();

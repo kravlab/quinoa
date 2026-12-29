@@ -110,6 +110,7 @@ export function describeUpdates(start: StartStorage): void {
       const connect = await start();
       const { dictionaryList } = await connect();
       await dictionaryList.put(dictionaryListRecord());
+      /** Changes `record` in place, which must not reach what is stored. */
       const rename = (record: ListRecord) =>
         Object.assign(record.content.dictionaries[0], { id: "changed later" });
       const given: ListRecord[] = [];

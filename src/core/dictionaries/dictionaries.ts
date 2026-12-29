@@ -23,10 +23,10 @@ import type {
   StoredDictionaries,
 } from "./dictionary-store.ts";
 import { createListReading } from "./list-reading.ts";
+import { createListedDictionaries } from "./listed-dictionaries.ts";
 import { createSavedDictionaryList } from "./saved-dictionary-list.ts";
 import type { EnabledDictionaries } from "./shown-list.ts";
 import { createTabExchange } from "./tab-exchange.ts";
-import { createTabList } from "./tab-list.ts";
 
 /** What the UI can follow about dictionaries. */
 export interface DictionariesView {
@@ -130,7 +130,7 @@ export function createDictionaries({
     ownImports: () => imports.unsettled(),
     cancelOwnImport: (id) => imports.controls.cancelImport(id),
     readAgain: () => readAgain(),
-    onRowsChanged: () => tabList.update(),
+    onRowsChanged: () => listedDictionaries.update(),
   });
   const saved = createSavedDictionaryList({
     saving,
@@ -141,7 +141,7 @@ export function createDictionaries({
       if (isChangedByOthers) void readAgain();
     },
   });
-  const tabList = createTabList({
+  const listedDictionaries = createListedDictionaries({
     store,
     saved,
     importRows: () =>
@@ -153,18 +153,18 @@ export function createDictionaries({
       notices.closeAll("dict.hunspell-unusable", { dictionary }),
     onPoolChanged: exchange.tellChanged,
   });
-  const { list } = tabList;
+  const { list } = listedDictionaries;
   const marks = createDamageMarks({
     list,
     reporter,
-    mark: (id) => tabList.changeEntry(id, foundDamaged),
+    mark: (id) => listedDictionaries.changeEntry(id, foundDamaged),
   });
   /**
    * Deletes what the dictionary `id` has replaced, if it has (DICT-31). When that
    * fails, the next start does it.
    */
   const finishReplacing = (id: string) =>
-    tabList.finishReplacing(id).catch(reportUnexpected);
+    listedDictionaries.finishReplacing(id).catch(reportUnexpected);
 
   /** Goes on without dictionaries, as the store did not open (STORE-19). */
   const becomeUnavailable = (cause: unknown) => {
@@ -188,15 +188,15 @@ export function createDictionaries({
   /** Gives what earlier visits have left its rows and Tabs. */
   const start = async (stored: StoredDictionaries) => {
     await saved.atStart;
-    const newer = tabList.start(stored);
+    const newer = listedDictionaries.start(stored);
     // Last, so that nobody takes them for missing before they have their Tabs.
     storedKnown.set(true);
     for (const id of newer) void finishReplacing(id);
   };
   /** Finishes what a page has begun that ended too early. */
   const repair = async () => {
-    if (!tabList.needsRepair() || !(await readAgain())) return;
-    for (const id of tabList.repair()) void finishReplacing(id);
+    if (!listedDictionaries.needsRepair() || !(await readAgain())) return;
+    for (const id of listedDictionaries.repair()) void finishReplacing(id);
   };
   /** Resolves once the list has what earlier visits have left. */
   const started = opened.then((stored) => stored && start(stored));
@@ -206,10 +206,10 @@ export function createDictionaries({
     started,
     isUnavailable: unavailable.get,
     onBegin: exchange.readingBegins,
-    changes: tabList.changes,
+    changes: listedDictionaries.changes,
     takeOver(stored) {
       marks.unopened(stored.damaged);
-      tabList.takeOver(stored);
+      listedDictionaries.takeOver(stored);
     },
     reporter,
   });
@@ -224,7 +224,7 @@ export function createDictionaries({
       const row = list.find(id);
       return !!row && "damaged" in row && !!row.damaged;
     },
-    onChanged: tabList.update,
+    onChanged: listedDictionaries.update,
     onUnsettledChanged: exchange.tellImports,
     // The failure is for the log only, and the other imports go now, so nothing that
     // is kept has them.
@@ -236,7 +236,7 @@ export function createDictionaries({
         .get()
         .filter((one) => one.state === "damaged" && one.id === insteadOf)
         .map((one) => one.id);
-      tabList.imported(dictionary, [...otherImports, ...picked]);
+      listedDictionaries.imported(dictionary, [...otherImports, ...picked]);
       // Nothing is deleted before it is known what is stored.
       if (storedKnown.get()) void finishReplacing(id);
       const row = list.find(id);
@@ -260,7 +260,7 @@ export function createDictionaries({
       unavailable,
       storageNotPersisted: persistence.refused,
     },
-    enabled: tabList.enabled,
+    enabled: listedDictionaries.enabled,
     cancelImport(id) {
       imports.controls.cancelImport(id);
       exchange.cancelImport(id);
@@ -268,7 +268,7 @@ export function createDictionaries({
     setEnabled(id, isEnabled) {
       const row = list.find(id);
       if (row?.state !== "imported" || row.enabled === isEnabled) return;
-      tabList.changeEntry(id, (ids) => enabledAs(ids, isEnabled));
+      listedDictionaries.changeEntry(id, (ids) => enabledAs(ids, isEnabled));
     },
     move(id, place) {
       const before = list
@@ -281,12 +281,12 @@ export function createDictionaries({
       // from there.
       after.splice(Math.max(0, place), 0, id);
       if (after.every((one, at) => one === before[at])) return;
-      tabList.order(after);
+      listedDictionaries.order(after);
     },
     async remove(id) {
       const row = list.find(id);
       if (!row || !isStored(row)) return;
-      await tabList.remove(id, started);
+      await listedDictionaries.remove(id, started);
     },
     foundDamaged: marks.found,
     readAgain,

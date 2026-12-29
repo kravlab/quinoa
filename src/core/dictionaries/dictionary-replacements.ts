@@ -30,6 +30,7 @@ export function createDictionaryReplacements({
   deleteFile,
   entries,
   change,
+  isFoundDamaged,
 }: {
   /** Deletes the file of a dictionary, also of one that has none any more. */
   deleteFile: (id: string) => Promise<void>;
@@ -37,6 +38,8 @@ export function createDictionaryReplacements({
   entries: () => Entries;
   /** Changes the entries once the last file of a replacement has gone. */
   change: (change: EntriesChange) => void;
+  /** Whether a lookup of this tab has found this dictionary damaged. */
+  isFoundDamaged: (id: string) => boolean;
 }): DictionaryReplacements {
   const replaced = new Map<string, readonly string[]>();
   /** Those among them whose files this tab has deleted. */
@@ -85,7 +88,8 @@ export function createDictionaryReplacements({
       const olders = replaced.get(id);
       if (!olders) return;
       replaced.delete(id);
-      change(replacedBy(olders, id));
+      // A lookup may have found it damaged while the older files were still there.
+      change(replacedBy(olders, id, isFoundDamaged(id)));
     },
   };
 }

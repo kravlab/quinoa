@@ -42,6 +42,33 @@ export function describeRemoving(open: StartStore): void {
       });
     });
 
+    it("leaves a dictionary whose file cannot be deleted (DICT-32)", async () => {
+      const { harness } = await withKept(open);
+      const { store, failRemovals } = await harness.visitAndFailRemovals();
+      await failRemovals();
+
+      await expect(store.remove("kept")).rejects.toBeDefined();
+
+      expect(await store.list()).toEqual({
+        dictionaries: [small("kept")],
+        damaged: [],
+      });
+      expect(await findIn(store, "kept", "primary", "ab")).toHaveLength(1);
+    });
+
+    it("leaves such a damaged dictionary as well (DICT-20)", async () => {
+      const { harness } = await withKept(open);
+      await harness.damage("kept");
+      const { store, failRemovals } = await harness.visitAndFailRemovals();
+      const before = await store.list();
+      expect(before.damaged).toMatchObject([{ id: "kept" }]);
+      await failRemovals();
+
+      await expect(store.remove("kept")).rejects.toBeDefined();
+
+      expect(await store.list()).toEqual(before);
+    });
+
     it("does nothing for an id that no dictionary has", async () => {
       const { store } = await withKept(open);
       await store.remove("kept");

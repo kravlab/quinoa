@@ -2,11 +2,12 @@
 // app (DICT-32).
 import { describe, expect, it } from "vitest";
 import { settled } from "./testing/app-harness.ts";
+import { lookUp } from "./testing/clicked-word.ts";
 import { storedEntries } from "./testing/dictionary-entries.ts";
 import { rowNames, tabNames } from "./testing/managed-dictionaries.ts";
 import { holdRemovals, inTwoTabs, listsOf } from "./testing/open-tabs.ts";
 import { dictionaryNamed } from "./testing/picked-dictionaries.ts";
-import { lookUp, move, remove, setEnabled } from "./testing/row-commands.ts";
+import { move, remove, setEnabled } from "./testing/row-commands.ts";
 
 describe("a removal that is still running", () => {
   it("has taken the row away in its own tab only, also after that has read the list again", async () => {

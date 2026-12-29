@@ -99,12 +99,8 @@ export function createApp(
     reporter,
     notices,
   });
-  const { enabled } = dictionaries;
   const dictionarySources = createDictionarySources({
-    dictionaries: {
-      subscribe: (run) => enabled.subscribe((now) => run(now.dictionaries)),
-    },
-    isChangedElsewhere: () => read(enabled).changedElsewhere,
+    dictionaries: dictionaries.enabled,
     store: createFindAgain({
       store: dictionaryStore,
       readAgain: dictionaries.readAgain,
