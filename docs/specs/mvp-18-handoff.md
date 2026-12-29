@@ -11,8 +11,9 @@
 
 | Part | File |
 | --- | --- |
-| The tries, the pauses and what counts as temporary | `scripts/hunspell-tests.ts` |
+| The tries, the pauses, the limit of a try and what counts as temporary | `scripts/hunspell-tests.ts` |
 | Its tests, with a fake download and a fake pause | `tests/tooling/hunspell-tests.test.ts` |
+| The reason of a failed `fetch`, shared with `scripts/check-origin.ts` | `scripts/fetch-error.ts`, `tests/tooling/fetch-error.test.ts` |
 
 ## What the user decided
 
@@ -20,47 +21,55 @@
   three tries with 2 and 5 seconds, five tries 5 seconds apart, and the library `p-retry`, which would be a new
   dependency.
 - **The third parameter of `downloadHunspellTests` is now an object,** `{ download, pause, pausesMs }`. The number of
-  tries is that of the pauses plus one.
+  tries is that of the pauses plus one. The review added `timeoutMs`.
+- **From the review:** all nine findings are fixed, and the reason of a failed `fetch` is a function of its own, which
+  `check-origin.ts` uses too.
 
 ## Decisions made on the way
 
-- **Every rejection of `fetch` counts as a lost connection,** also a refused one or a name that is not resolved, and so
-  does a body that breaks off.
+- **A list of error codes says what a lost connection is,** also a refused one, a name that is not resolved and a body
+  that breaks off. Any other rejection of `fetch`, such as a bad certificate or endless redirects, fails at once.
+- **A try ends after 10 seconds,** its body included, and counts as a lost connection. The limit is that of
+  `check-origin.ts`. Without it `fetch` waits 5 minutes for a silent server, and five tries outlast the CI job.
 - **The message after the last try** ends with the number of tries: `a.aff: HTTP status 503 (tries: 5)`. For a lost
-  connection it holds the text of `fetch`, often only `fetch failed`. The error is kept as `cause`, and Node prints
-  the chain with the real reason.
+  connection it holds the reason: `a.aff: read ECONNRESET (tries: 5)`. The error of `fetch` is kept as `cause`.
 - **A failure that is not tried again** keeps its old message, without the number.
 
 ## Risks and what to check
 
-- **No time limit:** a connection that hangs without an error is still waited for, as before. The ticket does not ask
-  for a limit.
+- **A code that is missing in the list** makes a failure for a moment fail the run at once. The message then has the
+  reason but no number of tries.
+- **A file that takes longer than 10 seconds** to download is never got. The files are small.
 - **`Retry-After` is not read.** With a 429 that asks for more than 15 seconds the run still fails.
 - **Each file has its own five tries.** A server that fails now and then on many files can make a run much longer, but a
-  server that is down ends it at the first file, after 15 seconds.
+  server that is down ends it at the first file, after 15 seconds of pauses and at most 50 seconds of waiting.
 - **A try that is repeated prints nothing,** so a log does not show that the server was failing.
 - **The run in CI** is the first full download with this code: here the cache was valid, and nothing was downloaded from
   the real server.
 
 ## Checks
 
-On the final code, with Node 24.24.0, the version of `.node-version`. The ticket and this file were written after them;
-no check reads either.
+On the code after the fixes of the review, with Node 24.24.0, the version of `.node-version`. This file was changed after
+them; no check reads it.
 
 | Check | Input that changed | Result |
 | --- | --- | --- |
-| Prettier, ESLint on the two changed files | both | clean |
+| Prettier, ESLint on the five changed files | all five | clean |
 | dependency-cruiser | `scripts/` | clean |
-| Type check of `tsconfig.scripts.json` | both | clean |
-| Vitest `tooling`: `hunspell-tests` | both | 16 passed |
+| Type check of `tsconfig.scripts.json` | all five | clean |
+| Vitest `tooling`: `hunspell-tests`, `fetch-error` | the scripts and the tests | 24 and 5 passed |
+| Vitest `tooling`: `check-origin`, `deploy` | `scripts/check-origin.ts` | 25 and 36 passed |
 | The step `gate:hunspell-tests` | the script | passes, 0 of 114 files downloaded |
 
-dependency-cruiser ran before the last edit, which changed only two types in the test file, and it does not read tests.
-
-- **The real `fetch` and timer,** once, against a server on this machine that answered 503, closed the connection, broke
-  off the body and then gave the file: four requests, 7.1 seconds, the right file. No test covers the default `pause`.
+- **The real `fetch`,** once, against servers on this machine. Five tries each: a reset, a connection closed without an
+  answer, a body cut off (plain and gzip, with and without a length), a refused connection, an unknown name, and a
+  server silent before and within the body. One try each: endless redirects and a self-signed certificate.
+- **The real timer** ran only before the review, with the default pauses. No test covers the default `pause`, nor the
+  default limit of 10 seconds.
 - **Tests that did not fail first,** as the code was there already: 404, the wrong SHA-256, the given `pausesMs` and the
-  length of the pauses. Each failed under a temporary mutation aimed at it, and no other test did.
+  length of the pauses, and from the review the statuses 408 and 499, `ENOTFOUND` and the body that breaks off. Each
+  failed under a temporary mutation aimed at it. The statuses 400 and 403 and the codes `ECONNRESET` and
+  `UND_ERR_CONNECT_TIMEOUT` were not mutated.
 
 Left out:
 
@@ -70,3 +79,10 @@ Left out:
 ## Suggested skills for the next session
 
 `code-review`, `review-feedback`, `code-quality`, `debugging`, `tdd`, `vitest`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `9e10450`
+- Reviewed commit: `3d10794`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `136ed4e`
