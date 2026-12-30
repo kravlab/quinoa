@@ -77,6 +77,7 @@ describe("the open Subtitles menu", () => {
       (subtitlesButton.element() as HTMLElement).click();
       await tick();
       expect(subtitlesMenu.elements()).toHaveLength(1);
+      /** Keeps the event from every listener after this one. */
       const swallow = (event: Event) => event.stopImmediatePropagation();
       if (silent) addEventListener("focusout", swallow, { capture: true });
 

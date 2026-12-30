@@ -20,6 +20,7 @@ type DialogWindow = Window & { quinoaFileDialog: DialogState };
 export async function replaceOpenFilePicker(page: Page): Promise<FileDialog> {
   await page.addInitScript(() => {
     const state: DialogState = { answers: [], calls: [] };
+    /** Records the call and gives the next answer prepared for it, as copies in OPFS. */
     const showOpenFilePicker = async (options: unknown) => {
       state.calls.push(options);
       const names = state.answers.shift();

@@ -35,7 +35,7 @@ test("says inline that playback failed, and keeps the panel and position", async
 
   const alert = page.getByRole("alert");
   await expect(alert).toHaveCount(1);
-  await expect(alert).toContainText("Playback of this video failed.");
+  await expect(alert).toContainText("Playback of “truncated.mp4” failed.");
   await expect(alert.getByRole("button")).toHaveText(["Retry", "Open file"]);
   // No Notice: neither a second alert nor a warning.
   await expect(page.getByRole("status")).toHaveCount(0);

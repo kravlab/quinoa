@@ -136,8 +136,10 @@ export class TracksHarness {
 
   /** Wires the player as the app does; no video is open. */
   constructor() {
-    const notices = this.#notices;
-    const reporter = createReporter({ logger: this.logger, notices });
+    const reporter = createReporter({
+      logger: this.logger,
+      notices: this.#notices,
+    });
     const storage = recording(this.#storage, this.#written);
     // No page is there to reload, and this storage never asks for it. A test in which
     // it did would fail here.
@@ -145,7 +147,6 @@ export class TracksHarness {
     const saving = createSaving({
       storage,
       reporter,
-      notices,
       clock: this.#clock,
       reloading,
     });
@@ -171,7 +172,6 @@ export class TracksHarness {
         fingerprintRules: FINGERPRINT_RULES,
       }),
       reporter,
-      notices,
     });
   }
 

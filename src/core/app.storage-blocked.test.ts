@@ -55,6 +55,7 @@ describe("an opening that is blocked by another tab", () => {
     const { close } = await older.open();
     const storage = new FakeAppStorage({ newerThan: older });
     const open = storage.open.bind(storage);
+    /** Tells the app once more that its storage is blocked, as the last open may. */
     let blockAgain = () => {};
     storage.open = (events) => {
       blockAgain = () => events?.onBlocked?.();

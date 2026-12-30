@@ -158,7 +158,10 @@ describe("the lookups", () => {
 describe("a lookup that fails", () => {
   it("shows its code in the Tab and logs it", async () => {
     const source = new FakeTranslationSource();
-    const report = { code: "play.failed", params: {} } as const;
+    const report = {
+      code: "play.failed",
+      params: { file: "Episode 1.mp4" },
+    } as const;
     source.fail("panic", report);
     const harness = await withSources([source]);
 
@@ -173,7 +176,10 @@ describe("a lookup that fails", () => {
 
   it("logs the cause the source gives, which its Tab does not have (ERR-17)", async () => {
     const source = new FakeTranslationSource();
-    const report = { code: "play.failed", params: {} } as const;
+    const report = {
+      code: "play.failed",
+      params: { file: "Episode 1.mp4" },
+    } as const;
     const cause = new Error("why");
     source.fail("panic", report, cause);
     const harness = await withSources([source]);

@@ -97,6 +97,7 @@ export function createReloading({
     appUpdates
       .activate()
       .catch((cause) => reporter.logOnly(UNEXPECTED_ERROR, cause));
+  /** Saves, lets a new version take over and reloads the page, each wait bounded. */
   const reload: Reloading["reload"] = async (beforeReload) => {
     if (leaving) {
       // The storage must not wait for a takeover that is still awaited (BUILD-14).

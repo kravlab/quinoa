@@ -79,8 +79,8 @@ row, the lookup in the second.
   });
 
   /**
-   * The Tab that each key goes to, around the ends. With a modifier the arrows
-   * are other keys, which seek; Up and Down stay with the volume.
+   * The Tab that each key goes to, around the ends (POP-28). With a modifier the
+   * arrows are other keys, which seek; Up and Down stay with the volume.
    */
   function targetOf({
     code,

@@ -10,7 +10,10 @@ import {
   FakeTranslationSourceType,
 } from "./testing/fake-translation-source.ts";
 
-const REPORT = { code: "play.failed", params: {} } as const;
+const REPORT = {
+  code: "play.failed",
+  params: { file: "Episode 1.mp4" },
+} as const;
 
 /** The app of `withWords` with one source, and "panic" clicked, which it fails. */
 async function withFailedLookup() {

@@ -1,4 +1,4 @@
-// The Tabs of the Translation pop-up of the desktop UI (POP-11, POP-16, ARCH-17).
+// The Tabs of the Translation pop-up of the desktop UI (POP-11, POP-16, POP-28, ARCH-17).
 import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 

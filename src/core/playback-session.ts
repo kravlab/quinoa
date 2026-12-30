@@ -1,7 +1,6 @@
 // One open Playback session: the engine that plays its video and what can be
 // done with it. Which video becomes the session is the player's business.
 import type { PickedFile } from "./file-access.ts";
-import type { Notices } from "./notices.ts";
 import { createValue, read, type Observable } from "./observable.ts";
 import { openWithNewEngine, Superseded } from "./open-engine.ts";
 import type { VideoState } from "./records.ts";
@@ -22,8 +21,6 @@ import { createSessionTracks } from "./subtitles/session-tracks.ts";
 import { createPopUp } from "./translation/pop-up.ts";
 import type { TranslationSourceType } from "./translation/translation-source.ts";
 
-const PLAY_FAILED: PlaybackFailure = { code: "play.failed", params: {} };
-
 /**
  * The session of the video that `engine` has opened from `file`; it owns the
  * engine, and gets another from `createEngine` to open the file again. Until it
@@ -38,7 +35,6 @@ export function createPlaybackSession({
   fontSizes,
   translationSourceTypes,
   reporter,
-  notices,
   start,
   createSaver,
 }: {
@@ -51,13 +47,17 @@ export function createPlaybackSession({
   fontSizes: FontSizeMemory;
   translationSourceTypes: readonly TranslationSourceType[];
   reporter: Reporter;
-  notices: Notices;
   /** What is remembered of the video; null when nothing is. */
   start: VideoState | null;
   /** Gives what writes the state of the session (STORE-10, STORE-11). */
   createSaver: (session: SessionToSave) => SessionSaver;
 }): PlaybackSessionController {
   let engine = openedEngine;
+  /** The report of PLAY-19, which names the video (ERR-16). */
+  const playFailed: PlaybackFailure = {
+    code: "play.failed",
+    params: { file: file.name },
+  };
   /** What the session shows of its engine; a broken one changes it no more. */
   const playback = createValue<Playback>(read(engine.playback));
   const failure = createValue<PlaybackFailure | null>(null);
@@ -69,11 +69,11 @@ export function createPlaybackSession({
         playback.set(reported);
         return;
       }
-      failure.set(PLAY_FAILED);
+      failure.set(playFailed);
       playback.set({ ...reported, paused: true });
       // The video MUST pause (PLAY-19), whatever the engine says it does.
       engine.pause();
-      reporter.report(PLAY_FAILED, reported.error.cause);
+      reporter.report(playFailed, reported.error.cause);
     });
   let unfollow = follow();
 
@@ -125,7 +125,6 @@ export function createPlaybackSession({
       subtitleDecoding,
       fontSizes,
       reporter,
-      notices,
       onChange: () => void saver.save(),
     },
     start && start.tracks,
@@ -224,7 +223,7 @@ export function createPlaybackSession({
       } catch (cause) {
         if (signal.aborted) return;
         if (!(cause instanceof VideoOpenError)) throw cause;
-        reporter.report(PLAY_FAILED, cause);
+        reporter.report(playFailed, cause);
       }
     },
     trackPlaces: sessionTracks.trackPlaces,

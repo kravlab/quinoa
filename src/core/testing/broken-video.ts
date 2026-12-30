@@ -3,8 +3,11 @@ import { read } from "../observable.ts";
 import type { AppHarness } from "./app-harness.ts";
 import { playbackSessionOf, withVideo } from "./open-video.ts";
 
-/** The code of PLAY-19, which has no parameters. */
-export const PLAY_FAILED = { code: "play.failed", params: {} };
+/** The code of PLAY-19 about the video of `withVideo`, which it names. */
+export const PLAY_FAILED = {
+  code: "play.failed",
+  params: { file: "Episode 1.mp4" },
+};
 
 /** The app with a 10 s video that broke while it played, 4 s in. */
 export async function withBrokenVideo(): Promise<AppHarness> {

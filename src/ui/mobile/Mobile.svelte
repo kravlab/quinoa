@@ -2,7 +2,6 @@
 <script lang="ts">
   import type { App } from "../../core/app.ts";
   import AppMenu from "../shared/controls/AppMenu.svelte";
-  import { CoveredEdges } from "../shared/covered-edges.svelte.ts";
   import EmptyArea from "../shared/EmptyArea.svelte";
   import FeedbackMessage from "../shared/FeedbackMessage.svelte";
   import { t } from "../shared/messages.ts";
@@ -10,10 +9,9 @@
   import { PANEL_COLOUR } from "../shared/panel-colour.ts";
   import PanelContent from "../shared/PanelContent.svelte";
   import Picture from "../shared/Picture.svelte";
+  import { PlayerView } from "../shared/player-view.svelte.ts";
   import PlaybackFailure from "../shared/reports/PlaybackFailure.svelte";
   import SubtitleLayer from "../shared/SubtitleLayer.svelte";
-  import { followEncodingRequests } from "../shared/subtitles-menu/encoding-requests.ts";
-  import { SubtitlesMenuState } from "../shared/subtitles-menu/subtitles-menu.svelte.ts";
   import "../shared/theme.css";
   import { BUTTONS } from "./bindings.ts";
   import ControlPanel from "./ControlPanel.svelte";
@@ -25,36 +23,21 @@
   import TranslationSheet from "./TranslationSheet.svelte";
 
   let { app }: { app: App } = $props();
-  const playbackSession = $derived(app.player.playbackSession);
   const openFailure = $derived(app.player.openFailure);
   const sound = $derived(app.player.sound);
-  const notices = $derived(app.notices.visible);
-
-  const playback = $derived($playbackSession?.playback);
-  const playing = $derived($playback?.paused === false);
-  const popUp = $derived($playbackSession?.popUp);
-  const openPanel = $derived(app.openPanel);
-  /** The panel that a full-screen view shows: every panel but the app menu. */
-  const contentPanel = $derived($openPanel === "menu" ? null : $openPanel);
-  /** Whether a full-screen view hides the player: every panel but the app menu. */
-  const viewOpen = $derived(contentPanel !== null);
 
   const panel = new PanelVisibility();
-  const subtitlesMenu = new SubtitlesMenuState();
-  const covered = new CoveredEdges(panel, () => $notices.length > 0);
+  const view = new PlayerView(() => app, panel, showPanel);
+  const { covered, subtitlesMenu } = view;
+  /** Whether a full-screen view hides the player: every panel but the app menu. */
+  const viewOpen = $derived(view.contentPanel !== null);
   /** The size of the Translation pop-up, whose height follows what it shows. */
   let sheetSize = $state.raw<ResizeObserverSize[]>();
   // The subtitles stay above the Translation pop-up, which lies over the panel,
   // where that is higher than the panel (POP-25).
   const coveredBottom = $derived(
-    Math.max(covered.bottom, $popUp ? (sheetSize?.[0]?.blockSize ?? 0) : 0),
+    Math.max(covered.bottom, view.popUp ? (sheetSize?.[0]?.blockSize ?? 0) : 0),
   );
-  // A video that is paused, ended or failed keeps its panel, and so does an open
-  // Translation pop-up, also until the browser reports its pause (PLAY-10).
-  const mayHide = $derived(playing && !$popUp);
-  $effect(() => {
-    if (mayHide) return panel.whilePlaying();
-  });
   /**
    * `closeOnSystemBack` for what is open over a playing video. A Back that closes
    * it is input (PLAY-10), and no event of the window tells of it.
@@ -69,24 +52,13 @@
   // Here and not in the control panel, as the empty video area has the menu too.
   // A full-screen view watches for its Back itself (UI-12).
   $effect(() => {
-    if ($openPanel === "menu") return closeOnBack(closePanel);
+    if (view.openPanel === "menu") return closeOnBack(closePanel);
   });
   /** Brings the control panel in sight: a full-screen view would hide it. */
   function showPanel() {
     closePanel();
     panel.show();
   }
-
-  // Opens the Encoding item that core is asked for, which a Notice over a
-  // full-screen view can do too (ERR-12).
-  $effect(() => {
-    if (!$playbackSession) return;
-    return followEncodingRequests(
-      $playbackSession,
-      { show: showPanel },
-      subtitlesMenu,
-    );
-  });
 </script>
 
 <svelte:window
@@ -98,19 +70,19 @@
   <!-- `inert` here and on the panel: a full-screen view hides the player, which goes
        on behind it (UI-9). -->
   <div class="video-area" data-testid="video-area" inert={viewOpen}>
-    {#if $playbackSession}
+    {#if view.playbackSession}
       <!-- Takes a tap on the video, which only shows the panel (PLAY-28). The
            Words lie in the subtitle layer, which lets a tap beside them through. -->
       <div role="presentation" onclick={() => panel.show()}>
-        <Picture playbackSession={$playbackSession} />
+        <Picture playbackSession={view.playbackSession} />
       </div>
       <SubtitleLayer
-        playbackSession={$playbackSession}
+        playbackSession={view.playbackSession}
         commands={app.commands}
         {coveredBottom}
         coveredTop={covered.top}
       />
-      <FeedbackMessage playbackSession={$playbackSession} />
+      <FeedbackMessage playbackSession={view.playbackSession} />
     {:else}
       <EmptyArea
         failure={$openFailure}
@@ -126,28 +98,24 @@
     style:--covered-bottom="{coveredBottom}px"
   >
     <div class="notices" bind:borderBoxSize={covered.noticesSize}>
-      <NoticeStack notices={app.notices}>
-        {#snippet item(notice, onclose)}
-          <Notice {notice} commands={app.commands} {onclose} />
-        {/snippet}
-      </NoticeStack>
+      <NoticeStack notices={app.notices} commands={app.commands} {Notice} />
     </div>
     <!-- Part of the player and no Notice, so a full-screen view hides it too. -->
-    {#if $playbackSession && !viewOpen}
+    {#if view.playbackSession && !viewOpen}
       <PlaybackFailure
-        playbackSession={$playbackSession}
+        playbackSession={view.playbackSession}
         commands={app.commands}
       />
     {/if}
   </div>
-  {#if $playbackSession && panel.shown}
+  {#if view.playbackSession && panel.shown}
     <div
       class="controls"
       inert={viewOpen}
       bind:borderBoxSize={covered.panelSize}
     >
       <ControlPanel
-        playbackSession={$playbackSession}
+        playbackSession={view.playbackSession}
         sound={$sound}
         fullscreen={app.fullscreen}
         commands={app.commands}
@@ -158,9 +126,9 @@
       />
     </div>
   {/if}
-  {#if $popUp}
+  {#if view.popUp}
     <TranslationSheet
-      popUp={$popUp}
+      popUp={view.popUp}
       dictionaries={app.dictionaries}
       commands={app.commands}
       bind:size={sheetSize}
@@ -168,15 +136,15 @@
   {/if}
   <!-- A new view for each panel: its title takes the focus and it scrolls from the
        top. -->
-  {#if contentPanel}
-    {#key contentPanel}
+  {#if view.contentPanel}
+    {#key view.contentPanel}
       <FullScreenView
-        title={t(`${contentPanel}.title`)}
+        title={t(`${view.contentPanel}.title`)}
         commands={app.commands}
         coveredTop={covered.top}
         {closeOnBack}
       >
-        <PanelContent panel={contentPanel} {app} />
+        <PanelContent panel={view.contentPanel} {app} />
       </FullScreenView>
     {/key}
   {/if}

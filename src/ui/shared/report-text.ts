@@ -19,9 +19,7 @@ export function reportText({ code, params }: Report): string {
   // No default, so that the type check rejects a code without a text.
   switch (code) {
     case "open.no-single-video":
-    case "open.state-unavailable":
     case "app.unexpected-error":
-    case "play.failed":
     case "dict.not-readable":
     case "dict.damaged":
     case "dict.unavailable":
@@ -37,6 +35,8 @@ export function reportText({ code, params }: Report): string {
     }
     case "open.video-cannot-open":
       return t(`code.${code}.${params.reason}`, { file: params.file });
+    case "open.state-unavailable":
+    case "play.failed":
     case "sub.file-not-readable":
     case "sub.format-not-recognized":
     case "sub.too-large":

@@ -2,7 +2,6 @@
 <script lang="ts">
   import type { App } from "../../core/app.ts";
   import AppMenu from "../shared/controls/AppMenu.svelte";
-  import { CoveredEdges } from "../shared/covered-edges.svelte.ts";
   import EmptyArea from "../shared/EmptyArea.svelte";
   import FeedbackMessage from "../shared/FeedbackMessage.svelte";
   import { t } from "../shared/messages.ts";
@@ -10,10 +9,9 @@
   import { PANEL_COLOUR } from "../shared/panel-colour.ts";
   import PanelContent from "../shared/PanelContent.svelte";
   import Picture from "../shared/Picture.svelte";
+  import { PlayerView } from "../shared/player-view.svelte.ts";
   import PlaybackFailure from "../shared/reports/PlaybackFailure.svelte";
   import SubtitleLayer from "../shared/SubtitleLayer.svelte";
-  import { followEncodingRequests } from "../shared/subtitles-menu/encoding-requests.ts";
-  import { SubtitlesMenuState } from "../shared/subtitles-menu/subtitles-menu.svelte.ts";
   import "../shared/theme.css";
   import { commandOfKey, repeatsWhileHeld } from "./bindings.ts";
   import ControlPanel from "./ControlPanel.svelte";
@@ -23,31 +21,16 @@
   import TranslationPopUp from "./TranslationPopUp.svelte";
 
   let { app }: { app: App } = $props();
-  const playbackSession = $derived(app.player.playbackSession);
   const openFailure = $derived(app.player.openFailure);
   const sound = $derived(app.player.sound);
-  const notices = $derived(app.notices.visible);
-  const playback = $derived($playbackSession?.playback);
-  const playing = $derived($playback?.paused === false);
-  const popUp = $derived($playbackSession?.popUp);
-  const openPanel = $derived(app.openPanel);
-  /** The panel that has a frame of its own: every panel but the app menu. */
-  const contentPanel = $derived($openPanel === "menu" ? null : $openPanel);
 
   const panel = new PanelVisibility();
-  const subtitlesMenu = new SubtitlesMenuState();
-  const covered = new CoveredEdges(panel, () => $notices.length > 0);
-  // A video that is paused, ended or failed keeps its panel, and so does an open
-  // Translation pop-up, also until the browser reports its pause (PLAY-10).
-  const mayHide = $derived(playing && !$popUp);
-  $effect(() => {
-    if (mayHide) return panel.whilePlaying();
-  });
-  // Opens the Encoding item that core is asked for (ERR-12).
-  $effect(() => {
-    if (!$playbackSession) return;
-    return followEncodingRequests($playbackSession, panel, subtitlesMenu);
-  });
+  const view = new PlayerView(
+    () => app,
+    panel,
+    () => panel.show(),
+  );
+  const { covered, subtitlesMenu } = view;
 
   /**
    * Runs the command of a key while a video is open, whatever is focused. The
@@ -58,7 +41,10 @@
   function onkeydown(event: KeyboardEvent) {
     const command = commandOfKey(event);
     if (!command) return;
-    if (!$playbackSession && !(command.id === "app.escape" && $openPanel)) {
+    if (
+      !view.playbackSession &&
+      !(command.id === "app.escape" && view.openPanel)
+    ) {
       return;
     }
     // Also for the repeats of a held key, or the last one presses the button.
@@ -85,22 +71,22 @@
   style:--panel={PANEL_COLOUR}
 >
   <div class="video-area" data-testid="video-area">
-    {#if $playbackSession}
-      <Picture playbackSession={$playbackSession} />
+    {#if view.playbackSession}
+      <Picture playbackSession={view.playbackSession} />
       <SubtitleLayer
-        playbackSession={$playbackSession}
+        playbackSession={view.playbackSession}
         commands={app.commands}
         coveredBottom={covered.bottom}
         coveredTop={covered.top}
       />
-      {#if $popUp}
+      {#if view.popUp}
         <TranslationPopUp
-          popUp={$popUp}
+          popUp={view.popUp}
           dictionaries={app.dictionaries}
           commands={app.commands}
         />
       {/if}
-      <FeedbackMessage playbackSession={$playbackSession} />
+      <FeedbackMessage playbackSession={view.playbackSession} />
     {:else}
       <EmptyArea
         failure={$openFailure}
@@ -110,10 +96,13 @@
     {/if}
   </div>
   <!-- A new frame for each panel, so that its content scrolls from the top. -->
-  {#if contentPanel}
-    {#key contentPanel}
-      <SidePanel title={t(`${contentPanel}.title`)} commands={app.commands}>
-        <PanelContent panel={contentPanel} {app} />
+  {#if view.contentPanel}
+    {#key view.contentPanel}
+      <SidePanel
+        title={t(`${view.contentPanel}.title`)}
+        commands={app.commands}
+      >
+        <PanelContent panel={view.contentPanel} {app} />
       </SidePanel>
     {/key}
   {/if}
@@ -121,23 +110,19 @@
        panel, which never covers it. -->
   <div class="messages">
     <div class="notices" bind:borderBoxSize={covered.noticesSize}>
-      <NoticeStack notices={app.notices}>
-        {#snippet item(notice, onclose)}
-          <Notice {notice} commands={app.commands} {onclose} />
-        {/snippet}
-      </NoticeStack>
+      <NoticeStack notices={app.notices} commands={app.commands} {Notice} />
     </div>
-    {#if $playbackSession}
+    {#if view.playbackSession}
       <PlaybackFailure
-        playbackSession={$playbackSession}
+        playbackSession={view.playbackSession}
         commands={app.commands}
       />
     {/if}
   </div>
-  {#if $playbackSession && panel.shown}
+  {#if view.playbackSession && panel.shown}
     <div class="controls" bind:borderBoxSize={covered.panelSize}>
       <ControlPanel
-        playbackSession={$playbackSession}
+        playbackSession={view.playbackSession}
         sound={$sound}
         fullscreen={app.fullscreen}
         commands={app.commands}

@@ -21,9 +21,9 @@ export interface CodeParams {
     readonly file: string;
     readonly reason: OpenFailureReason;
   };
-  "open.state-unavailable": Record<string, never>;
+  "open.state-unavailable": { readonly file: string };
   "app.unexpected-error": Record<string, never>;
-  "play.failed": Record<string, never>;
+  "play.failed": { readonly file: string };
   "sub.file-not-readable": { readonly file: string };
   "sub.format-not-recognized": { readonly file: string };
   "sub.too-large": { readonly file: string };

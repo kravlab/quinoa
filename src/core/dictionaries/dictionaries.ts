@@ -2,7 +2,6 @@
 import type { Clock } from "../clock.ts";
 import { DICTIONARIES_UNAVAILABLE, UNEXPECTED_ERROR } from "../codes.ts";
 import type { IdGenerator } from "../id-generator.ts";
-import type { Notices } from "../notices.ts";
 import { createValue, type Observable } from "../observable.ts";
 import type { OtherTabs } from "../other-tabs.ts";
 import type { Reporter } from "../reporter.ts";
@@ -105,7 +104,6 @@ export function createDictionaries({
   persistence,
   idGenerator,
   reporter,
-  notices,
 }: {
   store: DictionaryStore;
   saving: Saving;
@@ -116,8 +114,6 @@ export function createDictionaries({
   persistence: StoragePersistence;
   idGenerator: IdGenerator;
   reporter: Reporter;
-  /** Where the Notices of `reporter` are, to close them. */
-  notices: Notices;
 }): DictionariesController {
   const storedKnown = createValue(false);
   const unavailable = createValue(false);
@@ -150,7 +146,7 @@ export function createDictionaries({
     isFoundDamaged: (id) => marks.isFound(id),
     // Its cause is gone (ERR-6).
     onGone: (dictionary) =>
-      notices.closeAll("dict.hunspell-unusable", { dictionary }),
+      reporter.closeNotices("dict.hunspell-unusable", { dictionary }),
     onPoolChanged: exchange.tellChanged,
   });
   const { list } = listedDictionaries;
@@ -171,7 +167,7 @@ export function createDictionaries({
     unavailable.set(true);
     imports.cancelAll();
     storedKnown.set(true);
-    notices.closeAll("dict.import-failed");
+    reporter.closeNotices("dict.import-failed");
     reporter.report(DICTIONARIES_UNAVAILABLE, cause);
   };
   /** What the store had when it opened; null when it did not. */
@@ -249,7 +245,6 @@ export function createDictionaries({
     persistence,
     idGenerator,
     reporter,
-    notices,
   });
 
   return {

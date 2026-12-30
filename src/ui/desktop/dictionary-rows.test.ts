@@ -92,6 +92,7 @@ describe("the row of a dictionary whose import has failed", () => {
 
   it("goes with its Notice by Dismiss, and the other stays (ERR-6)", async () => {
     await renderFailed();
+    /** The Notice that says the import of this dictionary has failed. */
     const noticeAbout = (name: string) =>
       page.getByRole("alert").filter({ hasText: `“${name}” was not imported` });
     await expect.element(noticeAbout("one")).toBeVisible();

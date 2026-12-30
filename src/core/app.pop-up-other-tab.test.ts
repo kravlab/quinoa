@@ -56,7 +56,10 @@ describe("a source that another tab takes away", () => {
     async (kind) => {
       const [a, b] = [missing("a"), missing("b")];
       if (kind === "failed") {
-        a.fail("panic", { code: "play.failed", params: {} });
+        a.fail("panic", {
+          code: "play.failed",
+          params: { file: "Episode 1.mp4" },
+        });
       }
       if (kind === "running") a.holdLookups();
       const { harness, type } = await withLookedUp(a, b);

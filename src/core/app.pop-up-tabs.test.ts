@@ -49,7 +49,10 @@ describe("the Tab that is open until the user chooses one (POP-10)", () => {
 
   it("gives way to the next one that has a result or runs, when its lookup finds nothing or fails", async () => {
     const [nothing, fails, finds] = [source("a"), source("b"), source("c")];
-    fails.fail("panic", { code: "play.failed", params: {} });
+    fails.fail("panic", {
+      code: "play.failed",
+      params: { file: "Episode 1.mp4" },
+    });
     finds.setArticles("panic", [{ headword: "panic", contents: [] }]);
     for (const each of [nothing, fails, finds]) each.holdLookups();
     const type = new FakeTranslationSourceType([nothing, fails, finds]);

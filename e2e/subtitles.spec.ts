@@ -62,6 +62,7 @@ const watchToTheEnd = (page: Page) =>
       new Promise<Shown[]>((resolve) => {
         const video = document.querySelector("video")!;
         const shown: Shown[] = [];
+        /** Notes what the screen shows in this frame, and waits for the next one. */
         const look = () => {
           const cues = document.querySelectorAll("[data-testid=subtitles] p");
           shown.push({
@@ -163,6 +164,7 @@ test("keeps the text in the picture, above the panel while that is shown", async
   const picture = await boxOf(page.locator("video"));
   // The time slider stands in the panel itself.
   const panel = await boxOf(slider(page).locator(".."));
+  /** The box of the Cues that are on the screen now. */
   const text = () => boxOf(cuesOnScreen(page));
 
   await expect

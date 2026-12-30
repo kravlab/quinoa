@@ -5,7 +5,6 @@ import {
   UNEXPECTED_ERROR,
   type Report,
 } from "./codes.ts";
-import type { Notices } from "./notices.ts";
 import { createValue, type Observable } from "./observable.ts";
 import type { Reporter } from "./reporter.ts";
 import type { StorageQuota } from "./storage-quota.ts";
@@ -33,12 +32,9 @@ export interface StoragePersistence {
 export function createStoragePersistence({
   storageQuota,
   reporter,
-  notices,
 }: {
   storageQuota: StorageQuota;
   reporter: Reporter;
-  /** Where the Notices of `reporter` are, to close them. */
-  notices: Notices;
 }): StoragePersistence {
   const refused = createValue(false);
   /** Whether the browser has granted it, which holds from then on. */
@@ -61,7 +57,7 @@ export function createStoragePersistence({
     if (answer) {
       granted = true;
       // The cause of the Notice is gone (ERR-6).
-      notices.closeAll(STORAGE_NOT_PERSISTED.code);
+      reporter.closeNotices(STORAGE_NOT_PERSISTED.code);
     } else {
       announce(STORAGE_NOT_PERSISTED);
     }

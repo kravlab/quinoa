@@ -71,6 +71,7 @@ describe("both tracks", () => {
       const cues = [cue(1_000, 2_000, "before"), cue(3_000, 4_000, "after")];
       const { harness } = await renderTracks(cues, cues);
       await expect.poll(hidden.texts).toEqual(["before"]);
+      /** Hides or shows the Track by the command. */
       const toggle = () =>
         harness.app.commands.run({
           id: "sub.toggle-visible",
@@ -96,10 +97,12 @@ describe("both tracks", () => {
     const cues = [cue(1_000, 2_000, "Hello")];
     const { harness } = await renderTracks(cues, cues);
     await expect.poll(track2.texts).toEqual(["Hello"]);
+    /** The font sizes of the Cues of Track 1 and Track 2 on the screen, in px. */
     const fontSizes = () =>
       [track1, track2].map((track) =>
         parseFloat(getComputedStyle(track.blocks()[0]!).fontSize),
       );
+    /** Sets the font size of one Track by the command. */
     const set = (track: 1 | 2, percent: number) =>
       harness.app.commands.run({
         id: "sub.set-font-size",
@@ -137,6 +140,7 @@ describe("the covers of the video area", () => {
     const cues = [cue(1_000, 2_000, "Hello")];
     const { screen } = await renderTracks(cues, cues);
     await expect.poll(track2.texts).toEqual(["Hello"]);
+    /** The bottom of Track 1 and the top of Track 2 on the screen. */
     const places = () => [track1.bottom(), track2.top()];
 
     await screen.rerender({ coveredTop: 100 });

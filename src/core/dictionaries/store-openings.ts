@@ -70,6 +70,7 @@ export function createStoreOpenings({
   /** The calls that have not settled. */
   const running = new Set<Promise<unknown>>();
 
+  /** Keeps the call among those that a reopening waits for until it has settled. */
   const run = async <T>(call: () => Promise<T>): Promise<T> => {
     const ended = call();
     running.add(ended);
@@ -79,6 +80,7 @@ export function createStoreOpenings({
       running.delete(ended);
     }
   };
+  /** Opens the store and begins a new time since the last opening. */
   const open = async () => {
     const opening = newOpening();
     const stored = await store.open((cause) => {

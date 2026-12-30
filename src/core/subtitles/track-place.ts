@@ -2,7 +2,6 @@
 // be done with the track in it (PLAY-14).
 import type { Feedback } from "../feedback.ts";
 import type { PickedFile } from "../file-access.ts";
-import type { Notices } from "../notices.ts";
 import {
   createValue,
   read,
@@ -105,8 +104,6 @@ export interface TrackPlaceDependencies {
   /** Where the font size of a place comes from, and where a chosen one goes. */
   readonly fontSizes: FontSizeMemory;
   readonly reporter: Reporter;
-  /** Where the Notices of `reporter` are, to close them. */
-  readonly notices: Notices;
   /** Where a place puts its request for an Encoding item. */
   readonly encodingRequest: Value<EncodingRequest | null>;
   /** Where a place says what it has changed. */
@@ -129,7 +126,6 @@ export function createTrackPlace(
     subtitleDecoding,
     fontSizes,
     reporter,
-    notices,
     encodingRequest,
     feedback,
     onChange,
@@ -151,7 +147,7 @@ export function createTrackPlace(
   /** Takes away the Notices about what is wrong with the text now (ERR-6). */
   const closeNotices = ({ problems }: SubtitleTrack) => {
     for (const { code } of read(problems)) {
-      notices.closeAll(code, { track: number });
+      reporter.closeNotices(code, { track: number });
     }
   };
   /** Reports what is wrong with a new reading of the text. */

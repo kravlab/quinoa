@@ -3,7 +3,6 @@
 import { UNEXPECTED_ERROR } from "../codes.ts";
 import type { PickedFile } from "../file-access.ts";
 import type { IdGenerator } from "../id-generator.ts";
-import type { Notices } from "../notices.ts";
 import type { SharedImport } from "../other-tabs.ts";
 import type { Reporter } from "../reporter.ts";
 import type { StoragePersistence } from "../storage-persistence.ts";
@@ -85,7 +84,6 @@ export function createDictionaryImports({
   persistence,
   idGenerator,
   reporter,
-  notices,
 }: {
   store: DictionaryStore;
   /**
@@ -113,8 +111,6 @@ export function createDictionaryImports({
   persistence: Pick<StoragePersistence, "askBeforeImport">;
   idGenerator: IdGenerator;
   reporter: Reporter;
-  /** Where the Notices of `reporter` are, to close them. */
-  notices: Notices;
 }): DictionaryImports {
   let rows: readonly ImportRow[] = [];
   /** The ids of all imports that have not succeeded. */
@@ -156,7 +152,7 @@ export function createDictionaryImports({
   const dismissFailed = (id: string) => {
     if (!hasFailed(id)) return;
     remove(id);
-    notices.closeAll("dict.import-failed", { dictionary: id });
+    reporter.closeNotices("dict.import-failed", { dictionary: id });
   };
 
   /**

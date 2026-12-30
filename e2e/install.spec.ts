@@ -56,6 +56,7 @@ test("offers to install the app in the app menu once the browser does, and has i
       return prompt.call(this);
     };
   });
+  /** How many times the app has called `prompt` in the page. */
   const prompts = () =>
     page.evaluate(() => (window as unknown as InstallWindow).quinoaPrompts);
   await page.goto("/");

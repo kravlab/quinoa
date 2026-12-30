@@ -5,14 +5,12 @@ whose command is available.
 The parts stand side by side in the flex box of the owner.
 -->
 <script lang="ts">
-  import { actionsOf, type ActionCall } from "../../../core/code-actions.ts";
+  import type { ActionCall } from "../../../core/code-actions.ts";
   import { CODES, type Report } from "../../../core/codes.ts";
   import type { Commands } from "../../../core/commands.ts";
-  import Button from "../controls/Button.svelte";
   import Icon from "../controls/Icon.svelte";
-  import WhileAvailable from "../controls/WhileAvailable.svelte";
-  import { t } from "../messages.ts";
   import { reportText } from "../report-text.ts";
+  import ReportActions from "./ReportActions.svelte";
 
   let {
     report,
@@ -41,11 +39,7 @@ The parts stand side by side in the flex box of the owner.
 </span>
 <div class={["content", { "actions-in-row": actionsInRow }]}>
   <span>{text ?? reportText(report)}</span>
-  {#each actionsOf(report) as call (call.id)}
-    <WhileAvailable {commands} id={call.id}>
-      <Button onclick={() => onaction(call)}>{t(`command.${call.id}`)}</Button>
-    </WhileAvailable>
-  {/each}
+  <ReportActions {report} {commands} {onaction} />
 </div>
 
 <style>

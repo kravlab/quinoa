@@ -1,7 +1,6 @@
 // The one Playback session and the policy of opening a video (OPEN-1 to OPEN-7).
 import type { Report } from "./codes.ts";
 import type { PickedFile } from "./file-access.ts";
-import type { Notices } from "./notices.ts";
 import { createValue, type Observable } from "./observable.ts";
 import { openWithNewEngine, Superseded } from "./open-engine.ts";
 import { createPlaybackSession } from "./playback-session.ts";
@@ -56,7 +55,6 @@ export function createPlayer({
   fontSizes,
   translationSourceTypes,
   reporter,
-  notices,
   videoStates,
 }: {
   createEngine: (file: PickedFile) => PlayerEngine;
@@ -66,7 +64,6 @@ export function createPlayer({
   fontSizes: FontSizeMemory;
   translationSourceTypes: readonly TranslationSourceType[];
   reporter: Reporter;
-  notices: Notices;
   /** What is remembered of the videos, and what saves the open one. */
   videoStates: VideoStates;
 }): PlayerController {
@@ -116,7 +113,6 @@ export function createPlayer({
           fontSizes,
           translationSourceTypes,
           reporter,
-          notices,
           start: found.start(),
           createSaver: (session) => found.createSaver(session),
         });
@@ -129,12 +125,12 @@ export function createPlayer({
         playbackSession.set(next.session);
         // A video is open now, so what kept one from opening is gone (ERR-6).
         openFailure.set(null);
-        notices.closeAll("open.no-single-video");
-        notices.closeAll("open.video-cannot-open");
-        notices.closeAll("open.state-unavailable");
+        reporter.closeNotices("open.no-single-video");
+        reporter.closeNotices("open.video-cannot-open");
+        reporter.closeNotices("open.state-unavailable");
         if (found.failure) {
           reporter.report(
-            { code: "open.state-unavailable", params: {} },
+            { code: "open.state-unavailable", params: { file: video.name } },
             found.failure.cause,
           );
         }

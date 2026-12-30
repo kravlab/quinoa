@@ -18,6 +18,10 @@ export interface Reporter {
   logOnly(report: Report, cause?: unknown): void;
   /** Call it when an operation that may end the series of `code` begins. */
   attempt(code: CodeId): Attempt;
+  /** Closes Notices whose cause is gone, as `Notices.closeAll` does (ERR-6). */
+  readonly closeNotices: Notices["closeAll"];
+  /** Changes what open Notices say, as `Notices.update` does (BUILD-12). */
+  readonly updateNotices: Notices["update"];
 }
 
 /** One run of an operation whose success ends the series of a code. */
@@ -50,6 +54,8 @@ export function createReporter({
   };
   return {
     logOnly,
+    closeNotices: (code, params) => notices.closeAll(code, params),
+    updateNotices: (code, params) => notices.update(code, params),
     report(report, cause) {
       logOnly(report, cause);
       const { code } = report;

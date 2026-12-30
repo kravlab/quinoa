@@ -156,10 +156,10 @@ const messages = {
   "code.open.video-cannot-open.unreadable":
     "“{file}” cannot be opened: the file cannot be read. Check that it was not moved or deleted.",
   "code.open.state-unavailable":
-    "The saved state of this video could not be used. Its position and subtitles are not restored and will not be saved.",
+    "The saved state of “{file}” could not be used. Its position and subtitles are not restored and will not be saved.",
   "code.app.unexpected-error": "Something went wrong.",
   "code.play.failed":
-    "Playback of this video failed. Its file may be damaged or no longer readable.",
+    "Playback of “{file}” failed. The file may be damaged or no longer readable.",
   "code.sub.file-not-readable":
     "“{file}” cannot be loaded: the file cannot be read. Check that it was not moved or deleted.",
   "code.sub.format-not-recognized":

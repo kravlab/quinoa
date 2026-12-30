@@ -8,7 +8,7 @@ import { untilFreed } from "./tab-life.ts";
 export type Send = (reply: Reply) => void;
 
 /** What the owner does for them. */
-export interface OtherTabsOptions {
+export interface PoolClientsOptions {
   readonly names: TabNames;
   /** The id of the owner. */
   readonly id: string;
@@ -26,8 +26,8 @@ interface Tab {
 }
 
 /** Every tab that has called, for as long as it is there. */
-export class OtherTabs {
-  readonly #options: OtherTabsOptions;
+export class PoolClients {
+  readonly #options: PoolClientsOptions;
   /** By the ids of their Workers. */
   readonly #tabs = new Map<string, Tab>();
   /** The channel for their calls. */
@@ -36,7 +36,7 @@ export class OtherTabs {
   readonly #everyone: BroadcastChannel;
 
   /** Takes calls and tells all tabs so. To be made once the pool is open. */
-  constructor(options: OtherTabsOptions) {
+  constructor(options: PoolClientsOptions) {
     this.#options = options;
     const { names, id } = options;
     this.#calls = new BroadcastChannel(names.inbox(id));

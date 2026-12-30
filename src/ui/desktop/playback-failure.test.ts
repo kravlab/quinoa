@@ -7,11 +7,11 @@ import { read } from "../../core/observable.ts";
 import { settled } from "../../core/testing/app-harness.ts";
 import { FakePickedFile } from "../../core/testing/fake-picked-file.ts";
 import { button } from "../shared/testing/locators.ts";
-import { renderPlayer } from "./testing/render-desktop.ts";
+import { renderDesktop, renderPlayer } from "./testing/render-desktop.ts";
 
 const failure = page.getByRole("alert");
 const TEXT =
-  "Playback of this video failed. Its file may be damaged or no longer readable.";
+  "Playback of “a.mp4” failed. The file may be damaged or no longer readable.";
 
 /** The desktop UI with a video that broke 4 s in, while it played. */
 async function renderFailed() {
@@ -29,6 +29,17 @@ describe("a video that fails", () => {
     await expect.element(failure.getByText(TEXT)).toBeVisible();
     expect(failure.elements()).toHaveLength(1);
     expect(harness.notices).toEqual([]);
+  });
+
+  it("wraps a very long file name inside its card", async () => {
+    const harness = await renderDesktop();
+    await harness.open(`${"episode".repeat(40)}.mp4`);
+
+    harness.engine.fail(new Error("decode"));
+
+    await expect.element(failure).toBeVisible();
+    const card = failure.element();
+    expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
   });
 });
 

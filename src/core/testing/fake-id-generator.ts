@@ -11,6 +11,7 @@ export const ID_3 = "00000000-0000-4000-8000-000000000003";
 export class FakeIdGenerator implements IdGenerator {
   #given = 0;
 
+  /** Gives the next id in the order, so that a test can foretell it. */
   newId(): string {
     this.#given += 1;
     return `00000000-0000-4000-8000-${String(this.#given).padStart(12, "0")}`;

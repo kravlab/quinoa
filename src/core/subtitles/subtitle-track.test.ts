@@ -47,6 +47,7 @@ describe("createSubtitleTrack", () => {
 
   it("follows the time forward and back", () => {
     const { playback, track } = openTrack();
+    /** Moves the playback to this time and gives the Cues that are active then. */
     const at = (timeMs: number) => {
       playback.set({ ...playback.get(), timeMs });
       return read(track.activeCues);

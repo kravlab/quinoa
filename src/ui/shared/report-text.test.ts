@@ -83,14 +83,21 @@ describe("reportText", () => {
   });
 
   it("says what is missing without the saved state of a video", () => {
-    expect(reportText({ code: "open.state-unavailable", params: {} })).toBe(
-      "The saved state of this video could not be used. Its position and subtitles are not restored and will not be saved.",
+    expect(
+      reportText({
+        code: "open.state-unavailable",
+        params: { file: "Episode 1.mp4" },
+      }),
+    ).toBe(
+      "The saved state of “Episode 1.mp4” could not be used. Its position and subtitles are not restored and will not be saved.",
     );
   });
 
   it("says that playback failed and what may be wrong with the file", () => {
-    expect(reportText({ code: "play.failed", params: {} })).toBe(
-      "Playback of this video failed. Its file may be damaged or no longer readable.",
+    expect(
+      reportText({ code: "play.failed", params: { file: "Episode 1.mp4" } }),
+    ).toBe(
+      "Playback of “Episode 1.mp4” failed. The file may be damaged or no longer readable.",
     );
   });
 

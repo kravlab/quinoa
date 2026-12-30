@@ -13,12 +13,14 @@ export class FakeReloadMemory implements ReloadMemory {
     this.#usable = false;
   }
 
+  /** Notes the cause, unless it is noted already or nothing can be remembered. */
   note(cause: ReloadCause): boolean {
     if (!this.#usable || this.#causes.has(cause)) return false;
     this.#causes.add(cause);
     return true;
   }
 
+  /** Forgets the causes, but stays unusable if it was made so. */
   clear(): void {
     this.#causes.clear();
   }

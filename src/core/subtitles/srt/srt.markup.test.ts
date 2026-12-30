@@ -54,6 +54,7 @@ describe("SRT italic, bold and underline", () => {
 
 describe("SRT duplicate Cues of styled text", () => {
   const at = "0:0:1,0 --> 0:0:2,0";
+  /** How many Cues come of these texts, all shown at the same time. */
   const linesOf = (...texts: string[]) =>
     srt.parse(texts.map((text) => `${at}\n${text}`).join("\n")).cues.length;
 

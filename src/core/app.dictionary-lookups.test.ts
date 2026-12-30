@@ -3,7 +3,6 @@
 import { describe, expect, it } from "vitest";
 import { actionsOf } from "./code-actions.ts";
 import { LookupFailure } from "./dictionaries/dictionary-store.ts";
-import type { PickedFile } from "./file-access.ts";
 import { read } from "./observable.ts";
 import { settled, type AppHarness } from "./testing/app-harness.ts";
 import {
@@ -17,19 +16,8 @@ import {
   FakeTranslationSource,
   FakeTranslationSourceType,
 } from "./testing/fake-translation-source.ts";
-import { dictionaryFiles, IMPORTED } from "./testing/picked-dictionaries.ts";
-import { idxRecord } from "./testing/stardict-files.ts";
-
-/**
- * The files of a dictionary that names itself `bookname` and has the article
- * `body` for "panic"; `body` is a binary literal.
- */
-const panicIn = (bookname: string, body = "Angst"): PickedFile[] =>
-  dictionaryFiles(bookname, {
-    ifo: { bookname },
-    idx: idxRecord("panic", 0, body.length),
-    dict: body,
-  });
+import { withPanic } from "./testing/panic-dictionaries.ts";
+import { IMPORTED } from "./testing/picked-dictionaries.ts";
 
 /** What each Tab of the open pop-up shows now. */
 const shownIn = (harness: AppHarness) =>
@@ -45,7 +33,7 @@ describe("an imported dictionary", () => {
     const harness = await withWords({
       translationSourceTypes: [new FakeTranslationSourceType([other])],
     });
-    await harness.importDictionaries(...panicIn("Czech", "d\xc3\xa9s"));
+    await harness.importDictionaries(...withPanic("Czech", "d\xc3\xa9s"));
 
     clickWord(harness, "panic");
     await settled();
@@ -63,9 +51,9 @@ describe("an imported dictionary", () => {
   it("has its Tab at a later visit too, in the order of the Dictionary list, unless it is disabled (DICT-25)", async () => {
     const first = await withWords();
     await first.importDictionaries(
-      ...panicIn("One"),
-      ...panicIn("Two"),
-      ...panicIn("Three"),
+      ...withPanic("One"),
+      ...withPanic("Two"),
+      ...withPanic("Three"),
     );
     // Three imports take more turns than one wait has.
     await settled();
@@ -90,7 +78,7 @@ describe("an imported dictionary", () => {
 /** The app of `withWords` with the dictionary "Czech", and its id. */
 async function withCzech() {
   const harness = await withWords();
-  await harness.importDictionaries(...panicIn("Czech"));
+  await harness.importDictionaries(...withPanic("Czech"));
   return { harness, id: harness.dictionaries[0]!.id };
 }
 
@@ -158,8 +146,8 @@ describe("a crash during a lookup", () => {
 
   it("fails every lookup it ended together when the store does not open again (DICT-20)", async () => {
     const { harness } = await withCzech();
-    await harness.importDictionaries(...panicIn("German"));
-    await harness.importDictionaries(...panicIn("Polish"));
+    await harness.importDictionaries(...withPanic("German"));
+    await harness.importDictionaries(...withPanic("Polish"));
     const { dictionaryStore } = harness;
     const opensBefore = dictionaryStore.opens;
     dictionaryStore.holdFinds();

@@ -7,6 +7,7 @@ import { ignorePlatformFailure, toWriteError } from "./indexed-db.ts";
 class QuotaExceededError extends DOMException {
   readonly quota = 100;
 
+  /** Makes the error with the name by which a full storage is known. */
   constructor() {
     super("full", "QuotaExceededError");
   }

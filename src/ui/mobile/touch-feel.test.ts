@@ -41,6 +41,7 @@ describe("a control", () => {
 
     // Read as the button is pressed, however long the browser takes to get there.
     let whenPressed = "none";
+    /** Keeps the layer as it is at the moment of the press. */
     const readAtPress = () => (whenPressed = layer());
     play.element().addEventListener("pointerdown", readAtPress, { once: true });
     await play.click();

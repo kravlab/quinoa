@@ -105,10 +105,12 @@ export class FakeOtherTabs implements OtherTabs {
     this.#name = tabs.add(this.#inbox);
   }
 
+  /** Puts a copy of the message into the inbox of every other open tab. */
   send(message: TabMessage): void {
     this.tabs.send(message, this.#name);
   }
 
+  /** Hands what arrives at this tab to `listener`. */
   listen(listener: OtherTabsListener): void {
     this.#inbox.listener = listener;
   }

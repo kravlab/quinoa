@@ -26,6 +26,7 @@ describe("FakeClock", () => {
   it("runs the timers in the order of their time, each at its time", () => {
     const clock = new FakeClock();
     const ran: [string, number][] = [];
+    /** Makes a callback that records the name and the time at which it ran. */
     const note = (name: string) => () => ran.push([name, clock.now()]);
     clock.after(300, note("late"));
     clock.after(100, note("early"));
@@ -42,6 +43,7 @@ describe("FakeClock", () => {
   it("also runs what a callback schedules within the time let pass", () => {
     const clock = new FakeClock();
     const ran: number[] = [];
+    /** Records the time and schedules itself again 5 s later. */
     const tick = () => {
       ran.push(clock.now());
       clock.after(5000, tick);

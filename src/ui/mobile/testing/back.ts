@@ -19,6 +19,7 @@ export function watchBelow(): () => boolean {
  * handler can take it first.
  */
 export async function systemBack(): Promise<void> {
+  /** Keeps the key press from every listener after this one. */
   const keep = (event: Event) => event.stopImmediatePropagation();
   window.addEventListener("keydown", keep, { capture: true });
   try {

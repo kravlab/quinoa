@@ -1,7 +1,6 @@
 // What the app does about a new version of itself (BUILD-12, BUILD-13).
 import type { AppUpdates } from "./app-updates.ts";
 import { UNEXPECTED_ERROR } from "./codes.ts";
-import type { Notices } from "./notices.ts";
 import { read, type Observable } from "./observable.ts";
 import type { PlaybackSession } from "./player.ts";
 import type { Reloading } from "./reloading.ts";
@@ -16,15 +15,12 @@ export function followNewVersions({
   appUpdates,
   playbackSession,
   reporter,
-  notices,
   reloading,
 }: {
   appUpdates: AppUpdates;
   /** null while no video is open. */
   playbackSession: Observable<PlaybackSession | null>;
   reporter: Reporter;
-  /** Where the Notices of `reporter` are, to change them. */
-  notices: Notices;
   reloading: Pick<Reloading, "takenOver" | "reloadOnce">;
 }): void {
   /** Read each time the Notice is made or changed, as a video may open meanwhile. */
@@ -36,7 +32,7 @@ export function followNewVersions({
   });
   // A Notice that the user has closed is not there to be changed.
   playbackSession.subscribe(() =>
-    notices.update("build.new-version", params()),
+    reporter.updateNotices("build.new-version", params()),
   );
   // In the tab that asked for it, the reload has begun already: `takenOver` repeats
   // it only when the page had been told to reload before the takeover.

@@ -154,6 +154,7 @@ describe("the Encoding list closes", () => {
     async (track: TrackNumber, _how, silent) => {
       const harness = await renderLoaded(track);
       await openList(track);
+      /** Keeps the event from every listener after this one. */
       const swallow = (event: Event) => event.stopImmediatePropagation();
       if (silent) addEventListener("focusout", swallow, { capture: true });
 

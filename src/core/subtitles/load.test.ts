@@ -20,6 +20,7 @@ function setUp() {
   const logger = new RecordingLogger();
   const reporter = createReporter({ logger, notices: createNotices() });
   const cancel = new AbortController();
+  /** Loads the file for Track 2 with fake decoding, until `cancel` gives it up. */
   const load = (file: PickedFile) =>
     loadTrackSource(file, {
       track: 2,

@@ -65,7 +65,6 @@ export function createApp(
   const saving = createSaving({
     storage,
     reporter,
-    notices,
     clock,
     reloading,
   });
@@ -84,7 +83,6 @@ export function createApp(
   const persistence = createStoragePersistence({
     storageQuota,
     reporter,
-    notices,
   });
   appInstaller.onInstalled(() => void persistence.askAfterInstallation());
   const dictionaries = createDictionaries({
@@ -97,7 +95,6 @@ export function createApp(
     persistence,
     idGenerator,
     reporter,
-    notices,
   });
   const dictionarySources = createDictionarySources({
     dictionaries: dictionaries.enabled,
@@ -118,7 +115,6 @@ export function createApp(
       ...dependencies.translationSourceTypes,
     ],
     reporter,
-    notices,
     videoStates: createVideoStates({
       saving,
       hasher,
@@ -132,7 +128,6 @@ export function createApp(
     appUpdates,
     playbackSession: player.playbackSession,
     reporter,
-    notices,
     reloading,
   });
 

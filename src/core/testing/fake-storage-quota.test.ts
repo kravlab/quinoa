@@ -80,6 +80,7 @@ describe("FakeStorageQuota", () => {
     const storageQuota = new FakeStorageQuota();
     const release = storageQuota.holdPersist();
     let done = 0;
+    /** Counts the calls of persist that have ended. */
     const count = () => (done += 1);
 
     const first = storageQuota.persist().then(count);

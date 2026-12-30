@@ -38,8 +38,10 @@ describe("sub.toggle-visible", () => {
     "hides Track $track and shows it again, and not Track $other",
     async ({ track, other }) => {
       const harness = await withTracks();
+      /** The visibility of `track` and of the other Track, in that order. */
       const visible = () =>
         [track, other].map((n) => read(harness.track(n).visible));
+      /** Hides or shows `track` by the command. */
       const toggle = () =>
         harness.app.commands.run({
           id: "sub.toggle-visible",
@@ -76,8 +78,10 @@ describe("sub.set-encoding", () => {
     "reads Track $track again and not Track $other, until Auto",
     async ({ track, other }) => {
       const harness = await withTracks();
+      /** The encodings of `track` and of the other Track, in that order. */
       const encodings = () =>
         [track, other].map((n) => read(harness.track(n).encoding));
+      /** Chooses the encoding of `track` by the command. */
       const set = (encoding: Encoding | "auto") =>
         harness.app.commands.run({
           id: "sub.set-encoding",

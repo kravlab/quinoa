@@ -179,6 +179,7 @@ test("keeps Track 2 below a Notice while it is shown", async ({
   // Without black bars, so that Track 2 is where the Notice comes.
   await fitWindowToPicture(page);
   const dialog = await openBothTracks(page);
+  /** Where the top edge of the Cues of Track 2 is now. */
   const top = async () => (await boxOf(cuesOf(page, 2))).y;
   const before = await top();
 

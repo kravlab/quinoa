@@ -9,7 +9,7 @@ import type {
 } from "./dictionary-protocol.ts";
 import { toErrorData, type ErrorData } from "./error-data.ts";
 import { isCrash } from "./is-crash.ts";
-import { OtherTabs, type Send } from "./other-tabs.ts";
+import { PoolClients, type Send } from "./pool-clients.ts";
 import type { TabNames } from "./pool-tabs.ts";
 import { SqliteLog } from "./sqlite-log.ts";
 
@@ -28,7 +28,7 @@ export class PoolOwner {
   readonly #dictionaries = new Dictionaries(this.#log);
   readonly #options: OwnerOptions;
   /** The other tabs, once the pool is open. */
-  #others: OtherTabs | null = null;
+  #others: PoolClients | null = null;
 
   /** Opens nothing yet: the first call has to be `open`. */
   constructor(options: OwnerOptions) {
@@ -92,9 +92,9 @@ export class PoolOwner {
   }
 
   /** Answers the other tabs from now on. */
-  #meetOthers(): OtherTabs {
+  #meetOthers(): PoolClients {
     const { names, id } = this.#options;
-    return new OtherTabs({
+    return new PoolClients({
       names,
       id,
       answer: (request, send) => this.#answer(request, send),

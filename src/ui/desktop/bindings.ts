@@ -9,7 +9,7 @@ import {
   trackCommand,
 } from "../shared/control-commands.ts";
 
-/** The commands of the buttons that only this UI has. */
+/** The commands of the buttons in the components of this UI, not the shared ones. */
 export const BUTTONS = {
   closePanel: SHARED_BUTTONS.closePanel,
 } as const satisfies Readonly<Record<string, CommandCall>>;

@@ -46,10 +46,9 @@ describe("actionsOf", () => {
   });
 
   it("gives the commands of a report about no track no arguments", () => {
-    expect(actionsOf({ code: "play.failed", params: {} })).toStrictEqual([
-      { id: "play.retry" },
-      { id: "app.open-file" },
-    ]);
+    expect(
+      actionsOf({ code: "play.failed", params: { file: "Episode 1.mp4" } }),
+    ).toStrictEqual([{ id: "play.retry" }, { id: "app.open-file" }]);
     expect(
       actionsOf({ code: "open.no-single-video", params: {} }),
     ).toStrictEqual([]);

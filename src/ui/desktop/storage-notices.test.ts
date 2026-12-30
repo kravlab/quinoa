@@ -38,7 +38,7 @@ describe("a video whose saved state cannot be used (OPEN-12)", () => {
     // Without `expect.element`, which moves the fake time on while it waits.
     await pass(5_999);
     expect(status.elements().map((each) => each.textContent.trim())).toEqual([
-      "The saved state of this video could not be used. Its position and subtitles are not restored and will not be saved.",
+      "The saved state of “a.mp4” could not be used. Its position and subtitles are not restored and will not be saved.",
     ]);
     expect(buttonsOf(status)).toEqual(["Close"]);
     expect(alert.elements()).toEqual([]);

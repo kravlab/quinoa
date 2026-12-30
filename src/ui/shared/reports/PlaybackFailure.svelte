@@ -4,13 +4,11 @@ as the Playback session has the failure (PLAY-19, ERR-4). It is an alert, since
 no Notice tells it.
 -->
 <script lang="ts">
-  import { actionsOf } from "../../../core/code-actions.ts";
   import type { Commands } from "../../../core/commands.ts";
   import type { PlaybackSession } from "../../../core/player.ts";
-  import Button from "../controls/Button.svelte";
   import Icon from "../controls/Icon.svelte";
-  import { t } from "../messages.ts";
   import { reportText } from "../report-text.ts";
+  import ReportActions from "./ReportActions.svelte";
 
   let {
     playbackSession,
@@ -24,12 +22,12 @@ no Notice tells it.
     <span class="sign"><Icon name="error" /></span>
     <p>{reportText($failure)}</p>
     <div class="actions">
-      {#each actionsOf($failure) as call, at (call.id)}
-        <!-- The first is the one thing to do here. -->
-        <Button primary={at === 0} onclick={() => commands.run(call)}>
-          {t(`command.${call.id}`)}
-        </Button>
-      {/each}
+      <ReportActions
+        report={$failure}
+        primaryFirst
+        {commands}
+        onaction={(call) => commands.run(call)}
+      />
     </div>
   </div>
 {/if}
@@ -60,6 +58,8 @@ no Notice tells it.
   p {
     margin: 0;
     text-wrap: balance;
+    /* A file name may be one long word. */
+    overflow-wrap: anywhere;
   }
 
   .actions {

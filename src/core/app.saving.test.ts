@@ -31,6 +31,7 @@ function failDictionaryList(storage: FakeAppStorage): void {
   vi.spyOn(storage, "open").mockImplementation(async (events) => {
     const repositories = await open(events);
     const { dictionaryList } = repositories;
+    /** Fails the read with `cause`. */
     const find = () => Promise.reject(cause);
     return { ...repositories, dictionaryList: { ...dictionaryList, find } };
   });

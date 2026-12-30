@@ -7,7 +7,6 @@ import {
   type Repositories,
 } from "./app-storage.ts";
 import type { Clock } from "./clock.ts";
-import type { Notices } from "./notices.ts";
 import {
   APP_SETTINGS_KEY,
   DICTIONARY_LIST_KEY,
@@ -63,14 +62,11 @@ export interface Saving {
 export function createSaving({
   storage,
   reporter,
-  notices,
   clock,
   reloading,
 }: {
   storage: AppStorage;
   reporter: Reporter;
-  /** Where the Notices of `reporter` are, to close them. */
-  notices: Notices;
   clock: Clock;
   /** Lets this tab go on with another version of the app. */
   reloading: Pick<Reloading, "reload" | "reloadOnce">;
@@ -95,7 +91,7 @@ export function createSaving({
     } finally {
       // However it has ended, no other tab blocks it now (ERR-20).
       stopWaiting?.();
-      notices.closeAll("build.close-other-windows");
+      reporter.closeNotices("build.close-other-windows");
     }
   };
   /** Opens it and reads the App settings and the Dictionary list. */
@@ -145,7 +141,7 @@ export function createSaving({
         return;
       }
       // Saving works again, so the cause of the Notice is gone (ERR-6).
-      if (attempt.succeeded()) notices.closeAll("store.state-not-saved");
+      if (attempt.succeeded()) reporter.closeNotices("store.state-not-saved");
     },
     async read(work) {
       const storage = await opened;

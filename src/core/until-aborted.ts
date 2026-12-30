@@ -10,6 +10,7 @@ export function untilAborted<T>(
   signal: AbortSignal,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
+    /** Rejects with the reason of the signal, without waiting for the work. */
     const giveUp = () => reject(signal.reason);
     if (signal.aborted) giveUp();
     signal.addEventListener("abort", giveUp, { once: true });

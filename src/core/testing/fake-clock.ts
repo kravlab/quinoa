@@ -13,6 +13,7 @@ export class FakeClock implements Clock {
   /** The timers still waiting, in the order they were made. */
   readonly #timers: Timer[] = [];
 
+  /** The time, which only `advance` moves. */
   now(): number {
     return this.#now;
   }
@@ -22,6 +23,7 @@ export class FakeClock implements Clock {
     return this.#timers.length;
   }
 
+  /** Keeps the timer until the clock is advanced to its time or it is cancelled. */
   after(ms: number, callback: () => void): () => void {
     const timer = { due: this.#now + ms, callback };
     this.#timers.push(timer);

@@ -3,6 +3,7 @@ import type { Random } from "./words.ts";
 
 /** A time in the form of SRT, from milliseconds; the hours do not wrap. */
 function time(milliseconds: number): string {
+  /** A number with at least two digits, as the parts of an SRT time are written. */
   const two = (value: number) => String(value).padStart(2, "0");
   const seconds = Math.floor(milliseconds / 1000);
   const clock = [

@@ -13,6 +13,7 @@ import {
  * numbers whose digits are marks. They need FULLSTRIP.
  */
 function punctuation(flag: string, word: string, count: number): string {
+  /** A string of punctuation marks that differs for every index. */
   const marks = (index: number) =>
     index.toString(8).replace(/\d/g, (digit) => "!?,;:-&*"[Number(digit)]!);
   const rules = Array.from(

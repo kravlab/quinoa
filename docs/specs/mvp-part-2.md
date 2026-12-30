@@ -37,6 +37,7 @@ This file continues [mvp.md](mvp.md) and holds sections 7 to 11. It is followed 
   - the open Tab MUST stay the open one when it has an article that was found, from then on also when this tab changes the list, for as long as that Tab is there.
   A click on another Word MUST open the Tabs of the Dictionary list as it is then.
   Why: an article must not vanish or change under a user who is reading it.
+- **POP-28** While a Tab has the keyboard focus, Left and Right without a modifier MUST open the previous and the next Tab, around the ends, and Home and End the first and the last one; the focus MUST follow the open Tab. These keys MUST NOT run the commands that Appendix B binds to them, so the video MUST stay where it is and the pop-up open. Every other key, also Left and Right with a modifier, MUST keep its binding. The Tab key MUST reach only the open Tab.
 
 ### Article rendering
 

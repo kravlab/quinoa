@@ -19,6 +19,7 @@ describe("FakeHasher", () => {
     const hasher = new FakeHasher();
     const release = hasher.hold();
     let done = 0;
+    /** Counts the digests that have ended. */
     const count = () => (done += 1);
 
     const first = hasher.digest(new Uint8Array()).then(count);

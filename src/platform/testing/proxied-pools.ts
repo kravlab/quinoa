@@ -37,6 +37,7 @@ export function startProxiedPool(): PoolHarness {
     }
     return next();
   };
+  /** Forgets the first tab, then damages the files as the harness does. */
   const damage: PoolHarness["damage"] = async (id, change) => {
     forget();
     await harness.damage(id, change);

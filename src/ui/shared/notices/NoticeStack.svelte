@@ -1,19 +1,30 @@
 <!--
-@component The Notices on the screen, the newest on top (ERR-5). `item` draws one
-with the Notice of the UI, and gets what closes it. The element around the stack
-belongs to the UI, which places it (ERR-8).
+@component The Notices on the screen, the newest on top (ERR-5), each drawn with the
+Notice component of the UI. The element around the stack belongs to the UI, which
+places it (ERR-8).
 -->
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import type { Component } from "svelte";
 
-  import type { Notice, Notices } from "../../../core/notices.ts";
+  import type { Commands } from "../../../core/commands.ts";
+  import type {
+    Notice as VisibleNotice,
+    Notices,
+  } from "../../../core/notices.ts";
 
   let {
     notices,
-    item,
+    commands,
+    Notice,
   }: {
     notices: Pick<Notices, "visible" | "close">;
-    item: Snippet<[notice: Notice, onclose: () => void]>;
+    commands: Commands;
+    /** Draws one Notice, as the input of the UI needs it. */
+    Notice: Component<{
+      notice: VisibleNotice;
+      commands: Commands;
+      onclose: () => void;
+    }>;
   } = $props();
   const visible = $derived(notices.visible);
 </script>
@@ -22,7 +33,7 @@ belongs to the UI, which places it (ERR-8).
   <!-- The list is a new one each time, so the key keeps every Notice and its
        timer. -->
   {#each $visible as notice (notice.id)}
-    {@render item(notice, () => notices.close(notice.id))}
+    <Notice {notice} {commands} onclose={() => notices.close(notice.id)} />
   {/each}
 </div>
 

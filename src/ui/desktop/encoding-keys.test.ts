@@ -68,6 +68,7 @@ describe("Up and Down with the Encoding list open", () => {
       const harness = await renderLoaded(track);
       halveVolume(harness);
       await openList(track);
+      /** Asserts on the list item of this encoding. */
       const item = (name: string) => expect.element(encodingItem(track, name));
 
       await userEvent.keyboard("[ArrowUp]");

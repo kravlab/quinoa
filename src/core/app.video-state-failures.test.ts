@@ -11,7 +11,10 @@ import { rememberedTrack } from "./testing/tracks-harness.ts";
 import { namedFile } from "./testing/video-file.ts";
 
 /** The Notice of OPEN-12. */
-const UNAVAILABLE = { code: "open.state-unavailable", params: {} };
+const UNAVAILABLE = {
+  code: "open.state-unavailable",
+  params: { file: "Episode 1.mp4" },
+};
 
 const cause = new Error("broken");
 

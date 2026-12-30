@@ -13,13 +13,9 @@ import {
   wordOf,
 } from "./fixtures/dictionaries.ts";
 import { textFile } from "./fixtures/file-dialog.ts";
-import { openVideo, videoTime } from "./fixtures/player.ts";
+import { expectPaused, openVideo, videoTime } from "./fixtures/player.ts";
 import { srt } from "./fixtures/subtitle-text.ts";
 import { expect, test } from "./fixtures/test.ts";
-
-/** Demands that the video is paused, or that it plays. */
-const expectPaused = (page: Page, paused: boolean) =>
-  expect(page.locator("video")).toHaveJSProperty("paused", paused);
 
 /** Opens the clip of 5 s with a Cue on Track 1 that lasts all of it. */
 const openWithText = (page: Page) =>

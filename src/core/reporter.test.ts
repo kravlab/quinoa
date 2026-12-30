@@ -134,4 +134,36 @@ describe("createReporter", () => {
 
     expect(codesShown(notices)).toEqual(["open.no-single-video"]);
   });
+
+  it("closes the Notices of a code, only those with the given parameters", () => {
+    const { notices, reporter } = setUp();
+    for (const dictionary of ["a", "b"]) {
+      reporter.report({
+        code: "dict.hunspell-unusable",
+        params: { dictionary, name: dictionary, reason: "damaged" },
+      });
+    }
+
+    reporter.closeNotices("dict.hunspell-unusable", { dictionary: "a" });
+    expect(read(notices.visible).map(({ params }) => params)).toEqual([
+      { dictionary: "b", name: "b", reason: "damaged" },
+    ]);
+
+    reporter.closeNotices("dict.hunspell-unusable");
+    expect(codesShown(notices)).toEqual([]);
+  });
+
+  it("gives the open Notices of a code new parameters", () => {
+    const { notices, reporter } = setUp();
+    reporter.report({
+      code: "build.new-version",
+      params: { videoOpen: false },
+    });
+
+    reporter.updateNotices("build.new-version", { videoOpen: true });
+
+    expect(read(notices.visible).map(({ params }) => params)).toEqual([
+      { videoOpen: true },
+    ]);
+  });
 });

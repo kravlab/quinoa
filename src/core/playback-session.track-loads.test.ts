@@ -82,6 +82,7 @@ describe("a closed Playback session", () => {
     const place = harness.place(1);
     await place.load(srtFile("en.srt", ""));
     const track = harness.track(1);
+    /** All that can be set on the track, to see that it stays as it was. */
     const state = () => [
       read(track.visible),
       read(track.fontSizePercent),

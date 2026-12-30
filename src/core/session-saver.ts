@@ -40,6 +40,7 @@ export function createSessionSaver(
     write,
   }: { clock: Clock; write: (state: VideoState) => Promise<void> },
 ): SessionSaver {
+  /** Writes the Video state as it is at the call. */
   const save = () => write(state());
   /** Ends the regular writes begun last. */
   let stop = () => {};

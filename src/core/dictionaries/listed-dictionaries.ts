@@ -141,9 +141,11 @@ export function createListedDictionaries({
     pool.forgetGone(stored.flatMap(({ replaced }) => replaced));
     for (const id of gone) onGone(id);
   };
+  /** Shows a change that this tab has made. */
   const update = () => show(false);
   /** Makes these changes of the entries in order, and shows them. */
   const change = (...changes: readonly EntriesChange[]) => {
+    /** Applies all the changes to the entries it is given, one after another. */
     const all: EntriesChange = (before) => applied(changes, before);
     if (early) early = all(early);
     else if (changes.length > 0) saved.change(all);

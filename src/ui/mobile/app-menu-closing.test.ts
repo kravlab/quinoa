@@ -73,6 +73,7 @@ describe("a second tap on the app menu button", () => {
  * page: Chrome sends one, and the standard has none.
  */
 function withholdFocusout(): void {
+  /** Keeps the event from every listener after this one. */
   const withhold = (event: Event) => event.stopImmediatePropagation();
   window.addEventListener("focusout", withhold, { capture: true });
   onTestFinished(() =>

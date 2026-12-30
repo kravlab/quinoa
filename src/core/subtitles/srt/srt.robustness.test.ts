@@ -54,6 +54,7 @@ describe("SRT odd input", () => {
   });
 
   it("reads a file of 50,000 blocks", () => {
+    /** One numbered block of the file, with a time line and a line of text. */
     const block = (index: number) => {
       const minutes = Math.floor(index / 60);
       return `${index + 1}\n0:${minutes % 60}:${index % 60},0 --> ${

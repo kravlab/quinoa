@@ -65,7 +65,7 @@ describe("the look", () => {
     await expect.element(page.getByRole("alert")).toBeVisible();
 
     expectReadable([
-      "Playback of this video failed. Its file may be damaged or no longer readable.",
+      "Playback of “a.mp4” failed. The file may be damaged or no longer readable.",
       "Retry",
       "Open file",
     ]);

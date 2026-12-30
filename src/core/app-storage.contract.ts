@@ -43,6 +43,7 @@ export function describeAppStorageContract(
       connectNewer: connectTo(harness.newer),
     };
   };
+  /** Gives what opens connections as the current version, on a storage of its own. */
   const start: StartStorage = async () => (await startVersions()).connect;
 
   describe(`${name} as AppStorage`, () => {

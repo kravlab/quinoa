@@ -19,6 +19,7 @@ describe("the Subtitle tracks of a Playback session", () => {
 
     expect(harness.track(1).fileName).toBe("en.srt");
     expect(harness.track(2).fileName).toBe("cs.srt");
+    /** The Cue texts that both tracks show at this time of the video. */
     const at = (ms: number) => {
       harness.seekTo(ms);
       return [activeTexts(harness.track(1)), activeTexts(harness.track(2))];
@@ -85,6 +86,7 @@ describe("the font size of a Subtitle track (SUB-40)", () => {
     const harness = await withSession();
     await harness.place(1).load(srtFile("en.srt"));
     await harness.place(2).load(srtFile("cs.srt"));
+    /** The font sizes of Track 1 and Track 2, in percent. */
     const sizes = () =>
       ([1, 2] as const).map((n) => read(harness.track(n).fontSizePercent));
     expect(sizes()).toEqual([5, 5]);
@@ -116,6 +118,7 @@ describe("the font size of a Subtitle track (SUB-40)", () => {
   it("is kept for the next file in the same place, also of the next video (SUB-43, STORE-2)", async () => {
     const harness = await withSession();
     const place = harness.place(1);
+    /** The font size of one track, in percent. */
     const size = (number: 1 | 2) => read(harness.track(number).fontSizePercent);
     await place.load(srtFile("en.srt"));
     place.setFontSize(8);

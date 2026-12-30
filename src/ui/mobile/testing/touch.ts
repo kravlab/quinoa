@@ -94,6 +94,7 @@ export async function takesMove(by: {
   y?: number;
 }): Promise<boolean> {
   let taken = false;
+  /** Notes whether a handler of the page has prevented the move. */
   const listen = (event: Event) => (taken = event.defaultPrevented);
   window.addEventListener("touchmove", listen, { once: true });
   await move(by);

@@ -18,6 +18,10 @@ export const slider = (page: Page) =>
 export const videoTime = (page: Page) =>
   page.locator("video").evaluate((v: HTMLVideoElement) => v.currentTime);
 
+/** Demands that the video is paused, or that it plays. */
+export const expectPaused = (page: Page, paused: boolean) =>
+  expect(page.locator("video")).toHaveJSProperty("paused", paused);
+
 /**
  * Gives the window the 16:9 of the clips, so that their picture is the whole
  * <video>. The one of the desktop project has it; a phone is turned on its side.

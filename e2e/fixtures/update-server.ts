@@ -110,6 +110,7 @@ export const test = base.extend<{ server: UpdateServer }>({
         writeFileSync(script, SLOW_RESTARTS + readFileSync(script, "utf8"));
       },
       hold(path) {
+        /** Answers the held requests; the promise below replaces it with its resolver. */
         let letGo = () => {};
         holds.set(path, new Promise((resolve) => (letGo = resolve)));
         releases.push(letGo);

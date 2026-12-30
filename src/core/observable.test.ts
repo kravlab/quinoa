@@ -65,6 +65,7 @@ describe("createValue", () => {
   it("keeps the second subscription of a function when the first ends", () => {
     const value = createValue(1);
     const seen: number[] = [];
+    /** The one function that subscribes twice. */
     const run = (next: number) => seen.push(next);
     const unsubscribeFirst = value.subscribe(run);
     value.subscribe(run);

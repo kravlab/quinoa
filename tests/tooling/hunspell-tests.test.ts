@@ -26,12 +26,10 @@ function listOf(files: Record<string, string>) {
   };
 }
 
-/**
- * A download that serves `files` (name to text) and records every URL it was
- * asked for.
- */
+/** A download that serves `files` (name to text) and records the URLs. */
 function serving(files: Record<string, string>) {
   const urls: string[] = [];
+  /** Records the URL and answers with the file of its last part. */
   const download = (url: string) => {
     urls.push(url);
     return Promise.resolve(new Response(files[url.split("/").at(-1) ?? ""]));

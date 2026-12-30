@@ -12,16 +12,12 @@ import {
   popUp,
   wordOf,
 } from "./fixtures/dictionaries.ts";
-import { slider, videoTime } from "./fixtures/player.ts";
+import { expectPaused, slider, videoTime } from "./fixtures/player.ts";
 import { putFinger } from "./fixtures/pointer.ts";
 import { boxOf } from "./fixtures/subtitle-text.ts";
 import { expect, test } from "./fixtures/test.ts";
 
 test.skip(({ isMobile }) => !isMobile, "The desktop UI has no bottom sheet.");
-
-/** Demands that the video is paused, or that it plays. */
-const expectPaused = (page: Page, paused: boolean) =>
-  expect(page.locator("video")).toHaveJSProperty("paused", paused);
 
 test("a tap on a Word opens the sheet at the bottom edge, in the lower half, with Track 1 above it", async ({
   page,

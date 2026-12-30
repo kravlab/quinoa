@@ -27,6 +27,7 @@ export function runServiceWorker(code: string): RunningWorker {
   const listeners: { type: string; listen: (event: object) => void }[] = [];
   let skips = 0;
   let claims = 0;
+  /** Finds a response for every request. */
   const match = async () => new Response();
   const cache = {
     match,
