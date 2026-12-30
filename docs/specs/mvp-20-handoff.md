@@ -101,3 +101,10 @@ after these checks, none of which reads them.
 ## Suggested skills for the next session
 
 `code-review`, `review-feedback`, `code-quality`, `debugging`, `tdd`, `playwright-best-practices`, `vitest`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `a7eadab`
+- Reviewed commit: `e07a302`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `d345c7a`
