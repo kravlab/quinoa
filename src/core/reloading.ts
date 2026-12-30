@@ -30,6 +30,12 @@ export interface Reloading {
    * has to live with.
    */
   reloadOnce(cause: ReloadCause): boolean;
+  /**
+   * Call it each time a new version of the app has taken over. The page reloads as by
+   * `reload`, and once more when it had been told to before the takeover but still
+   * lives: the browser may have lost that reload with the old version (BUILD-13).
+   */
+  takenOver(): void;
   /** Whether a reload has begun: the page may still live for some seconds. */
   begun(): boolean;
   /**
@@ -60,10 +66,13 @@ export function createReloading({
   appUpdates: Pick<AppUpdates, "activate" | "startedReplaced">;
   /** Hears of a takeover that failed, which does not keep the page. */
   reporter: Pick<Reporter, "logOnly">;
+  /** Is called again when the page still lives after it and has to reload once more. */
   reloadPage: () => void;
 }): Reloading {
   /** Whether a reload has begun, which nothing takes back. */
   let leaving = false;
+  /** Whether the page has been told to reload, which it may outlive for a moment. */
+  let told = false;
   /**
    * Ends once the save of the reload under way has ended or had its 1 s; undefined
    * without a session.
@@ -92,6 +101,7 @@ export function createReloading({
     }
     beforeReload?.();
     await within(clock, LONGEST_TAKEOVER_MS, takeNewVersion());
+    told = true;
     reloadPage();
   };
   return {
@@ -102,6 +112,10 @@ export function createReloading({
       if (!memory.note(cause)) return false;
       void reload();
       return true;
+    },
+    takenOver() {
+      if (told) reloadPage();
+      else void reload();
     },
     begun: () => leaving,
     started() {

@@ -23,6 +23,11 @@ export interface UpdateServer {
   readonly url: string;
   /** Replaces A by B, whose files are then the only ones there are. */
   release(): void;
+  /**
+   * Has the service worker of A take 2 s whenever Chrome starts it again, and then 1 s
+   * for each answer from its cache, as on a busy machine. Call it before A is loaded.
+   */
+  slowDownRestarts(): void;
   /** Lets requests for `path` wait until the function that it gives is called. */
   hold(path: string): () => void;
 }
@@ -53,6 +58,22 @@ function watchedCopy(from: string, to: string): string {
   return to;
 }
 
+/**
+ * Comes before the script of a service worker. That of a worker which runs for the first
+ * time is not activated yet.
+ */
+const SLOW_RESTARTS = `
+if (globalThis.serviceWorker.state === "activated") {
+  const end = Date.now() + 2000;
+  while (Date.now() < end);
+  const { match } = CacheStorage.prototype;
+  CacheStorage.prototype.match = async function (...args) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return match.apply(this, args);
+  };
+}
+`;
+
 /** Every test gets a server at a port, and so with an origin, of its own. */
 export const test = base.extend<{ server: UpdateServer }>({
   // With the scripts intercepted, Chrome can install the same service worker anew
@@ -68,7 +89,8 @@ export const test = base.extend<{ server: UpdateServer }>({
       renameSync(`${served}-next`, served);
     };
     mkdirSync(testInfo.outputDir, { recursive: true });
-    point(watchedCopy(resolve("dist"), testInfo.outputPath("a")));
+    const old = watchedCopy(resolve("dist"), testInfo.outputPath("a"));
+    point(old);
     const holds = new Map<string, Promise<void>>();
     const releases: (() => void)[] = [];
     const server = await preview({
@@ -83,6 +105,10 @@ export const test = base.extend<{ server: UpdateServer }>({
       url: new URL(server.resolvedUrls?.local[0] ?? "").origin,
       release: () =>
         point(watchedCopy(newVersionDirectory(), testInfo.outputPath("b"))),
+      slowDownRestarts() {
+        const script = join(old, "sw.js");
+        writeFileSync(script, SLOW_RESTARTS + readFileSync(script, "utf8"));
+      },
       hold(path) {
         let letGo = () => {};
         holds.set(path, new Promise((resolve) => (letGo = resolve)));

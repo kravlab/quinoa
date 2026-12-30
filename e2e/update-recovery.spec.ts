@@ -7,7 +7,10 @@ import type { Page } from "@playwright/test";
 import { chooseUi } from "./fixtures/app-menu.ts";
 import { loggedError } from "./fixtures/logged.ts";
 import { countLoads } from "./fixtures/pages.ts";
-import { untilAppIsStored } from "./fixtures/service-worker.ts";
+import {
+  followActiveWorker,
+  untilAppIsStored,
+} from "./fixtures/service-worker.ts";
 import { storedIn } from "./fixtures/storage.ts";
 import { expect, test } from "./fixtures/update-server.ts";
 import {
@@ -34,6 +37,27 @@ const startLate = (page: Page) =>
       while (performance.now() < end);
     });
   });
+
+/**
+ * Clicks Reload in `page` once it is there, by a script. The page so reloads without
+ * the user, as it does for newer data, and Chrome does not let such a page replace a
+ * reload under way. Every call of Playwright into a page counts as the user.
+ */
+async function reloadByItself(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  const expression = `(() => {
+    const buttons = [...document.querySelectorAll("button")];
+    const reload = buttons.find((button) => button.textContent.trim() === "Reload");
+    reload?.click();
+    return reload !== undefined;
+  })()`;
+  await expect
+    .poll(async () => {
+      const { result } = await session.send("Runtime.evaluate", { expression });
+      return result.value;
+    })
+    .toBe(true);
+}
 
 /** The Notice of STORE-16. */
 const notSaved = (page: Page) =>
@@ -201,4 +225,38 @@ test("reloads an old page that starts only after the new version has taken over"
   // Of the page that has left.
   MISSING_UI.forEach(guard.allow);
   guard.allow(loggedError("store.settings-not-saved", /NewerDataError/));
+});
+
+// The new version is told to take over while the old service worker is starting. Chrome
+// then lets it wait until the tab reloads, and replaces the old one while that answers the
+// reload. With a debugger at the service worker, as here, the answer is lost.
+test("reloads a tab again when the new version takes over in the middle of its reload", async ({
+  page,
+  context,
+  server,
+}) => {
+  server.slowDownRestarts();
+  await page.goto("/");
+  await untilAppIsStored(page);
+  server.release();
+  await page.reload();
+  await expect(page.getByRole("status")).toContainText("New version available");
+  const tab = await context.newPage();
+  await tab.goto("/");
+  const loads = countLoads(tab);
+  const oldWorker = await followActiveWorker(page);
+  await oldWorker.stop();
+  await expect.poll(oldWorker.status).toBe("stopped");
+  await page.evaluate(() => void fetch("/manifest.webmanifest"));
+  await expect.poll(oldWorker.status).toBe("starting");
+  // Chrome mostly does so by itself then, but the old one may be faster.
+  tab.on("request", (request) => {
+    if (request.isNavigationRequest()) void oldWorker.stop();
+  });
+
+  await reloadByItself(tab);
+
+  await expect.poll(loads, TAKEOVER).toBe(1);
+  await expectVersion(tab, "new");
+  expect(loads()).toBe(1);
 });

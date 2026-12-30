@@ -113,7 +113,7 @@ describe("a reload while a new version waits (BUILD-13)", () => {
     expect(harness.reloads).toBe(1);
   });
 
-  it("waits 3 s at most for a takeover that does not come", async () => {
+  it("waits 3 s at most for a takeover, and reloads again once that comes later", async () => {
     const harness = new AppHarness({ appUpdates: visited() });
     harness.appUpdates.install();
     const letGo = harness.appUpdates.holdTakeovers();
@@ -127,9 +127,10 @@ describe("a reload while a new version waits (BUILD-13)", () => {
     await settled();
     expect(harness.reloads).toBe(1);
 
+    // The browser may have lost the first one with the old version.
     letGo();
     await settled();
-    expect(harness.reloads).toBe(1);
+    expect(harness.reloads).toBe(2);
   });
 
   it("goes on when the browser does not say whether one waits, which is logged", async () => {

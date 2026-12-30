@@ -25,7 +25,7 @@ export function followNewVersions({
   reporter: Reporter;
   /** Where the Notices of `reporter` are, to change them. */
   notices: Notices;
-  reloading: Pick<Reloading, "reload" | "reloadOnce">;
+  reloading: Pick<Reloading, "takenOver" | "reloadOnce">;
 }): void {
   /** Read each time the Notice is made or changed, as a video may open meanwhile. */
   const params = () => ({ videoOpen: read(playbackSession) !== null });
@@ -39,7 +39,7 @@ export function followNewVersions({
     notices.update("build.new-version", params()),
   );
   // In the tab that asked for it, the reload has begun already.
-  appUpdates.onTakenOver(() => void reloading.reload());
+  appUpdates.onTakenOver(() => reloading.takenOver());
   // The page got the old version just before the takeover, which it did not hear of.
   void appUpdates.startedReplaced().then(
     (replaced) => {

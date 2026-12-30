@@ -14,6 +14,7 @@ import { createDocumentFullscreen } from "../platform/document-fullscreen.ts";
 import { createFileAccess } from "../platform/file-access.ts";
 import { createIndexedDbStorage } from "../platform/indexed-db-storage.ts";
 import { watchMissingFiles } from "../platform/missing-files.ts";
+import { createPageReload } from "../platform/page-reload.ts";
 import {
   watchPageHidden,
   watchPageUnload,
@@ -86,7 +87,7 @@ if (missing.length > 0) {
     idGenerator: createIdGenerator(),
     logger: createConsoleLogger(),
     buildVersion: import.meta.env.QUINOA_BUILD_VERSION,
-    reloadPage: () => location.reload(),
+    reloadPage: createPageReload(),
     reloadMemory: createReloadMemory(),
   });
   // Both listen before the UI is loaded. A failed download reloads the page once

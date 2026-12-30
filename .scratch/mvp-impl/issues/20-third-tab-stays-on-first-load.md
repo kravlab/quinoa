@@ -39,10 +39,10 @@ the cause: no retry, no longer timeout, and no weaker assertion.
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The cause is named and shown by a run that fails because of it.
-- [ ] The test passes in repeated runs under load.
+- [x] The cause is named and shown by a run that fails because of it.
+- [x] The test passes in repeated runs under load.
 
 ## Comments
 
@@ -93,14 +93,34 @@ also when the takeover comes only at or after the 3 s limit
   the takeover is late
 
 **Acceptance criteria:**
-- [ ] The root cause is named, with a run that fails because of it.
-- [ ] A test makes the takeover late on purpose, fails without the
+- [x] The root cause is named, with a run that fails because of it.
+- [x] A test makes the takeover late on purpose, fails without the
       fix every time, and passes with it.
-- [ ] The original test passes at least 450 repeats with 8 workers
+- [x] The original test passes at least 450 repeats with 8 workers
       (at 1 failure in 150, chance alone passes that in about 5 %).
-- [ ] No retry of the test, no longer timeout, no weaker assertion.
-- [ ] The other tests of the update still pass.
+- [x] No retry of the test, no longer timeout, no weaker assertion.
+- [x] The other tests of the update still pass.
 
 **Out of scope:**
 - The endless reloads of ticket 17
 - Changing the 3 s limit of ERR-15 without asking first
+
+### The cause and the fix
+
+The old service worker is replaced while it answers the reload of the tab,
+and Chrome loses the answer. The two meet because the takeover is late:
+requests of the page start the old service worker again while it stops, and
+the new version then waits until the next navigation, which is that reload.
+The app heard of the takeover but took its reload for done.
+
+A second reload alone does not free the tab: Chrome ignores it, unless the
+user has just done something in the page. Now a takeover that comes after
+the reload has begun gives that reload up with `stop()` and reloads once
+more (BUILD-13).
+
+One part of this ticket was not confirmed: the answer was lost only with a
+debugger at the service worker, which Playwright always attaches. Without
+one, no reload was lost in 19 late takeovers. So it is not shown that a user
+can be left with a tab that hangs.
+
+The runs that show all this are in `docs/specs/mvp-20-handoff.md`.

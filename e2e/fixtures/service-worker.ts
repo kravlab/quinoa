@@ -27,3 +27,28 @@ export async function goOffline(context: BrowserContext) {
   await context.route("**/*", (route) => route.abort("internetdisconnected"));
   await context.setOffline(true);
 }
+
+/**
+ * Follows the service worker that is activated now, whatever replaces it, through the
+ * debugger of `page`. `status` tells whether it runs, in the words of the debugger, and
+ * `stop` stops it, as Chrome does by itself with one that has nothing to do.
+ */
+export async function followActiveWorker(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  let id: string | undefined;
+  let status: string | undefined;
+  session.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
+    for (const version of versions) {
+      if (version.status === "activated") id ??= version.versionId;
+      if (version.versionId === id) status = version.runningStatus;
+    }
+  });
+  await session.send("ServiceWorker.enable");
+  await expect.poll(() => id).toBeDefined();
+  return {
+    status: () => status,
+    stop: async () => {
+      if (id) await session.send("ServiceWorker.stopWorker", { versionId: id });
+    },
+  };
+}
