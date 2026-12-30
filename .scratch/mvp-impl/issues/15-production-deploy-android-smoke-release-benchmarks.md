@@ -6,12 +6,12 @@ Source: the MVP specification (docs/specs/mvp.md); the rules cited below are nor
 
 **Blocked by:** 11: Inflected forms from Hunspell, 14: Several tabs: dictionary pool ownership and version updates
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The app is public, with no access control and no backend; all user data stays on the device (BUILD-1).
-- [ ] The app is served from an origin on a domain the project owns (a subdomain of that domain), never from a hosting provider's subdomain, and that origin does not change for the app's whole life; the concrete domain name is not part of the specification (BUILD-2).
+- [x] The app is public, with no access control and no backend; all user data stays on the device (BUILD-1).
+- [x] The app is served from an origin on a domain the project owns (a subdomain of that domain), never from a hosting provider's subdomain, and that origin does not change for the app's whole life; the concrete domain name is not part of the specification (BUILD-2).
 - [x] Any static host may be used that serves HTTPS and custom response headers and meets the header requirements of the content security policy and the cache rules (BUILD-3).
-- [ ] CI deploys production automatically from `main` after the gate passes, with the exact artifact that passed it; each branch gets a preview on a separate origin where the host supports it, and a preview's data is apart from production (BUILD-22).
+- [x] CI deploys production automatically from `main` after the gate passes, with the exact artifact that passed it; each branch gets a preview on a separate origin where the host supports it, and a preview's data is apart from production (BUILD-22).
 - [x] CI runs the full gate on every push and before every production deploy of `main`: format check, linter, dependency-cruiser, the type checks, all four test levels, the production build, end-to-end tests on that build, and the Android emulator smoke suite; any failure blocks the deploy (QA-8, full gate and deploy).
 - [x] In CI an Android emulator runs an end-to-end smoke suite in Chrome on the same build through Playwright's Android support, covering: the mobile UI choice, opening a video and an SRT through `<input>`, a dictionary import in the Worker into OPFS and SQLite, a Word click and the bottom sheet, and offline after the first launch (QA-15).
 - [x] A release checklist in the repository covers what automation does not: installing and running as an installed app, fullscreen, gestures, and the import speed of a large dictionary on a real device; it states that manual testing on a device during development uses the branch preview over HTTPS with Chrome remote debugging (QA-16).
