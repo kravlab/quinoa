@@ -80,3 +80,10 @@ file. So the whole `pnpm gate` did not run.
 ## Suggested skills for the next session
 
 `code-review`, `review-feedback`, `code-quality`, `debugging`, `tdd`, `vitest`.
+
+## Review
+- Branch: `feat/mvp`
+- Fixed point: `15c8c21`
+- Reviewed commit: `4896dc9`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `2cbef42`
