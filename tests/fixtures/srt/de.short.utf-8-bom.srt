@@ -1,0 +1,7 @@
+﻿1
+00:00:01,000 --> 00:00:03,500
+Über den Dächern hing früh ein grauer, kühler Nebel.
+
+2
+00:00:04,000 --> 00:00:06,500
+Jürgen öffnete das Fenster und hörte die Möwen schreien.

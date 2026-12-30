@@ -1,0 +1,32 @@
+{
+  "entries": 100000,
+  "cues": 5000,
+  "parseRepeats": 20,
+  "timeLimitMs": { "linux": 900000, "android": 3600000 },
+  "budgetsMs": {
+    "linux": {
+      "import": 20000,
+      "importArticles": 7000,
+      "importForms": 13000,
+      "lookupHeadwordMedian": 1,
+      "lookupHeadwordP95": 5,
+      "lookupFormMedian": 1,
+      "lookupFormP95": 5,
+      "lookupMissingMedian": 1,
+      "lookupMissingP95": 5,
+      "parse": 80
+    },
+    "android": {
+      "import": 160000,
+      "importArticles": 80000,
+      "importForms": 85000,
+      "lookupHeadwordMedian": 5,
+      "lookupHeadwordP95": 25,
+      "lookupFormMedian": 5,
+      "lookupFormP95": 25,
+      "lookupMissingMedian": 5,
+      "lookupMissingP95": 25,
+      "parse": 350
+    }
+  }
+}

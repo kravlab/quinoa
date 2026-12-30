@@ -1,0 +1,18 @@
+// Everything that runs in the page, and every core test; checked by svelte-check.
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom"],
+    // What Vite adds to imports: assets, styles and import.meta.env.
+    "types": ["vite/client"],
+    // tsc derives this from `module`; svelte-check falls back to node10, which
+    // does not read the `exports` of packages.
+    "moduleResolution": "bundler",
+    // Vitest's browser declarations name Node types. Adding those here would
+    // let page code use Node globals.
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts", "src/**/*.svelte", "benchmarks/**/*.ts"],
+  // Worker files have their own project. core's globals repeat lib.dom.
+  "exclude": ["src/platform/worker", "src/core/globals.d.ts"]
+}

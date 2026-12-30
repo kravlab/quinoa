@@ -1,0 +1,19 @@
+# Written by hand or by other tools; the formatter leaves them as they are.
+*.md
+.agents/
+.claude/
+.scratch/
+docs/
+lefthook.yml
+skills-lock.json
+pnpm-lock.yaml
+# Written by scripts/stardict-fixtures.ts, whose test holds it to its output.
+tests/fixtures/stardict/expected.json
+
+# Build and test output.
+dist/
+.benchmarks/
+.wrangler/
+coverage/
+test-results/
+playwright-report/

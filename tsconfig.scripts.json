@@ -1,0 +1,23 @@
+// Code that Node runs: scripts, tooling tests and the config files.
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // Node's own resolution rules, so what type-checks also runs (QA-7).
+    "module": "nodenext",
+    "lib": ["es2023"],
+    "types": ["node"],
+    // vitest.config.ts pulls in Vitest's browser declarations, which name DOM
+    // types. Adding lib dom would let Node code use DOM globals.
+    "skipLibCheck": true,
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": [
+    "scripts/**/*.ts",
+    "tests/tooling/**/*.ts",
+    "*.config.ts",
+    "eslint.config.js",
+    "svelte.config.js",
+    ".dependency-cruiser.js"
+  ]
+}

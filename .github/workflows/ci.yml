@@ -1,0 +1,119 @@
+name: CI
+
+on: push
+
+# One run at a time for a branch, so that an older commit is never published after a
+# newer one. A run of main is not cut off, as it may be deploying; that of another
+# branch gives way to the newer commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # All of QA-8 but the Android smoke suite, which needs a device.
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No later step needs the token, so keep it out of the git config.
+          persist-credentials: false
+
+      # Comes before Node setup: its pnpm cache needs `pnpm` on PATH.
+      - &pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - &install
+        run: pnpm install --frozen-lockfile
+
+      # WebKit of the pinned Playwright, with the system packages it needs: the
+      # WebKit tests also answer by their GStreamer codecs (QA-6). Chrome needs
+      # no install: the runner image ships Google Chrome stable, which the
+      # default `chrome` channel uses (QA-5).
+      - run: pnpm exec playwright install --with-deps webkit
+
+      - run: pnpm gate
+
+      # The later jobs test and publish these very files (BUILD-22).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  # The rest of the gate: the smoke suite in Chrome on Android (QA-15).
+  android:
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+
+      - &build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - uses: ./.github/actions/android-emulator
+        with:
+          script: pnpm android:smoke
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: android-test-results
+          path: test-results
+          retention-days: 7
+
+  # Every other branch, on an origin of its own (BUILD-22). It does not wait for the
+  # Android suite, as a preview is also there to look at what fails on a device.
+  preview:
+    if: github.ref_type == 'branch' && github.ref_name != 'main'
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - *build
+      - run: node scripts/deploy.ts preview
+        env:
+          QUINOA_CLOUDFLARE_API_TOKEN: ${{ secrets.QUINOA_CLOUDFLARE_API_TOKEN }}
+          QUINOA_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.QUINOA_CLOUDFLARE_ACCOUNT_ID }}
+
+  # Only after the whole gate, and the very files that passed it (QA-8, BUILD-22).
+  production:
+    if: github.ref == 'refs/heads/main'
+    needs: [gate, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - *build
+      - run: node scripts/deploy.ts production
+        env:
+          QUINOA_CLOUDFLARE_API_TOKEN: ${{ secrets.QUINOA_CLOUDFLARE_API_TOKEN }}
+          QUINOA_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.QUINOA_CLOUDFLARE_ACCOUNT_ID }}
+          # Secret, so that no log shows the address.
+          QUINOA_DOMAIN: ${{ secrets.QUINOA_DOMAIN }}

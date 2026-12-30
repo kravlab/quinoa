@@ -1,0 +1,28 @@
+name: Android emulator
+description: Run a command against an Android emulator. The repository must be checked out first.
+
+inputs:
+  script:
+    description: The command to run while the emulator is up.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Without hardware acceleration the emulator is many times slower.
+    - run: sudo chmod 666 /dev/kvm
+      shell: bash
+
+    # The emulator demands 7.2 GB for the data of this Android, whatever size is
+    # configured, and the runner has less left. Nothing here uses the NDKs.
+    - run: sudo rm -rf /usr/local/lib/android/sdk/ndk
+      shell: bash
+
+    - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      with:
+        api-level: 36
+        # With Chrome, and as a debug build of Android, whose Chrome reads the
+        # command line that Playwright gives it.
+        target: google_apis
+        arch: x86_64
+        script: ${{ inputs.script }}

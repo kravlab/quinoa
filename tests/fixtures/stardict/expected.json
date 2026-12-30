@@ -1,0 +1,1007 @@
+{
+  "plain": {
+    "bookname": "Quinoa fixture: plain text",
+    "entries": [
+      {
+        "headword": "Polish",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Of Poland or its language."
+        ]
+      },
+      {
+        "headword": "polish",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "To rub a thing until it shines."
+        ]
+      },
+      {
+        "headword": "shine",
+        "synonyms": [
+          "polish"
+        ],
+        "types": "m",
+        "texts": [
+          "To give off light."
+        ]
+      },
+      {
+        "headword": "o'clock",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Names an hour after a number."
+        ]
+      },
+      {
+        "headword": "don't",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "The short form of do not."
+        ]
+      },
+      {
+        "headword": "ma’am",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A polite word for a woman."
+        ]
+      },
+      {
+        "headword": "homme",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A French word for a man."
+        ]
+      },
+      {
+        "headword": "il",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A French word for he."
+        ]
+      },
+      {
+        "headword": "they",
+        "synonyms": [
+          "them"
+        ],
+        "types": "m",
+        "texts": [
+          "The people already spoken of."
+        ]
+      },
+      {
+        "headword": "re",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "On the subject of."
+        ]
+      },
+      {
+        "headword": "email",
+        "synonyms": [
+          "electronic mail"
+        ],
+        "types": "m",
+        "texts": [
+          "A message sent between computers."
+        ]
+      },
+      {
+        "headword": "well",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "In a good way."
+        ]
+      },
+      {
+        "headword": "known",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Familiar to people."
+        ]
+      },
+      {
+        "headword": "merry-go-round",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A turning ride."
+        ]
+      },
+      {
+        "headword": "self‑service",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Serving yourself."
+        ]
+      },
+      {
+        "headword": "mother",
+        "synonyms": [
+          "mom",
+          "mum"
+        ],
+        "types": "m",
+        "texts": [
+          "A female parent."
+        ]
+      },
+      {
+        "headword": "in",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Inside something."
+        ]
+      },
+      {
+        "headword": "law",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A rule that all must follow."
+        ]
+      },
+      {
+        "headword": "Straße",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A German word for a street."
+        ]
+      },
+      {
+        "headword": "café",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A small place to drink coffee."
+        ]
+      },
+      {
+        "headword": "naïve",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Ready to believe anything."
+        ]
+      },
+      {
+        "headword": "résumé",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A list of past work."
+        ]
+      },
+      {
+        "headword": "resume",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "To go on after a pause."
+        ]
+      },
+      {
+        "headword": "École",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A French word for a school."
+        ]
+      },
+      {
+        "headword": "Mr.",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A title before a man's name."
+        ]
+      },
+      {
+        "headword": "e.g.",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "For example."
+        ]
+      },
+      {
+        "headword": "(s)he",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Either he or she."
+        ]
+      },
+      {
+        "headword": "¡hola!",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A Spanish greeting."
+        ]
+      },
+      {
+        "headword": "dic­tion­ary",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A book of words."
+        ]
+      },
+      {
+        "headword": "ﬁsh",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "An animal that lives in water."
+        ]
+      },
+      {
+        "headword": "ice cream",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A sweet frozen food."
+        ]
+      },
+      {
+        "headword": "run",
+        "synonyms": [
+          "running",
+          "runs"
+        ],
+        "types": "m",
+        "texts": [
+          "(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)"
+        ]
+      },
+      {
+        "headword": "дом",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Russian for house."
+        ]
+      },
+      {
+        "headword": "ёж",
+        "synonyms": [
+          "ёжик"
+        ],
+        "types": "m",
+        "texts": [
+          "Russian for hedgehog."
+        ]
+      },
+      {
+        "headword": "Привет",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A Russian greeting."
+        ]
+      },
+      {
+        "headword": "4th",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Coming after the third."
+        ]
+      },
+      {
+        "headword": "mp3",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A format of sound files."
+        ]
+      },
+      {
+        "headword": "colour",
+        "synonyms": [
+          "color"
+        ],
+        "types": "m",
+        "texts": [
+          "Red, blue or another hue."
+        ]
+      },
+      {
+        "headword": "cat",
+        "synonyms": [
+          "kitty"
+        ],
+        "types": "m",
+        "texts": [
+          "A small animal that purrs."
+        ]
+      },
+      {
+        "headword": "dog",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "An animal that barks."
+        ]
+      },
+      {
+        "headword": "go",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "To move from place to place."
+        ]
+      },
+      {
+        "headword": "child",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A young person."
+        ]
+      },
+      {
+        "headword": "sun",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "The star that warms the day."
+        ]
+      },
+      {
+        "headword": "flower",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "The bright part of a plant."
+        ]
+      },
+      {
+        "headword": "sunflower",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "A tall plant, yellow on top."
+        ]
+      },
+      {
+        "headword": "rain",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Water that falls from clouds."
+        ]
+      },
+      {
+        "headword": "fall",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "To drop down."
+        ]
+      },
+      {
+        "headword": "look",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "To turn your eyes to a thing."
+        ]
+      },
+      {
+        "headword": "up",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Towards a higher place."
+        ]
+      },
+      {
+        "headword": "book",
+        "synonyms": [],
+        "types": "m",
+        "texts": [
+          "Pages bound together."
+        ]
+      }
+    ]
+  },
+  "compressed": {
+    "bookname": "Quinoa fixture: compressed",
+    "entries": [
+      {
+        "headword": "Polish",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/Polish/",
+          "Of Poland or its language."
+        ]
+      },
+      {
+        "headword": "polish",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/polish/",
+          "To rub a thing until it shines."
+        ]
+      },
+      {
+        "headword": "shine",
+        "synonyms": [
+          "polish"
+        ],
+        "types": "tm",
+        "texts": [
+          "/shine/",
+          "To give off light."
+        ]
+      },
+      {
+        "headword": "o'clock",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/o'clock/",
+          "Names an hour after a number."
+        ]
+      },
+      {
+        "headword": "don't",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/don't/",
+          "The short form of do not."
+        ]
+      },
+      {
+        "headword": "ma’am",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/ma’am/",
+          "A polite word for a woman."
+        ]
+      },
+      {
+        "headword": "homme",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/homme/",
+          "A French word for a man."
+        ]
+      },
+      {
+        "headword": "il",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/il/",
+          "A French word for he."
+        ]
+      },
+      {
+        "headword": "they",
+        "synonyms": [
+          "them"
+        ],
+        "types": "tm",
+        "texts": [
+          "/they/",
+          "The people already spoken of."
+        ]
+      },
+      {
+        "headword": "re",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/re/",
+          "On the subject of."
+        ]
+      },
+      {
+        "headword": "email",
+        "synonyms": [
+          "electronic mail"
+        ],
+        "types": "tm",
+        "texts": [
+          "/email/",
+          "A message sent between computers."
+        ]
+      },
+      {
+        "headword": "well",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/well/",
+          "In a good way."
+        ]
+      },
+      {
+        "headword": "known",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/known/",
+          "Familiar to people."
+        ]
+      },
+      {
+        "headword": "merry-go-round",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/merry-go-round/",
+          "A turning ride."
+        ]
+      },
+      {
+        "headword": "self‑service",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/self‑service/",
+          "Serving yourself."
+        ]
+      },
+      {
+        "headword": "mother",
+        "synonyms": [
+          "mom",
+          "mum"
+        ],
+        "types": "tm",
+        "texts": [
+          "/mother/",
+          "A female parent."
+        ]
+      },
+      {
+        "headword": "in",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/in/",
+          "Inside something."
+        ]
+      },
+      {
+        "headword": "law",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/law/",
+          "A rule that all must follow."
+        ]
+      },
+      {
+        "headword": "Straße",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/Straße/",
+          "A German word for a street."
+        ]
+      },
+      {
+        "headword": "café",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/café/",
+          "A small place to drink coffee."
+        ]
+      },
+      {
+        "headword": "naïve",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/naïve/",
+          "Ready to believe anything."
+        ]
+      },
+      {
+        "headword": "résumé",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/résumé/",
+          "A list of past work."
+        ]
+      },
+      {
+        "headword": "resume",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/resume/",
+          "To go on after a pause."
+        ]
+      },
+      {
+        "headword": "École",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/École/",
+          "A French word for a school."
+        ]
+      },
+      {
+        "headword": "Mr.",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/Mr./",
+          "A title before a man's name."
+        ]
+      },
+      {
+        "headword": "e.g.",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/e.g./",
+          "For example."
+        ]
+      },
+      {
+        "headword": "(s)he",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/(s)he/",
+          "Either he or she."
+        ]
+      },
+      {
+        "headword": "¡hola!",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/¡hola!/",
+          "A Spanish greeting."
+        ]
+      },
+      {
+        "headword": "dic­tion­ary",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/dic­tion­ary/",
+          "A book of words."
+        ]
+      },
+      {
+        "headword": "ﬁsh",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/ﬁsh/",
+          "An animal that lives in water."
+        ]
+      },
+      {
+        "headword": "ice cream",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/ice cream/",
+          "A sweet frozen food."
+        ]
+      },
+      {
+        "headword": "run",
+        "synonyms": [
+          "running",
+          "runs"
+        ],
+        "types": "tm",
+        "texts": [
+          "/run/",
+          "(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)(To move fast on foot.)"
+        ]
+      },
+      {
+        "headword": "дом",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/дом/",
+          "Russian for house."
+        ]
+      },
+      {
+        "headword": "ёж",
+        "synonyms": [
+          "ёжик"
+        ],
+        "types": "tm",
+        "texts": [
+          "/ёж/",
+          "Russian for hedgehog."
+        ]
+      },
+      {
+        "headword": "Привет",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/Привет/",
+          "A Russian greeting."
+        ]
+      },
+      {
+        "headword": "4th",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/4th/",
+          "Coming after the third."
+        ]
+      },
+      {
+        "headword": "mp3",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/mp3/",
+          "A format of sound files."
+        ]
+      },
+      {
+        "headword": "colour",
+        "synonyms": [
+          "color"
+        ],
+        "types": "tm",
+        "texts": [
+          "/colour/",
+          "Red, blue or another hue."
+        ]
+      },
+      {
+        "headword": "cat",
+        "synonyms": [
+          "kitty"
+        ],
+        "types": "tm",
+        "texts": [
+          "/cat/",
+          "A small animal that purrs."
+        ]
+      },
+      {
+        "headword": "dog",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/dog/",
+          "An animal that barks."
+        ]
+      },
+      {
+        "headword": "go",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/go/",
+          "To move from place to place."
+        ]
+      },
+      {
+        "headword": "child",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/child/",
+          "A young person."
+        ]
+      },
+      {
+        "headword": "sun",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/sun/",
+          "The star that warms the day."
+        ]
+      },
+      {
+        "headword": "flower",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/flower/",
+          "The bright part of a plant."
+        ]
+      },
+      {
+        "headword": "sunflower",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/sunflower/",
+          "A tall plant, yellow on top."
+        ]
+      },
+      {
+        "headword": "rain",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/rain/",
+          "Water that falls from clouds."
+        ]
+      },
+      {
+        "headword": "fall",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/fall/",
+          "To drop down."
+        ]
+      },
+      {
+        "headword": "look",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/look/",
+          "To turn your eyes to a thing."
+        ]
+      },
+      {
+        "headword": "up",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/up/",
+          "Towards a higher place."
+        ]
+      },
+      {
+        "headword": "book",
+        "synonyms": [],
+        "types": "tm",
+        "texts": [
+          "/book/",
+          "Pages bound together."
+        ]
+      }
+    ]
+  },
+  "typed": {
+    "bookname": "Quinoa fixture: typed fields",
+    "entries": [
+      {
+        "headword": "bell",
+        "synonyms": [
+          "chime"
+        ],
+        "types": "tmW",
+        "texts": [
+          "/bel/",
+          "A hollow thing that rings.",
+          "not a real\u0000sound"
+        ]
+      },
+      {
+        "headword": "tree",
+        "synonyms": [],
+        "types": "hm",
+        "texts": [
+          "<p>A <b>tall</b> plant.</p>",
+          "A plant with a trunk."
+        ]
+      },
+      {
+        "headword": "leaf",
+        "synonyms": [],
+        "types": "xg",
+        "texts": [
+          "<k>leaf</k> A flat green part.",
+          "<b>leaf</b>: a part of a plant."
+        ]
+      },
+      {
+        "headword": "stone",
+        "synonyms": [],
+        "types": "Wm",
+        "texts": [
+          "\u0000\u0001not a real sound",
+          "A small piece of rock."
+        ]
+      },
+      {
+        "headword": "river",
+        "synonyms": [
+          "stream"
+        ],
+        "types": "gtm",
+        "texts": [
+          "<i>river</i>: water that flows.",
+          "/river/",
+          "A wide stream."
+        ]
+      }
+    ]
+  },
+  "shared": {
+    "bookname": "Quinoa fixture: shared articles",
+    "entries": [
+      {
+        "headword": "colour",
+        "synonyms": [],
+        "types": "h",
+        "texts": [
+          "<p>What light looks like: <i>red</i>, <i>blue</i>.</p>"
+        ]
+      },
+      {
+        "headword": "color",
+        "synonyms": [],
+        "types": "h",
+        "texts": [
+          "<p>What light looks like: <i>red</i>, <i>blue</i>.</p>"
+        ]
+      },
+      {
+        "headword": "grey",
+        "synonyms": [],
+        "types": "h",
+        "texts": [
+          "<p>Between <b>black</b> and white.</p>"
+        ]
+      },
+      {
+        "headword": "gray",
+        "synonyms": [],
+        "types": "h",
+        "texts": [
+          "<p>Between <b>black</b> and white.</p>"
+        ]
+      },
+      {
+        "headword": "axe",
+        "synonyms": [],
+        "types": "h",
+        "texts": [
+          "<p>A tool that cuts wood.</p>"
+        ]
+      },
+      {
+        "headword": "ax",
+        "synonyms": [],
+        "types": "h",
+        "texts": [
+          "<p>A tool that cuts wood.</p>"
+        ]
+      }
+    ]
+  }
+}

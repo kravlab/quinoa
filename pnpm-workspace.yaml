@@ -1,0 +1,5 @@
+# pnpm stops the install until each package with an install script is decided on.
+# Both came with wrangler, whose deploy works without their scripts.
+allowBuilds:
+  esbuild: false
+  workerd: false

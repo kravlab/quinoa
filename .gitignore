@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.benchmarks/
+.wrangler/
+coverage/
+.vitest/
+test-results/
+playwright-report/

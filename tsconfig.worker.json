@@ -1,0 +1,15 @@
+// Worker code: lib DOM and lib WebWorker conflict in one project (QA-29).
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "webworker"],
+    "types": []
+  },
+  // The entry files and, through their imports, everything a Worker runs.
+  "include": ["src/platform/worker/**/*.ts"],
+  // Tests and contract suites run in the page, not in a Worker.
+  "exclude": [
+    "src/platform/worker/**/*.test.ts",
+    "src/platform/worker/**/*.contract.ts"
+  ]
+}
