@@ -13,8 +13,10 @@ async function pageInFrame() {
     new Promise((resolve) =>
       frame.addEventListener("load", resolve, { once: true }),
     );
-  // Any file of the origin will do, shown as text.
-  frame.src = import.meta.url;
+  // No URL of the server: for that of a test Vite gives a frame the page of the app.
+  const url = URL.createObjectURL(new Blob([""], { type: "text/html" }));
+  onTestFinished(() => URL.revokeObjectURL(url));
+  frame.src = url;
   const loaded = nextLoad();
   document.body.append(frame);
   await loaded;
