@@ -34,18 +34,18 @@ describe("a control", () => {
     const play = button("Play");
     /** What lies over the ground of the button. */
     const layer = () => styleOf(play.element(), "background-image");
-    let pressed = layer();
-    expect(pressed).toBe("none");
+    expect(layer()).toBe("none");
     expect(styleOf(play.element(), "-webkit-tap-highlight-color")).toBe(
       "rgba(0, 0, 0, 0)",
     );
 
     // Read as the button is pressed, however long the browser takes to get there.
-    const read = () => (pressed = layer());
-    play.element().addEventListener("pointerdown", read, { once: true });
+    let whenPressed = "none";
+    const readAtPress = () => (whenPressed = layer());
+    play.element().addEventListener("pointerdown", readAtPress, { once: true });
     await play.click();
 
-    expect(pressed).not.toBe("none");
+    expect(whenPressed).not.toBe("none");
   });
 
   it("is dragged along by the browser itself when it is a slider", async () => {

@@ -132,7 +132,8 @@ describe("a sheet on its way out, as another Word is tapped", () => {
     await swipeDown(155);
     await release();
 
-    // Not `clickText`: while it waits, the time that it moves on closes the sheet.
+    // Not `clickText`: it moves the time on while it waits, and a slow one closes
+    // the sheet.
     const { x, y } = middleOf("Don't");
     await tap(document.elementFromPoint(x, y)!);
     await pass(200);

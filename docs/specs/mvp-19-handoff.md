@@ -46,8 +46,9 @@ The user asked for this fix in this session; it is not part of the ticket.
 ## Risks and what to check
 
 - **The tap of the first test no longer comes from the browser.** `document.elementFromPoint` still finds what lies at
-  the Word, but not where Chrome would send a touch. `e2e/mobile-pop-up.spec.ts` taps a Word above the open sheet, not above
-  one that leaves.
+  the Word, but not where Chrome would send a touch. Nor do microtasks run between the listeners of one event, as they
+  do for an event of the browser. `e2e/mobile-pop-up.spec.ts` taps a Word above the open sheet, not above one that
+  leaves.
 - **Other tests also click while their time is fake.** Seven files that do, 75 tests, passed once on a page slowed
   30 times. The rest was only read: no other wait there is as short as 150 ms.
 - **The pressed look has to be there with `pointerdown`.** One that came a moment later would now fail the test.

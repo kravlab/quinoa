@@ -29,3 +29,20 @@ at the cause: no retry, and no weaker assertion.
 
 - [x] The cause is named and shown by a run that fails because of it.
 - [x] The test passes in repeated runs under load.
+
+## Comments
+
+### The cause and the fix
+
+The guess is right, but the miss is a consequence. Vitest moves a fake
+time on for as long as a click of `userEvent` takes. A tap of more than
+150 ms let the sheet close and the Word move away before it arrived. The
+sheet works as it has to; the test now sends the tap in the page, where
+the time stands still.
+
+Two changes go beyond this ticket: the comment of `clickText` warns of
+the moving time, and the test of the pressed look in
+`src/ui/mobile/touch-feel.test.ts`, which failed under load too, is fixed
+at its own cause. The user decided the fix of that test.
+
+The runs that show both are in `docs/specs/mvp-19-handoff.md`.
