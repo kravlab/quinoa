@@ -7,7 +7,7 @@ A video player for learning foreign languages: it plays video with one or two su
 ### Playback
 
 **Playback session**:
-One video being watched, together with its Subtitle tracks, their Frame rate correction, Subtitle offset and style, the playback speed and the position; only one is open at a time.
+One video being watched, together with its chosen Audio track, its Subtitle tracks, their Frame rate correction, Subtitle offset and style, the playback speed and the position; only one is open at a time.
 _Avoid_: Player state, session
 
 **Video fingerprint**:
@@ -15,8 +15,16 @@ What identifies a video file regardless of its name or location, so that its rem
 _Avoid_: File ID, hash, path
 
 **Video state**:
-What Quinoa remembers about one video between Playback sessions: its Subtitle tracks with their own state, the playback speed and the position, found by its Video fingerprint.
+What Quinoa remembers about one video between Playback sessions: its chosen Audio track, its Subtitle tracks with their own state, the playback speed and the position, found by its Video fingerprint.
 _Avoid_: Per-file state, resume point, saved session
+
+**Audio track**:
+One of the sound recordings inside a video file, such as the original speech, a dub or a commentary; exactly one is heard at a time. "Track 1" and "Track 2" never mean an Audio track.
+_Avoid_: Sound track, audio stream, dub, track (alone)
+
+**Audio preference**:
+The language and the name of the Audio track the user chose last in any video; it picks the Audio track of a video that has no choice of its own yet.
+_Avoid_: Default audio, preferred language, audio language
 
 **App settings**:
 What Quinoa remembers for all videos at once, independent of any one video, apart from the Dictionary list.
