@@ -133,6 +133,29 @@ describe("a reload while a new version waits (BUILD-13)", () => {
     expect(harness.reloads).toBe(2);
   });
 
+  it("saves again before it reloads once more for a late takeover", async () => {
+    const appUpdates = visited();
+    const harness = await withPlaying(appUpdates);
+    appUpdates.install();
+    const letTakeoverGo = appUpdates.holdTakeovers();
+    await reload(harness);
+    harness.clock.advance(3000);
+    await settled();
+    // The video plays on in the page that is still there.
+    harness.engine.advance(2000);
+    const letWritesGo = harness.storage.holdWrites();
+
+    letTakeoverGo();
+    await settled();
+    expect(harness.reloads).toBe(1);
+
+    letWritesGo();
+    await settled();
+    expect(harness.reloads).toBe(2);
+    const stored = await storedOf(harness, "Episode 1.mp4");
+    expect(stored?.content.positionMs).toBe(6000);
+  });
+
   it("goes on when the browser does not say whether one waits, which is logged", async () => {
     const harness = new AppHarness();
     const cause = new Error("no answer");

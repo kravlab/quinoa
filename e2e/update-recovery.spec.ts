@@ -249,9 +249,12 @@ test("reloads a tab again when the new version takes over in the middle of its r
   await expect.poll(oldWorker.status).toBe("stopped");
   await page.evaluate(() => void fetch("/manifest.webmanifest"));
   await expect.poll(oldWorker.status).toBe("starting");
+  let navigations = 0;
   // Chrome mostly does so by itself then, but the old one may be faster.
   tab.on("request", (request) => {
-    if (request.isNavigationRequest()) void oldWorker.stop();
+    if (!request.isNavigationRequest()) return;
+    navigations += 1;
+    void oldWorker.stop();
   });
 
   await reloadByItself(tab);
@@ -259,4 +262,6 @@ test("reloads a tab again when the new version takes over in the middle of its r
   await expect.poll(loads, TAKEOVER).toBe(1);
   await expectVersion(tab, "new");
   expect(loads()).toBe(1);
+  // The lost reload and the repeated one: a takeover in time would leave only one.
+  expect(navigations).toBe(2);
 });

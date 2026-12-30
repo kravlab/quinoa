@@ -51,7 +51,10 @@ export interface AppDependencies {
   readonly logger: Logger;
   /** The commit that was built, for About and the log (BUILD-23). */
   readonly buildVersion: string;
-  /** Loads the app anew, which drops all of its state. */
+  /**
+   * Loads the app anew, which drops all of its state. A further call, made when the
+   * page still lives, gives up the reload before and reloads again (BUILD-13).
+   */
   reloadPage(): void;
   /** What this tab remembers over that (BUILD-15). */
   readonly reloadMemory: ReloadMemory;

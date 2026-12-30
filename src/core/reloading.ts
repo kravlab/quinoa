@@ -34,6 +34,7 @@ export interface Reloading {
    * Call it each time a new version of the app has taken over. The page reloads as by
    * `reload`, and once more when it had been told to before the takeover but still
    * lives: the browser may have lost that reload with the old version (BUILD-13).
+   * That one too saves the open session first and waits 1 s at most for it.
    */
   takenOver(): void;
   /** Whether a reload has begun: the page may still live for some seconds. */
@@ -72,12 +73,22 @@ export function createReloading({
   /** Whether a reload has begun, which nothing takes back. */
   let leaving = false;
   /** Whether the page has been told to reload, which it may outlive for a moment. */
-  let told = false;
+  let reloadRequested = false;
   /**
-   * Ends once the save of the reload under way has ended or had its 1 s; undefined
-   * without a session.
+   * Ends once the last save for a reload has ended or had its 1 s; undefined while
+   * there was no session to save.
    */
   let saved: Promise<unknown> | undefined;
+  /**
+   * Saves the open session, if there is one, and gives what ends once that save has
+   * ended or had its 1 s; undefined without a session.
+   */
+  const saveInTime = () => {
+    const saving = save();
+    if (!saving) return undefined;
+    saved = within(clock, LONGEST_SAVE_MS, saving);
+    return saved;
+  };
   /**
    * Lets a new version of the app take over, if one waits: the page would come back
    * with the old one otherwise (BUILD-13). It never rejects.
@@ -94,14 +105,11 @@ export function createReloading({
       return;
     }
     leaving = true;
-    const saving = save();
-    if (saving) {
-      saved = within(clock, LONGEST_SAVE_MS, saving);
-      await saved;
-    }
+    const saving = saveInTime();
+    if (saving) await saving;
     beforeReload?.();
     await within(clock, LONGEST_TAKEOVER_MS, takeNewVersion());
-    told = true;
+    reloadRequested = true;
     reloadPage();
   };
   return {
@@ -114,8 +122,11 @@ export function createReloading({
       return true;
     },
     takenOver() {
-      if (told) reloadPage();
-      else void reload();
+      if (!reloadRequested) return void reload();
+      // The video may have played on since the save before the reload (BUILD-13).
+      const saving = saveInTime();
+      if (saving) void saving.then(() => reloadPage());
+      else reloadPage();
     },
     begun: () => leaving,
     started() {

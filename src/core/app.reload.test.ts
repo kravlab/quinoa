@@ -56,6 +56,27 @@ describe("app.reload with a video open", () => {
     expect(harness.reloads).toBe(1);
   });
 
+  it("waits 1 s at most for the write before a reload for a late takeover", async () => {
+    const harness = await withPlaying();
+    // The second one waits, and takes over only after the reload (BUILD-13).
+    harness.appUpdates.install();
+    harness.appUpdates.install();
+    const letTakeoverGo = harness.appUpdates.holdTakeovers();
+    await reload(harness);
+    harness.clock.advance(3000);
+    await settled();
+    harness.storage.holdWrites();
+    letTakeoverGo();
+    await settled();
+
+    harness.clock.advance(999);
+    await settled();
+    expect(harness.reloads).toBe(1);
+    harness.clock.advance(1);
+    await settled();
+    expect(harness.reloads).toBe(2);
+  });
+
   it("reloads once, however late the write ends", async () => {
     const harness = await withPlaying();
     const letGo = harness.storage.holdWrites();

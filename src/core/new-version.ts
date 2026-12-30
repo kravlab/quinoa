@@ -38,7 +38,8 @@ export function followNewVersions({
   playbackSession.subscribe(() =>
     notices.update("build.new-version", params()),
   );
-  // In the tab that asked for it, the reload has begun already.
+  // In the tab that asked for it, the reload has begun already: `takenOver` repeats
+  // it only when the page had been told to reload before the takeover.
   appUpdates.onTakenOver(() => reloading.takenOver());
   // The page got the old version just before the takeover, which it did not hear of.
   void appUpdates.startedReplaced().then(
