@@ -107,4 +107,4 @@ after these checks, none of which reads them.
 - Fixed point: `a7eadab`
 - Reviewed commit: `e07a302`
 - Fix decision: Fix all confirmed findings
-- Fix commits: `d345c7a`
+- Fix commits: `d345c7a`, `d7a05a9`
