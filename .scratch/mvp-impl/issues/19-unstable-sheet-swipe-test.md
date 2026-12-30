@@ -25,7 +25,7 @@ at the cause: no retry, and no weaker assertion.
 
 **Blocked by:** None
 
-**Status:** needs-triage
+**Status:** resolved
 
-- [ ] The cause is named and shown by a run that fails because of it.
-- [ ] The test passes in repeated runs under load.
+- [x] The cause is named and shown by a run that fails because of it.
+- [x] The test passes in repeated runs under load.

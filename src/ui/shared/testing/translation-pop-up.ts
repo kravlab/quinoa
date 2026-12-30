@@ -74,7 +74,10 @@ export function longArticle(): FakeTranslationSource {
   return dictionary;
 }
 
-/** Clicks the middle of `text`, which is within a Cue of `track`. */
+/**
+ * Clicks the middle of `text`, which is within a Cue of `track`. Vitest moves a
+ * fake time on while the browser clicks, by as much as that takes.
+ */
 export const clickText = (text: string, track: TrackNumber = 1) =>
   userEvent.click(page.getByRole("main"), at(middleOf(text, track)));
 

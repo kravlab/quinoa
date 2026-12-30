@@ -5,19 +5,26 @@ import { describe, expect, it } from "vitest";
 import { read } from "../../core/observable.ts";
 import { pass, useFakeTime } from "../shared/testing/hiding-panel.ts";
 import {
-  clickText,
   popUp,
   popUpWord,
   tab,
   tabPanel,
 } from "../shared/testing/translation-pop-up.ts";
+import { middleOf } from "../shared/testing/words.ts";
 import {
   endTransitions,
   offset,
   renderLongArticle,
   swipeDown,
 } from "./testing/sheet.ts";
-import { move, release, SLOP_PX, takesMove, touch } from "./testing/touch.ts";
+import {
+  move,
+  release,
+  SLOP_PX,
+  takesMove,
+  tap,
+  touch,
+} from "./testing/touch.ts";
 
 useFakeTime();
 
@@ -125,7 +132,9 @@ describe("a sheet on its way out, as another Word is tapped", () => {
     await swipeDown(155);
     await release();
 
-    await clickText("Don't");
+    // Not `clickText`: while it waits, the time that it moves on closes the sheet.
+    const { x, y } = middleOf("Don't");
+    await tap(document.elementFromPoint(x, y)!);
     await pass(200);
 
     expect(sheetShown()).toBe(true);
