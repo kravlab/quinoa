@@ -125,3 +125,34 @@ Left out:
 
 `code-review`, `review-feedback`, `code-quality`, `investigation`; for fixes `dev-workflow`, `git-workflow`, `tdd`,
 `debugging`, `svelte-code-writer`, `svelte-core-bestpractices` and `playwright-best-practices`.
+
+## Review
+
+- Branch: `feat/audio-tracks`
+- Fixed point: `c6cd0fe`
+- Reviewed commit: `8fe17be`
+- Fix decision: fix all confirmed findings
+- Fix commits: `704a4df`
+
+Of the 15 findings (8 on standards, 7 on the specification) 14 are fixed. One proved to be wrong while it was being fixed:
+`max-height: stretch` has no fallback in the source, but the production build adds `-webkit-fill-available` and
+`-moz-available` by itself. The user chose to take that change out again.
+
+What no longer holds above:
+
+- `A_MS/ACM` tracks are told apart by the format number in their CodecPrivate. They stay unknown without a known number, as
+  with A-law and μ-law, and for Opus: Chromium says that it plays Opus, but does not in `A_MS/ACM`.
+- When an Audio track with an unknown codec stands before the first playable one, it is not known which one Chromium plays,
+  and the App switches to the Audio track it chose when the video opens.
+- The small helpers of the tests are there only once.
+
+Left to know:
+
+- Each format number that Chromium accepts was heard in Chromium on a generated clip. DTS in `A_MS/ACM` was not tried, nor a
+  fragmented MP4.
+- For the test "open a video by the other rules, and take its choice" RED was shown only for the choice, not for the opening.
+
+Checks of the fixes, all passed without warnings: Vitest on the tests that depend on changed files (214 files, 2224 tests)
+and in `platform-webkit` (10 tests), Playwright (286 passed, 23 skipped by their own conditions), Prettier, ESLint,
+dependency-cruiser, the type checks of core, app and e2e, and `vite build`. The type checks of the worker and the scripts
+were left out, because they read no changed file.
