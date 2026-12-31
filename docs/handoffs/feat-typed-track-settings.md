@@ -90,3 +90,29 @@ Left out:
 
 `code-review` with `review-feedback`, `code-quality` and `investigation`; for fixes `tdd`, `debugging`, `dev-workflow`,
 `git-workflow`, `svelte-code-writer` and `playwright-best-practices`.
+
+## Review
+
+- Branch: `feat/typed-track-settings`
+- Fixed point: `40b18d7`
+- Reviewed commit: `4e138de`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `a95baa6`
+
+All 11 findings (7 on standards, 4 on the specification) were confirmed and are fixed; none was rejected.
+
+What no longer holds above:
+
+- The class of the field is `ValueFieldState`. The mobile UI offers the buttons ± and : through the Svelte context of
+  `src/ui/shared/controls/sign-and-colon.ts`, not through `player-view.svelte.ts` and `subtitles-menu.svelte.ts`.
+- A held Esc closes only the field or the list, never the Subtitles menu too: the menu ignores the repeats of the key.
+- Up and Down on a typed font size outside the range step from the nearest end of it: 12 and Down give 9.5.
+
+Left to know: in the mobile test "brings the previous value back when the field is left", RED was shown for the value that
+comes back, but not for the offset that stays the same.
+
+Checks of the fixes, all passed without warnings: Vitest on the tests that depend on changed files (111 files, 995 tests),
+Playwright in `desktop` and `mobile` (277 passed, 23 skipped), Prettier, ESLint, dependency-cruiser, `svelte-check`, the type
+checks of `scripts` and `e2e`, and `vite build`. Left out: the type checks of `core` and `worker`, which read no changed file;
+the project `platform-webkit`, the end-to-end projects `new-version` and `update` and `gate:hunspell-tests`, for the reasons
+above; and the smoke test on Android, which needs a device.
