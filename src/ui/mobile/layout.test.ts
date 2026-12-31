@@ -3,11 +3,18 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
+import { audioTrack } from "../../core/testing/audio-tracks.ts";
 import {
   appMenu,
   appMenuButton,
   appMenuItem,
 } from "../shared/testing/app-menu.ts";
+import {
+  audioButton,
+  audioMenu,
+  audioRows,
+  FOUR_AUDIO_TRACKS,
+} from "../shared/testing/audio-menu.ts";
 import { button, panelElement } from "../shared/testing/locators.ts";
 import { encodingButton, encodingItem } from "../shared/testing/encoding.ts";
 import { boxOf, reachable } from "../shared/testing/looks.ts";
@@ -18,6 +25,7 @@ import {
 import {
   renderMobile,
   renderPlayer,
+  renderPlayerWithAudio,
   renderPlayerWithTracks,
 } from "./testing/render-mobile.ts";
 import {
@@ -65,6 +73,39 @@ describe.each(SCREENS)("a screen of %i by %i px", (width, height) => {
     expect(boxOf(menu).bottom).toBeLessThanOrEqual(boxOf(panelElement()).top);
     expect(items).toHaveLength(7);
     expect(items.filter((item) => !reachable(item))).toEqual([]);
+  });
+
+  it("has every Audio track within reach, above the panel, also with long names", async () => {
+    await page.viewport(width, height);
+    await renderPlayerWithAudio(
+      Array.from({ length: 8 }, (_, index) =>
+        audioTrack(index + 1, { name: "a".repeat(100) }),
+      ),
+    );
+    await audioButton.click();
+    const menu = audioMenu.element();
+
+    expect(onScreen(menu)).toBe(true);
+    expect(boxOf(menu).bottom).toBeLessThanOrEqual(boxOf(panelElement()).top);
+    expect(menu.scrollWidth).toBe(menu.clientWidth);
+    const rows = audioRows.elements();
+    expect(rows).toHaveLength(8);
+    expect(rows.filter((row) => !reachable(row))).toEqual([]);
+  });
+
+  it("has the Speed and the Audio menu above their own buttons, or at the edge", async () => {
+    await page.viewport(width, height);
+    await renderPlayerWithAudio(FOUR_AUDIO_TRACKS);
+
+    for (const opener of [button("Speed: 1×"), audioButton]) {
+      await opener.click();
+      const menu = boxOf(page.getByRole("menu"));
+      const { left, right } = boxOf(opener);
+
+      const shift = Math.abs((menu.left + menu.right - left - right) / 2);
+      const atTheEdge = menu.left < 8.5 || menu.right > width - 8.5;
+      expect(shift < 1 || atTheEdge).toBe(true);
+    }
   });
 
   it.each([
@@ -116,4 +157,23 @@ describe("the buttons of the panel", () => {
 
     expect(buttonRows()).toBe(rows);
   });
+
+  // One row more on some screens: no control gets smaller than a finger needs.
+  it.each([
+    [320, 568, 4],
+    [360, 740, 3],
+    [412, 915, 2],
+    [740, 360, 2],
+    [844, 390, 1],
+  ])(
+    "on %i by %i px take %i rows with the Audio button",
+    async (width, height, rows) => {
+      await page.viewport(width, height);
+      await renderPlayerWithAudio(FOUR_AUDIO_TRACKS);
+      await expect.element(audioButton).toBeVisible();
+
+      expect(buttonRows()).toBe(rows);
+      expect(beyondTheSides()).toEqual([]);
+    },
+  );
 });

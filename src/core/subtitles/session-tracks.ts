@@ -1,5 +1,4 @@
 // The Subtitle tracks of one Playback session.
-import type { Feedback } from "../feedback.ts";
 import type { PickedFile } from "../file-access.ts";
 import { createValue, read, type Observable } from "../observable.ts";
 import type { VideoState } from "../records.ts";
@@ -27,11 +26,6 @@ export interface SessionTracks {
    */
   readonly encodingRequest: Observable<EncodingRequest | null>;
   /**
-   * What was changed last, to show it (SUB-37); null before the first change.
-   * Every message is a new object, so that an equal one is told again.
-   */
-  readonly feedback: Observable<Feedback | null>;
-  /**
    * The video time a move of Cue navigation seeks to; null when it does nothing
    * (PLAY-7).
    */
@@ -46,19 +40,17 @@ export interface SessionTracks {
 
 /** The tracks of a session, which starts with the `remembered` ones. */
 export function createSessionTracks(
-  dependencies: Omit<TrackPlaceDependencies, "encodingRequest" | "feedback">,
+  dependencies: Omit<TrackPlaceDependencies, "encodingRequest">,
   remembered: VideoState["tracks"] | null,
 ): SessionTracks {
   const encodingRequest = createValue<EncodingRequest | null>(null);
-  const feedback = createValue<Feedback | null>(null);
-  const shared = { ...dependencies, encodingRequest, feedback };
+  const shared = { ...dependencies, encodingRequest };
   const one = createTrackPlace(1, shared, remembered?.[1] ?? null);
   const two = createTrackPlace(2, shared, remembered?.[2] ?? null);
   return {
     tracks: { 1: one.track, 2: two.track },
     trackPlaces: { 1: one.controls, 2: two.controls },
     encodingRequest,
-    feedback,
     cueTarget(move) {
       // Track 2 is followed hidden or not.
       const first = read(one.track);

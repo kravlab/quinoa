@@ -4,6 +4,11 @@ import { page } from "vitest/browser";
 
 import { settled } from "../../core/testing/app-harness.ts";
 import { appMenu, appMenuButton } from "../shared/testing/app-menu.ts";
+import {
+  audioButton,
+  audioRows,
+  FOUR_AUDIO_TRACKS,
+} from "../shared/testing/audio-menu.ts";
 import { encodingList, openList } from "../shared/testing/encoding.ts";
 import {
   frameRateButton,
@@ -20,6 +25,7 @@ import { loadBroken, marks } from "../shared/testing/track-marks.ts";
 import {
   renderMobile,
   renderPlayer,
+  renderPlayerWithAudio,
   renderPlayerWithTracks,
 } from "./testing/render-mobile.ts";
 import { beyondTheSides, controls, tooSmall } from "./testing/targets.ts";
@@ -48,6 +54,15 @@ describe("every control is at least 48 by 48 px", () => {
     await expect.element(page.getByRole("menu")).toBeVisible();
 
     expect(page.getByRole("menuitemradio").elements()).toHaveLength(7);
+    expect(tooSmall()).toEqual([]);
+  });
+
+  it("in the Audio menu, with its button", async () => {
+    await page.viewport(360, 740);
+    await renderPlayerWithAudio(FOUR_AUDIO_TRACKS);
+    await audioButton.click();
+    await expect.element(audioRows.nth(3)).toBeVisible();
+
     expect(tooSmall()).toEqual([]);
   });
 

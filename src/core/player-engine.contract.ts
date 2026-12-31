@@ -10,6 +10,7 @@ import type {
   PlayerEngineHarness,
   StartHarness,
 } from "./player-engine-harness.contract.ts";
+import { describeAudioTracks } from "./player-engine-audio-tracks.contract.ts";
 import { describeOpening } from "./player-engine-opening.contract.ts";
 import { describePlayback } from "./player-engine-playback.contract.ts";
 
@@ -37,5 +38,6 @@ export function describePlayerEngineContract(
   describe(`${name} as PlayerEngine`, () => {
     describeOpening(start, startOpened);
     describePlayback(start, startOpened);
+    describeAudioTracks(start);
   });
 }

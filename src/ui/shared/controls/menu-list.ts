@@ -1,5 +1,5 @@
-// The keys and the focus of an open list of items: the Speed menu, the lists of
-// the Subtitles menu and the app menu (PLAY-25, PLAY-27, UI-9).
+// The keys and the focus of an open list of items: the Speed menu, the Audio menu,
+// the lists of the Subtitles menu and the app menu (PLAY-25, PLAY-27, UI-9).
 
 /** How far down the list each key moves the focus. */
 const MOVES: Readonly<Record<string, number>> = {

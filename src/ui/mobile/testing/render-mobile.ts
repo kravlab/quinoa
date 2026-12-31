@@ -5,6 +5,7 @@ import Mobile from "../Mobile.svelte";
 export const {
   renderEmpty: renderMobile,
   renderPlayer,
+  renderPlayerWithAudio,
   renderPlayerWithTracks,
   renderPlaying,
   renderWithNotices,

@@ -136,6 +136,13 @@ export const CODES: {
     inline: "video-area",
     actions: ["play.retry", "app.open-file"],
   },
+  // Only logged while a video opens, with `Reporter.logOnly`: it plays anyway.
+  "play.audio-track-failed": {
+    level: "error",
+    notice: "always",
+    inline: "none",
+    actions: [],
+  },
   "sub.file-not-readable": {
     level: "error",
     notice: "always",

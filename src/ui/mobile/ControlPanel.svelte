@@ -9,6 +9,7 @@ hardware keys of the device have the volume (PLAY-8).
   import type { Commands } from "../../core/commands.ts";
   import type { PlaybackSession } from "../../core/player.ts";
   import type { Sound } from "../../core/sound.ts";
+  import AudioMenu from "../shared/controls/AudioMenu.svelte";
   import FullscreenButton from "../shared/controls/FullscreenButton.svelte";
   import MuteButton from "../shared/controls/MuteButton.svelte";
   import OpenButton from "../shared/controls/OpenButton.svelte";
@@ -46,12 +47,16 @@ hardware keys of the device have the volume (PLAY-8).
   const playback = $derived(playbackSession.playback);
   const speed = $derived(playbackSession.speed);
   let speedMenuOpen = $state(false);
+  let audioMenuOpen = $state(false);
 
   // Back closes the open menu, and before it an open list (UI-12). The list is
   // watched after its menu, also when both open at once: the last one watched is
   // closed first.
   $effect(() => {
     if (speedMenuOpen) return closeOnBack(() => (speedMenuOpen = false));
+  });
+  $effect(() => {
+    if (audioMenuOpen) return closeOnBack(() => (audioMenuOpen = false));
   });
   $effect(() => {
     if (subtitlesMenu.open) {
@@ -80,6 +85,13 @@ hardware keys of the device have the volume (PLAY-8).
       {coveredTop}
       bind:open={speedMenuOpen}
     />
+    <AudioMenu
+      {playbackSession}
+      {commands}
+      abovePanel
+      {coveredTop}
+      bind:open={audioMenuOpen}
+    />
     <SubtitlesMenu
       menu={subtitlesMenu}
       {playbackSession}
@@ -102,7 +114,7 @@ hardware keys of the device have the volume (PLAY-8).
     padding: 0 0.75rem 0.25rem;
     background: var(--panel);
     /* Small enough for all buttons to fit in two rows of a screen of 360 px, and
-       in one of 740 px. */
+       in one of 740 px; with the Audio button they may take one row more. */
     font-size: 0.875rem;
   }
 
@@ -121,8 +133,8 @@ hardware keys of the device have the volume (PLAY-8).
     gap: 0.25rem;
     /* Nearer to the edges than the slider: the buttons have a padding. */
     margin-inline: -0.5rem;
-    /* The buttons with a text, "Subtitles" and "Open": less room beside it, so
-       that the two rows hold with a wide font of the system too. */
+    /* The buttons with a text, "Audio", "Subtitles" and "Open": less room beside
+       it, so that the two rows hold with a wide font of the system too. */
     --text-button-padding: 0.625rem;
   }
 </style>

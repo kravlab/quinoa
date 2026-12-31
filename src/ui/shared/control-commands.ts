@@ -55,6 +55,12 @@ export const speedCommand = (speed: Speed): CommandCall => ({
   args: { speed },
 });
 
+/** The command of a row of the Audio menu, which gives its Audio track. */
+export const audioTrackCommand = (number: number): CommandCall => ({
+  id: "play.set-audio-track",
+  args: { number },
+});
+
 /**
  * The command of an item of a track in the Subtitles menu, or of a key, that
  * needs no more than the track it acts on.

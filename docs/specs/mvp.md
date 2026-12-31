@@ -54,7 +54,7 @@ Rationale: [Shape and contents of the MVP specification](../../.scratch/mvp/issu
 
 ### Seams specified for the MVP
 
-- **ARCH-9** `PlayerEngine` (in `core`) MUST open a source, play, pause, seek, set speed, volume and mute; report time, duration, paused, ended, errors and the size of the picture; list embedded text tracks; and say whether it can play a file. The `<video>` implementation MUST always return an empty list of embedded text tracks.
+- **ARCH-9** `PlayerEngine` (in `core`) MUST open a source, play, pause, seek, set speed, volume and mute; report time, duration, paused, ended, errors and the size of the picture; list embedded text tracks; list the Audio tracks of the open video, each with whether it can be played, tell which one is heard and switch to another; and say whether it can play a file. The `<video>` implementation MUST always return an empty list of embedded text tracks. It MUST list the Audio tracks of MKV, WebM, MP4, M4V and MOV files, and an empty list for any other format and for a header it cannot understand. A switch MUST keep the position, speed, volume, mute and whether the video plays, and MUST NOT change the file on the disk ([ADR 0004](../adr/0004-audio-track-by-changed-header.md)); when it fails, the Audio track heard before MUST come back in the same state.
 - **ARCH-10** The UI MUST hand the engine a container element, and the engine MUST create its own surface in it (`<video>` in the MVP). Subtitles MUST be drawn by Quinoa's own layer over that surface and MUST NOT use browser text tracks. Cue timing MUST read time only from the engine.
 - **ARCH-11** The composition root MUST pick the engine per file; the `<video>` engine is the only one in the MVP. `core` MUST hand the engine only a `PickedFile` (ARCH-18); the `<video>` engine in `platform` takes the underlying `File` from its own `PickedFile` wrapper.
 - **ARCH-12** The subtitle model in `core` MUST be format-neutral and immutable: a list of Cues with integer-millisecond start and end times, whose text is a sequence of styled runs with italic, bold, underline and colour. Properties for font and position MUST be addable later as further run properties that a run can lack, without changing existing ones.
@@ -126,7 +126,7 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 
 ### Controls
 
-- **PLAY-1** The player MUST have a time slider showing the current time and the duration, play/pause, Stop, seek 5 s back and forward, volume with mute (PLAY-8), show/hide per Subtitle track, fullscreen, a Speed menu and a Subtitles menu.
+- **PLAY-1** The player MUST have a time slider showing the current time and the duration, play/pause, Stop, seek 5 s back and forward, volume with mute (PLAY-8), show/hide per Subtitle track, fullscreen, a Speed menu, a Subtitles menu and, for a video with two or more Audio tracks, an Audio menu. The Audio menu MUST list all of them with language, name, codec and channels and mark the one that is heard; one that the browser cannot play MUST be listed as not supported and MUST NOT be chosen.
 - **PLAY-2** Stop MUST pause and return to the start; the video and its Subtitle tracks MUST stay open.
 - **PLAY-3** Seek back and forward MUST move the position by 5 s.
 - **PLAY-4** Playback speed MUST be one of the seven values 0.5, 0.75, 1.0, 1.25, 1.5, 1.75 and 2.0, chosen in the Speed menu or stepped with keys (Appendix B), with pitch preserved.
@@ -165,10 +165,10 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 
 - **PLAY-15** The desktop UI MUST bind the fixed keys of Appendix B; the key table MUST NOT be editable in the MVP.
 - **PLAY-16** Esc MUST close the Translation pop-up when it is open, otherwise close the open panel (the dictionary settings, Settings, About or the app menu), and otherwise leave fullscreen. Esc MUST NOT close Notices.
-- **PLAY-25** While the Speed menu is open, Up and Down MUST move between its items, Enter MUST choose the item and Esc MUST close only the menu. Space MUST stay play/pause.
+- **PLAY-25** While the Speed menu or the Audio menu is open, Up and Down MUST move between its items, Enter MUST choose the item and Esc MUST close only the menu. Space MUST stay play/pause.
 - **PLAY-27** In the Subtitles menu the file dialog of a track MUST take one file, and a track that is not loaded MUST have only the item to pick a file. The font size MUST be changed with - and + buttons, one step each. In the desktop UI the menu MUST go together with the control panel; while its Encoding list or a frame rate list is open, Up and Down MUST move between the items of the list, Enter MUST choose one and Esc MUST close only the list; otherwise Esc MUST close only the menu. Space MUST stay play/pause.
 - **PLAY-17** The mobile UI MUST have no gestures on the video; a tap on a Word is a click (POP-9).
-- **PLAY-28** In the mobile UI the Speed menu and the Subtitles menu MUST go together with the control panel, and MUST NOT come back with it. Every touch counts as input for PLAY-10, also one that scrolls a menu, and the 3 s MUST NOT run while a finger is on the screen. A tap on the video outside Words MUST only show the panel, never hide it.
+- **PLAY-28** In the mobile UI the Speed menu, the Audio menu and the Subtitles menu MUST go together with the control panel, and MUST NOT come back with it. Every touch counts as input for PLAY-10, also one that scrolls a menu, and the 3 s MUST NOT run while a finger is on the screen. A tap on the video outside Words MUST only show the panel, never hide it.
 
 ### Engine errors
 
@@ -282,7 +282,7 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
   - lines centred, at most 90% of the video width, with wrapping;
   - a distance of 5% of the video height from the track's edge, before the moves of PLAY-11, ERR-8 and POP-18;
   - for the hover and clicked-Word highlight of POP-15, a translucent background behind the Word.
-- **SUB-37** Every change of Frame rate correction or Subtitle offset MUST apply at once and show an on-screen feedback message for 2 s (for example `Track 1 offset +0.3 s`), which is not a Notice (ERR-1).
+- **SUB-37** Every change of Frame rate correction or Subtitle offset MUST apply at once and show an on-screen feedback message for 2 s (for example `Track 1 offset +0.3 s`), which is not a Notice (ERR-1). Every switch to another Audio track MUST show its language and name in the same way.
 - **SUB-42** The feedback message of SUB-37 MUST be shown in the centre of the video area in both UIs, one at a time. A new message MUST replace the shown one and restart its 2 s. The message MUST NOT take pointer or touch input.
 
 Rationale: [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Subtitle text encodings in the MVP](../../.scratch/mvp/issues/15-subtitle-text-encodings.md), [Semantics of subtitle fps and offset for SRT](../../.scratch/mvp/issues/07-subtitle-fps-offset.md), [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).

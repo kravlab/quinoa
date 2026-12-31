@@ -1,6 +1,6 @@
 # Switching between the Audio tracks of a video
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Terms follow the glossary (Audio track, Audio preference, Video state, App settings, Playback session, Notice). Rule ids such as PLAY-1 are those of the MVP specification. Why the header of the video is changed in memory is in ADR 0004.
 

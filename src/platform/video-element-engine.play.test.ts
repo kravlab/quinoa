@@ -1,26 +1,15 @@
 // How the `<video>` engine treats a browser that does not start to play.
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it } from "vitest";
 import { read } from "../core/observable.ts";
 import { videoFixture } from "./testing/video-files.ts";
 import {
+  moveToSilentFrame,
   never,
   nextFrames,
   reach,
   startEngine,
 } from "./testing/video-harness.ts";
 import type { VideoElementEngine } from "./video-element-engine.ts";
-
-/**
- * Puts `video` into a frame that may not play sound. The page of the test itself
- * may or may not, depending on what the browser takes for a user gesture.
- */
-function moveToSilentFrame(video: HTMLVideoElement): void {
-  const frame = document.createElement("iframe");
-  frame.allow = "autoplay 'none'";
-  document.body.append(frame);
-  onTestFinished(() => frame.remove());
-  frame.contentDocument!.body.append(video);
-}
 
 describe("VideoElementEngine.play()", () => {
   it.each<[string, (engine: VideoElementEngine) => void]>([

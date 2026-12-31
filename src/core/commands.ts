@@ -16,6 +16,9 @@ export interface CommandArgs {
   "play.seek-step": { readonly ms: number };
   "play.set-speed": { readonly speed: Speed };
   "play.speed-step": { readonly steps: number };
+  /** `number` is the one the Audio track has in the open video. */
+  "play.set-audio-track": { readonly number: number };
+  "play.next-audio-track": undefined;
   "play.set-volume": { readonly volume: number };
   "play.volume-step": { readonly delta: number };
   "play.toggle-mute": undefined;

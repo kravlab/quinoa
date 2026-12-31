@@ -150,7 +150,7 @@ export class TracksHarness {
       clock: this.#clock,
       reloading,
     });
-    const { sound, fontSizes } = createAppSettings({
+    const { sound, fontSizes, audioPreference } = createAppSettings({
       saving,
       clock: this.#clock,
       idGenerator: this.#idGenerator,
@@ -163,6 +163,7 @@ export class TracksHarness {
         charsetDetector: this.charsetDetector,
       },
       fontSizes,
+      audioPreference,
       translationSourceTypes: [],
       videoStates: createVideoStates({
         saving,

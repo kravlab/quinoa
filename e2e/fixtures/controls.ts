@@ -63,6 +63,34 @@ export async function chooseSpeed(page: Page, speed: string) {
   await page.getByRole("menuitemradio", { name: speed, exact: true }).click();
 }
 
+/**
+ * Shows the control panel, which goes away 3 s after the last input while the
+ * video plays (PLAY-10).
+ */
+export async function showPanel(page: Page) {
+  if (onPhone()) return page.locator("video").tap();
+  // Two places, so that the mouse has moved wherever it was.
+  await page.mouse.move(10, 10);
+  await page.mouse.move(20, 10);
+}
+
+/** Opens the Audio menu with its button of the control panel. */
+export const openAudioMenu = (page: Page) =>
+  page.getByRole("button", { name: "Audio", exact: true }).click();
+
+/** The row of the open Audio menu whose first line is `name`. */
+export const audioRow = (page: Page, name: string) =>
+  page
+    .getByRole("menu", { name: "Audio", exact: true })
+    .getByRole("menuitemradio")
+    .filter({ has: page.getByText(name, { exact: true }) });
+
+/** Chooses the Audio track of this name in the Audio menu. */
+export async function chooseAudioTrack(page: Page, name: string) {
+  await openAudioMenu(page);
+  await audioRow(page, name).click();
+}
+
 /** Halves the speed of the video, which has the normal one. */
 export async function slowDown(page: Page) {
   if (onPhone()) return chooseSpeed(page, "0.5×");

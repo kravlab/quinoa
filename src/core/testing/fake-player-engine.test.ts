@@ -1,16 +1,42 @@
 import { describe, expect, it } from "vitest";
+import type { AudioTrack } from "../audio/audio-track.ts";
 import { read } from "../observable.ts";
 import { describePlayerEngineContract } from "../player-engine.contract.ts";
 import { FakePickedFile } from "./fake-picked-file.ts";
 import { FakePlayerEngine } from "./fake-player-engine.ts";
 
+/** An Audio track in AAC that can be played, unless told otherwise. */
+const audioTrack = (
+  number: number,
+  told: Partial<AudioTrack> = {},
+): AudioTrack => ({
+  number,
+  language: null,
+  name: null,
+  codec: "AAC",
+  channels: 2,
+  isDefault: false,
+  playable: true,
+  ...told,
+});
+
 describePlayerEngineContract("FakePlayerEngine", () => {
   const playable = new FakePickedFile("playable.mp4");
   const unplayable = new FakePickedFile("unplayable.mkv");
   const unreadable = new FakePickedFile("unreadable.mp4");
+  const twoAudio = new FakePickedFile("two-audio.mp4");
+  const unplayableAudio = new FakePickedFile("ac3-audio.mkv");
   const engine = new FakePlayerEngine((file) => {
     if (file === unplayable) return { reason: "unsupported" };
     if (file === unreadable) return { reason: "unreadable" };
+    if (file === twoAudio) {
+      const audioTracks = [audioTrack(1), audioTrack(2)];
+      return { durationMs: 4000, audioTracks, heardFirst: 2 };
+    }
+    if (file === unplayableAudio) {
+      const audioTracks = [audioTrack(1, { playable: false }), audioTrack(2)];
+      return { durationMs: 4000, audioTracks };
+    }
     return { durationMs: 2000 };
   });
   const container = {};
@@ -21,6 +47,9 @@ describePlayerEngineContract("FakePlayerEngine", () => {
     playableSize: { width: 1920, height: 1080 },
     unplayable,
     unreadable,
+    twoAudio,
+    unplayableAudio,
+    breakSwitching: () => engine.refuseSwitch(new Error("broken")),
     container,
     surfaceCount: () => (engine.container === container ? 1 : 0),
     letTimePass(ms) {
@@ -145,5 +174,82 @@ describe("FakePlayerEngine", () => {
     controller.abort(reason);
 
     await expect(opening).rejects.toBe(reason);
+  });
+
+  /** A fake that has opened a video with two Audio tracks. */
+  const openTwoAudio = async () => {
+    const audioTracks = [audioTrack(1), audioTrack(2)];
+    const engine = new FakePlayerEngine({ durationMs: 5000, audioTracks });
+    await engine.open(file, new AbortController().signal);
+    return engine;
+  };
+
+  it("shows every switch it was asked for", async () => {
+    const engine = await openTwoAudio();
+    expect(engine.switches).toEqual([]);
+
+    await engine.switchAudioTrack(2);
+    await engine.switchAudioTrack(2);
+
+    expect(engine.switches).toEqual([2, 2]);
+  });
+
+  it("holds a switch, and the time, until the test settles it", async () => {
+    const engine = await openTwoAudio();
+    await engine.play();
+    engine.advance(1000);
+    engine.holdSwitches();
+    let ended = false;
+
+    const switching = engine.switchAudioTrack(2).then(() => (ended = true));
+    engine.advance(1000);
+    await new Promise((done) => setTimeout(done));
+    expect(ended).toBe(false);
+    expect(read(engine.currentAudioTrack)).toBe(1);
+    expect(read(engine.playback).timeMs).toBe(1000);
+
+    engine.settleSwitch();
+    await switching;
+    expect(read(engine.currentAudioTrack)).toBe(2);
+    engine.advance(1000);
+    expect(read(engine.playback).timeMs).toBe(2000);
+  });
+
+  it("ends a held switch that a newer one or closing overtakes", async () => {
+    const engine = await openTwoAudio();
+    engine.holdSwitches();
+
+    const first = engine.switchAudioTrack(2);
+    const second = engine.switchAudioTrack(1);
+    await first;
+    engine.close();
+    await second;
+
+    expect(read(engine.currentAudioTrack)).toBe(1);
+  });
+
+  it("fails a held switch with the cause of the test", async () => {
+    const engine = await openTwoAudio();
+    const cause = new Error("no copy");
+    engine.holdSwitches();
+
+    const switching = engine.switchAudioTrack(2);
+    engine.settleSwitch({ rejectsWith: cause });
+
+    await expect(switching).rejects.toBe(cause);
+    expect(read(engine.currentAudioTrack)).toBe(1);
+  });
+
+  it("refuses every switch once told to, and any after a failure", async () => {
+    const engine = await openTwoAudio();
+    const cause = new Error("no copy");
+    engine.refuseSwitch(cause);
+
+    await expect(engine.switchAudioTrack(2)).rejects.toBe(cause);
+    engine.fail(new Error("decode"));
+
+    await expect(engine.switchAudioTrack(2)).rejects.toThrow(
+      "Playback has failed.",
+    );
   });
 });

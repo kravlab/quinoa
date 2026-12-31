@@ -1,5 +1,6 @@
 // The app records and what each of them holds (STORE-2, STORE-3, STORE-5,
 // STORE-21).
+import type { AudioPreference } from "./audio/audio-preference.ts";
 import type { Speed } from "./speed.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 import type { TrackState } from "./subtitles/track-state.ts";
@@ -40,6 +41,11 @@ export interface VideoState {
   readonly positionMs: number;
   /** null for a place without a track. */
   readonly tracks: Readonly<Record<TrackNumber, TrackState | null>>;
+  /**
+   * The `number` of the Audio track that the user chose for this video, which may
+   * not be there or playable now; absent as long as none was chosen.
+   */
+  readonly audioTrack?: number;
 }
 
 /** What Quinoa remembers for all videos at once (STORE-2). */
@@ -51,6 +57,8 @@ export interface AppSettings {
   readonly ui: UiChoice;
   /** The size last chosen for each track; null when none was. */
   readonly fontSizePercent: Readonly<Record<TrackNumber, number | null>>;
+  /** Absent as long as the user has chosen no Audio track. */
+  readonly audioPreference?: AudioPreference;
 }
 
 /** The key of the one App settings record there is. */

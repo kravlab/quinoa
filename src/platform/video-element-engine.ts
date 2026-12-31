@@ -1,4 +1,5 @@
 // The `<video>` engine of ARCH-9: plays what the browser itself can play.
+import type { AudioTrack } from "../core/audio/audio-track.ts";
 import type { PickedFile } from "../core/file-access.ts";
 import { createValue, type Observable } from "../core/observable.ts";
 import {
@@ -10,6 +11,10 @@ import {
   type Playback,
   type PlayerEngine,
 } from "../core/player-engine.ts";
+import { untilAborted } from "../core/until-aborted.ts";
+import { AudioTrackSwitch } from "./audio-track-switch.ts";
+import { audioTracksOf, type AudioTracks } from "./audio-tracks-of.ts";
+import type { HeldPlayback } from "./held-playback.ts";
 import { loadMetadata, unload } from "./load-metadata.ts";
 import { LocalFile } from "./local-file.ts";
 import { UnreadableFile } from "./unreadable-file.ts";
@@ -18,6 +23,10 @@ import { UnreadableFile } from "./unreadable-file.ts";
 export class VideoElementEngine implements PlayerEngine {
   readonly #video = document.createElement("video");
   readonly #playback = createValue<Playback>(INITIAL_PLAYBACK);
+  #audioTracks: readonly AudioTrack[] = [];
+  readonly #currentAudioTrack = createValue<number | null>(null);
+  /** null until the video has opened. */
+  #audioTrackSwitch: AudioTrackSwitch | null = null;
   /** The frame asked for last; asking stops while the video is paused. */
   #frame = 0;
   /** Fires when the engine is closed, which removes its listeners. */
@@ -58,8 +67,26 @@ export class VideoElementEngine implements PlayerEngine {
     return { width, height };
   }
 
-  /** Reads the state of the element and tells it to the subscribers. */
+  /** Tells the subscribers the state of the video as it is now. */
   #report(): void {
+    this.#playback.set(this.#now());
+  }
+
+  /** What there is to report. */
+  #now(): Playback {
+    // Nothing of a video that has not opened yet, although the element may have
+    // loaded it while its header is still read.
+    if (!this.#audioTrackSwitch) return { ...INITIAL_PLAYBACK };
+    return this.#held?.playback ?? this.#ofElement();
+  }
+
+  /** What stands for the element while it loads the video again; null otherwise. */
+  get #held(): HeldPlayback | null {
+    return this.#audioTrackSwitch?.held ?? null;
+  }
+
+  /** What the element says about itself. */
+  #ofElement(): Playback {
     const { currentTime, duration, paused, ended, seeking, error } =
       this.#video;
     const timeMs = currentTime * 1000;
@@ -69,14 +96,14 @@ export class VideoElementEngine implements PlayerEngine {
     // late for a write at the seek (STORE-6). In ms, as `seekTo` was told: a
     // time taken back to seconds can fall short of the duration.
     const seeksToEnd = seeking && durationMs !== null && timeMs >= durationMs;
-    this.#playback.set({
+    return {
       timeMs,
       durationMs,
       paused,
       ended: ended || seeksToEnd,
       error: error && { cause: error },
       pictureSize: this.#pictureSize(),
-    });
+    };
   }
 
   /** Reports now and on every animation frame until the video pauses (PLAY-18). */
@@ -110,10 +137,33 @@ export class VideoElementEngine implements PlayerEngine {
     }
     // Closing the engine gives up as well: the element would never answer.
     const until = AbortSignal.any([signal, this.#closing.signal]);
-    await loadMetadata(this.#video, file, until);
+    let audioTracks: AudioTracks;
+    try {
+      // Side by side: the header is read from the file, not from the element.
+      [audioTracks] = await Promise.all([
+        untilAborted(audioTracksOf(file, this.#video), until),
+        loadMetadata(this.#video, file, file.file, until),
+      ]);
+    } catch (cause) {
+      // The video may have loaded before the header was read.
+      unload(this.#video);
+      throw cause;
+    }
+    this.#audioTracks = audioTracks.list;
+    this.#currentAudioTrack.set(audioTracks.heardFirst);
+    this.#audioTrackSwitch = new AudioTrackSwitch({
+      video: this.#video,
+      file,
+      tracks: audioTracks,
+      current: this.#currentAudioTrack,
+      ofElement: () => this.#ofElement(),
+      changed: () => this.#followFrames(),
+      closing: this.#closing.signal,
+    });
     // Only from now on: an error before this rejects the opening instead.
     this.#on("error", () => {
-      // The element itself keeps claiming to play (PLAY-19).
+      // The element itself keeps claiming to play (PLAY-19). During a switch the
+      // report stays what is held: the switch may still find a way back.
       this.#video.pause();
       this.#report();
     });
@@ -141,12 +191,13 @@ export class VideoElementEngine implements PlayerEngine {
    * `close` neither: without a file its promise would never settle.
    */
   play(): Promise<void> {
-    if (this.#closing.signal.aborted || this.#video.error) {
-      return Promise.resolve();
-    }
+    if (this.#closing.signal.aborted) return Promise.resolve();
+    if (this.#held) return this.#held.play();
+    if (this.#video.error) return Promise.resolve();
     return this.#video.play().catch((cause: DOMException) => {
-      // A pause or a close came first, which is no failure.
-      if (cause.name === "AbortError") return;
+      // A pause or a close came first, which is no failure, or a switch, which has
+      // the video start at its end.
+      if (cause.name === "AbortError") return this.#held?.untilStarted();
       // It is no engine error: the next `play` may work.
       throw cause;
     });
@@ -154,7 +205,8 @@ export class VideoElementEngine implements PlayerEngine {
 
   /** The element reports it when it has paused. */
   pause(): void {
-    this.#video.pause();
+    if (this.#held) this.#held.pause();
+    else this.#video.pause();
   }
 
   /**
@@ -162,6 +214,7 @@ export class VideoElementEngine implements PlayerEngine {
    * now, so that a next step counts from it; `seeked` reports it again (PLAY-18).
    */
   seekTo(ms: number): void {
+    if (this.#held) return this.#held.seekTo(ms);
     this.#video.currentTime = ms / 1000;
     this.#report();
   }
@@ -188,10 +241,28 @@ export class VideoElementEngine implements PlayerEngine {
     return [];
   }
 
+  /** Those the header of the file tells of; none when Quinoa cannot read it. */
+  audioTracks(): readonly AudioTrack[] {
+    return this.#audioTracks;
+  }
+
+  /** Which one is heard, as far as the header of the file tells. */
+  get currentAudioTrack(): Observable<number | null> {
+    return this.#currentAudioTrack;
+  }
+
+  /** Loads the file again with a header that makes the browser play this one. */
+  async switchAudioTrack(number: number): Promise<void> {
+    if (this.#closing.signal.aborted) return;
+    if (!this.#audioTrackSwitch) throw new Error("No video is open.");
+    await this.#audioTrackSwitch.to(number);
+  }
+
   /** Stops and leaves the container. */
   close(): void {
     if (this.#closing.signal.aborted) return;
-    this.#video.pause();
+    // Also ends what waits for a switch to start the video.
+    this.pause();
     // The last report: an element without a file is back at 0.
     this.#report();
     this.#closing.abort();

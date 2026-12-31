@@ -1,5 +1,6 @@
 // The engine seam of ARCH-9: what plays a video. core never assumes that it is a
 // `<video>` element (SEAM-1).
+import type { AudioTrack } from "./audio/audio-track.ts";
 import type { OpenFailureReason } from "./codes.ts";
 import type { PickedFile } from "./file-access.ts";
 import type { Observable } from "./observable.ts";
@@ -107,6 +108,33 @@ export interface PlayerEngine {
    * read any (ARCH-9).
    */
   embeddedTextTracks(): readonly EmbeddedTextTrack[];
+  /**
+   * The Audio tracks of the open video in the order of the file, also those that
+   * cannot be played; empty before a video has opened and when the engine cannot
+   * tell.
+   */
+  audioTracks(): readonly AudioTrack[];
+  /** The number of the Audio track that is heard; null while none is known. */
+  readonly currentAudioTrack: Observable<number | null>;
+  /**
+   * Lets the Audio track of this number be heard from the same position. The
+   * position, the speed, the volume, mute and playing or paused stay. Until it
+   * settles, `playback` reports no other position than that one, unless `seekTo`
+   * moves it; `play`, `pause` and `seekTo` meanwhile are reported at once and hold
+   * for its end.
+   *
+   * Resolves once the Audio track is in place, which is when `currentAudioTrack`
+   * changes, and also when a newer switch or `close` came first: the last call
+   * wins. Does nothing when this one is heard already, and after `close`. When the
+   * platform then refuses to go on playing, the Audio track is in place and the
+   * video paused.
+   *
+   * Rejects for a number that no Audio track has or whose Audio track cannot be
+   * played, after an error of playback, and when the switch fails. The Audio track
+   * heard before is back by then in the same state; when that fails as well,
+   * `playback` has an error.
+   */
+  switchAudioTrack(number: number): Promise<void>;
   /** Stops, removes the surface and frees the file. May be called again. */
   close(): void;
 }

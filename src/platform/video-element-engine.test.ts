@@ -8,6 +8,7 @@ import { FakePickedFile } from "../core/testing/fake-picked-file.ts";
 import {
   deletedVideo,
   endlessVideo,
+  makeUnchangeable,
   videoFixture,
 } from "./testing/video-files.ts";
 import {
@@ -23,6 +24,7 @@ const wait = (ms: number) =>
 
 describePlayerEngineContract("VideoElementEngine", async () => {
   const { engine, container } = startEngine();
+  const twoAudio = await videoFixture("two-audio.mp4");
   return {
     engine,
     container,
@@ -30,6 +32,9 @@ describePlayerEngineContract("VideoElementEngine", async () => {
     playableSize: { width: 160, height: 90 },
     unplayable: await videoFixture("not-a-video.mp4"),
     unreadable: await deletedVideo(),
+    twoAudio,
+    unplayableAudio: await videoFixture("ac3-audio.mkv"),
+    breakSwitching: () => makeUnchangeable(twoAudio),
     surfaceCount: () => container.querySelectorAll("video").length,
     letTimePass: wait,
     // startEngine cleans up by itself.

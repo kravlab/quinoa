@@ -99,6 +99,12 @@ describe("CODES", () => {
         inline: "video-area",
         actions: ["play.retry", "app.open-file"],
       },
+      "play.audio-track-failed": {
+        level: "error",
+        notice: "always",
+        inline: "none",
+        actions: [],
+      },
       "sub.file-not-readable": {
         level: "error",
         notice: "always",
