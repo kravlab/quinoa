@@ -33,9 +33,12 @@ export class PlayerView {
   /**
    * Whether the control panel may go away. A video that is paused, ended or
    * failed keeps it, and so does an open Translation pop-up, also until the
-   * browser reports its pause (PLAY-10).
+   * browser reports its pause, and a field in the Subtitles menu that a value is
+   * typed in (PLAY-10).
    */
-  readonly #mayHide = $derived.by(() => this.#playing && !this.popUp);
+  readonly #mayHide = $derived.by(
+    () => this.#playing && !this.popUp && !this.subtitlesMenu.openField,
+  );
 
   readonly #openPanel = $derived.by(() => fromStore(this.#app().openPanel));
   /** The panel that is open, the app menu included; null when none is. */
@@ -49,7 +52,7 @@ export class PlayerView {
   readonly #notices = $derived.by(() => fromStore(this.#app().notices.visible));
 
   /** The open state of the Subtitles menu, which is part of the control panel. */
-  readonly subtitlesMenu = new SubtitlesMenuState();
+  readonly subtitlesMenu: SubtitlesMenuState;
   /** What the control panel and the Notices cover of the video area. */
   readonly covered: CoveredEdges;
 
@@ -60,6 +63,7 @@ export class PlayerView {
    */
   constructor(app: () => App, panel: PanelTimer, showPanel: () => void) {
     this.#app = app;
+    this.subtitlesMenu = new SubtitlesMenuState();
     this.covered = new CoveredEdges(
       panel,
       () => this.#notices.current.length > 0,

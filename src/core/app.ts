@@ -212,6 +212,7 @@ export function createApp(
       "sub.set-frame-rate": ({ track, side, fps }) =>
         placeOf(track)?.setFrameRate(side, fps),
       "sub.offset-step": ({ track, ms }) => placeOf(track)?.stepOffset(ms),
+      "sub.set-offset": ({ track, ms }) => placeOf(track)?.setOffset(ms),
       "sub.offset-reset": ({ track }) => placeOf(track)?.resetOffset(),
       "cue.previous": () => current()?.moveToCue("previous"),
       "cue.next": () => current()?.moveToCue("next"),

@@ -20,6 +20,8 @@ import { settingsPanel } from "../shared/testing/settings.ts";
 import {
   subtitlesButton,
   subtitlesMenu,
+  valueButton,
+  valueField,
 } from "../shared/testing/subtitles-menu.ts";
 import { loadBroken, marks } from "../shared/testing/track-marks.ts";
 import {
@@ -108,6 +110,19 @@ describe("every control is at least 48 by 48 px", () => {
       await subtitlesButton.click();
       await frameRateButton(2, side).click();
       await expect.element(frameRateList(2, side)).toBeVisible();
+
+      expect(tooSmall()).toEqual([]);
+    },
+  );
+
+  it.each(["Subtitle offset", "Font size"] as const)(
+    "in the Subtitles menu with the open field of the %s",
+    async (setting) => {
+      await page.viewport(360, 740);
+      await renderPlayerWithTracks();
+      await subtitlesButton.click();
+      await valueButton(1, setting).click();
+      await expect.element(valueField(1, setting)).toBeVisible();
 
       expect(tooSmall()).toEqual([]);
     },

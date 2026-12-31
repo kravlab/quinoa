@@ -2,14 +2,23 @@
 import { t } from "./messages.ts";
 
 /**
- * A Subtitle offset in seconds with one decimal and a sign, as `+1.3 s`
- * (SUB-31). Zero, and what rounds to it, is `+0.0 s`.
+ * A Subtitle offset in seconds with a sign and one to three decimals, as many
+ * as it needs, as `+1.3` or `+23.25`. Zero, and what rounds to zero
+ * milliseconds, is `+0.0`.
  */
+export function formatOffsetSeconds(ms: number): string {
+  const millis = Math.round(ms);
+  const sign = millis < 0 ? "-" : "+";
+  // Of three decimals, up to two zeros at the end say nothing.
+  const seconds = (Math.abs(millis) / 1000).toFixed(3).replace(/0{1,2}$/, "");
+  return `${sign}${seconds}`;
+}
+
+/** A Subtitle offset as `formatOffsetSeconds` gives it, with the unit (SUB-31). */
 export function formatOffset(ms: number): string {
-  const tenths = Math.round(ms / 100);
-  const sign = tenths < 0 ? "-" : "+";
   return t("time.offset", {
-    seconds: `${sign}${(Math.abs(tenths) / 10).toFixed(1)}`,
+    seconds: formatOffsetSeconds(ms),
+    unit: t("subtitles.offset-unit"),
   });
 }
 

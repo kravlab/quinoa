@@ -8,6 +8,7 @@ describe("feedbackText", () => {
     [1, 300, "Track 1 offset +0.3 s"],
     [2, -100, "Track 2 offset -0.1 s"],
     [1, 0, "Track 1 offset +0.0 s"],
+    [2, 23_125, "Track 2 offset +23.125 s"],
   ] as const)(
     "names Track %i and its offset of %i ms",
     (track, offsetMs, text) => {

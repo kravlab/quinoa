@@ -22,6 +22,10 @@ const feedback = (page: Page) => page.getByTestId("feedback");
 /** How long the message stays (SUB-37), less the rounding of two clocks. */
 const SHOWN_MS = 1_900;
 
+/** The text of a track's row that shows its Subtitle offset. */
+const offsetValue = (page: Page, track: 1 | 2) =>
+  trackRow(page, track).getByText(/^[+-]\d+\.\d{1,3} s$/);
+
 test("changes the Subtitle offset of each track by 0.1 s with its own keys, or buttons on a phone, and says so for 2 s", async ({
   page,
 }) => {
@@ -64,31 +68,61 @@ test("changes the Subtitle offset of a track with the buttons of the menu and re
     textFile("timecode.srt", srt([0.1, 6, "Bottom text"])),
     textFile("second.srt", srt([0, 6, "Top text"])),
   );
-  /** The text of a track's row that shows its Subtitle offset. */
-  const value = (track: 1 | 2) =>
-    trackRow(page, track).getByText(/^[+-]\d+\.\d s$/);
   const reset = rowButton(page, 1, "Reset offset");
-  await expect(value(1)).toHaveText("+0.0 s");
+  await expect(offsetValue(page, 1)).toHaveText("+0.0 s");
   await expect(reset).toBeDisabled();
   await expect(cuesOf(page, 1)).toHaveCount(0);
 
   await rowButton(page, 1, "Decrease subtitle offset").click();
-  await expect(value(1)).toHaveText("-0.1 s");
-  await expect(value(2)).toHaveText("+0.0 s");
+  await expect(offsetValue(page, 1)).toHaveText("-0.1 s");
+  await expect(offsetValue(page, 2)).toHaveText("+0.0 s");
   await expect(cuesOf(page, 1)).toHaveText(["Bottom text"]);
   await expect(feedback(page)).toHaveText("Track 1 offset -0.1 s");
 
   await rowButton(page, 1, "Increase subtitle offset").click();
   await rowButton(page, 1, "Increase subtitle offset").click();
-  await expect(value(1)).toHaveText("+0.1 s");
+  await expect(offsetValue(page, 1)).toHaveText("+0.1 s");
   await expect(cuesOf(page, 1)).toHaveCount(0);
 
   await rowButton(page, 1, "Decrease subtitle offset").click();
   await rowButton(page, 1, "Decrease subtitle offset").click();
   await expect(cuesOf(page, 1)).toHaveText(["Bottom text"]);
   await reset.click();
-  await expect(value(1)).toHaveText("+0.0 s");
+  await expect(offsetValue(page, 1)).toHaveText("+0.0 s");
   await expect(cuesOf(page, 1)).toHaveCount(0);
+});
+
+test("shifts the Cues of a track by the Subtitle offset typed in the menu", async ({
+  page,
+}) => {
+  // The video is paused at 0 s. 23.25 s earlier, the Cue of Track 1 is on from
+  // 0 to 0.04 s. With one decimal of the offset it is not: from 0.05 s with
+  // -23.2, and over before 0 s with -23.3.
+  await openTracks(
+    page,
+    textFile("timecode.srt", srt([23.25, 23.29, "Bottom text"])),
+    textFile("second.srt", srt([0, 6, "Top text"])),
+  );
+  await expect(offsetValue(page, 1)).toHaveText("+0.0 s");
+  await expect(cuesOf(page, 2)).toHaveText(["Top text"]);
+  await expect(cuesOf(page, 1)).toHaveCount(0);
+
+  await rowButton(page, 1, "Subtitle offset: +0.0 s").click();
+  const field = trackRow(page, 1).getByRole("textbox", {
+    name: "Subtitle offset",
+  });
+  // Not `fill`, which replaces the text also when it is not selected.
+  await page.keyboard.type("-23.25");
+  await expect(field).toHaveValue("-23.25");
+  await expect(cuesOf(page, 1)).toHaveCount(0);
+  await page.keyboard.press("Enter");
+
+  await expect(cuesOf(page, 1)).toHaveText(["Bottom text"]);
+  await expect(offsetValue(page, 1)).toHaveText("-23.25 s");
+  await expect(feedback(page)).toHaveText("Track 1 offset -23.25 s");
+  // The menu is still open, and Track 2 is as it was.
+  await expect(offsetValue(page, 2)).toHaveText("+0.0 s");
+  await expect(cuesOf(page, 2)).toHaveText(["Top text"]);
 });
 
 /** The button of one frame rate item of Track 1. */

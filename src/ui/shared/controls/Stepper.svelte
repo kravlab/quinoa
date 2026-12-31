@@ -6,6 +6,8 @@ the Subtitles menu (PLAY-13).
 <script lang="ts">
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
+  import type { TypedNumber } from "./value-field.svelte.ts";
+  import ValueField from "./ValueField.svelte";
 
   /** One of the two buttons, which shows an icon only. */
   interface StepButton {
@@ -23,12 +25,18 @@ the Subtitles menu (PLAY-13).
   let {
     minus,
     value,
+    typed,
     plus,
+    onfieldchange,
   }: {
     minus: StepButton;
     /** The value as it is shown. */
     value: string;
+    /** The number of the value, for the field that it can be typed in. */
+    typed: TypedNumber;
     plus: StepButton;
+    /** Told what holds the field when it opens, and null when it closes. */
+    onfieldchange: (field: HTMLElement | null) => void;
   } = $props();
 </script>
 
@@ -40,7 +48,7 @@ the Subtitles menu (PLAY-13).
   >
     <Icon name="minus" />
   </Button>
-  <span>{value}</span>
+  <ValueField {value} {typed} onopenchange={onfieldchange} />
   <Button
     label={plus.label}
     aria-disabled={plus.unusable}
@@ -55,13 +63,7 @@ the Subtitles menu (PLAY-13).
     display: flex;
     align-items: center;
     gap: 0.25rem;
-  }
-
-  /* One width for the usual values, so the buttons around it do not move. */
-  span {
-    min-width: 4rem;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    /* An open field shrinks where the row is narrow. */
+    min-width: 0;
   }
 </style>

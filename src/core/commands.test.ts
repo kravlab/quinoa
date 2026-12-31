@@ -52,6 +52,7 @@ function handlers(own: Partial<CommandHandlers> = {}): CommandHandlers {
     "dict.move": () => {},
     "sub.set-frame-rate": () => {},
     "sub.offset-step": () => {},
+    "sub.set-offset": () => {},
     "sub.offset-reset": () => {},
     "cue.previous": () => {},
     "cue.next": () => {},

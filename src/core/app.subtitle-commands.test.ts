@@ -134,6 +134,23 @@ describe("sub.offset-step", () => {
   );
 });
 
+describe("sub.set-offset", () => {
+  it.each(TRACKS)(
+    "sets the offset of Track $track and not of Track $other",
+    async ({ track, other }) => {
+      const harness = await withTracks();
+
+      harness.app.commands.run({
+        id: "sub.set-offset",
+        args: { track, ms: 23_250 },
+      });
+
+      expect(read(harness.track(track).offsetMs)).toBe(23_250);
+      expect(read(harness.track(other).offsetMs)).toBe(0);
+    },
+  );
+});
+
 describe("sub.offset-reset", () => {
   it.each(TRACKS)(
     "takes the offset of Track $track and not of Track $other back to 0",
@@ -191,6 +208,7 @@ const commandsFor = (track: TrackNumber): CommandCall[] => [
   { id: "sub.open-encoding", args: { track } },
   { id: "sub.set-frame-rate", args: { track, side: "source", fps: "25" } },
   { id: "sub.offset-step", args: { track, ms: 100 } },
+  { id: "sub.set-offset", args: { track, ms: 23_000 } },
   { id: "sub.offset-reset", args: { track } },
 ];
 

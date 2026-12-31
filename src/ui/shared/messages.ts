@@ -53,11 +53,22 @@ const messages = {
   "subtitles.show": "Show",
   "subtitles.smaller": "Decrease font size",
   "subtitles.larger": "Increase font size",
-  "subtitles.font-size": "{percent} %",
-  // The Subtitle offset item of a track.
+  "subtitles.font-size": "{percent} {unit}",
+  // The font size that can be typed: the name of its shown value, the name of
+  // its field and what stands beside that.
+  "subtitles.font-size-value": "Font size: {size}",
+  "subtitles.font-size-field": "Font size",
+  "subtitles.font-size-unit": "%",
+  // The Subtitle offset item of a track, whose value can be typed too.
+  "subtitles.offset-value": "Subtitle offset: {offset}",
+  "subtitles.offset-field": "Subtitle offset",
+  "subtitles.offset-unit": "s",
   "subtitles.offset-earlier": "Decrease subtitle offset",
   "subtitles.offset-later": "Increase subtitle offset",
   "subtitles.offset-reset": "Reset offset",
+  // The buttons beside the field of a typed offset, in the mobile UI only.
+  "typed-value.change-sign": "Change sign",
+  "typed-value.insert-colon": "Insert colon",
   // The frame rate items of a track and their lists (SUB-28), under the sides
   // of core.
   "subtitles.frame-rate.source": "Source frame rate: {fps}",
@@ -157,7 +168,7 @@ const messages = {
   "time.position-only": "{time}, duration unknown",
   "time.unknown": "--:--",
   // A Subtitle offset; `seconds` has its sign (SUB-31).
-  "time.offset": "{seconds} s",
+  "time.offset": "{seconds} {unit}",
   // One sentence about what happened and, where it helps, one about what to do
   // (ERR-16), under the ids of the code catalog of core.
   "code.open.no-single-video":

@@ -71,6 +71,8 @@ export interface CommandArgs {
     readonly fps: FrameRate | null;
   };
   "sub.offset-step": { readonly track: TrackNumber; readonly ms: number };
+  /** `ms` is the new Subtitle offset itself, not what is added to it. */
+  "sub.set-offset": { readonly track: TrackNumber; readonly ms: number };
   "sub.offset-reset": { readonly track: TrackNumber };
   "cue.previous": undefined;
   "cue.next": undefined;

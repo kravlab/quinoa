@@ -17,6 +17,21 @@ export class SubtitlesMenuState {
    * changes only through the methods, so a list is never open in a closed menu.
    */
   #list = $state.raw<{ track: TrackNumber; item: ListItem } | null>(null);
+  /** What holds the field that a value is typed in; null while none is open. */
+  #openField = $state.raw<HTMLElement | null>(null);
+
+  /** What holds the field that a value is typed in; null while none is open. */
+  get openField(): HTMLElement | null {
+    return this.#openField;
+  }
+
+  /**
+   * Takes what holds a field that has opened, and null once it is closed. An
+   * arrow function, so that a component can pass it on as it is.
+   */
+  setOpenField = (field: HTMLElement | null): void => {
+    this.#openField = field;
+  };
 
   /** Whether the menu is open. */
   get open(): boolean {

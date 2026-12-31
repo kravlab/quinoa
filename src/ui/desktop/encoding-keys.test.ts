@@ -170,4 +170,15 @@ describe("Esc with the Encoding list open", () => {
       expect(read(harness.fullscreen.active)).toBe(false);
     },
   );
+
+  it("closes only the list, also when it is held (PLAY-27)", async () => {
+    await renderLoaded(1);
+    await openList(1);
+
+    await userEvent.keyboard("[Escape>3/]");
+
+    await expect.element(encodingList(1)).not.toBeInTheDocument();
+    await expect.element(subtitlesMenu).toBeVisible();
+    await expect.element(encodingButton(1)).toHaveFocus();
+  });
 });
