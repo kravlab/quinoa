@@ -178,6 +178,7 @@ describe("a command that neither plays nor moves the video", () => {
 describe("a change of the time mapping of the track (POP-23)", () => {
   it.each([
     { id: "sub.offset-step", args: { track: 1, ms: 1500 } },
+    { id: "sub.set-offset", args: { track: 1, ms: 1500 } },
     { id: "sub.set-frame-rate", args: { track: 1, side: "source", fps: "60" } },
   ] as const)(
     "closes the pop-up and plays on when it moves the Cue away: $id",

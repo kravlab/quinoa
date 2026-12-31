@@ -100,6 +100,12 @@ export const offsetStepCommand = (
   args: { track, ms: OFFSET_STEPS_MS[direction] },
 });
 
+/** The command of a typed Subtitle offset, which gives the offset it sets. */
+export const setOffsetCommand = (
+  track: TrackNumber,
+  ms: number,
+): CommandCall => ({ id: "sub.set-offset", args: { track, ms } });
+
 /** The command of an item of a frame rate list of a track; null is "Not set". */
 export const frameRateCommand = (
   track: TrackNumber,

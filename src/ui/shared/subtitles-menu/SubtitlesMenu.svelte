@@ -76,6 +76,30 @@ the menu, a popup over the video (PLAY-13, PLAY-27).
     if (document.activeElement === target) return;
     menu.open = false;
   }
+
+  /** Whether an event is on the menu beside an open field for typing a value. */
+  const besideField = ({ target }: Event) =>
+    menu.openField !== null && !menu.openField.contains(target as Node);
+
+  /**
+   * Keeps the focus in an open field while something else in the menu is pressed:
+   * the field would close at once and what is pressed move away from under the
+   * pointer, so that no click came.
+   */
+  function onmousedowncapture(event: MouseEvent) {
+    if (besideField(event)) event.preventDefault();
+  }
+
+  /**
+   * Gives the focus to what was clicked instead of the press. The open field, if
+   * any, thereby applies its text before the click does its own.
+   */
+  function onclickcapture(event: MouseEvent) {
+    if (!besideField(event)) return;
+    (event.target as Element)
+      .closest<HTMLElement>("button, [tabindex]")
+      ?.focus({ preventScroll: true });
+  }
 </script>
 
 <!-- Only catches what happens on the button and the menu inside it. -->
@@ -104,6 +128,8 @@ the menu, a popup over the video (PLAY-13, PLAY-27).
       tabindex="-1"
       aria-label={t("panel.subtitles")}
       style:max-height={heightAbovePanel(coveredTop)}
+      {onmousedowncapture}
+      {onclickcapture}
       {@attach focusFirst}
     >
       <TrackRow number={1} {playbackSession} {menu} {commands} />

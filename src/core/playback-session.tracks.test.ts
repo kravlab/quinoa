@@ -2,6 +2,7 @@
 // showing and hiding them, each on its own (PLAY-14, SUB-34, SUB-43).
 import { describe, expect, it } from "vitest";
 import { read } from "./observable.ts";
+import { FONT_SIZE_STEP_PERCENT } from "./subtitles/font-size.ts";
 import { srtFile } from "./testing/srt-file.ts";
 import { srtText } from "./testing/srt-text.ts";
 import { activeTexts, withSession } from "./testing/tracks-harness.ts";
@@ -101,10 +102,13 @@ describe("the font size of a Subtitle track (SUB-40)", () => {
     { percent: 1.5, gives: 2 },
     { percent: 10, gives: 10 },
     { percent: 10.5, gives: 10 },
-    { percent: 6.7, gives: 6.5 },
-    { percent: 6.8, gives: 7 },
+    { percent: 5.3, gives: 5.3 },
+    { percent: 5.04, gives: 5 },
+    { percent: 6.75, gives: 6.8 },
+    { percent: 1.96, gives: 2 },
+    { percent: 10.04, gives: 10 },
   ])(
-    "is $gives when $percent is set: 2 to 10 in steps of 0.5",
+    "is $gives when $percent is set: 2 to 10, to 0.1",
     async ({ percent, gives }) => {
       const harness = await withSession();
       await harness.place(1).load(srtFile("en.srt"));
@@ -114,6 +118,19 @@ describe("the font size of a Subtitle track (SUB-40)", () => {
       expect(read(harness.track(1).fontSizePercent)).toBe(gives);
     },
   );
+
+  it("goes by a step of 0.5 from 5.3 to exactly 5.8 and back", async () => {
+    const harness = await withSession();
+    await harness.place(1).load(srtFile("en.srt"));
+    /** The font size of the track, in percent. */
+    const size = () => read(harness.track(1).fontSizePercent);
+    harness.place(1).setFontSize(5.3);
+
+    harness.place(1).setFontSize(size() + FONT_SIZE_STEP_PERCENT);
+    expect(size()).toBe(5.8);
+    harness.place(1).setFontSize(size() - FONT_SIZE_STEP_PERCENT);
+    expect(size()).toBe(5.3);
+  });
 
   it("is kept for the next file in the same place, also of the next video (SUB-43, STORE-2)", async () => {
     const harness = await withSession();

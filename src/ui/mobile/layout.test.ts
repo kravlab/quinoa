@@ -19,8 +19,11 @@ import { button, panelElement } from "../shared/testing/locators.ts";
 import { encodingButton, encodingItem } from "../shared/testing/encoding.ts";
 import { boxOf, reachable } from "../shared/testing/looks.ts";
 import {
+  rowButton,
   subtitlesButton,
   subtitlesMenu,
+  valueButton,
+  valueField,
 } from "../shared/testing/subtitles-menu.ts";
 import {
   renderMobile,
@@ -140,6 +143,33 @@ describe.each(SCREENS)("a screen of %i by %i px", (width, height) => {
     expect(boxOf(menu).bottom).toBeLessThanOrEqual(boxOf(panelElement()).top);
     expect(menu.scrollWidth).toBe(menu.clientWidth);
     expect(controls(menu).filter((each) => !reachable(each))).toEqual([]);
+  });
+
+  it("has the open field of an offset with its buttons within reach", async () => {
+    await page.viewport(width, height);
+    await renderPlayerWithTracks();
+    await subtitlesButton.click();
+    await valueButton(1, "Subtitle offset").click();
+    const field = valueField(1, "Subtitle offset");
+    await expect.element(field).toBeVisible();
+    const menu = subtitlesMenu.element();
+
+    expect(beyondTheSides()).toEqual([]);
+    expect(menu.scrollWidth).toBe(menu.clientWidth);
+    expect(controls(menu).filter((each) => !reachable(each))).toEqual([]);
+    // Room for a few digits also where the row is narrowest.
+    expect(boxOf(field).width).toBeGreaterThanOrEqual(48);
+    // In one row: the buttons, the field and its unit.
+    const row = [
+      "Decrease subtitle offset",
+      "Change sign",
+      "Insert colon",
+      "Increase subtitle offset",
+    ].map((name) => boxOf(rowButton(1, name)));
+    expect(new Set(row.map(({ top }) => top)).size).toBe(1);
+    expect(row.map(({ left }) => left)).toEqual(
+      row.map(({ left }) => left).toSorted((one, other) => one - other),
+    );
   });
 });
 

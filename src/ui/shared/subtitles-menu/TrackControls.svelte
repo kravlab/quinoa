@@ -8,6 +8,7 @@ picking another file (PLAY-13). Its items stand in the row of the track.
     FONT_SIZE_STEP_PERCENT,
     MAX_FONT_SIZE_PERCENT,
     MIN_FONT_SIZE_PERCENT,
+    toFontSize,
   } from "../../../core/subtitles/font-size.ts";
   import type { SubtitleTrack } from "../../../core/subtitles/subtitle-track.ts";
   import type { TrackNumber } from "../../../core/subtitles/track-number.ts";
@@ -15,6 +16,7 @@ picking another file (PLAY-13). Its items stand in the row of the track.
   import Button from "../controls/Button.svelte";
   import Stepper from "../controls/Stepper.svelte";
   import { t } from "../messages.ts";
+  import { parsePercent } from "../typed-values.ts";
   import EncodingItem from "./EncodingItem.svelte";
   import FrameRateItem from "./FrameRateItem.svelte";
   import OffsetItem from "./OffsetItem.svelte";
@@ -33,6 +35,12 @@ picking another file (PLAY-13). Its items stand in the row of the track.
   } = $props();
   const visible = $derived(track.visible);
   const fontSize = $derived(track.fontSizePercent);
+  /** The font size nearest to `percent`, as it is shown and typed: with no unit. */
+  const writeFontSize = (percent: number) => toFontSize(percent).toFixed(1);
+  /** The font size as it is shown. */
+  const size = $derived(
+    t("subtitles.font-size", { percent: writeFontSize($fontSize) }),
+  );
 
   /** Sets the font size `steps` steps larger, or smaller for a negative one. */
   function stepFontSize(steps: number) {
@@ -56,17 +64,28 @@ picking another file (PLAY-13). Its items stand in the row of the track.
     unusable: $fontSize <= MIN_FONT_SIZE_PERCENT,
     onclick: () => stepFontSize(-1),
   }}
-  value={t("subtitles.font-size", { percent: $fontSize.toFixed(1) })}
+  value={size}
+  number={{
+    name: t("subtitles.font-size-field"),
+    label: t("subtitles.font-size-value", { size }),
+    unit: t("subtitles.font-size-unit"),
+    now: $fontSize,
+    step: FONT_SIZE_STEP_PERCENT,
+    write: writeFontSize,
+    parse: parsePercent,
+    set: (percent) => commands.run(fontSizeCommand(number, percent)),
+  }}
   plus={{
     label: t("subtitles.larger"),
     unusable: $fontSize >= MAX_FONT_SIZE_PERCENT,
     onclick: () => stepFontSize(1),
   }}
+  onfieldchange={(field) => (menu.openField = field)}
 />
 <Button onclick={() => commands.run(trackCommand("sub.unload", number))}>
   {t("command.sub.unload")}
 </Button>
 <FrameRateItem {number} side="source" {track} {menu} {commands} />
 <FrameRateItem {number} side="target" {track} {menu} {commands} />
-<OffsetItem {number} {track} {commands} />
+<OffsetItem {number} {track} {menu} {commands} />
 <EncodingItem {number} {track} {menu} {commands} />

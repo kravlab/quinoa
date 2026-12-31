@@ -208,7 +208,7 @@ Rationale: [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-me
 
 ## Appendix B: command catalog and key bindings
 
-Each command has a name that describes it, an id with arguments (UI-10) and, where used, a desktop key. Arguments in braces are fixed by the binding tables (UI-6), except those that name a value given by the control (the slider, a menu choice, the clicked Word, the row of a dictionary or a Tab). Desktop keys are the fixed defaults of PLAY-15. Each is a physical key, named by what it types on a US keyboard, so that it keeps its place in every keyboard layout, also one without Latin letters. "Panel" means a control panel or menu control in both UIs unless stated.
+Each command has a name that describes it, an id with arguments (UI-10) and, where used, a desktop key. Arguments in braces are fixed by the binding tables (UI-6), except those that name a value given by the control (the slider, a menu choice, the clicked Word, the row of a dictionary or a Tab). Desktop keys are the fixed defaults of PLAY-15. Each is a physical key, named by what it types on a US keyboard, so that it keeps its place in every keyboard layout, also one without Latin letters. While a field for typing a value is open, no key but Space acts (PLAY-15). "Panel" means a control panel or menu control in both UIs unless stated.
 
 | Command | Id and arguments | Desktop key | Panel or menu |
 |---|---|---|---|
@@ -239,6 +239,7 @@ Each command has a name that describes it, an id with arguments (UI-10) and, whe
 | Track 1 offset +100 ms | `sub.offset-step` `{track: 1, ms: 100}` | X | Subtitles menu |
 | Track 2 offset -100 ms | `sub.offset-step` `{track: 2, ms: -100}` | Shift+Z | Subtitles menu |
 | Track 2 offset +100 ms | `sub.offset-step` `{track: 2, ms: 100}` | Shift+X | Subtitles menu |
+| Set Track 1 or Track 2 offset | `sub.set-offset` `{track, ms}` from the field of the typed offset (PLAY-13) | none | Subtitles menu |
 | Reset Track 1 or Track 2 offset | `sub.offset-reset` `{track}` | none | Subtitles menu |
 | Set source or target frame rate of a track | `sub.set-frame-rate` `{track, side, fps}` with `side` `source` or `target` and `fps` null for "Not set" | none | Subtitles menu |
 | Set Subtitle encoding of a track | `sub.set-encoding` `{track, encoding}` | none | Subtitles menu |

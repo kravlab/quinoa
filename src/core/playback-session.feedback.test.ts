@@ -39,6 +39,15 @@ describe("the feedback about a Subtitle offset (SUB-37)", () => {
     },
   );
 
+  it("gives an offset that is set, and nothing for the one there is", async () => {
+    const { harness, told } = await withTracks();
+
+    harness.place(2).setOffset(23_250);
+    harness.place(2).setOffset(23_250);
+
+    expect(told).toEqual([offsetChanged(2, 23_250)]);
+  });
+
   it("is given by a reset to 0", async () => {
     const { harness, told } = await withTracks();
     harness.place(1).stepOffset(300);

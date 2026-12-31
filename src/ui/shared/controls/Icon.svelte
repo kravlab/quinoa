@@ -26,6 +26,8 @@ own: what it stands on or beside says what it means.
     menu: "M4 6h16v2H4zM4 11h16v2H4zM4 16h16v2H4z",
     minus: "M5 11h14v2H5z",
     plus: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z",
+    "plus-minus": "M11 4h2v5h5v2h-5v5h-2v-5H6V9h5zM6 18h12v2H6z",
+    colon: "M10.5 6h3v3h-3zM10.5 15h3v3h-3z",
     up: "M12 4l7 7-1.4 1.4L13 7.8V20h-2V7.8l-4.6 4.6L5 11z",
     down: "M12 20l-7-7 1.4-1.4 4.6 4.6V4h2v12.2l4.6-4.6L19 13z",
     left: "M4 12l7 7 1.4-1.4L7.8 13H20v-2H7.8l4.6-4.6L11 5z",

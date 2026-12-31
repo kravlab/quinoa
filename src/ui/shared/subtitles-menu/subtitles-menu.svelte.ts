@@ -17,6 +17,18 @@ export class SubtitlesMenuState {
    * changes only through the methods, so a list is never open in a closed menu.
    */
   #list = $state.raw<{ track: TrackNumber; item: ListItem } | null>(null);
+  /** What holds the field that a value is typed in; null while none is open. */
+  openField = $state.raw<HTMLElement | null>(null);
+
+  /**
+   * Whether the field of a Subtitle offset has buttons for the sign and the colon
+   * beside it (PLAY-13).
+   */
+  readonly signAndColon: boolean;
+
+  constructor(signAndColon = false) {
+    this.signAndColon = signAndColon;
+  }
 
   /** Whether the menu is open. */
   get open(): boolean {

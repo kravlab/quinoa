@@ -63,7 +63,7 @@ describe("the state of the Subtitle tracks", () => {
   it("is told when the font size changes, not when it stays", async () => {
     const harness = await withRemembered(rememberedTrack());
 
-    harness.place(1).setFontSize(5.1);
+    harness.place(1).setFontSize(5.04);
     harness.place(1).setFontSize(6);
     harness.place(1).setFontSize(6);
     await settled();
@@ -116,6 +116,17 @@ describe("the state of the Subtitle tracks", () => {
     await settled();
 
     expect(harness.told.map((tracks) => tracks[1]?.offsetMs)).toEqual([100, 0]);
+  });
+
+  it("is told when an offset is set, not when it is the one there is", async () => {
+    const harness = await withRemembered(rememberedTrack());
+
+    harness.place(1).setOffset(0);
+    harness.place(1).setOffset(23_250);
+    harness.place(1).setOffset(23_250);
+    await settled();
+
+    expect(harness.told.map((tracks) => tracks[1]?.offsetMs)).toEqual([23_250]);
   });
 
   it("holds a restored track as it was", async () => {

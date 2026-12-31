@@ -50,7 +50,7 @@ export interface TrackPlaceControls {
   /** Hides a shown track and shows a hidden one. */
   toggleVisible(): void;
   /**
-   * Sets the font size, moved into the range and rounded to the step (SUB-40).
+   * Sets the font size, moved into the range and rounded to 0.1 % (SUB-40).
    * The place keeps it for the tracks loaded later (SUB-43).
    */
   setFontSize(percent: number): void;
@@ -66,6 +66,8 @@ export interface TrackPlaceControls {
   setFrameRate(side: FrameRateSide, fps: FrameRate | null): void;
   /** Shows the Cues `ms` later than now, or earlier for a negative number. */
   stepOffset(ms: number): void;
+  /** Shows the Cues `ms` later than the file says, earlier for a negative one. */
+  setOffset(ms: number): void;
   /** Takes the Subtitle offset back to 0. */
   resetOffset(): void;
   /**
@@ -273,6 +275,9 @@ export function createTrackPlace(
       },
       stepOffset(ms) {
         changeOffset((offsetMs) => offsetMs + ms);
+      },
+      setOffset(ms) {
+        changeOffset(() => ms);
       },
       resetOffset() {
         changeOffset(() => 0);

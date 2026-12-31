@@ -58,6 +58,24 @@ describe("the Subtitle offset of a Subtitle track (SUB-31)", () => {
     },
   );
 
+  it.each(TRACKS)(
+    "is set for Track $track and not for Track $other, and stepped from there",
+    async ({ track, other }) => {
+      const harness = await withTracks();
+      /** The offsets of the set track and of the other one. */
+      const offsets = () =>
+        [track, other].map((n) => read(harness.track(n).offsetMs));
+
+      harness.place(track).setOffset(23_250);
+      expect(offsets()).toEqual([23_250, 0]);
+      expect(activeTexts(harness.track(track))).toEqual([]);
+      expect(activeTexts(harness.track(other))).toEqual(["Hello"]);
+
+      harness.place(track).stepOffset(100);
+      expect(offsets()).toEqual([23_350, 0]);
+    },
+  );
+
   // toBe tells 0 from -0.
   it.each([1300, -1300])("is reset to 0 from %s", async (ms) => {
     const harness = await withTracks();
@@ -103,6 +121,7 @@ describe("a change of the timing of a Subtitle track", () => {
 
     place.setFrameRate("source", "25");
     place.stepOffset(100);
+    place.setOffset(23_000);
     place.resetOffset();
 
     expect(harness.trackOrNull(2)).toBeNull();

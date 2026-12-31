@@ -155,20 +155,25 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 ### Control panel
 
 - **PLAY-9** The control panel MUST have buttons for previous Cue, start of the current Cue, next Cue, and seek -5 s and +5 s, in both UIs.
-- **PLAY-10** During playback the control panel MUST hide after 3 s without input. It MUST be shown again by moving the mouse in the desktop UI and by a tap on the video outside Words in the mobile UI. It MUST NOT hide while paused or while the Translation pop-up is open.
+- **PLAY-10** During playback the control panel MUST hide after 3 s without input. It MUST be shown again by moving the mouse in the desktop UI and by a tap on the video outside Words in the mobile UI. It MUST NOT hide while paused, while the Translation pop-up is open or while a field for typing a value (PLAY-13) is open; the 3 s start again when the field closes.
 - **PLAY-11** While the control panel is visible, Track 1 MUST move above it, so the panel never covers clickable Words.
 - **PLAY-12** The Speed menu MUST list the seven values of PLAY-4.
 - **PLAY-13** The Subtitles menu MUST have, for each of Track 1 and Track 2: pick a file (replaces the current one), unload, show/hide, font size, the source and target frame rate lists, the Subtitle offset with -, + and reset buttons, and the Encoding item (SUB-5). Each item MUST work the same in both UIs.
+  - The value between - and + of the Subtitle offset and of the font size MUST look like plain text and MUST turn into a text field on a click, a tap or Enter. The field MUST hold the shown value without its unit, all of it selected.
+  - Enter and leaving the field (a click or tap elsewhere, Tab, closing the menu) MUST apply the typed text; -, + and reset MUST apply it first and then act. Nothing is applied while the user types, and text that was not changed is not applied. Switching to another window is not leaving. After Enter or Esc the focus MUST be on the value.
+  - Text that is not a value (SUB-31, SUB-40) MUST change nothing: on Enter the field stays open and is marked as wrong, also for assistive technology; on leaving, the previous value comes back.
+  - In the mobile UI the field MUST ask for a numeric keyboard with a decimal separator, and an open field of the Subtitle offset MUST have two buttons beside it that do not count as leaving it: ± switches the sign, : puts a colon in at the cursor. The desktop UI MUST NOT have them.
+    Why: the numeric keyboard of a phone may have neither key.
 - **PLAY-14** Loading a file into a track through the Subtitles menu MUST follow SUB-9 to SUB-14.
 
 ### Input
 
-- **PLAY-15** The desktop UI MUST bind the fixed keys of Appendix B; the key table MUST NOT be editable in the MVP.
+- **PLAY-15** The desktop UI MUST bind the fixed keys of Appendix B; the key table MUST NOT be editable in the MVP. While a field for typing a value (PLAY-13) is open, every key MUST go to it and the bound keys MUST NOT act, except Space, which stays play/pause and types nothing.
 - **PLAY-16** Esc MUST close the Translation pop-up when it is open, otherwise close the open panel (the dictionary settings, Settings, About or the app menu), and otherwise leave fullscreen. Esc MUST NOT close Notices.
 - **PLAY-25** While the Speed menu or the Audio menu is open, Up and Down MUST move between its items, Enter MUST choose the item and Esc MUST close only the menu. Space MUST stay play/pause.
-- **PLAY-27** In the Subtitles menu the file dialog of a track MUST take one file, and a track that is not loaded MUST have only the item to pick a file. The font size MUST be changed with - and + buttons, one step each. In the desktop UI the menu MUST go together with the control panel; while its Encoding list or a frame rate list is open, Up and Down MUST move between the items of the list, Enter MUST choose one and Esc MUST close only the list; otherwise Esc MUST close only the menu. Space MUST stay play/pause.
+- **PLAY-27** In the Subtitles menu the file dialog of a track MUST take one file, and a track that is not loaded MUST have only the item to pick a file. The font size MUST be changed with - and + buttons, one step each, or typed (PLAY-13). While a field for typing a value is open, Up and Down MUST change its number by one step of the setting, do nothing with text that is not a value, and apply nothing yet; Esc MUST close only the field and discard the text. In the desktop UI the menu MUST go together with the control panel; while its Encoding list or a frame rate list is open, Up and Down MUST move between the items of the list, Enter MUST choose one and Esc MUST close only the list; otherwise Esc MUST close only the menu. Space MUST stay play/pause.
 - **PLAY-17** The mobile UI MUST have no gestures on the video; a tap on a Word is a click (POP-9).
-- **PLAY-28** In the mobile UI the Speed menu, the Audio menu and the Subtitles menu MUST go together with the control panel, and MUST NOT come back with it. Every touch counts as input for PLAY-10, also one that scrolls a menu, and the 3 s MUST NOT run while a finger is on the screen. A tap on the video outside Words MUST only show the panel, never hide it.
+- **PLAY-28** In the mobile UI the Speed menu, the Audio menu and the Subtitles menu MUST go together with the control panel, and MUST NOT come back with it. Every touch counts as input for PLAY-10, also one that scrolls a menu, and the 3 s MUST NOT run while a finger is on the screen or while a field for typing a value (PLAY-13) is open. A tap on the video outside Words MUST only show the panel, never hide it.
 
 ### Engine errors
 
@@ -265,7 +270,9 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
 - **SUB-28** Each Subtitle track MUST have its own Frame rate correction: a source frame rate and a target frame rate, each picked by hand from 23.976, 24, 25, 29.97, 30, 50, 59.94 and 60, where 23.976, 29.97 and 59.94 are exactly 24000/1001, 30000/1001 and 60000/1001. Each of the two lists MUST have "Not set" first, and the correction MUST act only while both frame rates are picked. The app MUST NOT read the video's frame rate from the engine.
 - **SUB-29** Frame rate correction MUST apply before Subtitle offset; the offset is in video time and MUST NOT change when the frame rate pair changes.
 - **SUB-30** By default Frame rate correction MUST be off (factor 1.0), with both frame rates not set, and Subtitle offset 0.
-- **SUB-31** Each Subtitle track MUST have its own Subtitle offset, stored in milliseconds, changed in steps of 100 ms, positive showing Cues later, with no range limit. It MUST be shown in seconds with one decimal and a sign (`+1.3 s`).
+- **SUB-31** Each Subtitle track MUST have its own Subtitle offset, stored in milliseconds, changed in steps of 100 ms or typed (PLAY-13), positive showing Cues later, with no range limit. It MUST be shown in seconds with a sign and one to three decimals, as many as it needs (`+1.3 s`, `+23.25 s`, `+23.125 s`), in the menu and in the message of SUB-37.
+  - A typed offset MUST be accepted as seconds (`23`, `+23.25`, `-4,5`), minutes:seconds (`1:23.5`) or hours:minutes:seconds (`1:02:03`), with a point or a comma as the decimal separator. A leading sign holds for the whole value; no sign means positive. Each part after a colon MUST be below 60, or the text is not a value.
+  - It MUST be rounded to 1 ms. The steps MUST be added to the current offset, also to a typed one.
 - **SUB-32** The SRT file MUST never be rewritten.
   Why: corrections are a time mapping over the kept bytes.
 - **SUB-33** The desktop UI MUST change the offset with Z/X (-100/+100 ms) for Track 1 and Shift+Z/Shift+X for Track 2 (Appendix B); the frame rate has no keys.
@@ -275,7 +282,7 @@ Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-pl
 - **SUB-34** Track 1 MUST be shown at the bottom of the video and Track 2 at the top of the video; positions MUST NOT be settable. Each track MUST be shown or hidden on its own; a hidden track MUST stay loaded.
 - **SUB-35** All Active Cues of a track MUST be shown, stacked in model order: the earliest at the track's edge (bottom for Track 1, top for Track 2), later ones towards the centre of the video, with no limit on the stack. When an earlier Cue ends, the remaining ones MUST move towards the edge.
 - **SUB-36** Font size MUST be set per track as a scale relative to the video height, so it looks the same in a window and in fullscreen. For the subtitles the video is its picture as shown, without the black bars around it (ARCH-9). Colour, font and position MUST use the fixed defaults of SUB-41.
-- **SUB-40** The font size MUST be the CSS font size as a percentage of the video height. The default MUST be 5% for both Track 1 and Track 2 (the initial default font size of STORE-2), the range 2% to 10% and the step 0.5%; the value MUST be shown as `5.0 %`. The default, range and step MUST be constants in `core`.
+- **SUB-40** The font size MUST be the CSS font size as a percentage of the video height. The default MUST be 5% for both Track 1 and Track 2 (the initial default font size of STORE-2), the range 2% to 10% and the step 0.5%; the value MUST be shown as `5.0 %`. It MAY also be typed (PLAY-13) as a number with a point or a comma. Every font size MUST be rounded to 0.1%, and one outside the range MUST become the nearest end of it. The step MUST be added to the current size, also to a typed one. The default, range, step and precision MUST be constants in `core`.
 - **SUB-41** The fixed defaults of SUB-36 MUST be:
   - white text when no `<font color>` (SUB-21) applies, with a black outline of about 8% of the font size and no background box;
   - the font `system-ui, sans-serif`;

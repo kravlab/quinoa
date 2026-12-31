@@ -27,7 +27,10 @@
   const sound = $derived(app.player.sound);
 
   const panel = new PanelVisibility();
-  const view = new PlayerView(() => app, panel, showPanel);
+  // The numeric keyboard of a phone may have neither key (PLAY-13).
+  const view = new PlayerView(() => app, panel, showPanel, {
+    signAndColon: true,
+  });
   const { covered, subtitlesMenu } = view;
   /** Whether a full-screen view hides the player: every panel but the app menu. */
   const viewOpen = $derived(view.contentPanel !== null);
