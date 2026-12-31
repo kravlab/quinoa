@@ -4,13 +4,9 @@ import type { Page } from "@playwright/test";
 
 import { closeTunnel } from "../../scripts/android-device.ts";
 import { PREVIEW_PORT } from "../../scripts/preview-server.ts";
+import type { Tone } from "../../src/platform/testing/tone.ts";
 import { expectUi } from "../fixtures/app-menu.ts";
-import {
-  chooseAudioTrack,
-  playPause,
-  showPanel,
-  slowDown,
-} from "../fixtures/controls.ts";
+import { chooseAudioTrack, playPause, slowDown } from "../fixtures/controls.ts";
 import {
   htmlDictionaryFiles,
   importDictionaries,
@@ -48,6 +44,29 @@ async function expectPlays(page: Page) {
   await playPause(page);
   await expect.poll(() => videoTime(page)).toBeGreaterThan(0.5);
 }
+
+/**
+ * Does `action` with a finger resting on the video, which keeps the control panel
+ * and its menus on the screen (PLAY-28). They go away 3 s after the last input
+ * otherwise, and a slow device may need longer than that for one step.
+ */
+async function withPanelHeld(page: Page, action: () => Promise<void>) {
+  const video = page.locator("video");
+  const finger = { identifier: 0, clientX: 0, clientY: 0 };
+  // Down before the panel is shown, so that its time never starts to run.
+  await video.dispatchEvent("touchstart", { touches: [finger] });
+  // No tap, whose end would lift the finger.
+  await video.click();
+  await action();
+  await video.dispatchEvent("touchend", { touches: [] });
+}
+
+/**
+ * Demands that this tone of the open video is heard, however long the device needs
+ * for it: `heardTone` gives up after 3 s, and then it is asked again.
+ */
+const expectTone = (page: Page, tone: Tone) =>
+  expect(async () => expect(await heardTone(page)).toBe(tone)).toPass();
 
 test.describe("with no touch emulation", () => {
   // The app picks its UI by the primary pointer (UI-2), which `hasTouch` would
@@ -87,19 +106,22 @@ test("switches the Audio track of a video that plays, which goes on", async ({
   page,
 }) => {
   await openVideo(page, "two-audio.mp4");
-  // The 4 s clip then lasts 8 s, which leaves a slow device the time it needs.
+  // However slow the device is, the 4 s clip is then not over before the switch.
+  await page.locator("video").evaluate((video: HTMLVideoElement) => {
+    video.loop = true;
+  });
   await slowDown(page);
   await playPause(page);
   // The high tone of "English", which the file marks as default (QA-24).
-  expect(await heardTone(page)).toBe(1760);
+  await expectTone(page, 1760);
 
-  await showPanel(page);
-  await chooseAudioTrack(page, "Russian · Dub");
+  await withPanelHeld(page, () => chooseAudioTrack(page, "Russian · Dub"));
 
-  await expect.poll(() => heardTone(page)).toBe(440);
+  await expectTone(page, 440);
   await expectPaused(page, false);
   const now = await videoTime(page);
-  await expect.poll(() => videoTime(page)).toBeGreaterThan(now);
+  // Not "greater": the clip may have started again.
+  await expect.poll(() => videoTime(page)).not.toBe(now);
 });
 
 test.describe("with the service worker", () => {
