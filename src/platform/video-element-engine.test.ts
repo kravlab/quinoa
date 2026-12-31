@@ -153,6 +153,20 @@ describe("the Playback of VideoElementEngine", () => {
     },
   );
 
+  // Chrome can be late with `ended` after a move to the end, and tells no one then.
+  it("has ended at its duration even if the element does not say so", async () => {
+    const { engine, container } = startEngine();
+    engine.showIn(container);
+    await engine.open(await videoFixture("h264-aac.mp4"), never());
+    const video = surfaceIn(container);
+    Object.defineProperty(video, "ended", { value: false });
+
+    engine.seekTo(read(engine.playback).durationMs ?? 0);
+    await new Promise((resolve) => video.addEventListener("seeked", resolve));
+
+    expect(read(engine.playback).ended).toBe(true);
+  });
+
   // Loading a file sets the speed of the element back.
   it("moves at a speed that was set before the video was opened", async () => {
     const { engine, container } = startEngine();

@@ -109,7 +109,7 @@ export class HeldPlayback {
           // A time taken back to seconds can fall short of the duration.
           video.currentTime = ended ? video.duration : timeMs / 1000;
         });
-      } else if (!paused && video.paused && !video.ended) {
+      } else if (!paused && video.paused && !ended) {
         await this.#start(signal);
       } else {
         return;

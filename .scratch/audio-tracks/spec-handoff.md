@@ -29,6 +29,12 @@
   button. `src/ui/mobile/layout.test.ts` now opens both menus; it fails on all five screens without the line.
 - **The end-to-end test of the menu could end after its 4 s clip on a slow machine.** It plays at half speed now. The panel
   then hid before the click (PLAY-10), so `showPanel` in `e2e/fixtures/controls.ts` brings it back first.
+- **The first CI run failed in "stays at the end after a switch".** After a move to the end Chrome can send `seeked` while
+  `ended` is still false (15 of 250 moves on a loaded machine). It turns true 1 to 2 ms later, with no event, so the engine
+  went on reporting that the video had not ended. By the code, a plain move to the end while paused had the same fault
+  before this feature, and the end was then stored as the position. The user chose to fix the engine: a position at the
+  duration is always the end, and `HeldPlayback.restore` goes by the state it holds. This fix is a commit of its own. The
+  test passed 52 of 52 times under load after it, and failed 1 of 14 times before.
 
 ## Decisions beyond the specification, approved with the plan
 
@@ -102,6 +108,10 @@ Every one passed.
 | dependency-cruiser | `src`, `scripts` | clean |
 | Type checks: core, app, worker, scripts, e2e | each reads changed files | clean |
 | `vite build` | `src` | built |
+
+Run again after the fix of the first CI failure, with the same results: the whole project `platform` (37 files, 616 tests),
+`platform-webkit`, Playwright, the build, dependency-cruiser, the type check of the app, and Prettier and ESLint on the
+three changed files.
 
 Left out:
 

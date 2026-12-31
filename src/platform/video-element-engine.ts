@@ -87,20 +87,20 @@ export class VideoElementEngine implements PlayerEngine {
 
   /** What the element says about itself. */
   #ofElement(): Playback {
-    const { currentTime, duration, paused, ended, seeking, error } =
-      this.#video;
+    const { currentTime, duration, paused, ended, error } = this.#video;
     const timeMs = currentTime * 1000;
     // NaN without a file, Infinity when the file does not tell its duration.
     const durationMs = Number.isFinite(duration) ? duration * 1000 : null;
-    // On the way to the end, the element says so only once it is there, too
-    // late for a write at the seek (STORE-6). In ms, as `seekTo` was told: a
-    // time taken back to seconds can fall short of the duration.
-    const seeksToEnd = seeking && durationMs !== null && timeMs >= durationMs;
+    // After a move to the end, the element says so only once it is there, too
+    // late for a write at the seek (STORE-6). Chrome can even be later than
+    // "seeked", with no event after it. In ms, as `seekTo` was told: a time
+    // taken back to seconds can fall short of the duration.
+    const isAtEnd = durationMs !== null && timeMs >= durationMs;
     return {
       timeMs,
       durationMs,
       paused,
-      ended: ended || seeksToEnd,
+      ended: ended || isAtEnd,
       error: error && { cause: error },
       pictureSize: this.#pictureSize(),
     };
