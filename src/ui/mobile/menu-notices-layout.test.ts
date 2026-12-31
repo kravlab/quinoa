@@ -5,6 +5,12 @@ import { page } from "vitest/browser";
 
 import type { AppHarness } from "../../core/testing/app-harness.ts";
 import { appMenu, appMenuButton } from "../shared/testing/app-menu.ts";
+import {
+  audioButton,
+  audioMenu,
+  audioRows,
+  FOUR_AUDIO_TRACKS,
+} from "../shared/testing/audio-menu.ts";
 import { button } from "../shared/testing/locators.ts";
 import { reachable } from "../shared/testing/looks.ts";
 import {
@@ -12,7 +18,10 @@ import {
   subtitlesMenu,
 } from "../shared/testing/subtitles-menu.ts";
 import { loadBroken } from "../shared/testing/track-marks.ts";
-import { renderPlayer } from "./testing/render-mobile.ts";
+import {
+  renderPlayer,
+  renderPlayerWithAudio,
+} from "./testing/render-mobile.ts";
 import { controls } from "./testing/targets.ts";
 
 /** Shows an error Notice with two actions, which stays until closed. */
@@ -79,5 +88,22 @@ describe.each([
     expect(covered(notice)).toEqual([]);
     expect(controls(menu.element())).toHaveLength(7);
     expect(covered(menu.element())).toEqual([]);
+  });
+
+  it("the open Audio menu stays below a Notice, with every row in reach", async () => {
+    await page.viewport(width, height);
+    const harness = await renderPlayerWithAudio(FOUR_AUDIO_TRACKS);
+    await audioButton.click();
+    await expect.element(audioMenu).toBeVisible();
+
+    const notice = await showError(harness);
+
+    const { bottom } = notice.getBoundingClientRect();
+    await expect
+      .poll(() => audioMenu.element().getBoundingClientRect().top)
+      .toBeGreaterThanOrEqual(bottom);
+    expect(covered(notice)).toEqual([]);
+    expect(audioRows.elements()).toHaveLength(4);
+    expect(covered(audioMenu.element())).toEqual([]);
   });
 });

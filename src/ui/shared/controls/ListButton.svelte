@@ -1,8 +1,8 @@
 <!--
-@component A button and the list of items that it opens: the Speed menu, the lists
-of the Subtitles menu and the app menu (PLAY-25, PLAY-27, UI-9). The owner keeps
-whether the list is open, and places the button and the list: they have no box of
-their own here.
+@component A button and the list of items that it opens: the Speed menu, the Audio
+menu, the lists of the Subtitles menu and the app menu (PLAY-25, PLAY-27, UI-9). The
+owner keeps whether the list is open, and places the button and the list: they have
+no box of their own here.
 -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from "svelte";

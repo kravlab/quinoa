@@ -1,5 +1,6 @@
 // The App settings of the running app (STORE-2): the stored ones once they are
 // there, with what the user changes, each change written at once (STORE-10).
+import type { AudioPreferenceMemory } from "./audio/audio-preference.ts";
 import type { Clock } from "./clock.ts";
 import type { IdGenerator } from "./id-generator.ts";
 import { liveRecord } from "./live-record.ts";
@@ -56,6 +57,8 @@ export interface AppSettingsController {
   changeUi(choice: UiChoice): void;
   /** The size last chosen for each track, for the tracks to come (STORE-2). */
   readonly fontSizes: FontSizeMemory;
+  /** What the Audio track chosen last was called, for the videos to come. */
+  readonly audioPreference: AudioPreferenceMemory;
 }
 
 /** The App settings that `saving` has stored, as soon as it has read them. */
@@ -144,6 +147,16 @@ export function createAppSettings({
         make((current) => ({
           ...current,
           fontSizePercent: { ...current.fontSizePercent, [track]: percent },
+        }));
+      },
+    },
+    audioPreference: {
+      current: () => settings.audioPreference,
+      chosen({ language, name }) {
+        if (language === null && name === null) return;
+        make((current) => ({
+          ...current,
+          audioPreference: { language, name },
         }));
       },
     },

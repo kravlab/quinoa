@@ -29,6 +29,7 @@ describe("commandOfKey", () => {
     ["ArrowUp", {}, { id: "play.volume-step", args: { delta: 0.05 } }],
     ["ArrowDown", {}, { id: "play.volume-step", args: { delta: -0.05 } }],
     ["KeyM", {}, { id: "play.toggle-mute" }],
+    ["KeyA", {}, { id: "play.next-audio-track" }],
     ["KeyF", {}, { id: "play.toggle-fullscreen" }],
     ["Escape", {}, { id: "app.escape" }],
     ["Digit1", {}, { id: "sub.toggle-visible", args: { track: 1 } }],
@@ -67,6 +68,13 @@ describe("commandOfKey", () => {
     "leaves Space with %s to the browser",
     (modifier) => {
       expect(commandOf({ code: "Space", [modifier]: true })).toBeUndefined();
+    },
+  );
+
+  it.each(["ctrlKey", "altKey", "metaKey", "shiftKey"])(
+    "leaves A with %s to the browser",
+    (modifier) => {
+      expect(commandOf({ code: "KeyA", [modifier]: true })).toBeUndefined();
     },
   );
 
@@ -116,6 +124,7 @@ describe("repeatsWhileHeld", () => {
     ["play.toggle", false],
     ["play.stop", false],
     ["play.toggle-mute", false],
+    ["play.next-audio-track", false],
     ["play.toggle-fullscreen", false],
     ["app.escape", false],
     ["sub.toggle-visible", false],

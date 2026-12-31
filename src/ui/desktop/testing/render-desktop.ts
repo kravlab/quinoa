@@ -5,6 +5,7 @@ import Desktop from "../Desktop.svelte";
 export const {
   renderEmpty: renderDesktop,
   renderPlayer,
+  renderPlayerWithAudio,
   renderPlayerWithTracks,
   renderPlaying,
   renderWithNotices,

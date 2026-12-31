@@ -5,7 +5,12 @@ import type { Page } from "@playwright/test";
 import { closeTunnel } from "../../scripts/android-device.ts";
 import { PREVIEW_PORT } from "../../scripts/preview-server.ts";
 import { expectUi } from "../fixtures/app-menu.ts";
-import { playPause } from "../fixtures/controls.ts";
+import {
+  chooseAudioTrack,
+  playPause,
+  showPanel,
+  slowDown,
+} from "../fixtures/controls.ts";
 import {
   htmlDictionaryFiles,
   importDictionaries,
@@ -14,7 +19,8 @@ import {
   popUp,
   wordOf,
 } from "../fixtures/dictionaries.ts";
-import { videoTime } from "../fixtures/player.ts";
+import { heardTone } from "../fixtures/heard-tone.ts";
+import { expectPaused, openVideo, videoTime } from "../fixtures/player.ts";
 import { goOffline, untilAppIsStored } from "../fixtures/service-worker.ts";
 import { cuesOf } from "../fixtures/subtitles-menu.ts";
 import { expect, test } from "./device-test.ts";
@@ -75,6 +81,25 @@ test("shows the article of a tapped Word from an imported dictionary, which a re
   await openWithText(page);
 
   await expectArticle(page);
+});
+
+test("switches the Audio track of a video that plays, which goes on", async ({
+  page,
+}) => {
+  await openVideo(page, "two-audio.mp4");
+  // The 4 s clip then lasts 8 s, which leaves a slow device the time it needs.
+  await slowDown(page);
+  await playPause(page);
+  // The high tone of "English", which the file marks as default (QA-24).
+  expect(await heardTone(page)).toBe(1760);
+
+  await showPanel(page);
+  await chooseAudioTrack(page, "Russian · Dub");
+
+  await expect.poll(() => heardTone(page)).toBe(440);
+  await expectPaused(page, false);
+  const now = await videoTime(page);
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(now);
 });
 
 test.describe("with the service worker", () => {

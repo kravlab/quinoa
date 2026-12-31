@@ -2,15 +2,10 @@
 // through the app.
 import { describe, expect, it } from "vitest";
 import { read } from "./observable.ts";
-import {
-  APP_SETTINGS_KEY,
-  type AppSettings,
-  type LiveRecord,
-} from "./records.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import { srtFile } from "./testing/srt-file.ts";
-import { nextVisit } from "./testing/stored-video.ts";
+import { nextVisit, storedSettings } from "./testing/stored-video.ts";
 import { TRACKS } from "./testing/tracks.ts";
 
 /** One press of a volume key. */
@@ -39,14 +34,6 @@ function setFontSize(
   percent: number,
 ): void {
   app.commands.run({ id: "sub.set-font-size", args: { track, percent } });
-}
-
-/** The record of the App settings as it is stored; null when there is none. */
-async function storedSettings({
-  storage,
-}: AppHarness): Promise<LiveRecord<AppSettings> | null> {
-  const { appSettings } = await storage.open();
-  return appSettings.find(APP_SETTINGS_KEY);
 }
 
 /** Chooses a volume with the volume control. */

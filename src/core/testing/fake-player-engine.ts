@@ -1,3 +1,4 @@
+import type { AudioTrack } from "../audio/audio-track.ts";
 import type { OpenFailureReason } from "../codes.ts";
 import type { PickedFile } from "../file-access.ts";
 import { createValue, type Observable } from "../observable.ts";
@@ -21,6 +22,10 @@ export type OpenEnd =
       readonly durationMs: number | null;
       /** null stands for a video whose picture has no known size. */
       readonly pictureSize?: PictureSize | null;
+      /** None unless the test is about them. */
+      readonly audioTracks?: readonly AudioTrack[];
+      /** The number of the one heard first; that of the first playable one unless told. */
+      readonly heardFirst?: number | null;
     }
   | { readonly reason: OpenFailureReason }
   | { readonly rejectsWith: unknown };
@@ -31,6 +36,9 @@ const FULL_HD: PictureSize = { width: 1920, height: 1080 };
 /** A "pending" opening goes on until the test calls `settleOpen`. */
 export type OpenOutcome = OpenEnd | "pending";
 
+/** How a switch ends: with the Audio track in place, or with a rejection. */
+export type SwitchEnd = "in place" | { readonly rejectsWith: unknown };
+
 /** Stands in for the video in unit tests. Its time moves only in `advance`. */
 export class FakePlayerEngine implements PlayerEngine {
   readonly #outcomeOf: (file: PickedFile) => OpenOutcome;
@@ -39,6 +47,13 @@ export class FakePlayerEngine implements PlayerEngine {
     this.#settle = resolve;
   });
   readonly #playback = createValue<Playback>(INITIAL_PLAYBACK);
+  #audioTracks: readonly AudioTrack[] = [];
+  readonly #currentAudioTrack = createValue<number | null>(null);
+  readonly #switches: number[] = [];
+  /** Tells the last switch how it ends; null while none is under way. */
+  #endSwitch: ((end: SwitchEnd) => void) | null = null;
+  /** How every switch ends by itself; null while the test ends them. */
+  #switchEnd: SwitchEnd | null = "in place";
   #file: PickedFile | null = null;
   #container: EngineContainer | null = null;
   #speed = 1;
@@ -80,7 +95,12 @@ export class FakePlayerEngine implements PlayerEngine {
     );
     if ("rejectsWith" in end) throw end.rejectsWith;
     if ("reason" in end) throw new VideoOpenError(end.reason);
-    this.#report({ pictureSize: FULL_HD, ...end });
+    const { durationMs, pictureSize = FULL_HD, audioTracks = [] } = end;
+    const playable = audioTracks.find((track) => track.playable);
+    const { heardFirst = playable?.number ?? null } = end;
+    this.#audioTracks = audioTracks;
+    this.#currentAudioTrack.set(heardFirst);
+    this.#report({ durationMs, pictureSize });
   }
 
   /** Ends a "pending" opening. */
@@ -142,7 +162,8 @@ export class FakePlayerEngine implements PlayerEngine {
   /** Lets `ms` of the video go by, unless it is paused; it stops at the end. */
   advance(ms: number): void {
     const { timeMs, durationMs, paused } = this.#playback.get();
-    if (paused) return;
+    // During a switch no other time is reported.
+    if (paused || this.#endSwitch) return;
     if (durationMs !== null && timeMs + ms >= durationMs) {
       this.#report({ timeMs: durationMs, paused: true, ended: true });
     } else {
@@ -205,6 +226,61 @@ export class FakePlayerEngine implements PlayerEngine {
     return [];
   }
 
+  /** Those the opening ended with. */
+  audioTracks(): readonly AudioTrack[] {
+    return this.#audioTracks;
+  }
+
+  /** The one heard first until a switch has ended. */
+  get currentAudioTrack(): Observable<number | null> {
+    return this.#currentAudioTrack;
+  }
+
+  /** The numbers of the Audio tracks that were asked for, the last one last. */
+  get switches(): readonly number[] {
+    return this.#switches;
+  }
+
+  /** Ends at once, unless the test holds or refuses it. */
+  async switchAudioTrack(number: number): Promise<void> {
+    this.#switches.push(number);
+    if (this.#closed) return;
+    const { error } = this.#playback.get();
+    if (error) throw new Error("Playback has failed.", { cause: error.cause });
+    const track = this.#audioTracks.find((one) => one.number === number);
+    if (!track?.playable) {
+      throw new RangeError(`The Audio track ${number} cannot be played.`);
+    }
+    if (!this.#endSwitch && number === this.#currentAudioTrack.get()) return;
+    // The older one resolves without its Audio track in place.
+    this.#endSwitch?.("in place");
+    let endThis!: (end: SwitchEnd) => void;
+    const ending = new Promise<SwitchEnd>((resolve) => (endThis = resolve));
+    this.#endSwitch = endThis;
+    if (this.#switchEnd) endThis(this.#switchEnd);
+    const end = await ending;
+    // A newer switch or `close` may also have come after the end was told.
+    if (this.#endSwitch !== endThis) return;
+    this.#endSwitch = null;
+    if (typeof end === "object") throw end.rejectsWith;
+    this.#currentAudioTrack.set(number);
+  }
+
+  /** Keeps every later switch under way until the test calls `settleSwitch`. */
+  holdSwitches(): void {
+    this.#switchEnd = null;
+  }
+
+  /** Ends the switch under way: well, or with this cause. */
+  settleSwitch(end: SwitchEnd = "in place"): void {
+    this.#endSwitch?.(end);
+  }
+
+  /** Makes every later switch reject with `cause`. */
+  refuseSwitch(cause: unknown): void {
+    this.#switchEnd = { rejectsWith: cause };
+  }
+
   /** Whether the engine was closed. */
   get closed(): boolean {
     return this.#closed;
@@ -213,6 +289,8 @@ export class FakePlayerEngine implements PlayerEngine {
   /** Stops and leaves the container. */
   close(): void {
     this.pause();
+    this.#endSwitch?.("in place");
+    this.#endSwitch = null;
     this.#container = null;
     this.#closed = true;
   }

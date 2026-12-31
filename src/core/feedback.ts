@@ -1,6 +1,7 @@
 // What core says about a change just made, for the UI to show for a while
 // (SUB-37, SUB-42): typed codes with parameters and no text (ARCH-8). None of
 // them is a Notice, so they have no level (ERR-1).
+import type { AudioTrackName } from "./audio/audio-track.ts";
 import type { FrameRateCorrection } from "./subtitles/frame-rate.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
 
@@ -14,6 +15,8 @@ export interface FeedbackParams {
   "sub.frame-rate-changed": {
     readonly track: TrackNumber;
   } & FrameRateCorrection;
+  /** The Audio track that is heard from now on. */
+  "play.audio-track-changed": AudioTrackName;
 }
 
 /** One message, with the parameters that belong to its code. */

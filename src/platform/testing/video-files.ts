@@ -47,15 +47,34 @@ export async function soundOnlyVideo(): Promise<LocalFile> {
   });
 }
 
+/** two-audio.mp4 with both Audio tracks enabled or neither, as no fixture has them. */
+export async function twoAudioMp4({
+  enabled,
+}: {
+  enabled: boolean;
+}): Promise<LocalFile> {
+  return editedFixture("two-audio.mp4", (bytes) => {
+    const text = new TextDecoder("latin1").decode(bytes);
+    // The headers of the two Audio tracks are the last ones. The flags end 8 bytes
+    // behind the start of the type, and their lowest bit says "enabled".
+    const second = text.lastIndexOf("tkhd");
+    const first = text.lastIndexOf("tkhd", second - 1);
+    for (const flags of [first + 7, second + 7]) {
+      bytes[flags] = enabled ? bytes[flags]! | 1 : bytes[flags]! & ~1;
+    }
+  });
+}
+
 /**
- * A video whose data turns to zeros most of the way in: its metadata loads, and
- * decoding fails during playback.
+ * A video whose data turns to zeros after this part of it, most of the way in
+ * unless told: its metadata loads, and decoding fails during playback, or at once
+ * when there is hardly a picture before the damage.
  */
-export async function damagedVideo(): Promise<LocalFile> {
+export async function damagedVideo(from = 0.7): Promise<LocalFile> {
   // The metadata is at the start of this file, so all that goes is picture and
   // sound.
   return editedFixture("h264-aac.mp4", (bytes) => {
-    bytes.fill(0, bytes.length * 0.7);
+    bytes.fill(0, bytes.length * from);
   });
 }
 
@@ -94,12 +113,29 @@ export async function endlessVideo(): Promise<LocalFile> {
   return new LocalFile(new File(pieces, "endless.webm", { type }));
 }
 
+/**
+ * Makes every later copy of the file with a changed header one that no browser
+ * loads, because it is put together from slices of the file. The file as it is
+ * still loads.
+ */
+export function makeUnchangeable({ file }: LocalFile): void {
+  file.slice = () => new Blob(["no video"]);
+}
+
+/** A fixture picked from a disk, which the returned `remove` deletes it from. */
+export async function videoOnDisk(name: string) {
+  const { file } = await videoFixture(name);
+  const directory = await temporaryDirectory();
+  const handle = await writeFile(directory, name, file);
+  return {
+    file: new LocalFile(await handle.getFile()),
+    remove: () => directory.removeEntry(name),
+  };
+}
+
 /** A video that was there when it was picked and is deleted since. */
 export async function deletedVideo(): Promise<LocalFile> {
-  const { file } = await videoFixture("h264-aac.mp4");
-  const directory = await temporaryDirectory();
-  const handle = await writeFile(directory, file.name, file);
-  const picked = new LocalFile(await handle.getFile());
-  await directory.removeEntry(file.name);
-  return picked;
+  const { file, remove } = await videoOnDisk("h264-aac.mp4");
+  await remove();
+  return file;
 }

@@ -1,9 +1,11 @@
 // What a test of the PlayerEngine contract is given. In a file of its own, so
 // that no part of the contract imports the file that puts the parts together.
 import type { PickedFile } from "./file-access.ts";
+import { read } from "./observable.ts";
 import type {
   EngineContainer,
   PictureSize,
+  Playback,
   PlayerEngine,
 } from "./player-engine.ts";
 
@@ -18,6 +20,18 @@ export interface PlayerEngineHarness {
   readonly unplayable: PickedFile;
   /** A video whose bytes can no longer be read. */
   readonly unreadable: PickedFile;
+  /**
+   * A video at least 3 s long with two Audio tracks that the engine can play. The
+   * second one is heard first.
+   */
+  readonly twoAudio: PickedFile;
+  /** A video with two Audio tracks, of which the engine can play only the second. */
+  readonly unplayableAudio: PickedFile;
+  /**
+   * From now on `twoAudio` cannot be changed to let another Audio track be heard;
+   * the one heard now still can.
+   */
+  breakSwitching(): void;
   readonly container: EngineContainer;
   /** How many surfaces of the engine are in `container`. */
   surfaceCount(): number;
@@ -29,3 +43,33 @@ export interface PlayerEngineHarness {
 
 /** Gives a harness that is disposed of when the test ends. */
 export type StartHarness = () => Promise<PlayerEngineHarness>;
+
+/** How far a reported time may be from the expected one. */
+export const TOLERANCE_MS = 100;
+
+/** Lets time pass until the Playback meets `condition`, and gives that Playback. */
+export async function reach(
+  harness: PlayerEngineHarness,
+  condition: (playback: Playback) => boolean,
+): Promise<Playback> {
+  for (let waited = 0; waited < 4000; waited += 50) {
+    const playback = read(harness.engine.playback);
+    if (condition(playback)) return playback;
+    await harness.letTimePass(50);
+  }
+  const last = JSON.stringify(read(harness.engine.playback));
+  throw new Error(`The engine never got there; its last Playback is ${last}`);
+}
+
+/** Plays the last moments of the opened video and gives the Playback after them. */
+export async function playToEnd(
+  harness: PlayerEngineHarness,
+): Promise<Playback> {
+  const { durationMs } = read(harness.engine.playback);
+  const nearEnd = (durationMs ?? 0) - 300;
+  harness.engine.seekTo(nearEnd);
+  await reach(harness, ({ timeMs }) => timeMs > nearEnd - TOLERANCE_MS);
+  harness.engine.play();
+  // A browser may report the end before the pause that comes with it.
+  return reach(harness, ({ ended, paused }) => ended && paused);
+}

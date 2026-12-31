@@ -8,6 +8,7 @@ a command by its id (UI-5).
   import type { Commands } from "../../core/commands.ts";
   import type { PlaybackSession } from "../../core/player.ts";
   import type { Sound } from "../../core/sound.ts";
+  import AudioMenu from "../shared/controls/AudioMenu.svelte";
   import FullscreenButton from "../shared/controls/FullscreenButton.svelte";
   import OpenButton from "../shared/controls/OpenButton.svelte";
   import PlayPauseButton from "../shared/controls/PlayPauseButton.svelte";
@@ -49,6 +50,7 @@ a command by its id (UI-5).
   <TimeSlider playback={$playback} {commands} />
   <Volume {sound} {commands} />
   <SpeedMenu speed={$speed} {commands} />
+  <AudioMenu {playbackSession} {commands} />
   <SubtitlesMenu
     menu={subtitlesMenu}
     {playbackSession}
@@ -69,9 +71,10 @@ a command by its id (UI-5).
     gap: 0.75rem;
     padding: 0.5rem 0.75rem;
     background: var(--panel);
-    /* "Subtitles" and "Open": less room beside the text, so that a window of
-       320 px has them, fullscreen and the app menu in one row with a wide font
-       of the system too. */
+    /* "Audio", "Subtitles" and "Open": less room beside the text, so that a
+       window of 320 px has the last two, fullscreen and the app menu in one row
+       with a wide font of the system too. With "Audio" in that row the app menu
+       takes another one. */
     --text-button-padding: 0.625rem;
   }
 

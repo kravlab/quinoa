@@ -1,39 +1,12 @@
 // The part of the PlayerEngine contract about playing and seeking.
 import { expect, it } from "vitest";
 import { read } from "./observable.ts";
-import type {
-  PlayerEngineHarness,
-  StartHarness,
+import {
+  playToEnd,
+  reach,
+  TOLERANCE_MS,
+  type StartHarness,
 } from "./player-engine-harness.contract.ts";
-import type { Playback } from "./player-engine.ts";
-
-/** How far a reported time may be from the expected one. */
-const TOLERANCE_MS = 100;
-
-/** Lets time pass until the Playback meets `condition`, and gives that Playback. */
-async function reach(
-  harness: PlayerEngineHarness,
-  condition: (playback: Playback) => boolean,
-): Promise<Playback> {
-  for (let waited = 0; waited < 4000; waited += 50) {
-    const playback = read(harness.engine.playback);
-    if (condition(playback)) return playback;
-    await harness.letTimePass(50);
-  }
-  const last = JSON.stringify(read(harness.engine.playback));
-  throw new Error(`The engine never got there; its last Playback is ${last}`);
-}
-
-/** Plays the last moments of the opened video and gives the Playback after them. */
-async function playToEnd(harness: PlayerEngineHarness): Promise<Playback> {
-  const { durationMs } = read(harness.engine.playback);
-  const nearEnd = (durationMs ?? 0) - 300;
-  harness.engine.seekTo(nearEnd);
-  await reach(harness, ({ timeMs }) => timeMs > nearEnd - TOLERANCE_MS);
-  harness.engine.play();
-  // A browser may report the end before the pause that comes with it.
-  return reach(harness, ({ ended, paused }) => ended && paused);
-}
 
 /** Adds these tests to the suite; `startOpened` has opened the playable video. */
 export function describePlayback(

@@ -30,12 +30,16 @@ async function watch(file: PickedFile) {
 
 /** What becomes of every fixture, in a Chrome that has no decoder for HEVC. */
 const outcomes: Record<string, Awaited<ReturnType<typeof watch>>> = {
+  "ac3-audio.mkv": { opens: true, seconds: 4, playsToEnd: true },
   "h264-aac.mp4": { opens: true, seconds: 2, playsToEnd: true },
   "hevc-aac.mp4": { opens: false, reason: "unsupported" },
   "hevc.mp4": { opens: false, reason: "unsupported" },
   "not-a-video.mp4": { opens: false, reason: "unsupported" },
   "timecode.mp4": { opens: true, seconds: 5, playsToEnd: true },
   "truncated.mp4": { opens: true, seconds: 2, playsToEnd: false },
+  "two-audio.mkv": { opens: true, seconds: 4, playsToEnd: true },
+  "two-audio.mp4": { opens: true, seconds: 4, playsToEnd: true },
+  "two-audio.webm": { opens: true, seconds: 4, playsToEnd: true },
   "vp9-opus.webm": { opens: true, seconds: 2, playsToEnd: true },
 };
 

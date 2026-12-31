@@ -3,6 +3,7 @@ import { tick, type Component } from "svelte";
 import { render } from "vitest-browser-svelte";
 
 import type { App } from "../../../core/app.ts";
+import type { AudioTrack } from "../../../core/audio/audio-track.ts";
 import { createNotices, type Notices } from "../../../core/notices.ts";
 import { AppHarness } from "../../../core/testing/app-harness.ts";
 import { srtFile } from "../../../core/testing/srt-file.ts";
@@ -61,6 +62,16 @@ export function statesOf(Ui: Component<{ app: App }>) {
     return harness;
   }
 
+  /** The UI with a video of 100 s open that has these Audio tracks. */
+  async function renderPlayerWithAudio(
+    audioTracks: readonly AudioTrack[],
+  ): Promise<AppHarness> {
+    const harness = await renderEmpty();
+    harness.nextOpen({ durationMs: 100_000, audioTracks });
+    await harness.open("a.mp4");
+    return harness;
+  }
+
   /** The UI with a video that has just started to play. */
   async function renderPlaying(): Promise<AppHarness> {
     const harness = await renderPlayer(100_000);
@@ -72,6 +83,7 @@ export function statesOf(Ui: Component<{ app: App }>) {
   return {
     renderEmpty,
     renderPlayer,
+    renderPlayerWithAudio,
     renderPlayerWithTracks,
     renderPlaying,
     renderWithNotices,

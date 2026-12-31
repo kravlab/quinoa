@@ -110,6 +110,7 @@ export function createApp(
     sound,
     subtitleDecoding: { textDecoding, charsetDetector },
     fontSizes: settings.fontSizes,
+    audioPreference: settings.audioPreference,
     translationSourceTypes: [
       dictionarySources,
       ...dependencies.translationSourceTypes,
@@ -154,6 +155,8 @@ export function createApp(
       "play.seek-step": ({ ms }) => current()?.seekStep(ms),
       "play.set-speed": ({ speed }) => current()?.setSpeed(speed),
       "play.speed-step": ({ steps }) => current()?.stepSpeed(steps),
+      "play.set-audio-track": ({ number }) => current()?.setAudioTrack(number),
+      "play.next-audio-track": () => current()?.nextAudioTrack(),
       "play.set-volume": ({ volume }) => changeSound(() => setVolume(volume)),
       "play.volume-step": ({ delta }) =>
         changeSound((sound) => {

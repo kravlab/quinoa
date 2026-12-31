@@ -1,6 +1,11 @@
-// What the tests about Video states share: videos whose Video fingerprints are
-// known, and their records.
-import type { LiveRecord, VideoState } from "../records.ts";
+// What the tests about stored records share: videos whose Video fingerprints are
+// known, their Video states, and reading the App settings.
+import {
+  APP_SETTINGS_KEY,
+  type AppSettings,
+  type LiveRecord,
+  type VideoState,
+} from "../records.ts";
 import { AppHarness, settled } from "./app-harness.ts";
 import type { FakeAppStorage } from "./fake-app-storage.ts";
 
@@ -58,6 +63,16 @@ export async function storedUnder(
 /** What is stored of a video. */
 export const storedOf = (harness: AppHarness, video: KnownVideo) =>
   storedUnder(harness, KEYS[video]);
+
+/** The record of the App settings as it is stored; null when there is none. */
+export async function storedSettings({
+  storage,
+}: AppHarness): Promise<LiveRecord<AppSettings> | null> {
+  const { appSettings, close } = await storage.open();
+  const record = await appSettings.find(APP_SETTINGS_KEY);
+  close();
+  return record;
+}
 
 /** One more visit of the same user: the app started anew on what is stored. */
 export async function nextVisit({

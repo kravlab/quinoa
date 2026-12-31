@@ -29,6 +29,7 @@ const KEYS: Readonly<Record<string, CommandCall>> = {
   ArrowUp: { id: "play.volume-step", args: { delta: VOLUME_STEP } },
   ArrowDown: { id: "play.volume-step", args: { delta: -VOLUME_STEP } },
   KeyM: SHARED_BUTTONS.mute,
+  KeyA: { id: "play.next-audio-track" },
   KeyF: SHARED_BUTTONS.fullscreen,
   BracketLeft: { id: "play.speed-step", args: { steps: -1 } },
   BracketRight: { id: "play.speed-step", args: { steps: 1 } },

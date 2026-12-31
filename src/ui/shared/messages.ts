@@ -32,6 +32,19 @@ const messages = {
   "panel.speed": "Speed: {speed}",
   "panel.speed-menu": "Speed",
   "speed.value": "{speed}×",
+  // The button of the Audio menu, which also names the menu.
+  "panel.audio": "Audio",
+  // What an Audio track is called.
+  "audio-track.language-and-name": "{language} · {name}",
+  "audio-track.number": "Audio {number}",
+  // The codec and the channels of an Audio track.
+  "audio-track.codec-and-channels": "{codec}, {channels}",
+  "audio-track.mono": "mono",
+  "audio-track.stereo": "stereo",
+  "audio-track.5.1": "5.1",
+  "audio-track.7.1": "7.1",
+  "audio-track.channels": "{number} channels",
+  "audio-track.not-supported": "{details} — not supported by the browser",
   // The button of the Subtitles menu, which also names the menu.
   "panel.subtitles": "Subtitles",
   // The rows of the two tracks in the Subtitles menu.
@@ -160,6 +173,8 @@ const messages = {
   "code.app.unexpected-error": "Something went wrong.",
   "code.play.failed":
     "Playback of “{file}” failed. The file may be damaged or no longer readable.",
+  "code.play.audio-track-failed":
+    "The audio track “{track}” could not be played.",
   "code.sub.file-not-readable":
     "“{file}” cannot be loaded: the file cannot be read. Check that it was not moved or deleted.",
   "code.sub.format-not-recognized":

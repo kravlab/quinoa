@@ -12,7 +12,7 @@ go to the button.
     onclick,
     children,
     ...rest
-  }: Pick<HTMLButtonAttributes, "aria-current"> & {
+  }: Pick<HTMLButtonAttributes, "aria-current" | "aria-disabled"> & {
     checked: boolean;
     onclick: () => void;
     children: Snippet;

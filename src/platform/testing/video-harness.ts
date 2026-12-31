@@ -48,3 +48,15 @@ export async function nextFrames(count: number): Promise<void> {
 
 /** A signal for an opening that nobody cancels. */
 export const never = () => new AbortController().signal;
+
+/**
+ * Puts `video` into a frame that may not play sound. The page of the test itself
+ * may or may not, depending on what the browser takes for a user gesture.
+ */
+export function moveToSilentFrame(video: HTMLVideoElement): void {
+  const frame = document.createElement("iframe");
+  frame.allow = "autoplay 'none'";
+  document.body.append(frame);
+  onTestFinished(() => frame.remove());
+  frame.contentDocument!.body.append(video);
+}

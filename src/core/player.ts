@@ -1,4 +1,7 @@
 // The one Playback session and the policy of opening a video (OPEN-1 to OPEN-7).
+import { chooseAudioTrack } from "./audio/audio-choice.ts";
+import type { AudioPreferenceMemory } from "./audio/audio-preference.ts";
+import { audioTrackFailed, type AudioSwitch } from "./audio/audio-switch.ts";
 import type { Report } from "./codes.ts";
 import type { PickedFile } from "./file-access.ts";
 import { createValue, type Observable } from "./observable.ts";
@@ -53,6 +56,7 @@ export function createPlayer({
   sound,
   subtitleDecoding,
   fontSizes,
+  audioPreference,
   translationSourceTypes,
   reporter,
   videoStates,
@@ -62,6 +66,7 @@ export function createPlayer({
   sound: Observable<Sound>;
   subtitleDecoding: SubtitleDecoding;
   fontSizes: FontSizeMemory;
+  audioPreference: AudioPreferenceMemory;
   translationSourceTypes: readonly TranslationSourceType[];
   reporter: Reporter;
   /** What is remembered of the videos, and what saves the open one. */
@@ -100,7 +105,11 @@ export function createPlayer({
       opening = new AbortController();
       const { signal } = opening;
       /** Makes the video that `engine` has opened the Playback session. */
-      const adopt = (engine: PlayerEngine, found: FoundVideo) => {
+      const adopt = (
+        engine: PlayerEngine,
+        audio: AudioSwitch | null,
+        found: FoundVideo,
+      ) => {
         const previous = current;
         const next = createPlaybackSession({
           file: video,
@@ -111,6 +120,7 @@ export function createPlayer({
           sound,
           subtitleDecoding,
           fontSizes,
+          audioPreference,
           translationSourceTypes,
           reporter,
           start: found.start(),
@@ -134,6 +144,10 @@ export function createPlayer({
             found.failure.cause,
           );
         }
+        // The video plays all the same, so the user is told nothing.
+        if (audio?.failure) {
+          reporter.logOnly(audioTrackFailed(audio.track), audio.failure.cause);
+        }
         return next;
       };
       /** The session of this pick; null when its video does not open. */
@@ -147,6 +161,12 @@ export function createPlayer({
             // Reading or storing may hang, which must not keep a newer pick from
             // taking over (OPEN-9 allows no timeout).
             alongside: () => untilAborted(videoStates.find(video), signal),
+            audioTrack: (engine, found) =>
+              chooseAudioTrack(
+                engine.audioTracks(),
+                found.start()?.audioTrack,
+                audioPreference.current(),
+              ),
           },
           adopt,
         );

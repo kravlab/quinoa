@@ -36,4 +36,13 @@ describe("feedbackText", () => {
       ).toBe(text);
     },
   );
+
+  it("names the new Audio track and nothing else", () => {
+    expect(
+      feedbackText({
+        code: "play.audio-track-changed",
+        params: { number: 2, language: "en", name: "Dub" },
+      }),
+    ).toBe("English · Dub");
+  });
 });

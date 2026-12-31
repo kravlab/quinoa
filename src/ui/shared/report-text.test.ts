@@ -101,6 +101,14 @@ describe("reportText", () => {
     );
   });
 
+  it("names the Audio track that could not be played", () => {
+    const params = { number: 2, language: "en", name: "Dub" };
+
+    expect(reportText({ code: "play.audio-track-failed", params })).toBe(
+      "The audio track “English · Dub” could not be played.",
+    );
+  });
+
   it.each([
     {
       code: "sub.file-not-readable",

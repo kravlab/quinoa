@@ -2,6 +2,7 @@
 // one.
 import type { Report } from "../../core/codes.ts";
 import type { ImportFailedReport } from "../../core/dictionaries/dictionary-list.ts";
+import { audioTrackText } from "./audio-track-text.ts";
 import { t } from "./messages.ts";
 
 /** A megabyte as disks and file managers count it, not a mebibyte. */
@@ -41,6 +42,8 @@ export function reportText({ code, params }: Report): string {
     case "sub.format-not-recognized":
     case "sub.too-large":
       return t(`code.${code}`, { file: params.file });
+    case "play.audio-track-failed":
+      return t(`code.${code}`, { track: audioTrackText(params) });
     // The same file can be in both tracks, so these name the track too.
     case "sub.unparsable":
     case "sub.wrong-encoding":

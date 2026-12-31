@@ -43,4 +43,11 @@
     color: var(--screen);
     font-weight: 600;
   }
+
+  /* One that cannot be chosen. It is not `disabled`, so the keys still reach it. */
+  button[aria-disabled="true"] {
+    background: var(--panel);
+    color: var(--muted);
+    cursor: default;
+  }
 </style>

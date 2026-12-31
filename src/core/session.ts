@@ -1,6 +1,8 @@
 // What a Playback session is to those who use it: the UI, the commands and the
 // player. `createPlaybackSession` makes one.
+import type { SessionAudio } from "./audio/session-audio.ts";
 import type { Report } from "./codes.ts";
+import type { Feedback } from "./feedback.ts";
 import type { Observable } from "./observable.ts";
 import type { EngineContainer, Playback } from "./player-engine.ts";
 import type { SessionSaver } from "./session-saver.ts";
@@ -24,14 +26,21 @@ export interface PlaybackSession {
   readonly speed: Observable<Speed>;
   /** What the video area shows inline (ERR-4); null while the video works. */
   readonly failure: Observable<PlaybackFailure | null>;
+  /** Those of the file in its order, also the ones that cannot be played. */
+  readonly audioTracks: SessionAudio["tracks"];
+  /** The number of the one that is heard, or that Retry lets be heard (PLAY-24). */
+  readonly currentAudioTrack: SessionAudio["current"];
   /** null until a subtitle file is loaded as that track (OPEN-3, PLAY-14). */
   readonly tracks: SessionTracks["tracks"];
   /** Which Encoding item the user asked for last, to open it (ERR-12). */
   readonly encodingRequest: SessionTracks["encodingRequest"];
   /** The open Translation pop-up; null while it is closed (POP-7). */
   readonly popUp: PopUpController["popUp"];
-  /** The last change to tell the user about, to show it (SUB-37). */
-  readonly feedback: SessionTracks["feedback"];
+  /**
+   * What was changed last, to show it (SUB-37); null before the first change.
+   * Every message is a new object, so that an equal one is told again.
+   */
+  readonly feedback: Observable<Feedback | null>;
   /** Shows the picture in `container`, or moves it there (ARCH-10). */
   showIn(container: EngineContainer): void;
 }
@@ -56,6 +65,8 @@ export interface PlaybackSessionControls {
   setSpeed(speed: Speed): void;
   /** Goes `steps` speeds faster, or slower for a negative number (PLAY-22). */
   stepSpeed(steps: number): void;
+  readonly setAudioTrack: SessionAudio["setAudioTrack"];
+  readonly nextAudioTrack: SessionAudio["nextAudioTrack"];
   /**
    * Opens the file of a failed video again with a new engine, at the position
    * the session reports and paused (PLAY-24); does nothing while the video

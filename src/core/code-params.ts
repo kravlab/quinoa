@@ -1,5 +1,6 @@
 // What each code of ERR-2 says besides its id: the parameters that Appendix A of
 // the specification gives it.
+import type { AudioTrackName } from "./audio/audio-track.ts";
 import type { ImportFailureReason } from "./dictionaries/dictionary-importer.ts";
 import type { FormsFailureReason } from "./dictionaries/forms-failure.ts";
 import type { TrackNumber } from "./subtitles/track-number.ts";
@@ -24,6 +25,8 @@ export interface CodeParams {
   "open.state-unavailable": { readonly file: string };
   "app.unexpected-error": Record<string, never>;
   "play.failed": { readonly file: string };
+  /** The Audio track that could not be put in place. */
+  "play.audio-track-failed": AudioTrackName;
   "sub.file-not-readable": { readonly file: string };
   "sub.format-not-recognized": { readonly file: string };
   "sub.too-large": { readonly file: string };
