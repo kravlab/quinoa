@@ -1,7 +1,7 @@
 // MKV and WebM files (Matroska, RFC 9559): where the entries of the Audio tracks
 // are, and how the order of the entries is changed (ADR 0004).
 import type { PickedFile } from "../../file-access.ts";
-import type { AudioHeader, Container } from "../container.ts";
+import { firstHeard, type AudioHeader, type Container } from "../container.ts";
 import {
   MAX_PARTS,
   NotUnderstood,
@@ -118,8 +118,7 @@ export const matroska: Container = {
     const tracks = entries.map(({ track }) => track);
     return {
       tracks,
-      heardFirst: (playable) =>
-        tracks.find(({ number }) => playable.has(number))?.number ?? null,
+      heardFirst: (playable) => firstHeard(tracks, playable),
       replacementsFor(number) {
         const [first] = entries;
         const chosen = entries[number - 1];

@@ -96,3 +96,24 @@ describe("the Audio track heard from an untouched MKV", () => {
     expect(heardFirst(new Set(playable))).toBe(heard);
   });
 });
+
+describe("the Audio track heard from an untouched MKV with an unknown codec", () => {
+  const UNKNOWN = element(
+    MKV.entry,
+    uint(MKV.type, 2),
+    text(MKV.codec, "A_TTA1"),
+  );
+
+  // The browser is never asked about that codec, so it may be the one heard.
+  it("is not known when it stands before the first playable one", async () => {
+    const { heardFirst } = await headerOf(mkvWithTracks(ONE, UNKNOWN, THREE));
+
+    expect(heardFirst(new Set([3]))).toBeNull();
+  });
+
+  it("is the first playable one when it stands behind that", async () => {
+    const { heardFirst } = await headerOf(mkvWithTracks(ONE, UNKNOWN, THREE));
+
+    expect(heardFirst(new Set([1, 3]))).toBe(1);
+  });
+});

@@ -1,14 +1,10 @@
 // What the tests about the Audio tracks of a video share.
 import type { AudioTrack } from "../audio/audio-track.ts";
 import { onChange, read } from "../observable.ts";
-import {
-  APP_SETTINGS_KEY,
-  type AppSettings,
-  type VideoState,
-} from "../records.ts";
+import type { AppSettings, VideoState } from "../records.ts";
 import { AppHarness, settled } from "./app-harness.ts";
 import { playbackSessionOf } from "./open-video.ts";
-import { storedOf } from "./stored-video.ts";
+import { storedOf, storedSettings } from "./stored-video.ts";
 
 /** An Audio track that can be played and has only its number, except `fields`. */
 export const audioTrack = (
@@ -95,9 +91,7 @@ export async function storedAudio(harness: AppHarness): Promise<{
   readonly video: VideoState | undefined;
   readonly settings: AppSettings | undefined;
 }> {
-  const { appSettings, close } = await harness.storage.open();
-  const settings = await appSettings.find(APP_SETTINGS_KEY);
-  close();
+  const settings = await storedSettings(harness);
   const video = await storedOf(harness, "Episode 1.mp4");
   return { video: video?.content, settings: settings?.content };
 }

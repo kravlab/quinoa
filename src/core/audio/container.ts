@@ -23,14 +23,32 @@ export interface AudioHeader {
   readonly tracks: readonly HeaderAudioTrack[];
   /**
    * The number of the Audio track that Chromium plays from the untouched file,
-   * when it can decode those with the numbers in `playable`; null for none.
+   * when it can decode those with the numbers in `playable`. Null for none, and
+   * when it is not known: an Audio track whose codec no type names stands before
+   * the first playable one of those that Chromium picks from.
    */
   heardFirst(playable: ReadonlySet<number>): number | null;
   /**
    * What to replace so that Chromium plays the Audio track of this number, in
-   * ascending order without overlaps. Nothing for a number that no track has.
+   * ascending order without overlaps. Nothing for a number of no Audio track.
    */
   replacementsFor(number: number): readonly Replacement[];
+}
+
+/**
+ * `AudioHeader.heardFirst` among `candidates`, the Audio tracks that Chromium picks
+ * from, in the order of the file.
+ */
+export function firstHeard(
+  candidates: readonly HeaderAudioTrack[],
+  playable: ReadonlySet<number>,
+): number | null {
+  // The browser cannot be asked about a codec without a type, so it may be the
+  // one that is heard.
+  const first = candidates.find(
+    ({ number, mimeType }) => mimeType === null || playable.has(number),
+  );
+  return first && playable.has(first.number) ? first.number : null;
 }
 
 /** One container format. */

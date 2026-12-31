@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { changed } from "../../testing/changed-copy.ts";
 import { FakePickedFile } from "../../testing/fake-picked-file.ts";
-import { mp4WithTracks, trak } from "../../testing/mp4-file.ts";
+import { mp4WithTracks, soundEntry, trak } from "../../testing/mp4-file.ts";
 import { readAudioHeader } from "../audio-header.ts";
 
 /** The header of an MP4 with these bytes. */
@@ -75,5 +75,27 @@ describe("the Audio track heard from an untouched MP4", () => {
 
     expect(heardFirst(new Set([4, 3]))).toBeNull();
     expect(heardFirst(new Set())).toBeNull();
+  });
+
+  describe("with a codec that no type names", () => {
+    const unknown = (flags: number) =>
+      trak({ flags, entries: [soundEntry("Qclp", 2)] });
+
+    // The browser is never asked about that codec, so it may be the one heard.
+    it("is not known when an enabled one stands before the first playable one", async () => {
+      const file = mp4WithTracks(unknown(3), ENABLED);
+      const { heardFirst } = await headerOf(file);
+
+      expect(heardFirst(new Set([2]))).toBeNull();
+    });
+
+    it.each([
+      ["a disabled one stands before it", [unknown(2), ENABLED], 2],
+      ["an enabled one stands behind it", [ENABLED, unknown(3)], 1],
+    ])("is the first playable one when %s", async (_what, traks, heard) => {
+      const { heardFirst } = await headerOf(mp4WithTracks(...traks));
+
+      expect(heardFirst(new Set([heard]))).toBe(heard);
+    });
   });
 });

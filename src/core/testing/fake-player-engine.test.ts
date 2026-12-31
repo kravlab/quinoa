@@ -1,24 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { AudioTrack } from "../audio/audio-track.ts";
 import { read } from "../observable.ts";
 import { describePlayerEngineContract } from "../player-engine.contract.ts";
+import { audioTrack } from "./audio-tracks.ts";
 import { FakePickedFile } from "./fake-picked-file.ts";
 import { FakePlayerEngine } from "./fake-player-engine.ts";
-
-/** An Audio track in AAC that can be played, unless told otherwise. */
-const audioTrack = (
-  number: number,
-  told: Partial<AudioTrack> = {},
-): AudioTrack => ({
-  number,
-  language: null,
-  name: null,
-  codec: "AAC",
-  channels: 2,
-  isDefault: false,
-  playable: true,
-  ...told,
-});
 
 describePlayerEngineContract("FakePlayerEngine", () => {
   const playable = new FakePickedFile("playable.mp4");

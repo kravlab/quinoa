@@ -38,42 +38,37 @@ function eac3Channels([, , , mode = 0, high = 0, low = 0]: Uint8Array): number {
 const DTS_SPEAKERS = [1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 2, 1, 2, 1, 2];
 
 /** `ddts`, which all variants of DTS have. */
-const DDTS: CodecBox = {
+export const DDTS: CodecBox = {
   type: "ddts",
   channelsIn: (content) =>
     channelsOfBits(numberIn(content.subarray(17, 19)), DTS_SPEAKERS),
 };
 
-/** The boxes by the type of the sample description. */
-const CODEC_BOXES = new Map<string, CodecBox>([
-  [
-    "ac-3",
-    {
-      type: "dac3",
-      channelsIn: ([, mode = 0]: Uint8Array) =>
-        ac3Channels(mode >> 3, mode >> 2),
-    },
-  ],
-  ["ec-3", { type: "dec3", channelsIn: eac3Channels }],
-  ["Opus", { type: "dOps", channelsIn: ([, count = 0]: Uint8Array) => count }],
-  [
-    "fLaC",
-    {
-      type: "dfLa",
-      // 3 bits in the STREAMINFO block, which has one less than there are.
-      channelsIn: ({ [20]: byte }: Uint8Array) =>
-        byte === undefined ? null : ((byte >> 1) & 7) + 1,
-    },
-  ],
-  [
-    "alac",
-    {
-      type: "alac",
-      channelsIn: ({ [13]: count }: Uint8Array) => count ?? null,
-    },
-  ],
-]);
+/** `dac3` of AC-3. */
+export const DAC3: CodecBox = {
+  type: "dac3",
+  channelsIn: ([, mode = 0]) => ac3Channels(mode >> 3, mode >> 2),
+};
 
-/** The box that a sample description of this type has for its codec, if one is known. */
-export const codecBoxOf = (type: string): CodecBox | undefined =>
-  type.startsWith("dts") ? DDTS : CODEC_BOXES.get(type);
+/** `dec3` of E-AC-3. */
+export const DEC3: CodecBox = { type: "dec3", channelsIn: eac3Channels };
+
+/** `dOps` of Opus. */
+export const DOPS: CodecBox = {
+  type: "dOps",
+  channelsIn: ([, count = 0]) => count,
+};
+
+/** `dfLa` of FLAC. */
+export const DFLA: CodecBox = {
+  type: "dfLa",
+  // 3 bits in the STREAMINFO block, which has one less than there are.
+  channelsIn: ({ [20]: byte }) =>
+    byte === undefined ? null : ((byte >> 1) & 7) + 1,
+};
+
+/** `alac` of ALAC. */
+export const ALAC: CodecBox = {
+  type: "alac",
+  channelsIn: ({ [13]: count }) => count ?? null,
+};

@@ -1,6 +1,9 @@
 // Which Audio track of a fixture is heard: its Audio tracks are different tones
 // (QA-24). This works for a muted element and without a user gesture, as the tests
 // need it.
+import type { Tone } from "./tone.ts";
+
+export type { Tone };
 
 /** What TypeScript does not know yet: the sound of a media track in pieces. */
 declare const MediaStreamTrackProcessor: new (init: {
@@ -9,9 +12,6 @@ declare const MediaStreamTrackProcessor: new (init: {
 
 /** Chrome gives what an element plays as a stream, which TypeScript does not know. */
 type Capturable = HTMLVideoElement & { captureStream(): MediaStream };
-
-/** The tones of the Audio tracks 1 and 2 of the fixtures, in Hz. */
-export type Tone = 440 | 1760;
 
 /** Enough of the sound to tell the tones apart: 44 waves of the lower one. */
 const HEARD_MS = 100;

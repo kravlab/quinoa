@@ -7,6 +7,7 @@ it opens (PLAY-4, PLAY-12, PLAY-25).
   import { SPEEDS, type Speed } from "../../../core/speed.ts";
   import { speedCommand } from "../control-commands.ts";
   import { t } from "../messages.ts";
+  import type { PanelMenuProps } from "./panel-menu-props.ts";
   import PanelMenu from "./PanelMenu.svelte";
   import RadioItem from "./RadioItem.svelte";
 
@@ -19,13 +20,7 @@ it opens (PLAY-4, PLAY-12, PLAY-25).
   }: {
     speed: Speed;
     commands: Commands;
-    /** As in PanelMenu. */
-    abovePanel?: boolean;
-    /** As in PanelMenu. */
-    coveredTop?: number;
-    /** As in PanelMenu. */
-    open?: boolean;
-  } = $props();
+  } & PanelMenuProps = $props();
 
   /** A speed as the menu and its button write it. */
   const textOf = (value: Speed) => t("speed.value", { speed: String(value) });

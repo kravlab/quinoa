@@ -65,6 +65,7 @@ Quinoa remembers the chosen Audio track of each video. A new video opens with th
 - The existing `PlayerEngine` interface gets the list of the Audio tracks of the open video, each with whether it can be played, the current track, and an operation that switches to another one. No new interface is added.
 - A switch keeps the position, the speed, the volume, mute and whether the video plays. While it runs, no other position is reported, so that Subtitle tracks and the time slider do not jump.
 - When a switch fails, the track heard before comes back in the same state.
+- A position at the duration always counts as the end of the video, also after a plain move there: Chrome can say so late and without an event.
 
 ### Which track a video opens with
 
@@ -82,7 +83,7 @@ Rules 5 and 6 also apply to MKV, where Chrome itself does not follow the default
 ### What is remembered
 
 - The Video state holds the chosen Audio track of the video. The App settings hold the Audio preference, the language and name of the track chosen last.
-- Both are changed only by a choice of the user, from the list or by the key, and are written at once. A track that a video opens with by rules 2 to 6 is not a choice.
+- Both are changed only by a choice of the user, from the list or by the key, and are written at once when the switch has succeeded. A track that a video opens with by rules 2 to 6 is not a choice.
 - Both are optional fields. A record without them means that no track has been chosen yet. The schema version stays 1 and there is no migration.
 - Accepted: a tab that still runs an old build can drop the field, because it writes the whole record.
 
@@ -114,7 +115,7 @@ Rules 5 and 6 also apply to MKV, where Chrome itself does not follow the default
 
 ### Specification
 
-- The implementation also brings the MVP specification up to date where this feature changes it: ARCH-9, PLAY-1, SUB-37, STORE-2, STORE-3, QA-15, QA-24, Appendix A, Appendix B, and the constraint of section 14 that only a WASM or JS pipeline can switch Audio tracks.
+- The implementation also brings the MVP specification up to date where this feature changes it: ARCH-9, PLAY-1, SUB-37, STORE-2, STORE-3, QA-15, QA-24, PLAY-25, PLAY-28, ERR-8, Appendix A, Appendix B, and the constraint of section 14 that only a WASM or JS pipeline can switch Audio tracks.
 
 ## Testing Decisions
 
@@ -125,7 +126,7 @@ A good test checks what a user or a caller can observe: which tone is heard, at 
 - **Header reading**, directly on bytes: each container, tracks without a language or name, default marks, damaged and cut headers. Prior art: the tests of the SRT parser.
 - **Components** of both UIs: when the button is shown, the texts of the rows, the current and the disabled rows, the key A. Prior art: the tests of the Speed menu.
 - **End to end** on the production build: a switch in the desktop and mobile projects, and a remembered track after opening the video again. The Android emulator smoke suite gets one switch, because the way was never tried on Android.
-- **Fixtures**: tiny generated clips whose Audio tracks are different tones, with the script and its output committed (QA-24): MP4, MKV and WebM with two playable tracks, and MKV with an AC-3 track. Which track is the default differs from which is first.
+- **Fixtures**: tiny generated clips whose Audio tracks are different tones, with the script and its output committed (QA-24): MP4, MKV and WebM with two playable tracks, and MKV with an AC-3 track. In the clips with two playable tracks the default is not the first one; in the AC-3 clip it is the first one, AC-3 itself, so that a default that cannot be played is covered.
 - A browser test holds the way Chromium picks a track, because no standard promises it.
 
 ## Out of Scope
@@ -158,8 +159,8 @@ These follow from existing rules or are needed to build the feature, but no ques
 - D11. Whether a track can be decoded is asked of the browser. So a browser that does decode AC-3, E-AC-3 or DTS lets the user choose such a track.
 - D12. A switch also keeps mute, and no other position is reported while it runs, so that Subtitle tracks and the time slider do not jump.
 - D13. The track a video opens with is in place before the Playback session accepts commands.
-- D14. A choice is written at once. The Audio preference is kept in the App settings.
+- D14. A choice is written at once when its switch has succeeded (D6), so one whose switch is still under way when the video closes is not remembered. The Audio preference is kept in the App settings.
 - D15. Out of scope are Audio tracks in separate files, two Audio tracks at once, a key for the previous track, and keys that the user can change.
-- D16. The fixtures are MP4, MKV and WebM clips with two playable tracks and an MKV clip with an AC-3 track, where the default track is not the first one. A browser test holds the way Chromium picks a track.
+- D16. The fixtures are MP4, MKV and WebM clips with two playable tracks where the default track is not the first one, and an MKV clip with an AC-3 track, which is its first and default one. A browser test holds the way Chromium picks a track.
 - D17. Only the header is read, its size stays the same in MKV and WebM, no entry is blanked, and the Video fingerprint is computed from the picked file.
 - D18. The implementation brings the MVP specification up to date in the places named under "Specification".

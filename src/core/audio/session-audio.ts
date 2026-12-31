@@ -165,8 +165,8 @@ export function createSessionAudio({
     async nextAudioTrack() {
       if (playable.length < 2) return;
       // Two quick presses move two on. Without a place it begins with the first.
-      const next = read(failure) ? null : switching;
-      const from = next?.track.number ?? current.get();
+      const pending = read(failure) ? null : switching;
+      const from = pending?.track.number ?? current.get();
       const place = playable.findIndex(({ number }) => number === from);
       await choose(playable[(place + 1) % playable.length]);
     },

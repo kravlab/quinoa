@@ -1,4 +1,4 @@
-// How MP4 and QuickTime files tell the language of a track.
+// How MP4 and QuickTime files tell the language of an Audio track.
 import { canonicalLanguage } from "../language.ts";
 
 /**

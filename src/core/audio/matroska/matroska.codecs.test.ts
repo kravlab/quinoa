@@ -76,3 +76,53 @@ describe("the codec of an Audio track in MKV", () => {
     });
   });
 });
+
+/** An Audio track in "A_MS/ACM" whose CodecPrivate, if any, holds `bytes`. */
+const acmTrack = (bytes: readonly number[] | null) =>
+  trackOf("A_MS/ACM", ...(bytes ? [element(MKV.codecPrivate, bytes)] : []));
+
+// CodecPrivate is a WAVEFORMATEX, which starts with the number of the format, the
+// low byte first.
+describe("the codec of an A_MS/ACM track in MKV", () => {
+  const AAC = 'audio/mp4; codecs="mp4a.40.2"';
+
+  it.each([
+    [0x0001, "PCM", 'audio/wav; codecs="1"'],
+    [0x0003, "PCM", 'audio/wav; codecs="1"'],
+    [0x0050, "MP2", 'audio/mpeg; codecs="mp2"'],
+    [0x0055, "MP3", "audio/mpeg"],
+    [0x00ff, "AAC", AAC],
+    [0x1600, "AAC", AAC],
+    [0x1610, "AAC", AAC],
+    [0x2000, "AC-3", 'audio/mp4; codecs="ac-3"'],
+    [0x2001, "DTS", 'audio/mp4; codecs="dtsc"'],
+    [0x4143, "AAC", AAC],
+    [0x566f, "Vorbis", 'audio/webm; codecs="vorbis"'],
+    [0x706d, "AAC", AAC],
+    [0xa106, "AAC", AAC],
+    [0xf1ac, "FLAC", 'audio/mp4; codecs="flac"'],
+  ])("is told by the format number %i: %s", async (format, codec, mimeType) => {
+    expect(await acmTrack([format & 0xff, format >> 8, 2, 0])).toMatchObject({
+      codec,
+      mimeType,
+    });
+  });
+
+  it.each([
+    ["there is no CodecPrivate", null],
+    ["CodecPrivate is empty", []],
+    ["CodecPrivate is too short for a number", [0x55]],
+    ["no codec is known by the number, 0x0006 of A-law", [0x06, 0x00]],
+    [
+      "the number is 0x704f of Opus, which Chromium does not play here",
+      [0x4f, 0x70],
+    ],
+    ["the bytes of a known number are swapped", [0x00, 0x55]],
+    ["the number is that of WAVE_FORMAT_EXTENSIBLE", [0xfe, 0xff]],
+  ])("is unknown when %s", async (_what, bytes) => {
+    expect(await acmTrack(bytes)).toMatchObject({
+      codec: "A_MS/ACM",
+      mimeType: null,
+    });
+  });
+});

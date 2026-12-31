@@ -1,6 +1,6 @@
 // MP4, M4V and QuickTime files (ISO/IEC 14496-12): where the boxes of the Audio
 // tracks are, and how one of them is enabled (ADR 0004).
-import type { AudioHeader, Container } from "../container.ts";
+import { firstHeard, type AudioHeader, type Container } from "../container.ts";
 import { NotUnderstood } from "../header-reading.ts";
 import { BoxReader, typeIn, type Box } from "./boxes.ts";
 import { audioTrakIn, ENABLED, type AudioTrak } from "./traks.ts";
@@ -42,9 +42,10 @@ export const mp4: Container = {
       // A disabled one never takes the place of the enabled ones: Chromium then
       // plays silence.
       heardFirst: (playable) =>
-        tracks.find(
-          ({ number, isDefault }) => isDefault && playable.has(number),
-        )?.number ?? null,
+        firstHeard(
+          tracks.filter(({ isDefault }) => isDefault),
+          playable,
+        ),
       replacementsFor(chosen) {
         if (!tracks.some(({ number }) => number === chosen)) return [];
         return traks

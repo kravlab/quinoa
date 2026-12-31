@@ -9,7 +9,15 @@ import {
 } from "../codecs.ts";
 import { NotUnderstood, numberIn } from "../header-reading.ts";
 import type { Box, BoxReader } from "./boxes.ts";
-import { codecBoxOf } from "./codec-boxes.ts";
+import {
+  ALAC,
+  DAC3,
+  DDTS,
+  DEC3,
+  DFLA,
+  DOPS,
+  type CodecBox,
+} from "./codec-boxes.ts";
 import { elementaryStream } from "./es-descriptor.ts";
 import type { Sound } from "./sound.ts";
 
@@ -19,26 +27,36 @@ const PCM_TYPES = [
   ...["ipcm", "fpcm"],
 ];
 
-/** The known types of a sample description. */
-const BY_TYPE = new Map<string, AudioCodec>([
-  ["ac-3", CODECS.ac3],
-  ["ec-3", CODECS.eac3],
-  ["Opus", CODECS.opus],
-  ["fLaC", CODECS.flac],
-  ["alac", CODECS.alac],
-  ["mlpa", CODECS.trueHd],
-  [".mp3", CODECS.mp3],
+/** What a type of a sample description stands for. */
+interface SampleType {
+  readonly codec: AudioCodec;
+  /** The box with the settings of the codec, when its channels are read there. */
+  readonly box?: CodecBox;
+}
+
+/** The known types of a sample description, but for those of DTS. */
+const BY_TYPE = new Map<string, SampleType>([
+  ["ac-3", { codec: CODECS.ac3, box: DAC3 }],
+  ["ec-3", { codec: CODECS.eac3, box: DEC3 }],
+  ["Opus", { codec: CODECS.opus, box: DOPS }],
+  ["fLaC", { codec: CODECS.flac, box: DFLA }],
+  ["alac", { codec: CODECS.alac, box: ALAC }],
+  ["mlpa", { codec: CODECS.trueHd }],
+  [".mp3", { codec: CODECS.mp3 }],
   // "ms" and the number of MP3 in WAV files, 0x55.
-  ["ms\0U", CODECS.mp3],
-  ...PCM_TYPES.map((type) => [type, CODECS.pcm] as const),
+  ["ms\0U", { codec: CODECS.mp3 }],
+  ...PCM_TYPES.map((type) => [type, { codec: CODECS.pcm }] as const),
 ]);
 
-/** What the types of all variants of DTS start with. */
-const DTS = "dts";
+/** What all variants of DTS stand for. */
+const DTS: SampleType = { codec: CODECS.dts, box: DDTS };
 
-/** The codec that a sample description of this type stands for. */
-const codecOf = (type: string): AudioCodec =>
-  type.startsWith(DTS) ? CODECS.dts : (BY_TYPE.get(type) ?? unknownCodec(type));
+/** What a sample description of this type stands for. */
+const sampleTypeOf = (type: string): SampleType =>
+  // The types of all variants of DTS start with "dts".
+  type.startsWith("dts")
+    ? DTS
+    : (BY_TYPE.get(type) ?? { codec: unknownCodec(type) });
 
 /** The fields that a sample description of sound has in front of its boxes. */
 interface Fields {
@@ -111,10 +129,10 @@ async function toldByCodec(type: string, find: FindContent): Promise<Sound> {
     const stream = content && elementaryStream(content);
     return stream ?? { codec: aac(), channels: null };
   }
-  const box = codecBoxOf(type);
+  const { codec, box } = sampleTypeOf(type);
   const content = box ? await find(box.type) : null;
   return {
-    codec: codecOf(type),
+    codec,
     channels: box && content ? box.channelsIn(content) : null,
   };
 }

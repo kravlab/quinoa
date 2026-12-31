@@ -1,5 +1,5 @@
-// The AudioSpecificConfig of an AAC track (ISO/IEC 14496-3), which MKV has as
-// CodecPrivate and MP4 inside of its esds box.
+// The AudioSpecificConfig of an AAC Audio track (ISO/IEC 14496-3), which MKV
+// has as CodecPrivate and MP4 inside of its esds box.
 
 /** What the start of an AudioSpecificConfig tells. */
 export interface AudioSpecificConfig {

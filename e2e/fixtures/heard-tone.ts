@@ -3,8 +3,7 @@
 // Audio, as it also has to run in Chrome on Android.
 import type { Page } from "@playwright/test";
 
-/** The tones of the Audio tracks 1 and 2 of the fixtures, in Hz. */
-export type Tone = 440 | 1760;
+import type { Tone } from "../../src/platform/testing/tone.ts";
 
 /** How long to wait for a sound before giving up. */
 const SOUND_WITHIN_MS = 3_000;

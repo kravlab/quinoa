@@ -33,7 +33,7 @@ const VERSION_BYTES = 4;
 /** The bit of the flags that says that a track is enabled. */
 export const ENABLED = 1;
 
-/** The language of a track: `elng`, where it is one, goes before `mdhd`. */
+/** The language of an Audio track: `elng`, where it is one, goes before `mdhd`. */
 async function languageOf(
   reader: BoxReader,
   media: Children,
@@ -52,7 +52,7 @@ async function languageOf(
   return languageOfCode(numberIn(start.subarray(at)));
 }
 
-/** The name in the user data of a track; null for none. */
+/** The name in the user data of an Audio track; null for none. */
 async function nameOf(
   reader: BoxReader,
   children: Children,
@@ -62,7 +62,7 @@ async function nameOf(
   return name ? trackName(zeroFilledText(await reader.contentOf(name))) : null;
 }
 
-/** The codec and the channels of a track. */
+/** The codec and the channels of an Audio track. */
 async function soundOf(reader: BoxReader, media: Children): Promise<Sound> {
   const information = await reader.childrenOf(required(media, "minf"));
   const table = await reader.childrenOf(required(information, "stbl"));

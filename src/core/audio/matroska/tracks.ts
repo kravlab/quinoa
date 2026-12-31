@@ -38,7 +38,7 @@ function required(children: ReadonlyMap<number, Element>, id: number): Element {
   return element;
 }
 
-/** The language of a track that names none. */
+/** The language of an Audio track that names none. */
 const DEFAULT_LANGUAGE = "eng";
 
 /**

@@ -43,7 +43,7 @@ export const aac = (objectType = AAC_LC): AudioCodec => ({
   leastChannels: objectType === HE_AAC_V2 ? 2 : 1,
 });
 
-/** How many channels are heard of a track that is stored in `stored` of them. */
+/** How many channels are heard of an Audio track stored in `stored` of them. */
 export const heardChannels = (codec: AudioCodec, stored: number): number =>
   Math.max(stored, codec.leastChannels ?? 0);
 

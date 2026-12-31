@@ -2,7 +2,8 @@
 // tracks (ADR 0004).
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { read } from "../core/observable.ts";
-import type { LocalFile } from "./local-file.ts";
+import { LocalFile } from "./local-file.ts";
+import { heardTone } from "./testing/heard-tone.ts";
 import { damagedVideo, videoFixture } from "./testing/video-files.ts";
 import { never, startEngine } from "./testing/video-harness.ts";
 
@@ -25,6 +26,18 @@ const nextEvent = (video: HTMLVideoElement, type: string) =>
     video.addEventListener(type, resolve, { once: true }),
   );
 
+/**
+ * two-audio.mkv with a codec id that nobody knows, of the same length, in its
+ * first Audio track.
+ */
+async function unknownCodecFirst(): Promise<LocalFile> {
+  const { file } = await videoFixture("two-audio.mkv");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const id = new TextDecoder("latin1").decode(bytes).indexOf("A_AAC");
+  bytes.set(new TextEncoder().encode("A_XYZ"), id);
+  return new LocalFile(new File([bytes], file.name, { type: file.type }));
+}
+
 describe("opening a video for its Audio tracks in VideoElementEngine", () => {
   it("tells of them what the header says", async () => {
     const { engine } = startEngine();
@@ -37,6 +50,26 @@ describe("opening a video for its Audio tracks in VideoElementEngine", () => {
       { number: 2, language: "en", name: null, isDefault: true, ...aac },
     ]);
     expect(read(engine.currentAudioTrack)).toBe(1);
+  });
+
+  // The browser is never asked about such a codec, so it may be the one heard.
+  it("counts none as heard until a switch when a codec that no type names stands first", async () => {
+    const { engine, container } = startEngine();
+    engine.showIn(container);
+
+    await engine.open(await unknownCodecFirst(), never());
+
+    expect(engine.audioTracks()).toMatchObject([
+      { codec: "A_XYZ", playable: false },
+      { codec: "AAC", playable: true },
+    ]);
+    expect(read(engine.currentAudioTrack)).toBeNull();
+
+    await engine.switchAudioTrack(2);
+    await engine.play();
+
+    expect(read(engine.currentAudioTrack)).toBe(2);
+    expect(await heardTone(container.querySelector("video")!)).toBe(1760);
   });
 
   it("opens a video whose header cannot be read, without a list", async () => {

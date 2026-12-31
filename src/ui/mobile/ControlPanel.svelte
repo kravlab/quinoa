@@ -49,25 +49,35 @@ hardware keys of the device have the volume (PLAY-8).
   let speedMenuOpen = $state(false);
   let audioMenuOpen = $state(false);
 
+  /**
+   * Lets the system Back close something for as long as it is open. `isOpen` is
+   * read in the effect, which thereby follows what it reads.
+   */
+  function closeByBackWhileOpen(isOpen: () => boolean, close: () => void) {
+    $effect(() => {
+      if (isOpen()) return closeOnBack(close);
+    });
+  }
+
   // Back closes the open menu, and before it an open list (UI-12). The list is
   // watched after its menu, also when both open at once: the last one watched is
   // closed first.
-  $effect(() => {
-    if (speedMenuOpen) return closeOnBack(() => (speedMenuOpen = false));
-  });
-  $effect(() => {
-    if (audioMenuOpen) return closeOnBack(() => (audioMenuOpen = false));
-  });
-  $effect(() => {
-    if (subtitlesMenu.open) {
-      return closeOnBack(() => (subtitlesMenu.open = false));
-    }
-  });
-  $effect(() => {
-    if (subtitlesMenu.hasOpenList) {
-      return closeOnBack(() => subtitlesMenu.closeOpenList());
-    }
-  });
+  closeByBackWhileOpen(
+    () => speedMenuOpen,
+    () => (speedMenuOpen = false),
+  );
+  closeByBackWhileOpen(
+    () => audioMenuOpen,
+    () => (audioMenuOpen = false),
+  );
+  closeByBackWhileOpen(
+    () => subtitlesMenu.open,
+    () => (subtitlesMenu.open = false),
+  );
+  closeByBackWhileOpen(
+    () => subtitlesMenu.hasOpenList,
+    () => subtitlesMenu.closeOpenList(),
+  );
 </script>
 
 <div class="panel">

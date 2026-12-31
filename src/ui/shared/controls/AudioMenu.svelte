@@ -9,6 +9,7 @@ Audio tracks of the video (PLAY-25). A video with fewer than two has neither.
   import { audioTrackDetails, audioTrackText } from "../audio-track-text.ts";
   import { audioTrackCommand } from "../control-commands.ts";
   import { t } from "../messages.ts";
+  import type { PanelMenuProps } from "./panel-menu-props.ts";
   import PanelMenu from "./PanelMenu.svelte";
   import RadioItem from "./RadioItem.svelte";
 
@@ -21,13 +22,7 @@ Audio tracks of the video (PLAY-25). A video with fewer than two has neither.
   }: {
     playbackSession: PlaybackSession;
     commands: Commands;
-    /** As in PanelMenu. */
-    abovePanel?: boolean;
-    /** As in PanelMenu. */
-    coveredTop?: number;
-    /** As in PanelMenu. */
-    open?: boolean;
-  } = $props();
+  } & PanelMenuProps = $props();
   const { audioTracks, currentAudioTrack } = $derived(playbackSession);
 
   /**

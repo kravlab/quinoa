@@ -7,6 +7,7 @@ containing block is the area of the panel, the nearest positioned ancestor.
   import type { Snippet } from "svelte";
   import { heightAbovePanel } from "../menu-height.ts";
   import ListButton from "./ListButton.svelte";
+  import type { PanelMenuProps } from "./panel-menu-props.ts";
 
   let {
     text,
@@ -23,18 +24,9 @@ containing block is the area of the panel, the nearest positioned ancestor.
     buttonLabel?: string;
     /** The name of the menu. */
     label: string;
-    /**
-     * Whether the menu stands above the whole panel and not right above its
-     * button: for a panel of several rows.
-     */
-    abovePanel?: boolean;
-    /** The height of the stack of Notices, which a menu above the panel leaves free. */
-    coveredTop?: number;
-    /** Whether the menu is open. An owner that binds it can close the menu. */
-    open?: boolean;
     /** The RadioItems of the menu; the one chosen calls `close`. */
     children: Snippet<[close: () => void]>;
-  } = $props();
+  } & PanelMenuProps = $props();
 </script>
 
 <!-- The menu closes once the focus has left it and its button, as it does with a

@@ -2,6 +2,7 @@
 // are in audio/audio-choice.test.ts.
 import { describe, expect, it } from "vitest";
 import { read } from "./observable.ts";
+import { APP_SETTINGS_KEY, type AppSettings } from "./records.ts";
 import { AppHarness, settled } from "./testing/app-harness.ts";
 import {
   AUDIO_TRACKS,
@@ -12,8 +13,14 @@ import {
   storedAudio,
   withAudio,
 } from "./testing/audio-tracks.ts";
+import { FakeAppStorage } from "./testing/fake-app-storage.ts";
 import { playbackOf, playbackSessionOf } from "./testing/open-video.ts";
-import { nextVisit, recordOf, visitWith } from "./testing/stored-video.ts";
+import {
+  nextVisit,
+  recordOf,
+  storedSettings,
+  visitWith,
+} from "./testing/stored-video.ts";
 
 /** A video with two Audio tracks without a language, the first of them heard first. */
 const TWO = {
@@ -97,6 +104,64 @@ describe("a video with several Audio tracks", () => {
     expect(await storedAudio(harness)).toEqual({
       video: { speed: 1, positionMs: 0, tracks: { 1: null, 2: null } },
       settings: undefined,
+    });
+  });
+});
+
+describe("records that an earlier build left without the new fields", () => {
+  it("open a video by the other rules, and take its choice", async () => {
+    const stored = { speed: 1.5, positionMs: 4000 } as const;
+    const harness = await visitWith(recordOf("Episode 1.mp4", stored));
+
+    await openWithAudio(harness, [
+      audioTrack(1),
+      audioTrack(2, { isDefault: true }),
+      audioTrack(3),
+    ]);
+
+    expect(currentAudioOf(harness)).toBe(2);
+    expect(playbackOf(harness)).toMatchObject({ timeMs: 4000 });
+    expect(harness.engine.speed).toBe(1.5);
+
+    await chooseAudio(harness, 3);
+
+    expect((await storedAudio(harness)).video).toEqual({
+      ...stored,
+      tracks: { 1: null, 2: null },
+      audioTrack: 3,
+    });
+  });
+
+  it("keep the App settings when a choice adds the preference", async () => {
+    const stored: AppSettings = {
+      volume: 0.4,
+      muted: false,
+      ui: "auto",
+      fontSizePercent: { 1: 7, 2: null },
+    };
+    const storage = new FakeAppStorage();
+    const { appSettings, close } = await storage.open();
+    await appSettings.put({
+      ...recordOf("Episode 1.mp4"),
+      key: APP_SETTINGS_KEY,
+      content: stored,
+    });
+    close();
+    const harness = new AppHarness({ storage });
+    await settled();
+
+    await openWithAudio(harness, [
+      audioTrack(1, { language: "en" }),
+      audioTrack(2, { language: "ru", isDefault: true }),
+    ]);
+
+    expect(currentAudioOf(harness)).toBe(2);
+
+    await chooseAudio(harness, 1);
+
+    expect((await storedSettings(harness))?.content).toEqual({
+      ...stored,
+      audioPreference: { language: "en", name: null },
     });
   });
 });

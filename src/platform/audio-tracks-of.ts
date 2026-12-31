@@ -10,7 +10,10 @@ import type { LocalFile } from "./local-file.ts";
 export interface AudioTracks {
   /** In the order of the file. */
   readonly list: readonly AudioTrack[];
-  /** The number of the one the browser plays from the untouched file. */
+  /**
+   * The number of the one the browser plays from the untouched file; null for
+   * none, and when it is not known, as `AudioHeader.heardFirst` tells.
+   */
   readonly heardFirst: number | null;
   /**
    * A copy of the file from which the browser plays the Audio track of this number.
