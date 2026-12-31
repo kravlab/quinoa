@@ -16,7 +16,10 @@ export function formatOffsetSeconds(ms: number): string {
 
 /** A Subtitle offset as `formatOffsetSeconds` gives it, with the unit (SUB-31). */
 export function formatOffset(ms: number): string {
-  return t("time.offset", { seconds: formatOffsetSeconds(ms) });
+  return t("time.offset", {
+    seconds: formatOffsetSeconds(ms),
+    unit: t("subtitles.offset-unit"),
+  });
 }
 
 /** A number of minutes or seconds after a larger unit. */

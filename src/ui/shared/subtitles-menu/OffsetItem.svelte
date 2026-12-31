@@ -13,6 +13,7 @@ its value between the buttons that shift it by one step each (PLAY-13, SUB-31).
     trackCommand,
   } from "../control-commands.ts";
   import Button from "../controls/Button.svelte";
+  import { hasSignAndColon } from "../controls/sign-and-colon.ts";
   import Stepper from "../controls/Stepper.svelte";
   import { t } from "../messages.ts";
   import { formatOffset, formatOffsetSeconds } from "../time.ts";
@@ -30,6 +31,7 @@ its value between the buttons that shift it by one step each (PLAY-13, SUB-31).
     menu: SubtitlesMenuState;
     commands: Commands;
   } = $props();
+  const signAndColon = hasSignAndColon();
   const offsetMs = $derived(track.offsetMs);
   const value = $derived(formatOffset($offsetMs));
 </script>
@@ -41,7 +43,7 @@ its value between the buttons that shift it by one step each (PLAY-13, SUB-31).
       onclick: () => commands.run(offsetStepCommand(number, "earlier")),
     }}
     {value}
-    number={{
+    typed={{
       name: t("subtitles.offset-field"),
       label: t("subtitles.offset-value", { offset: value }),
       unit: t("subtitles.offset-unit"),
@@ -50,13 +52,13 @@ its value between the buttons that shift it by one step each (PLAY-13, SUB-31).
       write: formatOffsetSeconds,
       parse: parseOffset,
       set: (ms) => commands.run(setOffsetCommand(number, ms)),
-      signAndColon: menu.signAndColon,
+      signAndColon,
     }}
     plus={{
       label: t("subtitles.offset-later"),
       onclick: () => commands.run(offsetStepCommand(number, "later")),
     }}
-    onfieldchange={(field) => (menu.openField = field)}
+    onfieldchange={menu.setOpenField}
   />
   <!-- At zero it is only marked as unusable: a disabled one would drop the
        focus. The command then changes nothing. -->

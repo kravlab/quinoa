@@ -35,11 +35,14 @@ picking another file (PLAY-13). Its items stand in the row of the track.
   } = $props();
   const visible = $derived(track.visible);
   const fontSize = $derived(track.fontSizePercent);
-  /** The font size nearest to `percent`, as it is shown and typed: with no unit. */
-  const writeFontSize = (percent: number) => toFontSize(percent).toFixed(1);
+  /** A font size as it is shown and typed: with one decimal and no unit. */
+  const writeFontSize = (percent: number) => percent.toFixed(1);
   /** The font size as it is shown. */
   const size = $derived(
-    t("subtitles.font-size", { percent: writeFontSize($fontSize) }),
+    t("subtitles.font-size", {
+      percent: writeFontSize($fontSize),
+      unit: t("subtitles.font-size-unit"),
+    }),
   );
 
   /** Sets the font size `steps` steps larger, or smaller for a negative one. */
@@ -65,7 +68,7 @@ picking another file (PLAY-13). Its items stand in the row of the track.
     onclick: () => stepFontSize(-1),
   }}
   value={size}
-  number={{
+  typed={{
     name: t("subtitles.font-size-field"),
     label: t("subtitles.font-size-value", { size }),
     unit: t("subtitles.font-size-unit"),
@@ -73,6 +76,7 @@ picking another file (PLAY-13). Its items stand in the row of the track.
     step: FONT_SIZE_STEP_PERCENT,
     write: writeFontSize,
     parse: parsePercent,
+    nearest: toFontSize,
     set: (percent) => commands.run(fontSizeCommand(number, percent)),
   }}
   plus={{
@@ -80,7 +84,7 @@ picking another file (PLAY-13). Its items stand in the row of the track.
     unusable: $fontSize >= MAX_FONT_SIZE_PERCENT,
     onclick: () => stepFontSize(1),
   }}
-  onfieldchange={(field) => (menu.openField = field)}
+  onfieldchange={menu.setOpenField}
 />
 <Button onclick={() => commands.run(trackCommand("sub.unload", number))}>
   {t("command.sub.unload")}

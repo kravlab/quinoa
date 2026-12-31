@@ -54,12 +54,15 @@ the menu, a popup over the video (PLAY-13, PLAY-27).
 
   /**
    * Takes Esc while the menu is open (PLAY-27), which the window must not get:
-   * there it leaves fullscreen. All other keys go on to it.
+   * there it leaves fullscreen. A held Esc does not close the menu: its press may
+   * have closed a field or a list in here, and its repeats come from what has the
+   * focus then. All other keys go on to the window.
    */
   function onkeydown(event: KeyboardEvent) {
     if (!menu.open || event.code !== "Escape") return;
     event.preventDefault();
     event.stopPropagation();
+    if (event.repeat) return;
     button.focus();
     menu.open = false;
   }

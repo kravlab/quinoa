@@ -25,7 +25,7 @@ the Subtitles menu (PLAY-13).
   let {
     minus,
     value,
-    number,
+    typed,
     plus,
     onfieldchange,
   }: {
@@ -33,7 +33,7 @@ the Subtitles menu (PLAY-13).
     /** The value as it is shown. */
     value: string;
     /** The number of the value, for the field that it can be typed in. */
-    number: TypedNumber;
+    typed: TypedNumber;
     plus: StepButton;
     /** Told what holds the field when it opens, and null when it closes. */
     onfieldchange: (field: HTMLElement | null) => void;
@@ -48,7 +48,7 @@ the Subtitles menu (PLAY-13).
   >
     <Icon name="minus" />
   </Button>
-  <ValueField {value} {number} onopenchange={onfieldchange} />
+  <ValueField {value} {typed} onopenchange={onfieldchange} />
   <Button
     label={plus.label}
     aria-disabled={plus.unusable}

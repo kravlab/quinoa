@@ -17,6 +17,11 @@ export interface TypedNumber {
   write: (value: number) => string;
   /** The number of a typed text; null for what is not one. */
   parse: (text: string) => number | null;
+  /**
+   * The number that the setting takes for a typed one; left out where every
+   * number is taken. Up and Down step from that number and stay with such ones.
+   */
+  nearest?: (value: number) => number;
   /** Applies a number that was typed. */
   set: (value: number) => void;
   /**
@@ -40,7 +45,7 @@ const hasModifier = (event: KeyboardEvent) =>
  * The field of one number. Its methods run in the handlers of events, where the
  * focus must never drop to the page for a moment: that closes the Subtitles menu.
  */
-export class ValueField {
+export class ValueFieldState {
   /** What holds the button, or the text field and what belongs to it. */
   root: HTMLElement | undefined;
   /** The button with the shown value, while it is there. */
@@ -48,7 +53,7 @@ export class ValueField {
   /** The text field, while it is there. */
   input: HTMLInputElement | undefined;
 
-  readonly #number: () => TypedNumber;
+  readonly #typed: () => TypedNumber;
   readonly #onopenchange: (root: HTMLElement | null) => void;
   /** Whether the button with the shown value is there. */
   #valueShown = $state(true);
@@ -60,14 +65,14 @@ export class ValueField {
   #openedWith = "";
 
   /**
-   * `number` reads the prop of the component, which may change. `onopenchange`
+   * `typed` reads the prop of the component, which may change. `onopenchange`
    * is told what holds the field when it opens, and null when it closes.
    */
   constructor(
-    number: () => TypedNumber,
+    typed: () => TypedNumber,
     onopenchange: (root: HTMLElement | null) => void,
   ) {
-    this.#number = number;
+    this.#typed = typed;
     this.#onopenchange = onopenchange;
   }
 
@@ -88,7 +93,7 @@ export class ValueField {
 
   /** Opens the field with the value of now, all of it selected. */
   open(): void {
-    const { now, write } = this.#number();
+    const { now, write } = this.#typed();
     this.#inputShown = true;
     // The button goes only once the field has taken the focus from it.
     flushSync();
@@ -207,18 +212,22 @@ export class ValueField {
   #apply(): boolean {
     const text = this.input!.value;
     if (text === this.#openedWith) return true;
-    const { parse, set } = this.#number();
-    const typed = parse(text);
-    if (typed === null) return false;
-    set(typed);
+    const { parse, set } = this.#typed();
+    const parsed = parse(text);
+    if (parsed === null) return false;
+    set(parsed);
     return true;
   }
 
-  /** Changes the typed number by this many steps; other text stays as it is. */
+  /**
+   * Changes the typed number by this many steps, from the one that the setting
+   * takes for it to one that it takes too; other text stays as it is.
+   */
   #step(steps: number): void {
-    const { parse, step, write } = this.#number();
-    const typed = parse(this.input!.value);
-    if (typed !== null) this.input!.value = write(typed + steps * step);
+    const { parse, step, write, nearest = (value) => value } = this.#typed();
+    const parsed = parse(this.input!.value);
+    if (parsed === null) return;
+    this.input!.value = write(nearest(nearest(parsed) + steps * step));
   }
 
   /** Closes the field, with the focus on the shown value. */

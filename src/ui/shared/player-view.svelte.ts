@@ -59,17 +59,11 @@ export class PlayerView {
   /**
    * To be called while the component starts, as it makes effects. `app` reads the
    * prop of the component, which may change; `showPanel` brings the control panel
-   * in sight, whatever the UI has over it. `signAndColon` is whether the UI has
-   * buttons for the sign and the colon of a typed Subtitle offset (PLAY-13).
+   * in sight, whatever the UI has over it.
    */
-  constructor(
-    app: () => App,
-    panel: PanelTimer,
-    showPanel: () => void,
-    { signAndColon = false } = {},
-  ) {
+  constructor(app: () => App, panel: PanelTimer, showPanel: () => void) {
     this.#app = app;
-    this.subtitlesMenu = new SubtitlesMenuState(signAndColon);
+    this.subtitlesMenu = new SubtitlesMenuState();
     this.covered = new CoveredEdges(
       panel,
       () => this.#notices.current.length > 0,

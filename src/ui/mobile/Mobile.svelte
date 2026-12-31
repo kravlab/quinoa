@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { App } from "../../core/app.ts";
   import AppMenu from "../shared/controls/AppMenu.svelte";
+  import { offerSignAndColon } from "../shared/controls/sign-and-colon.ts";
   import EmptyArea from "../shared/EmptyArea.svelte";
   import FeedbackMessage from "../shared/FeedbackMessage.svelte";
   import { t } from "../shared/messages.ts";
@@ -28,9 +29,8 @@
 
   const panel = new PanelVisibility();
   // The numeric keyboard of a phone may have neither key (PLAY-13).
-  const view = new PlayerView(() => app, panel, showPanel, {
-    signAndColon: true,
-  });
+  offerSignAndColon();
+  const view = new PlayerView(() => app, panel, showPanel);
   const { covered, subtitlesMenu } = view;
   /** Whether a full-screen view hides the player: every panel but the app menu. */
   const viewOpen = $derived(view.contentPanel !== null);

@@ -27,6 +27,24 @@ describe("Esc in the field", () => {
     expect(read(harness.fullscreen.active)).toBe(true);
     expect(read(harness.track(1).offsetMs)).toBe(0);
   });
+
+  // The repeats of the key go to the shown value, which has the focus by then.
+  it("closes only the field, also when it is held", async () => {
+    await renderMenuWithTracks();
+    await valueButton(1, "Subtitle offset").click();
+
+    await userEvent.keyboard("[Escape>3/]");
+
+    await expect
+      .element(valueField(1, "Subtitle offset"))
+      .not.toBeInTheDocument();
+    await expect.element(subtitlesMenu).toBeVisible();
+    await expect.element(valueButton(1, "Subtitle offset")).toHaveFocus();
+
+    await userEvent.keyboard("[Escape]");
+
+    await expect.element(subtitlesMenu).not.toBeInTheDocument();
+  });
 });
 
 describe("Space in the field", () => {
@@ -95,6 +113,24 @@ describe("Up and Down in the field", () => {
 
     await expect.element(field).toHaveValue("2.0");
   });
+
+  // Applied, such a size becomes the nearest one of the range.
+  it.each([
+    ["12", "[ArrowDown]", "9.5"],
+    ["12", "[ArrowUp]", "10.0"],
+    ["1", "[ArrowUp]", "2.5"],
+    ["1", "[ArrowDown]", "2.0"],
+  ])(
+    "step the typed font size %s, outside the range, with %s to %s",
+    async (typed, key, stepped) => {
+      await renderMenuWithTracks();
+      await valueButton(1, "Font size").click();
+
+      await userEvent.keyboard(`${typed}${key}`);
+
+      await expect.element(valueField(1, "Font size")).toHaveValue(stepped);
+    },
+  );
 
   it("do nothing to a text that is not a value", async () => {
     await renderMenuWithTracks();

@@ -18,17 +18,20 @@ export class SubtitlesMenuState {
    */
   #list = $state.raw<{ track: TrackNumber; item: ListItem } | null>(null);
   /** What holds the field that a value is typed in; null while none is open. */
-  openField = $state.raw<HTMLElement | null>(null);
+  #openField = $state.raw<HTMLElement | null>(null);
+
+  /** What holds the field that a value is typed in; null while none is open. */
+  get openField(): HTMLElement | null {
+    return this.#openField;
+  }
 
   /**
-   * Whether the field of a Subtitle offset has buttons for the sign and the colon
-   * beside it (PLAY-13).
+   * Takes what holds a field that has opened, and null once it is closed. An
+   * arrow function, so that a component can pass it on as it is.
    */
-  readonly signAndColon: boolean;
-
-  constructor(signAndColon = false) {
-    this.signAndColon = signAndColon;
-  }
+  setOpenField = (field: HTMLElement | null): void => {
+    this.#openField = field;
+  };
 
   /** Whether the menu is open. */
   get open(): boolean {

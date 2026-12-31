@@ -70,6 +70,17 @@ describe("the keys of an open frame rate list", () => {
       await expect.element(subtitlesMenu).not.toBeInTheDocument();
     },
   );
+
+  it("close only the list, also when Esc is held", async () => {
+    await renderMenuWithTracks();
+    await frameRateButton(2, "source").click();
+
+    await userEvent.keyboard("[Escape>3/]");
+
+    await expect.element(frameRateList(2, "source")).not.toBeInTheDocument();
+    await expect.element(subtitlesMenu).toBeVisible();
+    await expect.element(frameRateButton(2, "source")).toHaveFocus();
+  });
 });
 
 describe("one list at a time", () => {

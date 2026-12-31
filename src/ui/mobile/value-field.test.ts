@@ -175,6 +175,38 @@ describe("a typed value", () => {
   });
 });
 
+describe("a text that is not a value", () => {
+  it("stays in the open field after Enter, marked as wrong", async () => {
+    const harness = await renderMenu();
+    await userEvent.click(valueButton(1, "Subtitle offset"));
+
+    await userEvent.keyboard("1:75[Enter]");
+
+    const field = valueField(1, "Subtitle offset");
+    await expect.element(field).toHaveAttribute("aria-invalid", "true");
+    await expect.element(field).toHaveValue("1:75");
+    await expect.element(field).toHaveFocus();
+    expect(read(harness.track(1).offsetMs)).toBe(0);
+  });
+
+  it("brings the previous value back when the field is left", async () => {
+    const harness = await renderMenu();
+    await userEvent.click(rowButton(1, "Decrease subtitle offset"));
+    await userEvent.click(valueButton(1, "Subtitle offset"));
+    await userEvent.keyboard("abc");
+
+    await userEvent.click(rowButton(1, "Show"));
+
+    await expect
+      .element(valueButton(1, "Subtitle offset"))
+      .toHaveTextContent("-0.1 s");
+    await expect
+      .element(valueField(1, "Subtitle offset"))
+      .not.toBeInTheDocument();
+    expect(read(harness.track(1).offsetMs)).toBe(-100);
+  });
+});
+
 describe("the buttons beside the field, used with a keyboard", () => {
   it("do not leave the field, and Esc on them closes only that", async () => {
     const harness = await renderMenu();

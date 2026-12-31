@@ -7,21 +7,21 @@ text field that it turns into, for typing another value (PLAY-13).
   import { t } from "../messages.ts";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
-  import { ValueField, type TypedNumber } from "./value-field.svelte.ts";
+  import { ValueFieldState, type TypedNumber } from "./value-field.svelte.ts";
 
   let {
     value,
-    number,
+    typed,
     onopenchange,
   }: {
     /** The value as it is shown, with its unit. */
     value: string;
-    number: TypedNumber;
+    typed: TypedNumber;
     /** Told what holds the text field when it opens, and null when it closes. */
     onopenchange: (field: HTMLElement | null) => void;
   } = $props();
-  const field = new ValueField(
-    () => number,
+  const field = new ValueFieldState(
+    () => typed,
     (root) => onopenchange(root),
   );
   onDestroy(() => field.destroy());
@@ -39,7 +39,7 @@ text field that it turns into, for typing another value (PLAY-13).
   {#if field.valueShown}
     <button
       type="button"
-      aria-label={number.label}
+      aria-label={typed.label}
       onclick={() => field.open()}
       bind:this={field.button}
     >
@@ -47,7 +47,7 @@ text field that it turns into, for typing another value (PLAY-13).
     </button>
   {/if}
   {#if field.inputShown}
-    {#if number.signAndColon}
+    {#if typed.signAndColon}
       <Button label={t("typed-value.change-sign")} onclick={field.changeSign}>
         <Icon name="plus-minus" />
       </Button>
@@ -57,13 +57,13 @@ text field that it turns into, for typing another value (PLAY-13).
       inputmode="decimal"
       autocomplete="off"
       enterkeyhint="done"
-      aria-label={number.name}
+      aria-label={typed.name}
       aria-invalid={field.wrong || undefined}
       oninput={field.oninput}
       bind:this={field.input}
     />
-    <span>{number.unit}</span>
-    {#if number.signAndColon}
+    <span>{typed.unit}</span>
+    {#if typed.signAndColon}
       <Button label={t("typed-value.insert-colon")} onclick={field.insertColon}>
         <Icon name="colon" />
       </Button>
