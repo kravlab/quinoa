@@ -20,7 +20,7 @@ Every change of a version needs the approval of the user first.
 
 **Blocked by:** None
 
-**Status:** needs-triage
+**Status:** moved to GitHub issue #2
 
 - [ ] `pnpm audit` reports none of the four advisories, or the ticket
       names the reason for each one that stays.

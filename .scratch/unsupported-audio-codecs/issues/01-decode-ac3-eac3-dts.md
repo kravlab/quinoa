@@ -11,7 +11,7 @@ also when it is the only one of the video.
 
 **Blocked by:** None
 
-**Status:** needs-triage
+**Status:** moved to GitHub issue #1
 
 ## What is known
 
