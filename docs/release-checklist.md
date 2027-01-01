@@ -6,7 +6,7 @@ Rule numbers in brackets point to the specification in [specs/](specs/mvp.md). T
 
 Use this list before every release, that is, before a push to `main` [QA-16].
 
-On every push to `main`, CI runs these checks by itself. On any other branch they run only when you start them: on GitHub, open Actions, select the workflow (CI or Benchmarks), then "Run workflow", and choose the branch [QA-8, QA-19].
+On every push to `main` that changes code, CI runs these checks by itself. After any other push, to `main` or to another branch, they run only when you start them: on GitHub, open Actions, select the workflow (CI or Benchmarks), then "Run workflow", and choose the branch [QA-8, QA-19].
 
 - The job `gate` runs `pnpm gate`.
 - The job `android` runs the smoke suite in an Android emulator [QA-15].
@@ -86,7 +86,7 @@ If `preview` is red, open its log:
 ### What happens then
 
 - A CI run that you start on a branch other than `main` publishes a preview [BUILD-22]. A push to such a branch starts nothing. With "Production and Preview" of step 4, its address is `<branch>.app.example.com`.
-- A push to `main` publishes production at `app.example.com`, after the jobs `gate` and `android` have passed [QA-8, BUILD-22].
+- A push to `main` that changes code, or a CI run that you start on `main`, publishes production at `app.example.com`, after the jobs `gate` and `android` have passed [QA-8, BUILD-22].
 - Both jobs then compare the published files and headers with the build (`scripts/check-origin.ts`). They wait up to 5 minutes for the address to answer, and fail when anything differs.
 - Previews are public: anyone who has the link can open them.
 - The data of a preview is apart from the data of production [BUILD-22].

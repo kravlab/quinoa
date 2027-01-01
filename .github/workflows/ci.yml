@@ -1,9 +1,18 @@
 name: CI
 
-# Any other branch is checked, and gets its preview, only when started by hand (QA-8).
+# A push to main that changes no code starts nothing. Any other branch is checked, and
+# gets its preview, only when started by hand (QA-8).
 on:
   push:
     branches: [main]
+    # The same list as in benchmarks.yml.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".scratch/**"
+      - ".agents/**"
+      - ".claude/**"
+      - ".github/**"
   workflow_dispatch:
 
 # One run at a time for a branch, so that an older commit is never published after a
