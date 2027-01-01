@@ -2,6 +2,7 @@
 // the contract of every engine (ADR 0004).
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { read } from "../core/observable.ts";
+import { ROUNDING_MS } from "../core/player-engine-harness.contract.ts";
 import type { LocalFile } from "./local-file.ts";
 import { heardTone } from "./testing/heard-tone.ts";
 import {
@@ -60,6 +61,21 @@ describe("a switch of VideoElementEngine", () => {
     expect(read(engine.playback).timeMs).toBeCloseTo(1500, 0);
     await engine.play();
     expect(await heardTone(video)).toBe(tone);
+  });
+
+  // Chrome was measured to cut a position to whole microseconds. 510.1645 becomes
+  // 510.164, which loses another one on the way back; 510.164 itself would lose its
+  // only one at the first seek, and the switch would have nothing to round.
+  it("is back at a position that the browser rounds", async () => {
+    const { engine } = await openShown(await videoFixture("two-audio.mp4"));
+    engine.seekTo(510.1645);
+    const held = read(engine.playback);
+
+    await engine.switchAudioTrack(1);
+
+    const { timeMs } = read(engine.playback);
+    expect(timeMs).toBeLessThan(held.timeMs);
+    expect(timeMs).toBeGreaterThan(held.timeMs - ROUNDING_MS);
   });
 
   it("lets an Audio track be heard of an MP4 that is silent by itself", async () => {
