@@ -10,8 +10,20 @@ A video player for learning foreign languages: it plays video with one or two su
 One video being watched, together with its chosen Audio track, its Subtitle tracks, their Frame rate correction, Subtitle offset and style, the playback speed and the position; only one is open at a time.
 _Avoid_: Player state, session
 
+**Video**:
+What a Playback session plays: one video file, or several Video parts picked together that play as one.
+_Avoid_: Film, movie, clip, title
+
+**Video part**:
+One of the numbered files into which a DVD cuts a single film, such as `VTS_01_2.VOB`; the parts of one film share one timeline, unlike separate videos played one after another.
+_Avoid_: Chapter, segment, DVD title, playlist entry
+
+**Conversion**:
+Changing a Video that the browser cannot play into one that it can, while it is being watched; the files on the disk stay as they are.
+_Avoid_: Transcoding, remuxing, import, export
+
 **Video fingerprint**:
-What identifies a video file regardless of its name or location, so that its remembered state and history follow the file.
+What identifies a Video regardless of the name or location of its files, so that its remembered state and history follow it.
 _Avoid_: File ID, hash, path
 
 **Video state**:
@@ -19,7 +31,7 @@ What Quinoa remembers about one video between Playback sessions: its chosen Audi
 _Avoid_: Per-file state, resume point, saved session
 
 **Audio track**:
-One of the sound recordings inside a video file, such as the original speech, a dub or a commentary; exactly one is heard at a time. "Track 1" and "Track 2" never mean an Audio track.
+One of the sound recordings inside a Video, such as the original speech, a dub or a commentary; exactly one is heard at a time. "Track 1" and "Track 2" never mean an Audio track.
 _Avoid_: Sound track, audio stream, dub, track (alone)
 
 **Audio preference**:
