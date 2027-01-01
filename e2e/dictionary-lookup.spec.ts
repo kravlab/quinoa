@@ -118,9 +118,7 @@ test("shows the article of the base word for an inflected form that the Hunspell
   }
 });
 
-test("shows the looks of an HTML article under the policy of the server, and loads nothing for it", async ({
-  page,
-}) => {
+test("shows the looks of an HTML article", async ({ page }) => {
   const dialog = await openDictionarySettings(page, { text: "One apple" });
   const bookname = "Quinoa test: HTML";
   const files = htmlDictionaryFiles(bookname, {
@@ -137,8 +135,6 @@ test("shows the looks of an HTML article under the policy of the server, and loa
     "font-weight",
     "700",
   );
-  // The policy lets no style attribute of markup through; the guard would see
-  // one that is refused, and the image too.
   await expect(article.getByText("orange", { exact: true })).toHaveCSS(
     "color",
     "rgb(255, 128, 0)",

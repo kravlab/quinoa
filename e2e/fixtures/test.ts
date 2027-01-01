@@ -5,8 +5,8 @@ import { expect, test as base } from "@playwright/test";
 import { watchForProblems, type Guard } from "./guard.ts";
 
 export const test = base.extend<{ guard: Guard; interceptsScripts: boolean }>({
-  // Off only where the server sends the scripts with the guard's reporter already,
-  // as the browser must get them untouched.
+  // Off only where the server sends the script of the service worker with the guard's
+  // reporter already, as the browser must get every script untouched.
   interceptsScripts: [true, { option: true }],
   // Automatic: it applies whether or not a test names it.
   guard: [

@@ -34,7 +34,6 @@ export class VideoElementEngine implements PlayerEngine {
 
   /** Nothing is loaded before `open`. */
   constructor() {
-    // Set one by one, because the CSP of the app forbids a style attribute.
     this.#video.style.display = "block";
     this.#video.style.width = "100%";
     this.#video.style.height = "100%";

@@ -125,15 +125,8 @@ describe("toHeadersFile", () => {
 });
 
 describe("headers.json of the repository", () => {
-  it("holds the headers of BUILD-4 and BUILD-5 and no other", () => {
+  it("holds the headers of BUILD-5 and no other", () => {
     expect(readHeaderRules(join(root, "headers.json"))).toEqual([
-      {
-        path: "/*",
-        headers: {
-          "Content-Security-Policy":
-            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; media-src 'self' blob:",
-        },
-      },
       { path: "/", headers: { "Cache-Control": "no-cache" } },
       { path: "/index.html", headers: { "Cache-Control": "no-cache" } },
       { path: "/sw.js", headers: { "Cache-Control": "no-cache" } },

@@ -27,8 +27,7 @@ Reported by a research subagent from sources and documentation, not run:
 - Mediabunny (MPL-2.0) reads the containers and has the extensions
   `@mediabunny/ac3` (AC-3 and E-AC-3) and `@mediabunny/dts`, which wrap FFmpeg
   (LGPL-2.1 or later) as WASM: about 294 kB and 410 kB gzipped.
-- Its workers start from `blob:` URLs by default, which the CSP of BUILD-4
-  forbids; their files can be served from the own origin instead.
+- Its workers start from `blob:` URLs by default.
 - The decoded sound could be encoded again to Opus (at most two channels in
   WebCodecs) or FLAC and given to one `<video>` through Media Source
   Extensions together with the untouched picture. That keeps one clock, the

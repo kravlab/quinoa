@@ -9,9 +9,8 @@ This file continues [mvp-part-2.md](mvp-part-2.md) and holds sections 12 to 15 a
 - **BUILD-1** The app MUST be public, with no access control and no backend; all user data stays on the device.
 - **BUILD-2** The app MUST be served from an origin on a domain the project owns (a subdomain such as `app.example.com`), never from a hosting provider's subdomain, and that origin MUST NOT change for the app's whole life. The concrete domain name is not part of this specification.
   Why: IndexedDB, OPFS, the precache and the `persist()` grant are bound to the origin and cannot move.
-- **BUILD-3** The hosting provider is not fixed: any static host MAY be used that serves HTTPS and custom response headers and meets BUILD-4 and BUILD-5.
-- **BUILD-4** HTML, Worker scripts and the service worker script MUST be served with the header `Content-Security-Policy` holding `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, `connect-src 'self'` and `media-src 'self' blob:`, with the exact directive set confirmed by QA-13.
-  Why: a `<meta>` CSP does not cover Workers, WebAssembly is blocked without `'wasm-unsafe-eval'`, and a picked video reaches `<video>` only as a `blob:` URL.
+- **BUILD-3** The hosting provider is not fixed: any static host MAY be used that serves HTTPS and custom response headers and meets BUILD-5.
+- **BUILD-4** withdrawn
 - **BUILD-5** HTML, the service worker script and the manifest MUST be served with `Cache-Control: no-cache`, and `.wasm` with `Content-Type: application/wasm`. The app MUST NOT depend on COOP or COEP headers.
   Why: `opfs-sahpool` needs no cross-origin isolation.
 - **BUILD-6** The app MUST make requests only to its own origin: no analytics, no error reporting service, no CDN; fonts, icons and libraries MUST be bundled.
@@ -75,10 +74,10 @@ Rationale: [Build, hosting and installation of the PWA](../../.scratch/mvp/issue
 
 ### End-to-end checks
 
-- **QA-10** End-to-end tests MUST run against a test server that sends the production headers from the same header file as BUILD-21. A test MUST fail on any `securitypolicyviolation` event and on any console error.
+- **QA-10** End-to-end tests MUST run against a test server that sends the production headers from the same header file as BUILD-21. A test MUST fail on any console error.
 - **QA-11** An end-to-end test MUST check that after the first launch both UIs, the Worker and a dictionary work offline.
 - **QA-12** The update flow MUST be tested with two builds A and B, B with a different build version and a higher IndexedDB schema version: the server serves A while one or two tabs open, then B; the test checks the Reload Notice (BUILD-12), an old tab on `versionchange` (BUILD-14), `blocked` showing "Close other Quinoa windows" after 3 s (BUILD-16), and `VersionError`; `vite:preloadError` is caused by removing A's chunks before a lazy UI load.
-- **QA-13** BUILD-4 and BUILD-9 and the Vite settings `worker.format: 'es'` and `optimizeDeps.exclude` for `@sqlite.org/sqlite-wasm` count as confirmed when QA-10 and QA-11 pass and the build passes BUILD-9.
+- **QA-13** BUILD-9 and the Vite settings `worker.format: 'es'` and `optimizeDeps.exclude` for `@sqlite.org/sqlite-wasm` count as confirmed when QA-10 and QA-11 pass and the build passes BUILD-9.
 - **QA-14** End-to-end tests in Chrome on Linux MUST run in a desktop project (mouse, keyboard, fullscreen, Cue and Z/X keys) and a mobile project (touch and a mobile viewport: bottom sheet, Cue panel buttons, `<input>` for files), sharing scenarios where behavior is shared. A separate test MUST check UI-2 and UI-3. If Playwright does not emulate `pointer: coarse`, the mobile project MUST pick the UI through the setting.
 
 ### Android

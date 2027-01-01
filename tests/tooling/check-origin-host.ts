@@ -24,10 +24,7 @@ export const BUILD = {
 
 /** The header rules that a correct host serves the build with. */
 export const RULES: HeaderRule[] = [
-  {
-    path: "/*",
-    headers: { "Content-Security-Policy": "default-src 'self'" },
-  },
+  { path: "/*", headers: { "X-Frame-Options": "DENY" } },
   { path: "/", headers: { "Cache-Control": "no-cache" } },
   { path: "/sw.js", headers: { "Cache-Control": "no-cache" } },
   { path: "/*.wasm", headers: { "Content-Type": "application/wasm" } },

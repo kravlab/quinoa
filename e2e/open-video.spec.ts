@@ -28,8 +28,7 @@ test("opens a picked video paused at 0 and plays it to the end", async ({
   ).toBeVisible();
 });
 
-// The CSP forbids a style attribute, and a video that lost its size that way
-// would be shown at the 160 by 90 of the file.
+// A video that lost its size would be shown at the 160 by 90 of the file.
 test("shows the picture over the whole video area", async ({ page }) => {
   await openVideo(page, "h264-aac.mp4");
 

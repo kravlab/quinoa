@@ -21,7 +21,8 @@ export async function untilAppIsStored(page: Page) {
 
 /**
  * Takes the network away, for good. setOffline() alone is not enough: the guard's
- * route for scripts asks the server from outside the browser.
+ * route for the script of the service worker asks the server from outside the
+ * browser.
  */
 export async function goOffline(context: BrowserContext) {
   await context.route("**/*", (route) => route.abort("internetdisconnected"));

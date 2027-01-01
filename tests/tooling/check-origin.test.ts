@@ -65,10 +65,8 @@ describe("checkOrigin", () => {
   it.each<[string, () => void, string[]]>([
     [
       "a missing header",
-      () => serve("/sw.js", { "Content-Security-Policy": undefined }),
-      [
-        "/sw.js: header Content-Security-Policy is missing, expected \"default-src 'self'\"",
-      ],
+      () => serve("/sw.js", { "X-Frame-Options": undefined }),
+      ['/sw.js: header X-Frame-Options is missing, expected "DENY"'],
     ],
     [
       "a changed header value",

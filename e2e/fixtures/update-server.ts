@@ -3,7 +3,6 @@
 import {
   cpSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   renameSync,
   symlinkSync,
@@ -14,7 +13,7 @@ import { join, resolve } from "node:path";
 import { preview, type Plugin } from "vite";
 
 import { headersPlugin } from "../../scripts/vite-headers-plugin.ts";
-import { withWorkerReporter } from "./guard.ts";
+import { withServiceWorkerReporter } from "./guard.ts";
 import { newVersionDirectory } from "./new-version.ts";
 import { test as base } from "./test.ts";
 
@@ -44,17 +43,17 @@ const holdingPlugin = (holds: Map<string, Promise<void>>): Plugin => ({
 });
 
 /**
- * Copies the build in `from` to `to`, with the guard's Worker reporter at the end of
- * every script, and gives `to`. The server sends these files, so that the browser
- * gets each script untouched, and the same bytes at every request.
+ * Copies the build in `from` to `to`, with the guard's reporter at the end of the
+ * script of the service worker, and gives `to`. The server sends these files, so that
+ * the browser gets each script untouched, and the same bytes at every request.
  */
 function watchedCopy(from: string, to: string): string {
   cpSync(from, to, { recursive: true });
-  for (const name of readdirSync(to, { recursive: true, encoding: "utf8" })) {
-    if (!name.endsWith(".js")) continue;
-    const script = join(to, name);
-    writeFileSync(script, withWorkerReporter(readFileSync(script, "utf8")));
-  }
+  const script = join(to, "sw.js");
+  writeFileSync(
+    script,
+    withServiceWorkerReporter(readFileSync(script, "utf8")),
+  );
   return to;
 }
 

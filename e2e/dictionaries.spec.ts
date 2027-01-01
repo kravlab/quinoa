@@ -159,8 +159,8 @@ test("imports an incomplete dictionary once all of its files are picked again", 
  * the other tabs instead of keeping them out (DICT-2).
  */
 async function holdPoolElsewhere(page: Page) {
-  // A file of the build, which comes with the headers of the app. Chrome shows it
-  // as text; the page that it makes of a picture breaks the CSP.
+  // A file of the build, which Chrome shows as text: a page of the app's origin on
+  // which the app does not run.
   await page.goto("/manifest.webmanifest");
   const holder = await startWorker(page);
   // The browser frees the files of a page that was closed a moment later. The

@@ -5,8 +5,7 @@ import type { ArticleLook } from "./article-tree.ts";
 /**
  * An element that is on no page, so that nothing in its style is ever loaded. Its
  * document is empty, hence in quirks mode, where a colour may lack its "#", as it
- * may in the markup of a dictionary. Only its `style` object is written: a style
- * attribute, also a parsed one, is refused under the CSP of the app (BUILD-4).
+ * may in the markup of a dictionary.
  */
 const probe = new DOMParser().parseFromString("", "text/html").body;
 

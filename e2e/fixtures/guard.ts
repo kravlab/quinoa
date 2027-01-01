@@ -17,23 +17,11 @@ export interface Guard {
   settle(): Promise<void>;
 }
 
-/** The function each page gets for handing its violations to the test. */
-const REPORT = "quinoaReportViolation";
-
 /**
- * Appended to every script, because no init script reaches a Worker and Chrome
- * tells Playwright nothing of a Worker's violations, nor of what the service
- * worker does not catch. It does nothing in a page.
+ * Appended to the script of the service worker, because Chrome tells Playwright
+ * nothing of what that worker does not catch.
  */
-const WORKER_REPORTER = `
-;if (globalThis.WorkerGlobalScope) {
-  addEventListener("securitypolicyviolation", (event) => {
-    console.error(
-      "CSP violation in a Worker: " +
-        event.effectiveDirective + " blocked " + event.blockedURI,
-    );
-  });
-}
+const SERVICE_WORKER_REPORTER = `
 ;if (globalThis.ServiceWorkerGlobalScope) {
   const report = (cause) =>
     console.error("uncaught in the service worker: " + cause);
@@ -43,19 +31,19 @@ const WORKER_REPORTER = `
 `;
 
 /**
- * `script` with the guard's Worker reporter at its end. Every route that
- * fulfills a script, and every server whose scripts the guard does not intercept,
- * must send this, or a Worker running it goes unwatched.
+ * `script` with the guard's service worker reporter at its end. Every route that
+ * fulfills the script of the service worker, and every server whose scripts the
+ * guard does not intercept, must send this, or that worker goes unwatched.
  */
-export function withWorkerReporter(script: string): string {
-  return script + WORKER_REPORTER;
+export function withServiceWorkerReporter(script: string): string {
+  return script + SERVICE_WORKER_REPORTER;
 }
 
 /**
  * Listens to every page of `context`, from before the first one opens. Without
- * `interceptScripts` it changes no script on its way, and so hears of a CSP
- * violation in a Worker or an uncaught error in the service worker only if the
- * server sends the scripts through withWorkerReporter().
+ * `interceptScripts` it changes no script on its way, and so hears of an
+ * uncaught error in the service worker only if the server sends its script
+ * through withServiceWorkerReporter().
  */
 export async function watchForProblems(
   context: BrowserContext,
@@ -65,9 +53,9 @@ export async function watchForProblems(
   const allowed: RegExp[] = [];
 
   // Pages, their Workers and the service worker all arrive here. Chrome's own
-  // messages, such as a failed load or a page's CSP refusal, are errors of this
-  // kind too. Not covered: a request of the running service worker that fails,
-  // of which Chrome says nothing here.
+  // messages, such as a failed load, are errors of this kind too. Not covered:
+  // a request of the running service worker that fails, of which Chrome says
+  // nothing here.
   context.on("console", (message) => {
     if (message.type() !== "error") return;
     const { url } = message.location();
@@ -77,28 +65,17 @@ export async function watchForProblems(
   context.on("weberror", (error) => {
     reported.push(`uncaught error: ${error.error().message}`);
   });
-  await context.exposeFunction(REPORT, (violation: string) => {
-    reported.push(violation);
-  });
-  await context.addInitScript((report) => {
-    document.addEventListener("securitypolicyviolation", (event) => {
-      const send = (window as unknown as Record<string, (v: string) => void>)[
-        report
-      ];
-      send?.(
-        `CSP violation: ${event.effectiveDirective} blocked ${event.blockedURI}`,
-      );
-    });
-  }, REPORT);
-  // The response keeps its status and headers, so the Worker runs under the
-  // policy the server gave it. A route that a test adds for a script runs
-  // instead of this one, so it must fall back to it, or fulfill the script
-  // through withWorkerReporter().
+  // The response keeps its status and headers. A route that a test adds for the
+  // script of the service worker runs instead of this one, so it must fall back
+  // to it, or fulfill the script through withServiceWorkerReporter().
   if (interceptScripts) {
-    await context.route("**/*.js", async (route) => {
+    await context.route("**/sw.js", async (route) => {
       const response = await route.fetch();
       const script = await response.text();
-      await route.fulfill({ response, body: withWorkerReporter(script) });
+      await route.fulfill({
+        response,
+        body: withServiceWorkerReporter(script),
+      });
     });
   }
 

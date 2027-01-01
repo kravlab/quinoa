@@ -70,7 +70,7 @@ test("is not shown while the script of a supported browser is slow to load", asy
 }) => {
   await context.route("**/assets/index-*.js", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, SCRIPT_HOLD_MS));
-    // Not continue(): the guard's route must still serve the script.
+    // Not continue(): any other route for the script still gets its turn.
     await route.fallback();
   });
 

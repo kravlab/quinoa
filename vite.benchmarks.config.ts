@@ -9,7 +9,7 @@ import { workerSettings } from "./scripts/vite-worker-settings.ts";
 
 export default defineConfig({
   root: join(import.meta.dirname, "benchmarks"),
-  // The page gets the policy that the app runs under.
+  // The page gets the headers that the app is served with.
   plugins: [headersPlugin({ rulesIn: import.meta.dirname })],
   build: {
     outDir: "../.benchmarks/site",

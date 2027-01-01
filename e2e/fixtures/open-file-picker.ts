@@ -36,7 +36,6 @@ export async function replaceOpenFilePicker(page: Page): Promise<FileDialog> {
 
   return {
     async willPick(...files) {
-      // As base64 in an argument, which the CSP of the app has no say in.
       const encoded = files.map(({ name, content }) => ({
         name,
         base64: content.toString("base64"),

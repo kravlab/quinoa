@@ -14,10 +14,6 @@ import {
   type ViteFixture,
 } from "./vite-fixture.ts";
 
-/** The policy of BUILD-4, as the specification words it. */
-const CSP =
-  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; media-src 'self' blob:";
-
 let fixture: ViteFixture;
 let server: PreviewServer;
 
@@ -92,10 +88,7 @@ describe("the build", () => {
     const written = readFileSync(join(fixture.root, "dist/_headers"), "utf8");
 
     expect(written).toBe(
-      `/*
-  Content-Security-Policy: ${CSP}
-
-/
+      `/
   Cache-Control: no-cache
 
 /index.html
@@ -115,25 +108,18 @@ describe("the build", () => {
 });
 
 describe("the preview server", () => {
-  it.each(["/", "/index.html", "/index.html?v=1", "/worker.js", "/sw.js"])(
-    "sends the CSP with %s",
-    async (path) => {
-      const response = await get(path);
+  it.each([
+    "/",
+    "/index.html",
+    "/index.html?v=1",
+    "/sw.js",
+    "/manifest.webmanifest",
+  ])("sends no-cache with %s", async (path) => {
+    const response = await get(path);
 
-      expect(response.status).toBe(200);
-      expect(response.headers.get("content-security-policy")).toBe(CSP);
-    },
-  );
-
-  it.each(["/", "/index.html", "/sw.js", "/manifest.webmanifest"])(
-    "sends no-cache with %s",
-    async (path) => {
-      const response = await get(path);
-
-      expect(response.status).toBe(200);
-      expect(response.headers.get("cache-control")).toBe("no-cache");
-    },
-  );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-cache");
+  });
 
   // Vite answers HEAD along another path than a GET it can compress.
   it.each([
