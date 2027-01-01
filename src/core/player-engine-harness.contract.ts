@@ -47,6 +47,12 @@ export type StartHarness = () => Promise<PlayerEngineHarness>;
 /** How far a reported time may be from the expected one. */
 export const TOLERANCE_MS = 100;
 
+/**
+ * By less than this an engine may be before a position that it is back at: a browser
+ * cuts a position to whole microseconds. PLAY-7 allows as much for the same reason.
+ */
+export const ROUNDING_MS = 1;
+
 /** Lets time pass until the Playback meets `condition`, and gives that Playback. */
 export async function reach(
   harness: PlayerEngineHarness,
