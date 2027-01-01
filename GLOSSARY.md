@@ -27,7 +27,7 @@ The language and the name of the Audio track the user chose last in any video; i
 _Avoid_: Default audio, preferred language, audio language
 
 **App settings**:
-What Quinoa remembers for all videos at once, independent of any one video, apart from the Dictionary list.
+What Quinoa remembers for all videos at once, independent of any one video, apart from the Translation source list.
 _Avoid_: Preferences, config, global state
 
 **Notice**:
@@ -35,7 +35,7 @@ A short message shown over the player about something that just happened, an err
 _Avoid_: Toast, snackbar, alert, popup
 
 **Browser tab**:
-One open page of Quinoa; several can be open at once, and they share the Dictionary list, the App settings and every Video state. "Another tab" and "the owner tab" mean a Browser tab, never a Tab of the Translation pop-up.
+One open page of Quinoa; several can be open at once, and they share the Translation source list, the App settings and every Video state. "Another tab" and "the owner tab" mean a Browser tab, never a Tab of the Translation pop-up.
 _Avoid_: Tab, instance, client
 
 ### Subtitles
@@ -56,6 +56,14 @@ _Avoid_: Current subtitle, visible line
 The smallest clickable unit of a Cue's text: a run of letters and digits, kept whole across an inner apostrophe or hyphen.
 _Avoid_: Token, term
 
+**Sentence**:
+One whole sentence of a Subtitle track, gathered from neighbouring Cues when it runs across several; a Cue without sentence punctuation is a Sentence of its own.
+_Avoid_: Phrase, line, cue text
+
+**Track language**:
+The language a Subtitle track's text is written in, detected when the track is loaded or corrected by the user for that track.
+_Avoid_: Source language, subtitle language, locale
+
 **Frame rate correction**:
 Rescaling a Subtitle track's Cue times from the frame rate its subtitles were made for to the frame rate of the video.
 _Avoid_: fps, subtitle fps, speed
@@ -75,19 +83,35 @@ _Avoid_: Subtitle source, subtitle site
 ### Translation
 
 **Translation source**:
-One configured place a translation comes from; each StarDict dictionary the user connects is its own Translation source.
+One configured place a translation comes from: an imported dictionary, a Language pair of one translator, a translator site, or Auto.
 _Avoid_: Provider, translator, engine
 
-**Dictionary list**:
-The imported dictionaries in the order of their Tabs, each enabled or disabled; every Browser tab has the same one.
-_Avoid_: Dictionary settings (the panel that shows it), registry
+**Translation source list**:
+The Translation sources in the order of their Tabs, each enabled or disabled; every Browser tab has the same one.
+_Avoid_: Dictionary list, dictionary settings, registry
+
+**Language pair**:
+The language a translation is made from and the language it is made into, in that order; English to Russian and Russian to English are two Language pairs.
+_Avoid_: Direction, language combination
+
+**Language pack**:
+The data that is downloaded once so that a translator can translate a Language pair on the device; a pair translated through English can need two.
+_Avoid_: Model, language file, dictionary
+
+**Auto**:
+The Translation source that picks its Language pair itself: from the Track language into the language of the browser, or into the Fallback language.
+_Avoid_: Default translator, automatic mode
+
+**Fallback language**:
+The language Auto translates into when the Track language is already the language of the browser.
+_Avoid_: Second language, target language
 
 **Translation pop-up**:
-The panel that opens when a Word is clicked and shows its translation, with one Tab per Translation source.
+The panel that shows the translation of a clicked Word or of a Sentence, with one Tab per Translation source that can translate it.
 _Avoid_: Popup window, tooltip, dialog
 
 **Tab**:
-The part of the Translation pop-up that shows what one Translation source returned for the clicked Word.
+The part of the Translation pop-up that shows what one Translation source returned for the Word or the Sentence.
 _Avoid_: Page, section
 
 **Headword**:
@@ -95,5 +119,5 @@ The dictionary entry's own word under which a translation was found, which may d
 _Avoid_: Lemma, key, entry word
 
 **Favorite**:
-A saved Word or sentence together with the Cue it came from, the translation shown when it was saved, and the video it was found in.
+A saved Word or Sentence together with the Cue it came from, the translation shown when it was saved, and the video it was found in.
 _Avoid_: Bookmark, card, saved word
