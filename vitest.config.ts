@@ -18,6 +18,12 @@ const platformDependencies = { include: ["chardet"] };
 const poolTests = "src/platform/**/*.pool.test.ts";
 
 /**
+ * The time limit of a test in the projects where the default one is too short on a
+ * loaded machine.
+ */
+const slowTestTimeout = 30_000;
+
+/**
  * Browser Mode settings of a project that needs real Web APIs, in Chrome unless
  * it names WebKit. A new object for each project: Vitest writes the project's
  * name into its browser instance.
@@ -45,6 +51,9 @@ export default defineConfig({
           name: "core",
           environment: "node",
           include: ["src/core/**/*.test.ts"],
+          // Some cases only compute, such as the 100,000 forms of DICT-29: a
+          // second on an idle machine.
+          testTimeout: slowTestTimeout,
         },
       },
       {
@@ -99,9 +108,8 @@ export default defineConfig({
           name: "tooling",
           environment: "node",
           include: ["tests/tooling/**/*.test.ts"],
-          // Each case starts a linter, a dependency scan or a type check,
-          // which takes longer than the default limit on a loaded machine.
-          testTimeout: 30_000,
+          // Each case starts a linter, a dependency scan or a type check.
+          testTimeout: slowTestTimeout,
         },
       },
     ],

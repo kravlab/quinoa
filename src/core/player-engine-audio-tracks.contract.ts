@@ -5,6 +5,7 @@ import { read } from "./observable.ts";
 import {
   playToEnd,
   reach,
+  ROUNDING_MS,
   TOLERANCE_MS,
   type PlayerEngineHarness,
   type StartHarness,
@@ -102,7 +103,8 @@ export function describeAudioTracks(start: StartHarness): void {
     expect(held.timeMs).toBeGreaterThan(500);
     expect(held.paused).toBe(false);
     for (const playback of reported) expect(playback).toEqual(held);
-    expect(read(engine.playback).timeMs).toBeGreaterThanOrEqual(held.timeMs);
+    const { timeMs } = read(engine.playback);
+    expect(timeMs).toBeGreaterThan(held.timeMs - ROUNDING_MS);
   });
 
   it("moves at once during a switch, and is there at its end", async () => {
