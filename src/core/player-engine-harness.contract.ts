@@ -48,8 +48,9 @@ export type StartHarness = () => Promise<PlayerEngineHarness>;
 export const TOLERANCE_MS = 100;
 
 /**
- * By less than this an engine may be before a position that it is back at: a browser
- * cuts a position to whole microseconds. PLAY-7 allows as much for the same reason.
+ * By less than this an engine may be before a position that it is back at: Chrome was
+ * measured to cut a position to whole microseconds. PLAY-7 makes up for the same round
+ * trip through seconds in another way, by seeking 1 ms past the start of a Cue.
  */
 export const ROUNDING_MS = 1;
 

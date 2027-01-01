@@ -14,7 +14,8 @@ The contract test "reports no other state until the Audio track is in place" fai
 2. `HeldPlayback.restore` seeks to the held position, and Chrome cuts the time it is given to whole microseconds.
 3. A time in seconds such as 0.510164 is a little less than that as a floating-point number, so the cut takes a whole
    microsecond off.
-4. The test allowed nothing before the held position, although PLAY-7 already allows for this rounding with 1 ms.
+4. The test allowed nothing before the held position. PLAY-7 makes up for the same round trip through seconds by seeking
+   1 ms past the start of a Cue, but sets no tolerance for a switch.
 
 Measured in Chrome 159 by seeking back to positions that it had reported while playing: 15 of 679 came back earlier, by 1 µs.
 In another run of 380 positions, 6 came back earlier, by up to 2 µs. That Chrome cuts the time is concluded from these
@@ -42,7 +43,7 @@ rounds. Half a microsecond is not enough: 11 of 679 still came back earlier.
 
 | Check | Result |
 | --- | --- |
-| The tests of the switch, 100 runs in four parallel streams on four cores | 100 of 100 passed, 38 tests in each |
+| The tests of the switch, 100 runs in four parallel streams | 100 of 100 passed, 38 tests in each |
 | `vitest related` with the changed files, without `platform-webkit` | 3 files, 134 tests passed |
 | `prettier --check` and `eslint` on the changed files | clean |
 | `svelte-check` | no errors, no warnings |

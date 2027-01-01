@@ -63,7 +63,9 @@ describe("a switch of VideoElementEngine", () => {
     expect(await heardTone(video)).toBe(tone);
   });
 
-  // Chrome cuts a position to whole microseconds, and this one loses one each time.
+  // Chrome was measured to cut a position to whole microseconds. 510.1645 becomes
+  // 510.164, which loses another one on the way back; 510.164 itself would lose its
+  // only one at the first seek, and the switch would have nothing to round.
   it("is back at a position that the browser rounds", async () => {
     const { engine } = await openShown(await videoFixture("two-audio.mp4"));
     engine.seekTo(510.1645);
@@ -72,7 +74,8 @@ describe("a switch of VideoElementEngine", () => {
     await engine.switchAudioTrack(1);
 
     const { timeMs } = read(engine.playback);
-    expect(Math.abs(timeMs - held.timeMs)).toBeLessThan(ROUNDING_MS);
+    expect(timeMs).toBeLessThan(held.timeMs);
+    expect(timeMs).toBeGreaterThan(held.timeMs - ROUNDING_MS);
   });
 
   it("lets an Audio track be heard of an MP4 that is silent by itself", async () => {
