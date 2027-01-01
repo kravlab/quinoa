@@ -56,3 +56,20 @@ Left out, as nothing they read has changed: the type checks of `core` (it leaves
 
 `code-review` with `review-feedback`, `code-quality` and `investigation`; for fixes `tdd`, `debugging`, `dev-workflow`,
 `git-workflow` and `vitest`.
+
+## Review
+
+- Branch: `fix/audio-switch-position`
+- Fixed point: `5e0d1d7`
+- Reviewed commit: `4aad62f`
+- Fix decision: Fix all confirmed findings but the split of a contract file
+- Fix commits: `e51de15`
+
+All 6 findings (4 on standards, 2 on the intent stated here, as there is no specification) were confirmed; none was
+rejected. Five are fixed.
+
+Not fixed, by decision of the user: `src/core/player-engine-audio-tracks.contract.ts` has 294 lines, near the soft limit of
+300. Split it before it grows further.
+
+The new test now also requires that the browser rounds the position. It fails when Chrome no longer does, and then
+`ROUNDING_MS` may no longer be needed.
