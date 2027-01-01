@@ -97,3 +97,17 @@ converted with one and with two filter Workers are identical.
 ## Suggested skills for the next session
 
 `review-feedback`, `code-quality`, `investigation`, `domain-modeling`.
+
+## Review
+
+- Branch: `feat/video-formats`
+- Fixed point: `37f49c8`
+- Reviewed commit: `5041f86`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `23831fe`
+
+Of 15 findings, 8 on standards and 7 on the specification, 14 were confirmed and fixed. One was rejected as erroneous:
+"clip" and "film" do not break the glossary here, as they name a test file and a feature film, not a Video.
+
+The results measured on the phone and the external sources of the research were not checked again. No check ran on the
+fixes, as none reads these documents.
