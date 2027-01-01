@@ -1,6 +1,10 @@
 name: Benchmarks
 
-on: push
+# Any other branch is measured only when started by hand (QA-19).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 # Apart from the CI workflow, so that no run of CI, and so no deploy, ever waits for
 # a benchmark (QA-19). One run at a time for a branch: a run of main finishes, that

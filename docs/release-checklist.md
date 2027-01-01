@@ -6,7 +6,7 @@ Rule numbers in brackets point to the specification in [specs/](specs/mvp.md). T
 
 Use this list before every release, that is, before a push to `main` [QA-16].
 
-On every push, CI runs these checks by itself:
+On every push to `main`, CI runs these checks by itself. On any other branch they run only when you start them: on GitHub, open Actions, select the workflow (CI or Benchmarks), then "Run workflow", and choose the branch [QA-8, QA-19].
 
 - The job `gate` runs `pnpm gate`.
 - The job `android` runs the smoke suite in an Android emulator [QA-15].
@@ -16,7 +16,7 @@ This list adds what automation does not cover: installing and running as an inst
 
 For manual testing during development, use the preview of the branch over HTTPS with Chrome remote debugging [QA-16]:
 
-- [ ] On GitHub, open the CI run of your push. The summary of the run has the link after "Preview:", once the job `preview` has passed. Expected: the link opens the app over HTTPS.
+- [ ] On GitHub, start CI on your branch as above and open the run. The summary of the run has the link after "Preview:", once the job `preview` has passed. Expected: the link opens the app over HTTPS.
 - [ ] On the phone, open the Developer options screen and turn on USB debugging. Expected: the switch is on.
 - [ ] On the computer, open `chrome://inspect/#devices` in Chrome and check "Discover USB devices". Expected: the box is checked.
 - [ ] Connect the phone with a USB cable and accept the debugging prompt on the phone. Expected: the computer shows the model name of the phone.
@@ -74,7 +74,7 @@ CI does not do this either: it would take a token for all Workers of the account
 
 ### Step 7. Check it
 
-- [ ] On GitHub, open Actions and the last run of CI on a branch other than `main`. Select "Re-run jobs", then "Re-run all jobs". Expected: the job `preview` is green, and the summary of the run has a link after "Preview:" that opens the app.
+- [ ] On GitHub, start CI on a branch other than `main` (section 1) and open the run. Expected: the job `preview` is green, and the summary of the run has a link after "Preview:" that opens the app.
 
 If `preview` is red, open its log:
 
@@ -85,7 +85,7 @@ If `preview` is red, open its log:
 
 ### What happens then
 
-- A push to a branch other than `main` publishes a preview [BUILD-22]. With "Production and Preview" of step 4, its address is `<branch>.app.example.com`.
+- A CI run that you start on a branch other than `main` publishes a preview [BUILD-22]. A push to such a branch starts nothing. With "Production and Preview" of step 4, its address is `<branch>.app.example.com`.
 - A push to `main` publishes production at `app.example.com`, after the jobs `gate` and `android` have passed [QA-8, BUILD-22].
 - Both jobs then compare the published files and headers with the build (`scripts/check-origin.ts`). They wait up to 5 minutes for the address to answer, and fail when anything differs.
 - Previews are public: anyone who has the link can open them.
@@ -112,7 +112,7 @@ Test the preview of the commit that you will release. Copy to the phone: two vid
 
 ### Update to a new version
 
-- [ ] Close the app. Push a new commit to the same branch and wait for the job `preview` to pass. Expected: the job is green.
+- [ ] Close the app. Push a new commit to the same branch, start CI on it (section 1) and wait for the job `preview` to pass. Expected: the job is green.
 - [ ] Open the installed app and wait. Expected: the Notice "New version available." with Reload, which does not hide by itself [BUILD-11, BUILD-12].
 - [ ] Open the video while the Notice is shown. Expected: the text adds "After the reload you will have to pick the video again." [BUILD-12].
 - [ ] Tap Reload. Then tap About in the app menu. Expected: the build version is the hash of the new commit [BUILD-13, BUILD-23].
