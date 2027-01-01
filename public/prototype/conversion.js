@@ -1,5 +1,6 @@
 // THROWAWAY PROTOTYPE. The conversion of one stretch of a file, from `from` on.
-import { SAMPLE_RATE, SD_COLOURS } from "./codecs.js";
+import { SAMPLE_RATE } from "./codecs.js";
+import { PictureFlow } from "./picture-flow.js";
 import { TrackOutput } from "./track-output.js";
 
 /** Frames that may wait in the encoders. */
@@ -25,8 +26,10 @@ const turn = () =>
 export class Conversion {
   /**
    * @param message what the page asked for: `session`, `from`, `until`, `scale`
-   * @param input `libav`, the `source`, its `info` and the `stages` to fill
-   * @param output the chosen `size`, `aspect` and encoders
+   * @param input `libav`, the `source`, its `info`, the `team` of filter Workers,
+   *   how many of them are to work (`filterWorkers`), and the `stages` to fill
+   * @param output the chosen `size`, whether that is `oneField`, the `aspect` and
+   *   the encoders
    * @param holdBack resolves when more may be converted
    */
   constructor(message, input, output, holdBack) {
@@ -34,7 +37,8 @@ export class Conversion {
     this.from = message.from;
     this.until = message.until ?? Infinity;
     Object.assign(this, input);
-    this.size = { ...output.size, fps: input.info.fps };
+    const size = { ...output.size, fps: input.info.fps };
+    this.pictures = new PictureFlow(input, size, output.oneField);
     this.holdBack = holdBack;
     this.cancelled = false;
     this.margin = FIRST_MARGIN;
@@ -73,6 +77,7 @@ export class Conversion {
     try {
       await this.#convert();
     } finally {
+      this.pictures.close();
       await this.source.freePackets(this.pendingAudio);
       await this.video.close();
       await this.audio?.close();
@@ -126,62 +131,45 @@ export class Conversion {
     return true;
   }
 
+  /**
+   * Hands the decoded `frames` on, and encodes the pictures that are done by
+   * now: with filter Workers at work, those are earlier ones.
+   */
   async #convertVideo(frames, end) {
-    const { source, from } = this;
+    const { source, pictures, from } = this;
     const length = 1 / this.info.fps;
-    // Deinterlacing looks at the picture before, so that one is kept as well.
-    const wanted = frames.filter(({ time }) => time + 2 * length >= from);
-    await source.freeFrames(frames.filter((frame) => !wanted.includes(frame)));
-    for (const frame of await source.filterVideo(wanted, this.size, end)) {
-      const past = frame.time >= this.until;
-      if (past) this.videoEnded = true;
-      if (past || frame.time + length <= from + 1e-4) {
-        await source.freeFrames([frame]);
-        continue;
+    for (const frame of frames) {
+      // Deinterlacing looks at the picture before, so that one is kept as well.
+      if (frame.time + 2 * length >= from) await pictures.add(frame);
+      else await source.freeFrames([frame]);
+    }
+    if (end) await pictures.finish();
+    const finished = pictures.take();
+    try {
+      for (const { frame, time } of finished) {
+        if (time >= this.until) this.videoEnded = true;
+        else if (time + length > from + 1e-4) {
+          await this.#timed("encode", () => this.#encodePicture(frame, time));
+        }
       }
-      await this.#timed("encode", () => this.#encodePicture(frame, length));
+    } finally {
+      // The encoder closed those that it got; once more does no harm.
+      for (const { frame } of finished) frame.close();
     }
   }
 
-  async #encodePicture({ pointer, time }, length) {
+  async #encodePicture(frame, time) {
     // The first picture reaches back to the asked position, if it is later.
     const isFirst = this.keyFrameAt === -Infinity;
     const at = isFirst ? Math.min(time, this.from) : time;
     const keyFrame = at - this.keyFrameAt >= 1;
     if (keyFrame) this.keyFrameAt = at;
     await this.video.room(VIDEO_QUEUE);
-    const picture = await this.#pictureAt(pointer, at, length);
-    await this.libav.av_frame_free_js(pointer);
+    const timestamp = Math.round(at * 1e6);
+    const { duration } = frame;
+    const picture =
+      at === time ? frame : new VideoFrame(frame, { timestamp, duration });
     this.video.encode(picture, { keyFrame });
-  }
-
-  /** The picture for the encoder, read straight from the memory of WASM. */
-  async #pictureAt(pointer, time, length) {
-    const { libav, size } = this;
-    const planes = [];
-    for (let plane = 0; plane < 3; plane++) {
-      planes.push({
-        offset: await libav.AVFrame_data_a(pointer, plane),
-        stride: await libav.AVFrame_linesize_a(pointer, plane),
-        rows: plane === 0 ? size.height : size.height / 2,
-      });
-    }
-    const start = Math.min(...planes.map(({ offset }) => offset));
-    const end = Math.max(
-      ...planes.map(({ offset, stride, rows }) => offset + stride * rows),
-    );
-    return new VideoFrame(libav.HEAPU8.subarray(start, end), {
-      format: "I420",
-      codedWidth: size.width,
-      codedHeight: size.height,
-      layout: planes.map(({ offset, stride }) => ({
-        offset: offset - start,
-        stride,
-      })),
-      timestamp: Math.round(time * 1e6),
-      duration: Math.round(length * 1e6),
-      colorSpace: SD_COLOURS,
-    });
   }
 
   async #convertAudio(end) {
@@ -216,6 +204,7 @@ export class Conversion {
       converted: (this.video.writtenTo ?? from) - from,
       busy: performance.now() - this.startedAt - this.waited,
       stages: { ...this.stages },
+      reads: { ...source.reader.reads },
       interlaced: source.interlacedFrames / source.decodedFrames,
     });
   }

@@ -1,9 +1,8 @@
-// THROWAWAY PROTOTYPE. The input side: reads a file piece by piece, demuxes it,
-// decodes picture and sound, and hands both through the filters.
-import { PictureFilter, SoundFilter } from "./filters.js";
-
-/** Bytes read from the file at a time. */
-const READ_BYTES = 512 * 1024;
+// THROWAWAY PROTOTYPE. The input side: demuxes a file, decodes picture and sound,
+// and turns the sound into stereo.
+import { AheadReader } from "./file-reader.js";
+import { SoundFilter } from "./filters.js";
+import { AV_FRAME_FLAG_INTERLACED } from "./pictures.js";
 
 /** Bytes of packets demuxed in one step: two or three pictures of a DVD. */
 const DEMUX_BYTES = 64 * 1024;
@@ -11,7 +10,6 @@ const DEMUX_BYTES = 64 * 1024;
 /** Pictures decoded when a file is opened, to count their rate. */
 const RATE_FRAMES = 10;
 
-const AV_FRAME_FLAG_INTERLACED = 8;
 const AVDISCARD_ALL = 48;
 
 /** Makes the device names of the inputs unique. */
@@ -27,6 +25,7 @@ export class Source {
   constructor(libav, blob, stages) {
     this.libav = libav;
     this.blob = blob;
+    this.reader = new AheadReader(blob);
     this.stages = stages;
     this.interlacedFrames = 0;
     this.decodedFrames = 0;
@@ -70,8 +69,8 @@ export class Source {
       }
     }
     if (!this.video) throw new Error("No picture that this build can decode");
-    this.pictures = new PictureFilter(libav, this.video.frame);
     if (this.audio) this.sounds = new SoundFilter(libav, this.audio.frame);
+    this.reader.goAhead();
     await this.#inspect();
     return {
       duration: this.duration,
@@ -87,15 +86,14 @@ export class Source {
     };
   }
 
-  /** Answers libav.js with a piece of the file. */
+  /** Answers libav.js with a piece of the file, and books the wait for it. */
   async #readBlock(name, position, length) {
-    const { libav, blob } = this;
+    const { libav, reader } = this;
     const start = performance.now();
     try {
-      const end = position + Math.max(length, READ_BYTES);
-      const bytes = await blob.slice(position, end).arrayBuffer();
+      const bytes = await reader.bytesAt(position, length);
       this.stages.read += performance.now() - start;
-      libav.ff_block_reader_dev_send(name, position, new Uint8Array(bytes));
+      libav.ff_block_reader_dev_send(name, position, bytes);
     } catch (error) {
       libav.ff_block_reader_dev_send(name, position, null, { error });
     }
@@ -156,9 +154,10 @@ export class Source {
     this.fps = [named, counted].find(isRate) ?? 25;
   }
 
-  /** Moves to `time` or earlier, and forgets what decoders and filters hold. */
+  /** Moves to `time` or earlier, and forgets what the decoders hold. */
   async seek(time) {
     const { libav, context } = this;
+    this.reader.holdAhead();
     await this.#timed("demux", async () => {
       const target = libav.f64toi64(Math.round((time + this.origin) * 1e6));
       const backward = libav.AVSEEK_FLAG_BACKWARD;
@@ -171,10 +170,10 @@ export class Source {
         throw new Error(`Seek to ${time} s failed: ${reason}`);
       }
     });
+    this.reader.goAhead();
     await libav.avcodec_flush_buffers(this.video.context);
     if (this.audio) await libav.avcodec_flush_buffers(this.audio.context);
     this.lastVideoTime = undefined;
-    await this.pictures.close();
     await this.sounds?.reset();
   }
 
@@ -255,14 +254,6 @@ export class Source {
     return (stamp * number) / denominator - this.origin;
   }
 
-  /** Deinterlaces and scales; `end` also asks for what the filter holds. */
-  filterVideo(frames, size, end) {
-    return this.#timed("deinterlace", async () => [
-      ...(await this.pictures.add(frames, size)),
-      ...(end ? await this.pictures.finish() : []),
-    ]);
-  }
-
   /** Decodes sound to stereo that starts at `from`; downmixing is included. */
   decodeAudio(packets, from, end) {
     const { libav, audio, sounds } = this;
@@ -284,7 +275,7 @@ export class Source {
   /** Frees everything that the file holds. */
   async close() {
     const { libav } = this;
-    await this.pictures?.close();
+    this.reader.close();
     await this.sounds?.close();
     for (const track of [this.video, this.audio]) {
       if (!track) continue;

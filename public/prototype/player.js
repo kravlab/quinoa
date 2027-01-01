@@ -10,6 +10,9 @@ const TRIM_AT = 30;
 /** Milliseconds between two looks at the position. */
 const TICK_MS = 250;
 
+/** Filter Workers in full resolution, unless a trial asks for another number. */
+const FILTER_WORKERS = 2;
+
 /**
  * Emits `change` when there is something new to show, and `problem` with the
  * error in `detail`.
@@ -54,6 +57,7 @@ export class Player extends EventTarget {
   /** Opens `blob` and converts its beginning; resolves with what it holds. */
   async load(blob) {
     this.session++;
+    this.blob = blob;
     this.feeds = undefined;
     this.media = undefined;
     this.choice = undefined;
@@ -111,10 +115,12 @@ export class Player extends EventTarget {
 
   /**
    * Empties the buffer and converts from `from`, up to `until` if given;
-   * `unlimited` does not wait for playback. Resolves when all is in the buffer,
-   * with the milliseconds it took, or with undefined when another one came.
+   * `unlimited` does not wait for playback. `filterWorkers`, one or two, counts
+   * in full resolution only; otherwise one is at work, if any. Resolves when all
+   * is in the buffer, with the milliseconds it took, or with undefined when
+   * another one came.
    */
-  convert({ from, until, unlimited }) {
+  convert({ from, until, unlimited, filterWorkers = FILTER_WORKERS }) {
     this.session++;
     this.from = from;
     this.convertedTo = from;
@@ -137,6 +143,7 @@ export class Player extends EventTarget {
         until,
         unlimited,
         scale: this.scale,
+        filterWorkers: this.scale === 1 ? filterWorkers : 1,
       });
     });
   }

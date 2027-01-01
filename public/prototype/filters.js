@@ -1,5 +1,6 @@
 // THROWAWAY PROTOTYPE. FFmpeg's filters between the decoders and the encoders.
 import { SAMPLE_RATE } from "./codecs.js";
+import { AV_FRAME_FLAG_DISCARD } from "./pictures.js";
 
 /** Seconds added inside the filters, so that no stamp is below zero there. */
 const SHIFT = 10;
@@ -109,6 +110,11 @@ export class PictureFilter extends Graph {
       fin,
       copyoutFrame: "ptr",
     })) {
+      // A picture that another filter Worker gives; its neighbour needed it here.
+      if ((await libav.AVFrame_flags(pointer)) & AV_FRAME_FLAG_DISCARD) {
+        await libav.av_frame_free_js(pointer);
+        continue;
+      }
       const pts = libav.i64tof64(
         await libav.AVFrame_pts(pointer),
         await libav.AVFrame_ptshi(pointer),

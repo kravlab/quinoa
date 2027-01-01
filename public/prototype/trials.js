@@ -1,5 +1,7 @@
 // THROWAWAY PROTOTYPE. The two trials that answer the question: how fast the
 // device converts, and whether it can be watched at speed 2.
+import { fileSpeed } from "./file-reader.js";
+import { describeSize } from "./report.js";
 
 /** Longest stretch of a picked file that a trial takes, in seconds. */
 const LONGEST = 60;
@@ -13,8 +15,12 @@ const WATCH_SCALE = 0.5;
 /** A watch test that takes this many times its length is given up. */
 const GIVE_UP_AFTER = 8;
 
-/** The names of the two resolutions. */
-export const SCALE_NAMES = { 1: "full", 0.5: "half" };
+/** What the measurement compares, by the names in the report. */
+const VARIANTS = [
+  { name: "full, 1 filter Worker", scale: 1, filterWorkers: 1 },
+  { name: "full, 2 filter Workers", scale: 1, filterWorkers: 2 },
+  { name: "lowered", scale: 0.5, filterWorkers: 1 },
+];
 
 /** Keeps the screen on while `work` runs, where the browser can. */
 async function awake(work) {
@@ -39,48 +45,58 @@ function lengthOf(player) {
 
 /**
  * Converts as fast as the device can, up to the SourceBuffers, with playback
- * paused: every resolution three times. `onStep` hears what runs.
+ * paused: every variant three times. Reading the file is measured by itself
+ * afterwards, when nothing else runs. `onStep` hears what runs.
  */
 export function measure(player, onStep) {
   return awake(async () => {
     const before = player.scale;
     const until = lengthOf(player);
-    const resolutions = [];
+    const variants = [];
     player.video.pause();
-    for (const scale of [1, 0.5]) {
+    for (const { name, scale, filterWorkers } of VARIANTS) {
       player.scale = scale;
       const runs = [];
       for (let run = 1; run <= RUNS; run++) {
-        onStep(`Measuring ${SCALE_NAMES[scale]}, run ${run} of ${RUNS}`);
-        const result = await player.convert({ from: 0, until, unlimited: true });
+        onStep(`Measuring ${name}, run ${run} of ${RUNS}`);
+        const result = await player.convert({
+          from: 0,
+          until,
+          unlimited: true,
+          filterWorkers,
+        });
         if (!result) throw new Error("The measurement was interrupted");
-        const { converted, milliseconds, stages } = result;
+        const { converted, milliseconds, stages, reads } = result;
         runs.push({
           speed: converted / (milliseconds / 1000),
           seconds: converted,
           milliseconds,
           stages,
+          reads,
         });
       }
       const speeds = runs.map(({ speed }) => speed).sort((a, b) => a - b);
-      const { width, height, video } = player.choice;
-      resolutions.push({
-        name: SCALE_NAMES[scale],
-        size: `${width}x${height}`,
+      const { video } = player.choice;
+      variants.push({
+        name,
+        filterWorkers,
+        size: describeSize(player.choice),
         encoder: video.label,
         runs,
         slowest: speeds[0],
         median: speeds[Math.floor(speeds.length / 2)],
       });
     }
+    onStep("Measuring the access to the file");
+    const fileReads = await fileSpeed(player.blob);
     player.scale = before;
     await player.restart(0);
-    return { resolutions };
+    return { variants, fileReads };
   });
 }
 
 /**
- * Plays from the start at speed 2 and half resolution to the end, and counts
+ * Plays from the start at speed 2 and lowered resolution to the end, and counts
  * stops and dropped frames. Call it from a tap, as the sound is on.
  */
 export function watch(player, onStep) {
@@ -117,7 +133,7 @@ export function watch(player, onStep) {
       stops: { ...player.stops },
       frames: player.frames,
       speed: WATCH_SPEED,
-      resolution: SCALE_NAMES[WATCH_SCALE],
+      resolution: "lowered",
     };
   });
 }
