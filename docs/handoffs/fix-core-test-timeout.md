@@ -65,3 +65,17 @@ Playwright and the smoke test on Android. Coverage was not measured here; the ga
 
 `code-review` with `review-feedback`, `code-quality` and `investigation`; for fixes `tdd`, `debugging`, `dev-workflow`,
 `git-workflow` and `vitest`.
+
+## Review
+
+- Branch: `fix/core-test-timeout`
+- Fixed point: `529a534`
+- Reviewed commit: `cc5dc87`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `9175e5f`
+
+All 5 findings (on standards, and on the intent stated here, as there is no specification) were confirmed and fixed; none
+was rejected.
+
+The checks of the table above passed again on the fixes, now with 183 files of `core`. `tooling` ran too, as its time limit
+comes from the new constant: 30 files, 382 tests passed. The other checks were left out for the same reason as above.
