@@ -17,6 +17,11 @@ export class FakeDictionaryFile implements DictionaryFile {
   readonly meta = new Map<string, string>();
   /** The id of an article is its place here. */
   readonly #rows: Row[] = [];
+  /**
+   * The articles by the primary key of their Headword. The form-generation step asks
+   * for them once for every entry, too often to look through all terms each time.
+   */
+  readonly #byHeadword = new Map<string, number[]>();
   #state: "open" | "committed" | "discarded" = "open";
 
   readonly #isFull: () => boolean;
@@ -51,16 +56,15 @@ export class FakeDictionaryFile implements DictionaryFile {
   addTerm(term: Term): void {
     if (this.#isFull()) throw new ImportFailure("storage-full", "A fake one.");
     this.#rows[term.article]!.terms.push(term);
+    if (term.kind !== "headword") return;
+    const articles = this.#byHeadword.get(term.keys.primary);
+    if (articles) articles.push(term.article);
+    else this.#byHeadword.set(term.keys.primary, [term.article]);
   }
 
-  /** Looks through the terms of every article. */
-  articlesOf(primaryKey: string): number[] {
-    return this.#rows.flatMap(({ terms }, article) => {
-      const isHeadword = terms.some(
-        ({ kind, keys }) => kind === "headword" && keys.primary === primaryKey,
-      );
-      return isHeadword ? [article] : [];
-    });
+  /** Finds them by the Headwords that `addTerm` was given. */
+  articlesOf(primaryKey: string): readonly number[] {
+    return this.#byHeadword.get(primaryKey) ?? [];
   }
 
   /** Keeps only the terms of the other kinds. */

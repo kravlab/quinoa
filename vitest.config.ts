@@ -45,6 +45,9 @@ export default defineConfig({
           name: "core",
           environment: "node",
           include: ["src/core/**/*.test.ts"],
+          // Some cases only compute, such as the 100,000 forms of DICT-29: a
+          // second alone, but over the default limit on a loaded machine.
+          testTimeout: 30_000,
         },
       },
       {
