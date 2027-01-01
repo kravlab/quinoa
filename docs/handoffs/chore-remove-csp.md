@@ -29,6 +29,11 @@
 - **BUILD-6 (requests to the own origin only) has no automatic check any more.** The browser refused such a request, and
   the guard failed the test that caused it. The code in `src` makes no request by `fetch`, `XMLHttpRequest`, `WebSocket`
   or `sendBeacon` outside its tests; a dependency that starts to make one would go unnoticed.
+- **Before the merge: turn off the web analytics that Cloudflare adds to the pages.** On a preview of another branch that
+  still sends the policy, the page of the app held a script from `static.cloudflareinsights.com` that is not in the
+  repository. The browser refused it because of the policy. Without the policy it would load, which breaks BUILD-6. The
+  production site and the preview of this branch were not looked at. The switch is in the Cloudflare account, not in the
+  repository. Check afterwards that a deployed page no longer asks for the script.
 - The articles of dictionaries do not depend on the policy: their markup is parsed into an inert document, and
   `ArticleBlocks.svelte` shows its text only. The end-to-end test of an HTML article no longer proves that nothing is
   loaded for it; the unit tests in `src/ui/shared/articles/` are what is left.
