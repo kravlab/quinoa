@@ -45,7 +45,7 @@ This file continues [mvp-part-2.md](mvp-part-2.md) and holds sections 12 to 15 a
 ### Build and deploy
 
 - **BUILD-21** `vite build` MUST produce a fully static directory with the app, the service worker, the manifest and the header configuration of the chosen host, from one header file in the repository.
-- **BUILD-22** CI MUST deploy production automatically from `main` after the gate of QA-8 passes, with the exact artifact that passed it. A CI run started by hand on any other branch MUST publish a preview of it on a separate origin where the host supports it; a preview's data is apart from production.
+- **BUILD-22** On every push to `main` that changes code (QA-8), CI MUST deploy production automatically after the gate of QA-8 passes, with the exact artifact that passed it. A CI run started by hand on any other branch MUST publish a preview of it on a separate origin where the host supports it; a preview's data is apart from production.
 - **BUILD-23** The build version (commit hash) MUST be shown in About and logged to the console.
 
 Rationale: [Build, hosting and installation of the PWA](../../.scratch/mvp/issues/18-build-hosting-installation.md), [SQLite engine for dictionaries in the browser](../../.scratch/mvp/issues/12-sqlite-wasm-engine.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [ADR 0002](../adr/0002-own-domain-origin.md).
@@ -70,7 +70,7 @@ Rationale: [Build, hosting and installation of the PWA](../../.scratch/mvp/issue
 
 ### CI gate
 
-- **QA-8** CI MUST run the gate on every push to `main`, before every production deploy of it, and on any other branch only when started by hand: format check, linter, dependency-cruiser, the type checks of QA-7, all four test levels, the production build, end-to-end tests on that build, and the Android emulator smoke suite (QA-15). Any failure MUST block the deploy.
+- **QA-8** CI MUST run the gate on every push to `main` that changes code, before every production deploy of it, and otherwise only when started by hand: format check, linter, dependency-cruiser, the type checks of QA-7, all four test levels, the production build, end-to-end tests on that build, and the Android emulator smoke suite (QA-15). Any failure MUST block the deploy. A push changes no code when all its files are Markdown files or are in `docs/`, `.scratch/`, `.agents/`, `.claude/` or `.github/`.
 - **QA-9** `core` coverage MUST gate the deploy at 100% of functions and 90% of branches, with thresholds in configuration. `platform` coverage MUST be reported only; UI and end-to-end tests are not measured.
 
 ### End-to-end checks
@@ -93,7 +93,7 @@ Rationale: [Build, hosting and installation of the PWA](../../.scratch/mvp/issue
 
 ### Performance
 
-- **QA-19** A browser benchmark suite MUST measure dictionary import including form expansion, lookup on a Word click, and parsing of a long SRT, on a large synthetic dictionary generated before the run (size as a parameter, not committed). It MUST run in CI on Linux and in the Android emulator, on every push to `main` and on any other branch only when started by hand, publish a report and not block the deploy. Budgets MUST live in configuration and raise a warning when exceeded; their numbers are set from the first measurements.
+- **QA-19** A browser benchmark suite MUST measure dictionary import including form expansion, lookup on a Word click, and parsing of a long SRT, on a large synthetic dictionary generated before the run (size as a parameter, not committed). It MUST run in CI on Linux and in the Android emulator, on every push to `main` that changes code (QA-8) and otherwise only when started by hand, publish a report and not block the deploy. Budgets MUST live in configuration and raise a warning when exceeded; their numbers are set from the first measurements.
 
 ### Test data
 
