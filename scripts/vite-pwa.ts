@@ -21,6 +21,9 @@ const BACKGROUND = "#000000";
  */
 const NOT_PRECACHED = new Set(["sw.js", "_headers"]);
 
+/** The throwaway prototype of this branch: no part of the app, and too large. */
+const PROTOTYPE = "prototype/";
+
 /** A step over the precache list, typed by the plugin that hands it on. */
 type ManifestTransform = NonNullable<
   ResolvedVitePWAOptions["workbox"]["manifestTransforms"]
@@ -47,6 +50,7 @@ function requireEveryFile(directory: string): ManifestTransform {
     const listed = new Set(entries.map(({ url }) => url));
     const missing = filesOf(directory)
       .filter((file) => !listed.has(file) && !NOT_PRECACHED.has(file))
+      .filter((file) => !file.startsWith(PROTOTYPE))
       .sort();
     if (missing.length > 0) {
       throw new Error(
@@ -115,6 +119,7 @@ export function pwaPlugin({ name }: PwaPluginOptions): Plugin[] {
       globPatterns: [
         "**/*.{js,css,html,wasm,woff,woff2,ttf,otf,svg,png,webmanifest}",
       ],
+      globIgnores: [`${PROTOTYPE}**`],
       // One file, so that the service worker loads nothing of its own.
       inlineWorkboxRuntime: true,
       // The app has the page "/" alone, so a missing file stays a 404.

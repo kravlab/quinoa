@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- THROWAWAY PROTOTYPE: can an old video be converted while it is watched? -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Prototype: video conversion</title>
+    <link rel="icon" href="/icons/icon-192.png" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <p class="banner">
+      Throwaway prototype, not the app. It converts an old video on this device
+      while you watch. Nothing is uploaded.
+    </p>
+
+    <video id="video" controls playsinline></video>
+    <p id="status" role="status">Open a video to start</p>
+
+    <section>
+      <button id="pick" data-input>Pick a file</button>
+      <input id="file" type="file" aria-label="Video file" hidden />
+    </section>
+
+    <section aria-label="Speed" class="row">
+      <span>Speed</span>
+      <button data-speed="1">1</button>
+      <button data-speed="1.5">1.5</button>
+      <button data-speed="2">2</button>
+    </section>
+    <section aria-label="Resolution" class="row">
+      <span>Resolution</span>
+      <button data-scale="1" data-needs-video>Full</button>
+      <button data-scale="0.5" data-needs-video>Half</button>
+    </section>
+
+    <section>
+      <button id="measure" data-needs-video>Measure (six runs)</button>
+      <button id="watch" data-needs-video>
+        Watch test (speed 2, half resolution)
+      </button>
+      <button id="copy">Copy results</button>
+      <p id="copied" role="status"></p>
+    </section>
+
+    <dl>
+      <dt>Input</dt>
+      <dd id="input">nothing opened</dd>
+      <dt>Converted to</dt>
+      <dd id="output">not chosen yet</dd>
+      <dt>Position</dt>
+      <dd id="position">-</dd>
+      <dt>Converted ahead</dt>
+      <dd id="ahead">-</dd>
+      <dt>Conversion speed</dt>
+      <dd id="speed">-</dd>
+      <dt>Stops</dt>
+      <dd id="stops">-</dd>
+      <dt>Dropped frames</dt>
+      <dd id="dropped">-</dd>
+      <dt>Last seek took</dt>
+      <dd id="seek">-</dd>
+    </dl>
+
+    <pre id="errors" role="alert"></pre>
+    <label for="report">Results</label>
+    <textarea id="report" rows="14" readonly></textarea>
+
+    <footer>
+      <h2>Licences</h2>
+      <p>
+        This page uses
+        <a href="https://ffmpeg.org/">FFmpeg</a> 9.0.2 and
+        <a href="https://github.com/Yahweasel/libav.js">libav.js</a> 6.11.9.0.2,
+        built as one WebAssembly library under the
+        <a href="./sources/LGPL-2.1.txt"
+          >GNU Lesser General Public License, version 2.1 or later</a
+        >. FFmpeg is copyright of the FFmpeg developers. This software is based
+        in part on the work of the Independent JPEG Group. The notices of the
+        parts of libav.js stand at the top of
+        <a href="./lib/libav-6.11.9.0.2-oldvideo.mjs">its script</a>.
+      </p>
+      <p>The exact sources of the library in <code>./lib/</code>:</p>
+      <ul>
+        <li><a href="./sources/ffmpeg-9.0.2.tar.xz">FFmpeg 9.0.2</a></li>
+        <li>
+          <a href="./sources/libav.js-6.11.9.0.2.tar.xz"
+            >libav.js 6.11.9.0.2, with its patches to FFmpeg</a
+          >
+        </li>
+        <li>
+          <a href="./sources/emfiberthreads-1.3.tar.gz">emfiberthreads 1.3</a>
+        </li>
+        <li>
+          <a href="./sources/build.sh">The build script</a> and
+          <a href="./sources/fragments.json">its list of parts</a>, for
+          Emscripten 6.0.5
+        </li>
+      </ul>
+      <p>
+        You may replace the library: build it with your changes and put the
+        three files in place of those in <code>./lib/</code>.
+      </p>
+    </footer>
+  </body>
+</html>

@@ -55,6 +55,7 @@ export default defineConfig(
       ".claude/",
       ".scratch/",
       "docs/",
+      "public/prototype/",
       "dist/",
       ".benchmarks/",
       ".wrangler/",

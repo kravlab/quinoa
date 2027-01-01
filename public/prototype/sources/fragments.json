@@ -1,0 +1,16 @@
+[
+  "avformat", "avcodec", "avfilter", "swresample", "swscale", "avbsf", "audio-filters",
+  "demuxer-avi", "demuxer-mpegps", "demuxer-mpegts", "demuxer-flv", "demuxer-asf", "demuxer-matroska", "demuxer-mov", "demuxer-ogg",
+  "demuxer-mpegvideo", "demuxer-ac3", "demuxer-eac3", "demuxer-dts", "demuxer-truehd", "demuxer-mp3", "demuxer-m4v", "demuxer-h264", "demuxer-hevc", "demuxer-aac", "demuxer-vc1",
+  "decoder-mpeg1video", "decoder-mpeg2video", "decoder-mpeg4", "decoder-msmpeg4v1", "decoder-msmpeg4v2", "decoder-msmpeg4v3",
+  "decoder-h263", "decoder-h263p", "decoder-flv", "decoder-theora", "decoder-wmv1", "decoder-wmv2", "decoder-wmv3", "decoder-vc1", "decoder-mjpeg",
+  "decoder-ac3", "decoder-eac3", "decoder-dca", "decoder-truehd", "decoder-mlp", "decoder-mp2", "decoder-mp3",
+  "decoder-wmav1", "decoder-wmav2", "decoder-wmapro", "decoder-wmalossless",
+  "decoder-pcm_dvd", "decoder-pcm_bluray", "decoder-pcm_s16le", "decoder-pcm_s16be", "decoder-pcm_u8", "decoder-pcm_s24le",
+  "decoder-adpcm_ms", "decoder-adpcm_ima_wav", "decoder-adpcm_swf", "decoder-aac",
+  "parser-mpegvideo", "parser-mpeg4video", "parser-h263", "parser-h264", "parser-hevc", "parser-vc1", "parser-mjpeg", "parser-vp3",
+  "parser-ac3", "parser-dca", "parser-mlp", "parser-mpegaudio", "parser-aac",
+  "bsf-h264_mp4toannexb", "bsf-hevc_mp4toannexb", "bsf-aac_adtstoasc", "bsf-extract_extradata", "bsf-mpeg4_unpack_bframes",
+  "filter-aresample", "filter-aformat", "filter-pan", "filter-yadif", "filter-bwdif", "filter-scale", "filter-format",
+  "muxer-mp4", "muxer-webm", "bsf-vp9_superframe", "bsf-av1_metadata", "parser-vp8", "parser-vp9", "parser-av1", "parser-opus"
+]

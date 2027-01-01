@@ -10,6 +10,9 @@ pnpm-lock.yaml
 # Written by scripts/stardict-fixtures.ts, whose test holds it to its output.
 tests/fixtures/stardict/expected.json
 
+# The throwaway prototype of this branch, with its generated library.
+public/prototype/
+
 # Build and test output.
 dist/
 .benchmarks/
