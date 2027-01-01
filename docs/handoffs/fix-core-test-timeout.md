@@ -34,15 +34,17 @@ one run of 955 ms.
 Not chosen:
 
 - Only the index: a run as slow as that of mvp-17 (7.5 s) would still come near 5 s.
-- The longer limit only for the tests of DICT-29: `case-folding.test.ts` would stay at risk.
+- The longer limit only for the tests of DICT-29: `fake-dictionary-store.test.ts` runs tests of too many forms as well, so the
+  limit would have to be repeated in each such file, and the next slow test would need it again.
 - Lower limits of DICT-29 for the tests: a parameter in the code of the app for tests alone.
 
 ## What the reviewer should check
 
-- A test of `core` that hangs is now reported after 30 s, not after 5 s.
-- There is no new test. What `articlesOf` gives is covered by "lead to every article of the Headword" and "are not made of an
-  entry that only a synonym equals". No mutation was tried to show that they fail without it.
-- The index takes an article twice if it gets two Headwords with one key. The writer gives each article one Headword.
+- A test of `core` that hangs is now reported after 30 s, not after 5 s. This does not hold for a test that sets its own limit,
+  such as the 1 s of some tests in `fake-dictionary-store.test.ts`.
+- `fake-dictionary-file.test.ts` covers the order of `articlesOf` and that it gives an article once. What it gives is also
+  covered by "lead to every article of the Headword" and "are not made of an entry that only a synonym equals". No mutation was
+  tried to show that those two fail without it.
 
 ## Checks
 

@@ -21,7 +21,7 @@ export class FakeDictionaryFile implements DictionaryFile {
    * The articles by the primary key of their Headword. The form-generation step asks
    * for them once for every entry, too often to look through all terms each time.
    */
-  readonly #byHeadword = new Map<string, number[]>();
+  readonly #byHeadword = new Map<string, Set<number>>();
   #state: "open" | "committed" | "discarded" = "open";
 
   readonly #isFull: () => boolean;
@@ -58,13 +58,14 @@ export class FakeDictionaryFile implements DictionaryFile {
     this.#rows[term.article]!.terms.push(term);
     if (term.kind !== "headword") return;
     const articles = this.#byHeadword.get(term.keys.primary);
-    if (articles) articles.push(term.article);
-    else this.#byHeadword.set(term.keys.primary, [term.article]);
+    if (articles) articles.add(term.article);
+    else this.#byHeadword.set(term.keys.primary, new Set([term.article]));
   }
 
-  /** Finds them by the Headwords that `addTerm` was given. */
+  /** Finds the articles by the Headwords that `addTerm` was given. */
   articlesOf(primaryKey: string): readonly number[] {
-    return this.#byHeadword.get(primaryKey) ?? [];
+    // An id is a place in `#rows`, so ascending ids are the order of adding.
+    return [...(this.#byHeadword.get(primaryKey) ?? [])].sort((a, b) => a - b);
   }
 
   /** Keeps only the terms of the other kinds. */
