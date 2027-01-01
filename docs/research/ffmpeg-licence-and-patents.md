@@ -2,6 +2,8 @@
 
 Research for [ADR 0005](../adr/0005-old-formats-converted-while-playing.md), read on 2027-01-01. **This is research, not legal advice.** A lawyer should check it before a release that relies on it.
 
+It goes beyond the question of the ticket in two places: LGPL 3, as FFmpeg may be used under it too, and the other codecs of the build, as the user decides which of them are included.
+
 How each source was read (marked in [Sources](#sources)):
 
 - **[F]** the file itself was fetched and read. Quotes marked this way are checked.
@@ -157,14 +159,14 @@ In the repository and the build:
 |---|---|---|---|---|
 | AC-3 | ATSC A/52, approved 1994-11-10 [ATSC]; ETSI TS 102 366 | Dolby | Dolby in 2011: Dolby Digital patents "generally expire between now and 2017" [DLB11] | Dolby still licenses DD [DLB26] |
 | E-AC-3 | A/52B Annex E, 2005-06-14 [ATSC]; ETSI TS 102 366 | Dolby | Dolby in 2010 and 2011: "expire between 2018 and 2026" [DLB10][DLB11] | Dolby still licenses DD+ [DLB26] |
-| DTS core | ETSI TS 102 114 V1.1.1, 2002-08 [ETSI114] | DTS (Xperi) | US 5,956,674 and 5,974,380: 2016-05-02 [GP] | DTS licenses technology and marks [XPER] |
+| DTS core | ETSI TS 102 114 V1.1.1, 2002-08 [ETSI114] | DTS (Xperi) | US 5,956,674 and 5,974,380: 2016-05-02 [GP]; 5,978,762 and 6,487,535 were not checked | DTS licenses technology and marks [XPER] |
 | DTS-HD | ETSI TS 102 114, later versions up to V1.6.1, 2019-08 [ETSI114] | DTS (Xperi) | Latest found: US 7,548,853, 2027-02-06 [GP] | Same |
 | VC-1 (WMV 3) | SMPTE 421M-2006 [RFC4425] | Via LA pool (former MPEG LA) | Per patent. On 2026-11-01 only US and Brazilian patents were not listed as expired [VIA-VC1L] | Programme offered [VIA-VC1] |
 
 ### AC-3 and E-AC-3
 
 - Dolby's 10-K for the year to 2026-09-25 says of the DD and DD+ codecs that "some of our relevant patents have expired and will expire in the coming years, but others will continue to apply" [DLB26]. It names no patent and no country. This is the licensor's own statement and it weighs against "all expired".
-- Dolby's older ranges differ between years: DD+ "2019 and 2022" (10-K 2007), "2019 and 2025" (2008, 2009), "2018 and 2026" (2010, 2011) [DLB10][DLB11]. Later patents may be outside those ranges.
+- Dolby's 10-K filings of 2010 and 2011 both give "2018 and 2026" for DD+ [DLB10][DLB11]. Later patents may be outside that range.
 - US 7,516,064 (Dolby) has an adjusted expiry of 2026-01-30 on Google Patents [GP]. A Fedora forum post calls it the last E-AC-3 patent [FED-EAC3]; that is a user's claim, and no Fedora Legal decision was found.
 - Fedora Legal cleared AC-3 in 2017 after the last standards-essential patent expired [FED-AC3]. That covers AC-3, not E-AC-3.
 - Chromium builds AC-3 and E-AC-3 handling only with proprietary codecs on Cast devices and tvOS [CR]. The file gives no reason.
@@ -216,7 +218,7 @@ In the repository and the build:
 1. Whether a WASM module loaded at run time is "linked" in the sense of LGPL sections 5 and 6, or whether it can be a shared library. No FSF, SFC or court statement on WASM was found.
 2. Which Dolby Digital and Dolby Digital Plus patents Dolby means by "others will continue to apply", and whether any covers decoding, in any country.
 3. Expiry of non-US patents for AC-3, E-AC-3 and DTS.
-4. The status of five of the DTS-HD patents above, whether any listed patent reads on FFmpeg's decoder, and DTS patents pending or unlisted.
+4. The status of four of the DTS-HD patents above and of 5,978,762, which is listed only for DTS core, whether any listed patent reads on FFmpeg's decoder, and DTS patents pending or unlisted.
 5. When the 35 VC-1 patents without a date end, and whether FFmpeg's decoder uses any of them.
 6. When the two Malaysian MPEG-2 patents end.
 7. Patents on TrueHD.
@@ -227,10 +229,10 @@ In the repository and the build:
 
 | Host | What it would add |
 |---|---|
-| `next.copyleft.org` (not allowed by the network; `copyleft.org` redirects to it) | The FSF and Conservancy compliance guide on LGPL s. 5 and 6 |
-| `www.gnu.org` (connection reset) | FSF FAQ on LGPL and linking |
-| `ffmpeg.org` (connection reset) | The live legal page; also the source tarball that the libav.js Makefile downloads |
-| `patents.google.com` (HTTP 503) | Patent pages behind the dates marked [GP] |
+| `next.copyleft.org` (`copyleft.org` redirects to it) | The FSF and Conservancy compliance guide on LGPL s. 5 and 6 |
+| `www.gnu.org` | FSF FAQ on LGPL and linking |
+| `ffmpeg.org` | The live legal page; also the source tarball that the libav.js Makefile downloads |
+| `patents.google.com` | Patent pages behind the dates marked [GP] |
 
 Not tried: `www.sec.gov`, `dts.com`, `www.atsc.org`, `www.etsi.org`, `pub.smpte.org`, the Fedora and Debian sites, `patentcenter.uspto.gov`.
 
@@ -250,7 +252,7 @@ All read on 2027-01-01.
 | CR | `https://raw.githubusercontent.com/chromium/chromium/main/media/media_options.gni` (lines 70 to 84) | F |
 | MDN-A, MDN-V | `https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/media/guides/formats/audio_codecs/index.md`, `.../video_codecs/index.md` | F |
 | FSF-R | `https://gplv3.fsf.org/gpl3-dd3-rationale.pdf/` | S |
-| DLB10, DLB11 | `https://www.sec.gov/Archives/edgar/data/1308547/000119312510266157/d10k.htm`, `.../000119312511320293/d206326d10k.htm` (2007 to 2009 ranges: filings found by the same searches) | S |
+| DLB10, DLB11 | `https://www.sec.gov/Archives/edgar/data/1308547/000119312510266157/d10k.htm`, `.../000119312511320293/d206326d10k.htm` | S |
 | DLB26 | `https://www.sec.gov/Archives/edgar/data/1308547/000130854726000017/dlb-20260925.htm` | S |
 | XPER | `https://www.sec.gov/Archives/edgar/data/1788999/000119312526076849/xper-20251231.htm` | S |
 | DTS-P | `https://dts.com/patents-bd-dvd-players/`, `https://dts.com/patents-legacy/` | S |

@@ -49,7 +49,8 @@ In the first version one Worker did everything in turn. Reading the file took 30
 scaling 45 to 48 %, while encoding took 2 %. So lowering the resolution gained almost nothing. The third version changes
 three things:
 
-1. **Reading ahead.** The file is read in blocks of 2 MB, at most five ahead. Waiting for it fell to 2 to 6 %.
+1. **Reading ahead.** The file is read in blocks of 2 MB, at most two ahead of the current one; five blocks are kept in
+   all. Waiting for it fell to 2 to 6 %.
 2. **Filters in Workers of their own.** Deinterlacing and scaling run beside decoding. The second filter Worker made the
    conversion 1.7 times faster.
 3. **One field instead of deinterlacing when lowered.** The lowered picture needs no filter at all. Decoding the picture is
@@ -60,9 +61,16 @@ already takes 53 to 54 % of the time of the first Worker. More than two were not
 
 Pictures converted with one and with two filter Workers were compared on a computer and are identical.
 
+## Size of the build
+
+The decoder of the prototype, the three files of `public/prototype/lib/`, takes 2.06 MB after `gzip -9`, of which the
+`.wasm` is 1.99 MB. It still holds VC-1 and WMV 3. The source archives of FFmpeg, libav.js and emfiberthreads in
+`public/prototype/sources/` take 16.4 MB.
+
 ## Not checked
 
-- A VOB of a real disc, with its jumps in the timestamps. The user has none at hand.
+- A VOB of a real disc, with its jumps in the timestamps. None was available.
+- Seeking on the phone. It was measured on a computer only, see [the handoff](../handoffs/feat-video-formats.md).
 - Other phones, slower ones above all.
 - A whole film: heat, battery and the limit of the media buffer. The clip lasts 24 s.
 - Speed 2 in full resolution on the phone.

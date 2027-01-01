@@ -22,29 +22,47 @@ interlaced, AC-3 5.1.
 
 ## Decisions of the user
 
-1. **The way is kept.** Full resolution reached 3.34 times real time with two filter Workers, where D1 asks for 1.5. Watching
-   at speed 2 in lowered resolution stopped once, for 0.08 s, while D1 asks for no stops. The user saw that and accepted it.
+1. **The way is kept.** In full resolution the phone is faster than D1 asks for. Watching at speed 2 in lowered resolution
+   stopped once, while D1 asks for no stops; the user saw that and accepted it. The numbers are in
+   [the measurements](../research/video-conversion-on-a-phone.md).
 2. **Codecs: all of the specification except VC-1 and WMV 3.** Both are left out because of their patents. D23 of the
    specification still names them, and its text was not changed. The ticket `kravlab/quinoa#6` already says "less any that the
    user left out in the first ticket".
 3. **The licence work is done in `kravlab/quinoa#6`,** together with the decoder (next section).
-4. **A VOB of a real disc was not tried.** The user has none at hand.
+4. **A VOB of a real disc was not tried.** None was available.
 
 ## What `kravlab/quinoa#6` has to do
 
 These duties are not among its acceptance criteria:
 
-- Add to `LICENSE.md` the exception for the LGPL parts and for relinking.
-- Offer the source of exactly that build (16 MB in the prototype) from the same place as the app, and change BUILD-9 so that
-  devices do not download it.
+- Add to `LICENSE.md` the exception for the LGPL parts, and the permission to change the app for one's own use, to relink
+  it with a changed library and to reverse engineer it to debug such changes.
+- Offer the source of exactly that build. The research recommends the same place as the app (section 6d of the LGPL); the
+  user has not chosen a way yet. Every device downloads an archive in the build output unless BUILD-9 is changed, so both
+  are decided together.
 - Work through the checklist of the licence research. It is no legal advice.
 - Build the decoder without VC-1 and WMV 3. The build of the prototype still holds them.
 
 What the prototype showed for the design:
 
-- Read the file ahead, filter in two Workers of their own, and take one field when the resolution is lowered. With everything
-  in one Worker the phone reached only 1.02 times real time.
+- Keep the three changes that made the third version fast, listed under "What made the difference" in the measurements.
+  With everything in one Worker the phone was too slow.
 - Compensate the delay of the encoders, so that sound and picture stay in step. The prototype does not.
+
+## What this changes in the specification
+
+The text of `kravlab/quinoa#4` was not changed. Where it differs from the results, these hold:
+
+- **D1** is answered. Its second part was accepted with one stop.
+- **D23** holds without VC-1 and WMV 3.
+- **D29**: VC-1 and WMV 3 are not covered by any clip, as they are left out of the build. A file whose picture is in one of
+  them is refused (D27).
+- **D33**: the licence duties are known and go to `kravlab/quinoa#6`. What is still open on the patents is listed in the
+  research.
+- **"Build and delivery"** says that BUILD-9 stays without exceptions and that the trial build takes about 1.5 MB gzipped.
+  Whether BUILD-9 can stay depends on how the source is offered. The build of the prototype is larger; its size is in the
+  measurements.
+- **D22** does not name BUILD-9 among the rules to bring up to date. It joins them if the rule is changed.
 
 ## Measured on a computer only
 
@@ -60,6 +78,9 @@ converted with one and with two filter Workers are identical.
   nested `index.html`, so only the prototype is affected. The user decided to leave it red and to record it here.
 - **The host adds its own analytics script to the published pages.** `check-origin.ts` does not see it. The handoff of the
   branch `chore/remove-csp` says what to do about it.
+- **ADR 0005 no longer gives the CSP as a reason against `@libmedia/avplayer`.** The user ordered the policy of BUILD-4
+  removed, which is done on the branch `chore/remove-csp`. That branch is not merged yet, so the policy is still in force
+  here. The reason that is left is that the player does not list ASF.
 
 ## Risks and what the reviewer should check
 
@@ -70,7 +91,7 @@ converted with one and with two filter Workers are identical.
 
 ## Checks
 
-- `prettier --check` on the changed documents: passed.
+- No check reads the changed documents: `.prettierignore` leaves out `*.md` and `docs/`, and no test reads them.
 - Left out: type check, linters, tests and builds, as the branch changes no file that they read. CI was not run on it.
 
 ## Suggested skills for the next session
