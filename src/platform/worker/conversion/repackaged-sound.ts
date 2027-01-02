@@ -1,10 +1,11 @@
 // The way of a sound that the browser can decode (D10): its packets stay as they are.
-import { FragmentWriter, type OnFragment } from "./fragment-writer.ts";
+import type { OnFragment, TrackWriter } from "./fragment-writer.ts";
 import type { LibAv, Pointer } from "./libav.ts";
+import { openWriter } from "./repackaged-writer.ts";
 import type { Repackaging } from "./repackaging.ts";
 import { soundPiecesOf, type SoundPieces } from "./sound-pieces.ts";
 import { takeOut, type StoredPacket } from "./stored-packet.ts";
-import type { PathStart, TrackPath } from "./track-path.ts";
+import { noteReach, type PathStart, type TrackPath } from "./track-path.ts";
 import { WaitingSound } from "./waiting-sound.ts";
 
 /** Seconds of sound before the position, from which a decoder gets going. */
@@ -27,8 +28,10 @@ export class RepackagedSound implements TrackPath {
   /** Where the track starts. */
   readonly #start: number;
   readonly #onFragment: OnFragment;
-  #writer: FragmentWriter | null = null;
+  #writer: TrackWriter | null = null;
   readonly #packets = new WaitingSound<StoredPacket>();
+  /** Where the last packet of the file ends; null while no time is known. */
+  #told: number | null = null;
   /** The end of what is written; null before there is anything. */
   #next: number | null = null;
   /** The picture tells it: a sound may well start later. */
@@ -67,14 +70,11 @@ export class RepackagedSound implements TrackPath {
   /** Writes the packets that are due, and silence where the file has none. */
   async convert(end: boolean, others: number, limit: number): Promise<boolean> {
     // At once: the element loads nothing before it knows of every track.
-    this.#writer ??= await FragmentWriter.open(
+    this.#writer ??= await openWriter(
       this.#libav,
       this.#repackaging.stream,
       this.#start,
-      (bytes, to, keyframes) => {
-        this.reached = to;
-        this.#onFragment(bytes, to, keyframes);
-      },
+      noteReach(this, this.#onFragment),
     );
     const due = this.#packets.due(end, others, limit);
     for (const packet of due.packets) await this.#write(packet);
@@ -83,14 +83,26 @@ export class RepackagedSound implements TrackPath {
     return due.isLast;
   }
 
+  /** Gives what a packet brings; also of those not written, as later ones may need it. */
+  #contentOf(packet: StoredPacket, length: number): Uint8Array<ArrayBuffer> {
+    const time = timeOf(packet) ?? this.#told;
+    if (this.#told !== null && Math.abs(time! - this.#told) > MOST_AWAY) {
+      this.#pieces.cut();
+    }
+    this.#told = time === null ? null : time + length;
+    return this.#pieces.next(packet.data);
+  }
+
   /** Writes a packet, unless it is over before the start or was heard already. */
   async #write(packet: StoredPacket): Promise<void> {
-    const data = this.#pieces.bare(packet.data);
-    const exact = this.#pieces.secondsOf(data);
+    const exact = this.#pieces.secondsOf(packet.data);
     const length = exact ?? packet.length;
+    const data = this.#contentOf(packet, length);
     const time = timeOf(packet) ?? this.#next;
     if (time === null || time + length <= this.#start) return;
     if (this.#next !== null && time < this.#next - MOST_AWAY) return;
+    // Nothing in it is whole.
+    if (exact === 0) return;
     if (time > (this.#next ?? this.#start) + MOST_AWAY) {
       await this.#silenceUntil(time);
     }

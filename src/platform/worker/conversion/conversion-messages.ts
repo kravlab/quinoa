@@ -71,6 +71,8 @@ export type ConversionReply =
       readonly to: number;
       /** The times of the keyframes in it; of sound, of all its pieces. */
       readonly keyframes: readonly number[];
+      /** Where it is to be put, in seconds, if its bytes do not tell. */
+      readonly start: number | undefined;
     }
   /** All up to the end of the file has been given. */
   | { readonly type: "done"; readonly run: number }

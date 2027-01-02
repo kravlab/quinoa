@@ -62,8 +62,8 @@ async function convert(run: number, from: number): Promise<void> {
   conversion = new Conversion({
     ...ready,
     from,
-    onFragment: (kind, bytes, to, keyframes) =>
-      toPage({ type: "fragment", run, kind, bytes, to, keyframes }, [
+    onFragment: (kind, bytes, to, keyframes, start) =>
+      toPage({ type: "fragment", run, kind, bytes, to, keyframes, start }, [
         bytes.buffer,
       ]),
   });

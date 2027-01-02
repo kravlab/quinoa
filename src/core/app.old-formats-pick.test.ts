@@ -108,7 +108,7 @@ describe("app.download-decoder after a refused pick", () => {
 
 describe("app.download-decoder-and-open with the decoder there already", () => {
   it("opens the refused pick at once", async () => {
-    // The decoder arrived while the engine was looking at the file.
+    // The decoder arrived right after the engine had refused the file.
     const harness = new AppHarness();
     await openOld(harness, "Holiday.avi");
 

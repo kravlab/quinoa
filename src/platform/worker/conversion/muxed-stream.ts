@@ -34,6 +34,15 @@ export interface CopiedStream extends MuxedStream {
   readonly parameters: Pointer;
 }
 
+/** A stream of the file whose frames need no muxer. */
+export interface Mp3Stream {
+  readonly codec: "mp3";
+  readonly container: "mpeg";
+  readonly sampleRate: number;
+  /** The header of its first frame. */
+  readonly header: Uint8Array;
+}
+
 /** Puts a stream header where FFmpeg can have it, which is to free it. */
 export async function headerInside(
   libav: LibAv,

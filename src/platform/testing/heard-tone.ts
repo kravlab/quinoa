@@ -1,17 +1,10 @@
 // Which Audio track of a fixture is heard: its Audio tracks are different tones
 // (QA-24). This works for a muted element and without a user gesture, as the tests
 // need it.
+import { takeSound } from "./sound-track.ts";
 import type { Tone } from "./tone.ts";
 
 export type { Tone };
-
-/** What TypeScript does not know yet: the sound of a media track in pieces. */
-declare const MediaStreamTrackProcessor: new (init: {
-  track: MediaStreamTrack;
-}) => { readonly readable: ReadableStream<AudioData> };
-
-/** Chrome gives what an element plays as a stream, which TypeScript does not know. */
-type Capturable = HTMLVideoElement & { captureStream(): MediaStream };
 
 /** Enough of the sound to tell the tones apart: 44 waves of the lower one. */
 const HEARD_MS = 100;
@@ -45,10 +38,7 @@ export async function heardTone(video: HTMLVideoElement): Promise<Tone | null> {
 export async function heardHertz(
   video: HTMLVideoElement,
 ): Promise<number | null> {
-  const stream = (video as Capturable).captureStream();
-  const [track] = stream.getAudioTracks();
-  if (!track) throw new Error("The video has no sound.");
-  const reader = new MediaStreamTrackProcessor({ track }).readable.getReader();
+  const { reader, stop } = takeSound(video);
   let waves = 0;
   let heardMs = 0;
   let silentMs = 0;
@@ -64,7 +54,6 @@ export async function heardHertz(
     }
     value.close();
   }
-  await reader.cancel();
-  track.stop();
+  await stop();
   return heardMs < HEARD_MS ? null : (waves / heardMs) * 1000;
 }

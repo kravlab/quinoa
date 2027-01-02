@@ -21,7 +21,7 @@ function opusHead(sampleRate: number): Uint8Array<ArrayBuffer> {
 /**
  * `head` with no pre-skip: a decoder would leave that sound out after every start,
  * also in the middle of the stream. The delay is taken off the timestamps instead
- * (see `measureDelay`); those of a file have it taken off already.
+ * (see `delayOf` in `sound-delay.ts`); those of a file have it taken off already.
  */
 export function withoutPreSkip(
   head: Uint8Array<ArrayBuffer>,

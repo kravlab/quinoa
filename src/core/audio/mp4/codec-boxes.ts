@@ -1,6 +1,6 @@
 // The boxes in a sample description that hold the settings of its codec: how many
 // channels they tell. The description itself often claims two, whatever is true.
-import { numberIn } from "../header-reading.ts";
+import { numberIn } from "../../containers/header-reading.ts";
 
 /** The box that a codec has, and what its content says. */
 export interface CodecBox {

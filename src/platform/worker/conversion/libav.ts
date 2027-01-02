@@ -153,6 +153,14 @@ export interface LibAv extends Getters, Setters {
 
   AVFrame_data_a(frame: Pointer, plane: number): Promise<Pointer>;
   AVFrame_linesize_a(frame: Pointer, plane: number): Promise<number>;
+  av_find_best_stream(
+    context: Pointer,
+    type: number,
+    wanted: number,
+    related: number,
+    decoder: Pointer,
+    flags: number,
+  ): Promise<number>;
   av_frame_alloc(): Promise<Pointer>;
   av_frame_free_js(frame: Pointer): Promise<void>;
   av_frame_get_buffer(frame: Pointer, align: number): Promise<number>;
@@ -183,7 +191,6 @@ export interface LibAv extends Getters, Setters {
   avcodec_parameters_alloc(): Promise<Pointer>;
   avcodec_parameters_copy(to: Pointer, from: Pointer): Promise<number>;
   avfilter_graph_free_js(graph: Pointer): Promise<void>;
-  avformat_close_input_js(context: Pointer): Promise<void>;
   avformat_write_header(context: Pointer, options: Pointer): Promise<number>;
   avio_flush(io: Pointer): Promise<void>;
   copyin_u8(at: Pointer, bytes: Uint8Array): Promise<void>;
@@ -222,11 +229,6 @@ export interface LibAv extends Getters, Setters {
     frames: readonly Pointer[],
     options: { fin: boolean },
   ): Promise<SoundData[]>;
-  ff_free_decoder(
-    context: Pointer,
-    packet: Pointer,
-    frame: Pointer,
-  ): Promise<void>;
   ff_free_muxer(context: Pointer, io: Pointer): Promise<void>;
   ff_init_decoder(
     codec: number,
@@ -267,6 +269,19 @@ export interface LibAv extends Getters, Setters {
     packets: readonly PacketData[],
     interleave: false,
   ): Promise<void>;
+}
+
+/**
+ * A 64-bit timestamp of FFmpeg, which comes in two halves, in the units it was told in;
+ * null for AV_NOPTS_VALUE, which is no time at all and must not be computed with.
+ */
+export function timestampOf(
+  libav: Pick<LibAv, "i64tof64" | "AV_NOPTS_VALUE">,
+  low: number,
+  high: number,
+): number | null {
+  const stamp = libav.i64tof64(low, high);
+  return stamp === libav.AV_NOPTS_VALUE ? null : stamp;
 }
 
 /** Throws `what` with the reason when `result` is an error of FFmpeg. */

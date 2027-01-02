@@ -34,3 +34,8 @@ export const audioTrackName = ({
   language,
   name,
 }: AudioTrackName): AudioTrackName => ({ number, language, name });
+
+/** Whether a video with these Audio tracks has sound, but none that can be played. */
+export const isSilent = (
+  tracks: readonly Pick<AudioTrack, "playable">[],
+): boolean => tracks.length > 0 && tracks.every(({ playable }) => !playable);

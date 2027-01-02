@@ -1,6 +1,6 @@
 // The elements that MKV and WebM files are made of (EBML, RFC 8794): an id, the
 // size of the data, the data, which can be elements again.
-import { MAX_PARTS, NotUnderstood, numberIn } from "../header-reading.ts";
+import { MAX_PARTS, NotUnderstood, numberIn } from "./header-reading.ts";
 
 /** Where an element is, counted from the start of what it was read from. */
 export interface Element {

@@ -2,7 +2,7 @@
 // plays the first Audio track of the file that it can decode (ADR 0004).
 import type { Replacement } from "../container.ts";
 import { crc32 } from "./crc32.ts";
-import { elementAt, type Element } from "./ebml.ts";
+import { elementAt, type Element } from "../../containers/ebml.ts";
 
 /** The id of the checksum over all that follows it in its parent (RFC 8794). */
 const CRC_32 = 0xbf;

@@ -6,19 +6,21 @@ import type {
   OpenedFile,
   TrackKind,
 } from "./worker/conversion/conversion-messages.ts";
+import { onWorkerFailure } from "./worker/conversion/worker-failure.ts";
 import { fromErrorData } from "./worker/error-data.ts";
 
 /** What a client tells while the newest run goes on. */
 export interface ConversionListener {
   /**
    * The next bytes of a track, which then reaches to `to` seconds, and the times of the
-   * keyframes in them.
+   * keyframes in them; besides, where they are to be put if they do not tell.
    */
   fragment(
     kind: TrackKind,
     bytes: Uint8Array<ArrayBuffer>,
     to: number,
     keyframes: readonly number[],
+    start: number | undefined,
   ): void;
   /** All up to the end of the file has been given. */
   done(): void;
@@ -50,13 +52,9 @@ export class ConversionWorkerClient {
       "message",
       ({ data }: MessageEvent<ConversionReply>) => this.#receive(data),
     );
-    this.#worker.addEventListener("error", (event) => {
-      // The engine tells of it, so the window need not.
-      event.preventDefault();
-      // A script that does not load gives an event without a message.
-      const message = event.message ?? "Its script did not load.";
-      this.#fail(new Error(`The conversion Worker failed. ${message}`));
-    });
+    onWorkerFailure(this.#worker, "The conversion Worker", (error) =>
+      this.#fail(error),
+    );
   }
 
   /** Sends one message. */
@@ -128,8 +126,8 @@ export class ConversionWorkerClient {
       }
       case "fragment":
         if (reply.run === this.#run) {
-          const { kind, bytes, to, keyframes } = reply;
-          this.#listener.fragment(kind, bytes, to, keyframes);
+          const { kind, bytes, to, keyframes, start } = reply;
+          this.#listener.fragment(kind, bytes, to, keyframes, start);
         }
         break;
       case "done":

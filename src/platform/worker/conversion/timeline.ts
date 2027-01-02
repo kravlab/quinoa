@@ -1,7 +1,7 @@
 // One timeline for a file whose timestamps start again in the middle, as those of some
 // DVDs do and of transport streams that were put together. All times here are in seconds
 // as the file counts them.
-import type { LibAv, Pointer, Stream } from "./libav.ts";
+import { timestampOf, type LibAv, type Pointer, type Stream } from "./libav.ts";
 
 /**
  * Seconds that a timestamp is before the one that is due when they have started again. A
@@ -26,6 +26,28 @@ interface Progress {
   parts: number;
   /** When its next packet is due; null before the first one. */
   next: number | null;
+}
+
+/** FFmpeg counts the times of a container in microseconds. */
+export const CONTAINER_UNITS = 1e6;
+
+/**
+ * Where FFmpeg takes the file of `context` to start, and its duration, which is null when
+ * the file does not tell.
+ */
+export async function timesOf(libav: LibAv, context: Pointer) {
+  /** A time of the container in seconds; 0 when it gives none. */
+  const time = (low: number, high: number) =>
+    (timestampOf(libav, low, high) ?? 0) / CONTAINER_UNITS;
+  const origin = time(
+    await libav.AVFormatContext_start_time(context),
+    await libav.AVFormatContext_start_timehi(context),
+  );
+  const duration = time(
+    await libav.AVFormatContext_duration(context),
+    await libav.AVFormatContext_durationhi(context),
+  );
+  return { origin, duration: duration > 0 ? duration : null };
 }
 
 /** Moves the timestamps of packets so that they go on where others have ended. */
@@ -89,12 +111,28 @@ export class Timeline {
   async stampOf(index: number, packet: Pointer): Promise<number | null> {
     const libav = this.#libav;
     const unit = this.#units.get(index) ?? 0;
-    const decoded = libav.i64tof64(
+    const decoded = timestampOf(
+      libav,
       await libav.AVPacket_dts(packet),
       await libav.AVPacket_dtshi(packet),
     );
-    const isTold = decoded !== libav.AV_NOPTS_VALUE && unit !== 0;
+    const isTold = decoded !== null && unit !== 0;
     return isTold ? decoded * unit : null;
+  }
+
+  /**
+   * When a picture of the stream with this index is shown, if the file does not tell when
+   * it is decoded: FFmpeg then does not count it for the start of the file. Else null.
+   */
+  async shownAt(index: number, packet: Pointer): Promise<number | null> {
+    if ((await this.stampOf(index, packet)) !== null) return null;
+    const libav = this.#libav;
+    const shown = timestampOf(
+      libav,
+      await libav.AVPacket_pts(packet),
+      await libav.AVPacket_ptshi(packet),
+    );
+    return shown === null ? null : shown * (this.#units.get(index) ?? 0);
   }
 
   /** Corrects the timestamps of the next packet of the stream with this index. */
@@ -155,11 +193,12 @@ export class Timeline {
   async #move(packet: Pointer, units: number): Promise<void> {
     const libav = this.#libav;
     for (const name of ["dts", "pts"] as const) {
-      const stamp = libav.i64tof64(
+      const stamp = timestampOf(
+        libav,
         await libav[`AVPacket_${name}`](packet),
         await libav[`AVPacket_${name}hi`](packet),
       );
-      if (stamp === libav.AV_NOPTS_VALUE) continue;
+      if (stamp === null) continue;
       const [low, high] = libav.f64toi64(stamp + units);
       await libav[`AVPacket_${name}_s`](packet, low);
       await libav[`AVPacket_${name}hi_s`](packet, high);

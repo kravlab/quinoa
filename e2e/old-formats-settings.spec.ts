@@ -123,6 +123,10 @@ test.describe("with the service worker", () => {
     // The precache of the service worker is then complete.
     await untilAppIsStored(page);
     await pickRefused(page, dialog, oldVideo(CLOCK));
+    // The offer of the first start has a "Download" too, which opens nothing.
+    await expect(emptyArea(page)).toContainText(
+      t("code.open.needs-decoder", { file: CLOCK }),
+    );
     await expect(downloadButton(emptyArea(page))).toBeVisible();
 
     expect(ofDecoder()).toEqual([]);

@@ -10,7 +10,7 @@ import {
   type Sound,
   type SoundDecoder,
 } from "./sound-decoder.ts";
-import type { TrackPath } from "./track-path.ts";
+import { noteReach, type TrackPath } from "./track-path.ts";
 import { WaitingSound } from "./waiting-sound.ts";
 
 /** Pieces that may wait in the encoder. */
@@ -45,10 +45,7 @@ export class SoundPath implements TrackPath {
     this.#track = new EncodedTrack({
       ...{ libav, choice, from, onEncoded },
       stream: { sampleRate: SAMPLE_RATE },
-      onFragment: (bytes, to, keyframes) => {
-        this.reached = to;
-        onFragment(bytes, to, keyframes);
-      },
+      onFragment: noteReach(this, onFragment),
       start: (init) => {
         const encoder = new AudioEncoder(init);
         encoder.configure(choice.config);

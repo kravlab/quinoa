@@ -1,12 +1,13 @@
 // The boxes that MP4 and QuickTime files are made of (ISO/IEC 14496-12): a size, a
 // type of four characters, the content, which can be boxes again.
-import type { PickedFile } from "../../file-access.ts";
+import type { PickedFile } from "../file-access.ts";
 import {
   MAX_PARTS,
   NotUnderstood,
   numberIn,
   readAll,
-} from "../header-reading.ts";
+  typeIn,
+} from "./header-reading.ts";
 
 /** Where a box is in the file. */
 export interface Box {
@@ -33,9 +34,12 @@ const LONG_SIZE_BYTES = 8;
  */
 const MAX_BOXES = 10 * MAX_PARTS;
 
-/** The type that four bytes stand for, a character for each. */
-export const typeIn = (bytes: Uint8Array): string =>
-  String.fromCharCode(...bytes);
+/** The first box of a file, of which old QuickTime files have no `ftyp`. */
+const FIRST_BOXES = ["ftyp", "moov", "mdat", "wide", "free", "skip"];
+
+/** Whether a file with this start is made of these boxes. */
+export const startsWithBox = (start: Uint8Array): boolean =>
+  FIRST_BOXES.includes(typeIn(start.subarray(4, 8)));
 
 /** Reads the boxes of one file by their headers alone, with small reads. */
 export class BoxReader {

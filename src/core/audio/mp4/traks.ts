@@ -1,10 +1,14 @@
 // The `trak` boxes of an MP4 or QuickTime file: what they say about the Audio tracks.
 import type { HeaderAudioTrack } from "../container.ts";
-import { NotUnderstood, numberIn } from "../header-reading.ts";
+import {
+  NotUnderstood,
+  numberIn,
+  typeIn,
+} from "../../containers/header-reading.ts";
 import { canonicalLanguage } from "../language.ts";
 import { trackName } from "../track-name.ts";
-import { zeroFilledText } from "../utf8.ts";
-import { typeIn, type Box, type BoxReader, type Children } from "./boxes.ts";
+import { zeroFilledText } from "../../containers/utf8.ts";
+import type { Box, BoxReader, Children } from "../../containers/mp4-boxes.ts";
 import { languageOfCode } from "./languages.ts";
 import { soundIn } from "./sample-descriptions.ts";
 import type { Sound } from "./sound.ts";

@@ -2,6 +2,7 @@
 // one that tells its time.
 import type { Page } from "@playwright/test";
 
+import { CLOCK_COLOURS } from "../../src/platform/testing/clock-colours.ts";
 import { t } from "../../src/ui/shared/messages.ts";
 import { emptyArea } from "./decoder.ts";
 import { videoFixture, type FileDialog, type TestFile } from "./file-dialog.ts";
@@ -37,24 +38,9 @@ export async function pickRefused(
     .click();
 }
 
-/**
- * The colour of each second of the clock clip, by whether red, green and blue
- * are in it.
- */
-const CLOCK_SECONDS = [
-  ...["100", "010", "001", "110"],
-  ...["101", "011", "111", "000"],
-];
-
-/** The names of those colours, in the same order. */
-const COLOUR_NAMES = [
-  ...["red", "lime", "blue", "yellow"],
-  ...["magenta", "cyan", "white", "black"],
-];
-
 /** The colour that the clock clip has at `seconds`. */
 export const clockColour = (seconds: number) =>
-  COLOUR_NAMES[Math.floor(seconds)];
+  Object.keys(CLOCK_COLOURS)[Math.floor(seconds)];
 
 /**
  * The middle of the picture that the `<video>` holds, and the time it belongs
@@ -88,7 +74,8 @@ async function frame(page: Page, next: boolean) {
       }),
     next,
   );
-  return { at, colour: COLOUR_NAMES[CLOCK_SECONDS.indexOf(bits)] };
+  const named = Object.entries(CLOCK_COLOURS).find(([, its]) => its === bits);
+  return { at, colour: named?.[0] };
 }
 
 /** A picture that the playing video draws now, and its time in seconds. */

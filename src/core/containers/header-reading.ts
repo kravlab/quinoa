@@ -1,5 +1,5 @@
 // How the header of a video is read, whatever the container: a damaged or hostile
-// file costs little and never more than the list of its Audio tracks.
+// file costs little and never more than what its header would have told.
 import type { PickedFile } from "../file-access.ts";
 
 /** The header is damaged, cut off or of a form that Quinoa does not know. */
@@ -36,6 +36,10 @@ export async function readAll(
   if (bytes.length < length) throw new NotUnderstood("The file is cut off.");
   return bytes;
 }
+
+/** The type that four bytes stand for, a character for each. */
+export const typeIn = (bytes: Uint8Array): string =>
+  String.fromCharCode(...bytes);
 
 /** The number that these bytes hold, the high one first. */
 export function numberIn(bytes: Iterable<number>): number {

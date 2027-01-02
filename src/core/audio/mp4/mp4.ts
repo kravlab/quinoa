@@ -1,8 +1,12 @@
 // MP4, M4V and QuickTime files (ISO/IEC 14496-12): where the boxes of the Audio
 // tracks are, and how one of them is enabled (ADR 0004).
+import { NotUnderstood } from "../../containers/header-reading.ts";
+import {
+  BoxReader,
+  startsWithBox,
+  type Box,
+} from "../../containers/mp4-boxes.ts";
 import { firstHeard, type AudioHeader, type Container } from "../container.ts";
-import { NotUnderstood } from "../header-reading.ts";
-import { BoxReader, typeIn, type Box } from "./boxes.ts";
 import { audioTrakIn, ENABLED, type AudioTrak } from "./traks.ts";
 
 /** The `moov` box of the file, which describes its tracks. */
@@ -27,12 +31,9 @@ async function audioTraksIn(
   return found;
 }
 
-/** The first box of a file, of which old QuickTime files have no `ftyp`. */
-const FIRST_BOXES = ["ftyp", "moov", "mdat", "wide", "free", "skip"];
-
 /** MP4, M4V and QuickTime, which are the same format in what Quinoa reads. */
 export const mp4: Container = {
-  recognizes: (start) => FIRST_BOXES.includes(typeIn(start.subarray(4, 8))),
+  recognizes: startsWithBox,
   async read(file): Promise<AudioHeader> {
     const reader = new BoxReader(file);
     const traks = await audioTraksIn(reader, await findMovie(reader));

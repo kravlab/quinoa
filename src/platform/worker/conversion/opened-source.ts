@@ -3,6 +3,7 @@
 import { describeAudioTracks } from "./audio-track-list.ts";
 import { AheadReader } from "./ahead-reader.ts";
 import type { OpenedFile, TrackKind } from "./conversion-messages.ts";
+import { isCover } from "./cover.ts";
 import {
   chooseAudioEncoder,
   chooseVideoEncoder,
@@ -15,7 +16,11 @@ import { PictureDecoder } from "./picture-decoder.ts";
 import { outputOf, PicturePath } from "./picture-path.ts";
 import { RepackagedPicture } from "./repackaged-picture.ts";
 import { RepackagedSound } from "./repackaged-sound.ts";
-import { findRepackaging, type Repackaging } from "./repackaging.ts";
+import {
+  findRepackaging,
+  type Looking,
+  type Repackaging,
+} from "./repackaging.ts";
 import { SoundDecoder } from "./sound-decoder.ts";
 import { SoundPath } from "./sound-path.ts";
 import { StreamDecoder } from "./stream-decoder.ts";
@@ -47,30 +52,22 @@ interface Found {
   readonly repackaging: Repackaging | null;
 }
 
-/** What is needed to look into a file. */
-interface Looking {
-  readonly libav: LibAv;
-  readonly input: FileInput;
-  readonly isPlayable: IsPlayable;
-}
-
 /**
  * The first of `streams` that can be played: repackaged, or decoded, which
  * `canConvert` is asked about besides.
  */
 async function findPlayable(
-  { libav, input, isPlayable }: Looking,
+  looking: Looking,
   kind: TrackKind,
   streams: readonly Stream[],
-  canConvert: () => Promise<boolean>,
+  canConvert: (stream: Stream) => Promise<boolean>,
 ): Promise<Found | null> {
+  const { libav } = looking;
   for (const stream of streams) {
-    const repackaging = await findRepackaging(
-      ...([libav, input, stream, kind, isPlayable] as const),
-    );
+    const repackaging = await findRepackaging(looking, stream, kind);
     if (repackaging) return { stream, repackaging };
     if (!(await StreamDecoder.canDecode(libav, stream))) continue;
-    if (await canConvert()) return { stream, repackaging: null };
+    if (await canConvert(stream)) return { stream, repackaging: null };
   }
   return null;
 }
@@ -165,26 +162,31 @@ async function openStreams(
     input.streams.filter(({ codec_type }) => codec_type === type);
   const looking: Looking = { libav, input, isPlayable };
   const videoStreams = ofType(libav.AVMEDIA_TYPE_VIDEO);
-  // Its encoder is chosen later, as that depends on what the pictures are like.
-  const video = await findPlayable(
-    ...([looking, "video", videoStreams] as const),
-    async () => true,
-  );
-  if (!video) throw new Error("No picture that can be decoded.");
   const audioStreams = ofType(libav.AVMEDIA_TYPE_AUDIO);
   const defaults = defaultAudio.flatMap(
     (number) => audioStreams[number - 1] ?? [],
   );
+  const audioInTurn = [...defaults, ...audioStreams];
+  // The first picture may be the cover of the file, and a transport stream may have
+  // several programs: the picture is to be of the same one as the sound.
+  const best = await input.bestPicture(audioInTurn[0]?.index ?? -1);
+  const bestFirst = videoStreams.filter(({ index }) => index === best);
+  // Its encoder is chosen later, as that depends on what the pictures are like. A cover
+  // does not stand in for a film that cannot be decoded (OPEN-17).
+  const video = await findPlayable(
+    looking,
+    "video",
+    [...bestFirst, ...videoStreams],
+    async (stream) => !(await isCover(libav, input, stream)),
+  );
+  if (!video) throw new Error("No picture that can be decoded.");
   /** Stays undefined while no sound needs an encoder, as the search takes time. */
   let choice: EncoderChoice<AudioEncoderConfig> | null | undefined;
   // Without an encoder the picture plays on its own (D9).
-  const audio = await findPlayable(
-    ...([looking, "audio", [...defaults, ...audioStreams]] as const),
-    async () => {
-      if (choice === undefined) choice = await chooseAudioEncoder(isPlayable);
-      return choice !== null;
-    },
-  );
+  const audio = await findPlayable(looking, "audio", audioInTurn, async () => {
+    if (choice === undefined) choice = await chooseAudioEncoder(isPlayable);
+    return choice !== null;
+  });
   for (const stream of input.streams) {
     if (stream !== video.stream && stream !== audio?.stream) {
       await input.discard(stream);

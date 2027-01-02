@@ -1,19 +1,8 @@
 // Which second of the clock clip a `<video>` shows: each has a colour of its own
 // (scripts/old-video-fixtures.ts).
+import { CLOCK_COLOURS, type Colour } from "./clock-colours.ts";
 
-/** The colours of the seconds 0 to 7, as red, green and blue being there or not. */
-const COLOURS = {
-  red: "100",
-  lime: "010",
-  blue: "001",
-  yellow: "110",
-  magenta: "101",
-  cyan: "011",
-  white: "111",
-  black: "000",
-} as const;
-
-export type Colour = keyof typeof COLOURS;
+export type { Colour };
 
 /** The colour of the picture that `video` shows now, in its middle unless told where. */
 export function shownColour(
@@ -29,7 +18,7 @@ export function shownColour(
   const { data } = context.getImageData(0, 0, 1, 1);
   const parts = [...data.slice(0, 3)];
   const key = parts.map((part) => (part > 127 ? "1" : "0")).join("");
-  const found = Object.entries(COLOURS).find(([, bits]) => bits === key);
+  const found = Object.entries(CLOCK_COLOURS).find(([, bits]) => bits === key);
   return found![0] as Colour;
 }
 

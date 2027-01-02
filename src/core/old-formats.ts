@@ -1,7 +1,7 @@
 // What the app does about videos in old formats, whose decoder the user
 // downloads on request (ADR 0005).
 import type { AppSettingsController } from "./app-settings.ts";
-import type { AudioTrack } from "./audio/audio-track.ts";
+import { isSilent, type AudioTrack } from "./audio/audio-track.ts";
 import type { CommandHandlers } from "./commands.ts";
 import {
   DecoderDownloadError,
@@ -58,6 +58,10 @@ export interface OldFormats extends OldFormatsPlayerEvents {
   >;
 }
 
+/** Whether the decoder is not there, and a download can bring it. */
+const isLacking = (state: DecoderState): boolean =>
+  state === "absent" || state === "downloading";
+
 /** Deals with `decoder` and what of the player it has a say in. */
 export function createOldFormats({
   decoder,
@@ -80,6 +84,11 @@ export function createOldFormats({
   let refused: readonly PickedFile[] | null = null;
   /** Whether the user wants it opened once the decoder is there. */
   let wanted = false;
+  /**
+   * Whether the decoder was lacking at some time since the last pick, whose engine
+   * may so have done without it, although it is there by now.
+   */
+  let lacked = false;
 
   const offered = createValue(false);
   /** Brings `offered` up to date. Never ended, as the app lives as long. */
@@ -134,6 +143,7 @@ export function createOldFormats({
     await Promise.all([session?.reopen(), openWanted()]);
   };
   onChange(decoder.state, (state) => {
+    lacked ||= isLacking(state);
     if (state === "present") void arrived().catch(onFailure);
   });
 
@@ -141,6 +151,7 @@ export function createOldFormats({
     view: { state: decoder.state, offered },
     picked() {
       wanted = false;
+      lacked = isLacking(read(decoder.state));
     },
     refused(files) {
       refused = files;
@@ -149,17 +160,17 @@ export function createOldFormats({
       // About the session that has just gone (ERR-6).
       reporter.closeNotices("play.sound-needs-decoder");
       soundless = null;
-      const state = read(decoder.state);
-      if (
-        audioTracks.length > 0 &&
-        audioTracks.every(({ playable }) => !playable) &&
-        (state === "absent" || state === "downloading")
-      ) {
+      if (!isSilent(audioTracks)) return;
+      if (isLacking(read(decoder.state))) {
         soundless = session;
         reporter.report({
           code: "play.sound-needs-decoder",
           params: { file: session.session.fileName },
         });
+      } else if (lacked) {
+        // It has arrived during this opening, so no change will tell of it again
+        // (PLAY-30). Once: a reopened session does not come here.
+        void session.reopen().catch(onFailure);
       }
     },
     commands: {

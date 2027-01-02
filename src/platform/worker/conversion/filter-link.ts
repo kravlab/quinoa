@@ -5,6 +5,7 @@ import type {
   FilteredPicture,
   FilterRequest,
 } from "./filter-messages.ts";
+import { onWorkerFailure } from "./worker-failure.ts";
 
 /** A message that was sent, with what came of it. */
 export interface Sent {
@@ -38,12 +39,7 @@ export class FilterLink {
       "message",
       ({ data }: MessageEvent<FilterAnswer>) => this.#receive(data),
     );
-    this.#worker.addEventListener("error", (event) => {
-      event.preventDefault();
-      // A script that does not load gives an event without a message.
-      const message = event.message ?? "Its script did not load.";
-      this.#onFailure(new Error(`A filter Worker failed. ${message}`));
-    });
+    onWorkerFailure(this.#worker, "A filter Worker", onFailure);
   }
 
   /** How many messages wait for their answers. */

@@ -7,7 +7,7 @@ import { settingsPanel } from "./settings.ts";
 
 /** What the first start asks in the empty video area. */
 export const OFFER =
-  "To play films in old formats such as AVI, MPG or WMV, and sound such as AC-3, Quinoa needs a decoder. It is a download of about 2\u00a0MB.";
+  "To play videos in old formats such as AVI, MPG or WMV, and sound such as AC-3, Quinoa needs a decoder. It is a download of about 2\u00a0MB.";
 
 /** The question of the first start, while it is shown. */
 export const offer = page.getByText(OFFER, { exact: true });

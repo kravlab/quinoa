@@ -9,7 +9,7 @@ export const AVI_EVERY = 8;
 /** What the clip has of each: its sound goes on for a little after the last picture. */
 const PICTURES = 200;
 /** Of MP3, 1152 samples of 48 kHz each. */
-const SOUND_SECONDS = 0.024;
+export const SOUND_SECONDS = 0.024;
 
 /** Bytes of the name and the length of a chunk, and of an entry of the index. */
 const CHUNK_HEAD = 8;
@@ -82,6 +82,16 @@ function indexOf(
     position += bytes.length;
   }
   return entries;
+}
+
+/** The frames of MP3 in clock-xvid-mp3.avi, each of `SOUND_SECONDS`. */
+export async function clockSound(): Promise<Uint8Array<ArrayBuffer>[]> {
+  const { file } = await oldVideoFixture("clock-xvid-mp3.avi");
+  const clip = new Uint8Array(await file.arrayBuffer());
+  const movi = find(clip, "movi");
+  return piecesOf(clip, movi + 4, find(clip, "idx1", movi))
+    .filter(({ name }) => name === "01wb")
+    .map(({ bytes, size }) => bytes.slice(CHUNK_HEAD, CHUNK_HEAD + size));
 }
 
 /**

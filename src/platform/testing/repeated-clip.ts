@@ -102,21 +102,21 @@ export async function repeatedSoundStream(
 
 /** The names of the elements of Matroska that matter here. */
 const SEGMENT = 0x18538067;
-const INFO = 0x1549a966;
-const DURATION = 0x4489;
-const TRACKS = 0x1654ae6b;
-const CLUSTER = 0x1f43b675;
-const CLUSTER_TIME = 0xe7;
+export const INFO = 0x1549a966;
+export const DURATION = 0x4489;
+export const TRACKS = 0x1654ae6b;
+export const CLUSTER = 0x1f43b675;
+export const CLUSTER_TIME = 0xe7;
 
 /** An element of Matroska. */
-interface Element {
+export interface Element {
   readonly id: number;
   readonly all: Uint8Array;
   readonly content: Uint8Array;
 }
 
 /** The elements that `bytes` are made of. */
-function elementsIn(bytes: Uint8Array): Element[] {
+export function elementsIn(bytes: Uint8Array): Element[] {
   const elements: Element[] = [];
   let at = 0;
   /** The next number. The first bit of its first byte that is 1 tells its length. */
@@ -143,7 +143,10 @@ function elementsIn(bytes: Uint8Array): Element[] {
 }
 
 /** An element with this content, and with a length of 4 bytes. */
-function element(id: readonly number[], ...content: Uint8Array[]): Uint8Array {
+export function element(
+  id: readonly number[],
+  ...content: Uint8Array[]
+): Uint8Array {
   const length = content.reduce((sum, { length }) => sum + length, 0);
   const all = new Uint8Array(id.length + 4 + length);
   all.set(id);

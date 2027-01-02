@@ -1,5 +1,10 @@
 // A packet of the file outside WASM, with its times in seconds.
-import type { LibAv, PacketData, Pointer } from "./libav.ts";
+import {
+  timestampOf,
+  type LibAv,
+  type PacketData,
+  type Pointer,
+} from "./libav.ts";
 
 /** A packet that is only repackaged. Times count from the start of the video. */
 export interface StoredPacket {
@@ -21,8 +26,8 @@ export function storedPacket(
   const unit = packet.time_base_num / packet.time_base_den;
   /** A timestamp as a time; null when it is none. */
   const timeOf = (low: number, high: number) => {
-    const stamp = libav.i64tof64(low, high);
-    return stamp === libav.AV_NOPTS_VALUE ? null : stamp * unit - origin;
+    const stamp = timestampOf(libav, low, high);
+    return stamp === null ? null : stamp * unit - origin;
   };
   return {
     data: packet.data,

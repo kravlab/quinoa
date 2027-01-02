@@ -3,7 +3,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { read } from "../core/observable.ts";
 import { untilShown } from "./testing/shown-colour.ts";
-import { heardHertz } from "./testing/heard-tone.ts";
+import { heardHertz, heardTone } from "./testing/heard-tone.ts";
 import { shownNumber } from "./testing/test-picture.ts";
 import { oldVideoFixture } from "./testing/video-files.ts";
 import {
@@ -78,6 +78,25 @@ describe("ConvertingEngine without an audio encoder", () => {
     expect(await shownNumber(video)).toBe(12);
     await engine.play();
     await reach(engine, ({ ended }) => ended);
+    expect(read(engine.playback).error).toBeNull();
+  });
+
+  it("plays a converted picture with an MP3 sound, which is only repackaged", async () => {
+    const { engine, video, opening } = start(
+      WITHOUT_AUDIO_ENCODER,
+      "clock-xvid-mp3.avi",
+    );
+    await opening;
+
+    expect(read(engine.currentAudioTrack)).toBe(1);
+    expect(engine.audioTracks()).toMatchObject([{ playable: true }]);
+    engine.seekTo(1000);
+    await engine.play();
+    await reach(engine, ({ timeMs }) => timeMs > 1100);
+    expect(await heardTone(video)).toBe(440);
+    engine.seekTo(6000);
+    await reach(engine, ({ timeMs }) => timeMs > 6100);
+    expect(await heardTone(video)).toBe(1760);
     expect(read(engine.playback).error).toBeNull();
   });
 });

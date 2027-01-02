@@ -1,5 +1,5 @@
 // The picture of an FLV file, by the first tag that holds a piece of it.
-import { typeIn } from "./audio/mp4/boxes.ts";
+import { typeIn } from "./containers/header-reading.ts";
 import {
   browserType,
   PICTURE_CODECS,

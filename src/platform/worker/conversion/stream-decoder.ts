@@ -1,6 +1,6 @@
 // FFmpeg's decoder of one stream. Frames stay inside WASM, as copying them out and in
 // again took too long on a phone.
-import type { LibAv, Pointer, Stream } from "./libav.ts";
+import { timestampOf, type LibAv, type Pointer, type Stream } from "./libav.ts";
 
 /** Decodes the packets of one stream to frames. */
 export class StreamDecoder {
@@ -96,25 +96,25 @@ export class StreamDecoder {
   /** As `timeOf`, of a packet that is not decoded yet. */
   async timeOfPacket(packet: Pointer): Promise<number | null> {
     const libav = this.#libav;
-    const stamp = libav.i64tof64(
+    const stamp = timestampOf(
+      libav,
       await libav.AVPacket_pts(packet),
       await libav.AVPacket_ptshi(packet),
     );
-    return stamp === libav.AV_NOPTS_VALUE
-      ? null
-      : stamp * this.#unit - this.#origin;
+    return stamp === null ? null : stamp * this.#unit - this.#origin;
   }
 
   /** Seconds at which the frame starts; null when the file does not tell. */
   async timeOf(frame: Pointer): Promise<number | null> {
     const libav = this.#libav;
-    const stamp = libav.i64tof64(
+    const stamp = timestampOf(
+      libav,
       await libav.AVFrame_best_effort_timestamp(frame),
       await libav.AVFrame_best_effort_timestamphi(frame),
     );
     const numerator = await libav.AVFrame_time_base_num(frame);
     const denominator = await libav.AVFrame_time_base_den(frame);
-    if (stamp === libav.AV_NOPTS_VALUE || denominator === 0) return null;
+    if (stamp === null || denominator === 0) return null;
     return (stamp * numerator) / denominator - this.#origin;
   }
 

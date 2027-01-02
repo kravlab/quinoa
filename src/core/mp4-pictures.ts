@@ -1,7 +1,7 @@
 // The pictures of an MP4, 3GP or QuickTime file (ISO/IEC 14496-12), by what its
 // `trak` boxes say.
-import { NotUnderstood } from "./audio/header-reading.ts";
-import { BoxReader, typeIn, type Box } from "./audio/mp4/boxes.ts";
+import { NotUnderstood, typeIn } from "./containers/header-reading.ts";
+import { BoxReader, type Box } from "./containers/mp4-boxes.ts";
 import type { PickedFile } from "./file-access.ts";
 import {
   browserType,

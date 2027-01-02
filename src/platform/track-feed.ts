@@ -6,7 +6,11 @@ const RETRY_MS = 500;
 
 /** Something to do to a SourceBuffer. */
 type Work =
-  | { readonly append: Uint8Array<ArrayBuffer> }
+  | {
+      readonly append: Uint8Array<ArrayBuffer>;
+      /** Where it is put, in seconds; undefined when its bytes tell. */
+      readonly start: number | undefined;
+    }
   | { readonly remove: readonly [from: number, to: number] };
 
 /** Does one thing after another to a SourceBuffer, which allows no two at once. */
@@ -40,9 +44,9 @@ export class TrackFeed {
     );
   }
 
-  /** Adds a fragment. */
-  append(bytes: Uint8Array<ArrayBuffer>): void {
-    this.#push({ append: bytes });
+  /** Adds a fragment; at `start` seconds, if its bytes do not tell where. */
+  append(bytes: Uint8Array<ArrayBuffer>, start?: number): void {
+    this.#push({ append: bytes, start });
   }
 
   /** Takes out what is before `time`; first of all, as a fragment may wait for room. */
@@ -94,7 +98,7 @@ export class TrackFeed {
       const work = this.#queue[0];
       if (!work) break;
       try {
-        if ("append" in work) this.#buffer.appendBuffer(work.append);
+        if ("append" in work) this.#add(work.append, work.start);
         else this.#buffer.remove(...work.remove);
         this.#queue.shift();
       } catch (cause) {
@@ -109,6 +113,12 @@ export class TrackFeed {
     if (!this.#buffer.updating) {
       for (const resolve of this.#waiting.splice(0)) resolve();
     }
+  }
+
+  /** Starts to append `bytes`, at `start` if that is given. */
+  #add(bytes: Uint8Array<ArrayBuffer>, start: number | undefined): void {
+    if (start !== undefined) this.#buffer.timestampOffset = start;
+    this.#buffer.appendBuffer(bytes);
   }
 
   /** Has what was watched taken out, or waits for playback to get further. */

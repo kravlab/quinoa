@@ -11,7 +11,7 @@ import type {
   PictureDecoder,
   PictureShape,
 } from "./picture-decoder.ts";
-import type { TrackPath } from "./track-path.ts";
+import { noteReach, type TrackPath } from "./track-path.ts";
 
 /** Pictures that may wait in the encoder. */
 const MOST_WAITING = 6;
@@ -97,10 +97,7 @@ export class PicturePath implements TrackPath {
     this.#track = new EncodedTrack({
       ...{ libav, choice, from, onEncoded },
       stream: { picture: { ...shape, pixel } },
-      onFragment: (bytes, to, keyframes) => {
-        this.reached = to;
-        onFragment(bytes, to, keyframes);
-      },
+      onFragment: noteReach(this, onFragment),
       start: (init) => {
         const encoder = new VideoEncoder(init);
         encoder.configure(choice.config);

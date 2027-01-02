@@ -70,10 +70,10 @@ export class ConvertedMedia {
     this.#video = video;
     this.#onFailure = onFailure;
     this.#client = new ConversionWorkerClient({
-      fragment: (kind, bytes, to, keyframes) => {
+      fragment: (kind, bytes, to, keyframes, start) => {
         this.#ends[kind] = to;
         if (kind === "video") this.#keyframes.push(...keyframes);
-        this.#feeds[kind]?.append(bytes);
+        this.#feeds[kind]?.append(bytes, start);
       },
       done: () => void this.#finish(),
       failed: (cause) => this.#fail(cause),

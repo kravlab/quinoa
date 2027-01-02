@@ -1,14 +1,6 @@
 // Where the sound of the clock clip goes from its low tone to its high one, to a few
 // samples (scripts/old-video-fixtures.ts).
-
-/** What TypeScript does not know yet: the sound of a media track in pieces. */
-declare const MediaStreamTrackProcessor: new (init: {
-  track: MediaStreamTrack;
-  maxBufferSize: number;
-}) => { readonly readable: ReadableStream<AudioData> };
-
-/** Chrome gives what an element plays as a stream, which TypeScript does not know. */
-type Capturable = HTMLVideoElement & { captureStream(): MediaStream };
+import { takeSound } from "./sound-track.ts";
 
 /** Sound of the clip is louder than this; what an encoder leaves of silence is not. */
 const LOUD = 0.02;
@@ -30,11 +22,7 @@ export async function secondsOfLowTone(
   video: HTMLVideoElement,
   play: () => Promise<void>,
 ): Promise<number> {
-  const [track] = (video as Capturable).captureStream().getAudioTracks();
-  if (!track) throw new Error("The video has no sound.");
-  // A piece that is dropped as nobody takes it would make the tone shorter.
-  const pieces = new MediaStreamTrackProcessor({ track, maxBufferSize: 1000 });
-  const reader = pieces.readable.getReader();
+  const { reader, stop } = takeSound(video);
   await play();
   let start: number | null = null;
   let lastWave = 0;
@@ -65,8 +53,7 @@ export async function secondsOfLowTone(
       if (at > LONGEST_SECONDS * sampleRate) break;
     }
   } finally {
-    await reader.cancel();
-    track.stop();
+    await stop();
   }
   throw new Error("The high tone was not heard.");
 }

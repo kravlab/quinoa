@@ -11,6 +11,7 @@ import { pwaPlugin } from "./scripts/vite-pwa.ts";
 import { workerSettings } from "./scripts/vite-worker-settings.ts";
 import { DECODER_CACHE } from "./src/platform/decoder-cache.ts";
 import { t, type MessageKey } from "./src/ui/shared/messages.ts";
+import { FFMPEG_RELEASE } from "./src/ui/shared/settings/licence-files.ts";
 
 export default defineConfig({
   plugins: [
@@ -22,8 +23,8 @@ export default defineConfig({
     // The text of the decoder's licence, which the repository holds only inside
     // the source of FFmpeg.
     licensePlugin({
-      archive: "public/decoder-source/ffmpeg-9.0.2.tar.xz",
-      member: "ffmpeg-9.0.2/COPYING.LGPLv2.1",
+      archive: `public/decoder-source/${FFMPEG_RELEASE}.tar.xz`,
+      member: `${FFMPEG_RELEASE}/COPYING.LGPLv2.1`,
       fileName: "licenses/LGPL-2.1.txt",
     }),
     pwaPlugin({

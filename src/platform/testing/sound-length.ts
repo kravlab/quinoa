@@ -1,14 +1,6 @@
 // How long a sound is heard before silence comes, to a few samples. The short clips have
 // a tone for two seconds (scripts/old-video-fixtures.ts).
-
-/** What TypeScript does not know yet: the sound of a media track in pieces. */
-declare const MediaStreamTrackProcessor: new (init: {
-  track: MediaStreamTrack;
-  maxBufferSize: number;
-}) => { readonly readable: ReadableStream<AudioData> };
-
-/** Chrome gives what an element plays as a stream, which TypeScript does not know. */
-type Capturable = HTMLVideoElement & { captureStream(): MediaStream };
+import { takeSound } from "./sound-track.ts";
 
 /** The tone is louder than this; what an encoder leaves of silence is not. */
 const LOUD = 0.02;
@@ -29,11 +21,7 @@ export async function secondsOfSound(
   play: () => Promise<void>,
   sounds = 1,
 ): Promise<number> {
-  const [track] = (video as Capturable).captureStream().getAudioTracks();
-  if (!track) throw new Error("The video has no sound.");
-  // A piece that is dropped as nobody takes it would make the sound shorter.
-  const pieces = new MediaStreamTrackProcessor({ track, maxBufferSize: 1000 });
-  const reader = pieces.readable.getReader();
+  const { reader, stop } = takeSound(video);
   await play();
   let start: number | null = null;
   let last = 0;
@@ -63,8 +51,50 @@ export async function secondsOfSound(
       if (at > LONGEST_SECONDS * sampleRate) break;
     }
   } finally {
-    await reader.cancel();
-    track.stop();
+    await stop();
   }
   throw new Error("The sound did not become silent.");
+}
+
+/** What is heard for a while. Times are in seconds from the first sound on. */
+export interface HeardSounds {
+  /** Where each sound starts and ends, with silence between them. */
+  readonly spans: readonly (readonly [from: number, to: number])[];
+  /** The farthest that the sound goes from 0. */
+  readonly peak: number;
+}
+
+/**
+ * The sounds of the first `seconds` from the first one on that is heard once `play` is
+ * called on the paused `video`.
+ */
+export async function soundsIn(
+  video: HTMLVideoElement,
+  play: () => Promise<void>,
+  seconds: number,
+): Promise<HeardSounds> {
+  const { reader, stop } = takeSound(video);
+  await play();
+  const spans: [number, number][] = [];
+  let peak = 0;
+  let at = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const { sampleRate } = value;
+    const samples = new Float32Array(value.numberOfFrames);
+    value.copyTo(samples, { planeIndex: 0, format: "f32-planar" });
+    value.close();
+    for (const sample of samples) {
+      if (spans.length > 0) at += 1 / sampleRate;
+      if (Math.abs(sample) <= LOUD) continue;
+      peak = Math.max(peak, Math.abs(sample));
+      const last = spans.at(-1);
+      if (last && at - last[1] <= QUIET_SECONDS) last[1] = at;
+      else spans.push([at, at]);
+    }
+    if (at > seconds) break;
+  }
+  await stop();
+  return { spans, peak };
 }

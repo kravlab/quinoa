@@ -43,7 +43,7 @@ export function describeDecoderSettings(renderEmpty: RenderEmpty): void {
       await expect
         .element(
           decoderPart.getByText(
-            "The decoder plays films in old formats such as AVI, MPG and WMV, and sound such as AC-3.",
+            "The decoder plays videos in old formats such as AVI, MPG and WMV, and sound such as AC-3.",
             { exact: true },
           ),
         )

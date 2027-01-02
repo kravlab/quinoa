@@ -1,5 +1,6 @@
 // FFmpeg's muxer for one track: turns encoded chunks into fragments for a SourceBuffer.
 import { TIMESTAMP_SHIFT } from "./conversion-messages.ts";
+import { joinedBytes } from "./joined-bytes.ts";
 import { check, type LibAv, type PacketData, type Pointer } from "./libav.ts";
 import {
   codecContextOf,
@@ -9,8 +10,8 @@ import {
 } from "./muxed-stream.ts";
 
 /** Length of a fragment; the first is shorter, so that playback starts early. */
-const FRAGMENT_SECONDS = 0.5;
-const FIRST_FRAGMENT_SECONDS = 0.2;
+export const FRAGMENT_SECONDS = 0.5;
+export const FIRST_FRAGMENT_SECONDS = 0.2;
 
 /** Units of the timestamps of a picture by the second; those of sound are samples. */
 const PICTURE_UNITS = 30_000;
@@ -32,13 +33,24 @@ export interface Chunk {
 
 /**
  * Gets the bytes of a fragment, the time that its track then reaches to, and the times
- * of the keyframes in it.
+ * of the keyframes in it; besides, where it is to be put if its bytes do not tell.
  */
 export type OnFragment = (
   bytes: Uint8Array<ArrayBuffer>,
   to: number,
   keyframes: readonly number[],
+  start?: number,
 ) => void;
+
+/** Makes the fragments of one track from one starting point on. */
+export interface TrackWriter {
+  /** Takes the next chunk, in the order of decoding. */
+  add(chunk: Chunk): Promise<void>;
+  /** Hands out everything, as no chunk follows. */
+  finish(): Promise<void>;
+  /** Frees what is held; what is not handed out is lost. */
+  close(): Promise<void>;
+}
 
 /** The options by which a fragment ends on request and keeps the times of its chunks. */
 const MUXER_OPTIONS = {
@@ -77,7 +89,7 @@ let muxerCount = 0;
 const decodeTimeOf = ({ decodeTime, time }: Chunk) => decodeTime ?? time;
 
 /** The muxer of one track from one starting point on. */
-export class FragmentWriter {
+export class FragmentWriter implements TrackWriter {
   readonly #libav: LibAv;
   readonly #device: string;
   readonly #context: Pointer;
@@ -231,14 +243,7 @@ export class FragmentWriter {
     await this.#libav.avio_flush(this.#io);
     const pieces = sinks.get(this.#device)?.splice(0) ?? [];
     if (pieces.length === 0) return;
-    const length = pieces.reduce((sum, piece) => sum + piece.length, 0);
-    const bytes = new Uint8Array(length);
-    let at = 0;
-    for (const piece of pieces) {
-      bytes.set(piece, at);
-      at += piece.length;
-    }
-    this.#onFragment(bytes, to, this.#keyframes.splice(0));
+    this.#onFragment(joinedBytes(pieces), to, this.#keyframes.splice(0));
   }
 
   /** Frees the muxer; what it has not handed out is lost. */

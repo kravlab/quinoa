@@ -9,13 +9,13 @@ export const oldFormatsMessages = {
   "command.app.download-decoder-and-open": "Download",
   // The question of the empty video area, asked until it is answered.
   "old-formats.offer":
-    "To play films in old formats such as AVI, MPG or WMV, and sound such as AC-3, Quinoa needs a decoder. It is a download of about 2\u00a0MB.",
+    "To play videos in old formats such as AVI, MPG or WMV, and sound such as AC-3, Quinoa needs a decoder. It is a download of about 2\u00a0MB.",
   "old-formats.decline": "Not now",
   "old-formats.downloading": "Downloading…",
   // The part of Settings, with what it says about each state of the decoder.
   "settings.decoder": "Old video formats",
   "settings.decoder-note":
-    "The decoder plays films in old formats such as AVI, MPG and WMV, and sound such as AC-3.",
+    "The decoder plays videos in old formats such as AVI, MPG and WMV, and sound such as AC-3.",
   "settings.decoder.absent": "Not downloaded (about 2\u00a0MB)",
   "settings.decoder.downloading": "Downloading the decoder…",
   "settings.decoder.present": "Downloaded (about 2\u00a0MB)",

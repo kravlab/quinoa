@@ -1,7 +1,7 @@
 // Which pictures of a file Conversion might show (ADR 0005), told from its content,
 // never from its name or its type (D24). It knows the formats that the build of the
 // decoder reads (public/decoder-source/fragments.json).
-import { mp4 } from "./audio/mp4/mp4.ts";
+import { startsWithBox } from "./containers/mp4-boxes.ts";
 import type { PickedFile } from "./file-access.ts";
 import { flvPictures } from "./flv-pictures.ts";
 import { matroskaPictures } from "./matroska-pictures.ts";
@@ -188,7 +188,7 @@ const FORMATS: readonly Format[] = [
     pictures: ({ bytes }) => flvPictures(bytes),
   },
   {
-    recognizes: ({ bytes }) => mp4.recognizes(bytes),
+    recognizes: ({ bytes }) => startsWithBox(bytes),
     pictures: (_, file) => mp4Pictures(file),
   },
   // TS, M2TS and the like.

@@ -1,10 +1,9 @@
 // The pictures of an MKV or WebM file (Matroska, RFC 9559), by the CodecID of the
 // entries of its tracks.
-import { NotUnderstood, readAll } from "./audio/header-reading.ts";
-import { childrenOf, dataOf, elementsIn } from "./audio/matroska/ebml.ts";
-import { findTracks } from "./audio/matroska/matroska.ts";
-import { typeIn } from "./audio/mp4/boxes.ts";
-import { zeroFilledText } from "./audio/utf8.ts";
+import { childrenOf, dataOf, elementsIn } from "./containers/ebml.ts";
+import { NotUnderstood, typeIn } from "./containers/header-reading.ts";
+import { findTracks, readDataOf } from "./containers/matroska-tracks.ts";
+import { zeroFilledText } from "./containers/utf8.ts";
 import type { PickedFile } from "./file-access.ts";
 import {
   browserType,
@@ -77,8 +76,7 @@ export async function matroskaPictures(
   file: PickedFile,
 ): Promise<readonly ConvertiblePicture[] | null> {
   try {
-    const { data, end } = await findTracks(file);
-    return picturesIn(await readAll(file, data, end - data));
+    return picturesIn(await readDataOf(file, await findTracks(file)));
   } catch (error) {
     if (!(error instanceof NotUnderstood)) throw error;
     return null;

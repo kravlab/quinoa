@@ -110,6 +110,26 @@ describe.each(files)("a file that %s", (_, load) => {
 });
 
 describe("an engine that converts after the browser has refused", () => {
+  it("converts when the decoder arrives while the file is looked into", async () => {
+    const decoder = new FakeConversionDecoder({ state: "downloading" });
+    const { engine } = startEngineWith(decoder);
+    const file = await oldVideoFixture("clock-xvid-mp3.avi");
+    const readRange = file.read.bind(file);
+    vi.spyOn(file, "read").mockImplementation(async (offset, length) => {
+      // The one byte read after a refusal tells a file that is gone, and comes
+      // before the look into the file.
+      if (length > 1) await decoder.download();
+      return readRange(offset, length);
+    });
+
+    await engine.open(file, never());
+
+    expect(read(engine.playback).pictureSize).toEqual({
+      width: 160,
+      height: 90,
+    });
+  });
+
   it("gives up when the signal fires", async () => {
     const { engine } = startIn("present");
     const file = await oldVideoFixture("clock-xvid-mp3.avi");

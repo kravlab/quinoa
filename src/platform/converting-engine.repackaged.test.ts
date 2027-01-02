@@ -2,7 +2,9 @@
 // The `<video>` decodes it from the keyframe before the position, in the order that the
 // file has; most of the pictures of the clips are made from later ones.
 import { describe, expect, it } from "vitest";
+import { read } from "../core/observable.ts";
 import type { LocalFile } from "./local-file.ts";
+import { mp3InMatroska } from "./testing/mp3-in-matroska.ts";
 import {
   repeatedMatroska,
   repeatedTransportStream,
@@ -10,6 +12,7 @@ import {
 import { untilShown } from "./testing/shown-colour.ts";
 import { secondsOfSound } from "./testing/sound-length.ts";
 import { shownNumber } from "./testing/test-picture.ts";
+import { secondsOfLowTone } from "./testing/tone-change.ts";
 import {
   never,
   reach,
@@ -84,6 +87,23 @@ describe("the stretch that ConvertingEngine keeps behind the position", () => {
     expect([7, 32]).toContain(await shownNumber(video));
     expect(video.buffered.start(0)).toBe(kept);
   });
+});
+
+// Matroska does not tell when a picture is decoded, without which FFmpeg does not count
+// one that others are made of later.
+it("begins with the picture when the sound starts later", async () => {
+  const { engine, video } = await open(
+    // Its tone changes 1.023 s after its start.
+    await mp3InMatroska([{ from: 3, to: 4.992, at: 1.008 }], "h264-ac3.mkv"),
+  );
+
+  await untilShown(video, () => engine.seekTo(540));
+  expect(await shownNumber(video)).toBe(13);
+  engine.seekTo(1700);
+  const low = await secondsOfLowTone(video, () => engine.play());
+
+  expect(Math.abs(1.7 + low - 2.031)).toBeLessThan(IN_STEP);
+  expect(read(engine.playback).durationMs! / 1000).toBeCloseTo(4, 1);
 });
 
 describe.each(files)("$what in ConvertingEngine", (file) => {

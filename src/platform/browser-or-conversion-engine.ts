@@ -1,6 +1,6 @@
 // The engine that the app creates for every file: the browser plays what it can, and
 // Conversion the rest (ADR 0005, D10).
-import type { AudioTrack } from "../core/audio/audio-track.ts";
+import { isSilent, type AudioTrack } from "../core/audio/audio-track.ts";
 import type {
   ConversionDecoder,
   DecoderState,
@@ -24,12 +24,6 @@ import {
 import { untilAborted } from "../core/until-aborted.ts";
 import { ConvertingEngine } from "./converting-engine.ts";
 import { VideoElementEngine } from "./video-element-engine.ts";
-
-/** Whether `engine` has opened a file that has sound, but can play none of it. */
-function isSilent(engine: PlayerEngine): boolean {
-  const tracks = engine.audioTracks();
-  return tracks.length > 0 && tracks.every(({ playable }) => !playable);
-}
 
 /** How the device stands with `decoder`, once it has been looked at. */
 async function knownState(
@@ -145,7 +139,7 @@ export class BrowserOrConversionEngine implements PlayerEngine {
       }
       throw cause;
     }
-    return isSilent(browser)
+    return isSilent(browser.audioTracks())
       ? this.#convertSilent(file, browser, signal)
       : browser;
   }
@@ -156,11 +150,13 @@ export class BrowserOrConversionEngine implements PlayerEngine {
     refusal: VideoOpenError,
     signal: AbortSignal,
   ): Promise<PlayerEngine> {
-    const state = await knownState(this.#decoder, signal);
-    if (state === "unavailable") throw refusal;
+    if ((await knownState(this.#decoder, signal)) === "unavailable") {
+      throw refusal;
+    }
     // A download would be in vain, and a cover is no video.
     if (!(await mayConvert(file, signal))) throw refusal;
-    if (state !== "present") {
+    // Asked anew: the decoder may have arrived while the file was read.
+    if (read(this.#decoder.state) !== "present") {
       throw new VideoOpenError("needs-decoder", { cause: refusal });
     }
     return converted(file, signal);
@@ -184,7 +180,7 @@ export class BrowserOrConversionEngine implements PlayerEngine {
       signal.throwIfAborted();
       return browser;
     }
-    if (!isSilent(engine)) return engine;
+    if (!isSilent(engine.audioTracks())) return engine;
     engine.close();
     return browser;
   }

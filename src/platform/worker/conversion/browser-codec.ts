@@ -3,6 +3,7 @@
 import { h264Codec, hevcCodec } from "../../../core/picture-types.ts";
 import { BitReader, BitWriter } from "./bit-reader.ts";
 import type { CodecParameters, PacketData } from "./libav.ts";
+import { framesIn, MP3_HEADER } from "./mp3-frames.ts";
 import {
   h264SequenceHeader,
   hevcSequenceHeader,
@@ -13,11 +14,17 @@ import { withoutPreSkip } from "./stream-header.ts";
 
 /** How a stream is repackaged, if the browser decodes it. */
 export interface Repackaged {
-  /** FFmpeg's name of the container. */
-  readonly container: "mp4" | "webm";
-  /** What the browser is asked for. */
-  readonly codec: string;
-  /** What the muxer gets in the place of the header of the file. */
+  /**
+   * FFmpeg's name of the container, or "mpeg" for the frames of MP3 one behind the other,
+   * which Chromium does not take in MP4.
+   */
+  readonly container: "mp4" | "webm" | "mpeg";
+  /** What the browser is asked for; null when the container tells it all. */
+  readonly codec: string | null;
+  /**
+   * What the muxer gets in the place of the header of the file; of MP3, which needs no
+   * muxer, the header of the first frame.
+   */
   readonly header: Uint8Array<ArrayBuffer> | null;
 }
 
@@ -111,6 +118,12 @@ export function repackagedAs(
       return inMp4("flac");
     case "opus":
       return header && inMp4("opus", withoutPreSkip(header));
+    // Not "mp2": the type is the same, so the answer of the browser tells nothing of it.
+    case "mp3": {
+      const [frame] = first ? framesIn(first.data).frames : [];
+      const own = frame?.slice(0, MP3_HEADER);
+      return own ? { container: "mpeg", codec: null, header: own } : null;
+    }
     // MP4 holds the others not at all, or not in a way that browsers know.
     case "vorbis":
     case "vp8":

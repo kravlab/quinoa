@@ -1,7 +1,7 @@
 // The codecs by the ids of Matroska, "A_AC3" for one (RFC 9559).
 import { audioSpecificConfig } from "../audio-specific-config.ts";
 import { aac, CODECS, unknownCodec, type AudioCodec } from "../codecs.ts";
-import { numberIn } from "../header-reading.ts";
+import { numberIn } from "../../containers/header-reading.ts";
 
 /** The known ids. A longer one names a variant after a slash, as "A_AC3/BSID9". */
 const BY_ID: readonly (readonly [string, AudioCodec])[] = [

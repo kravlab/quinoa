@@ -1,10 +1,10 @@
 // The Tracks element of an MKV or WebM file: what it says about the Audio tracks.
 import { heardChannels } from "../codecs.ts";
 import type { HeaderAudioTrack } from "../container.ts";
-import { NotUnderstood } from "../header-reading.ts";
+import { NotUnderstood } from "../../containers/header-reading.ts";
 import { canonicalLanguage } from "../language.ts";
 import { trackName } from "../track-name.ts";
-import { zeroFilledText } from "../utf8.ts";
+import { zeroFilledText } from "../../containers/utf8.ts";
 import { codecOf } from "./codec-ids.ts";
 import {
   childrenOf,
@@ -12,7 +12,7 @@ import {
   elementsIn,
   uintOf,
   type Element,
-} from "./ebml.ts";
+} from "../../containers/ebml.ts";
 
 /** The ids of the elements that are read here (RFC 9559). */
 const ID = {

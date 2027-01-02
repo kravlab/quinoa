@@ -44,9 +44,15 @@ export const ACCELERATIONS: readonly HardwareAcceleration[] = [
   "no-preference",
 ];
 
-/** The type that Media Source Extensions are asked for. */
+/**
+ * The type that Media Source Extensions are asked for. `codec` is null when the container
+ * stands for one: Chromium does not know "audio/mpeg" with any.
+ */
 export const mimeTypeOf = (
   kind: TrackKind,
   container: string,
-  codec: string,
-): string => `${kind}/${container}; codecs="${codec}"`;
+  codec: string | null,
+): string =>
+  codec === null
+    ? `${kind}/${container}`
+    : `${kind}/${container}; codecs="${codec}"`;

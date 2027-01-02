@@ -7,8 +7,8 @@ import {
   unknownCodec,
   type AudioCodec,
 } from "../codecs.ts";
-import { NotUnderstood, numberIn } from "../header-reading.ts";
-import type { Box, BoxReader } from "./boxes.ts";
+import { NotUnderstood, numberIn } from "../../containers/header-reading.ts";
+import type { Box, BoxReader } from "../../containers/mp4-boxes.ts";
 import {
   ALAC,
   DAC3,

@@ -13,7 +13,7 @@ import {
   forgetRefusal,
   makeReaderDevice,
 } from "./reader-device.ts";
-import { Timeline } from "./timeline.ts";
+import { CONTAINER_UNITS, Timeline, timesOf } from "./timeline.ts";
 
 /** Bytes of packets demuxed in one step: two or three pictures of a DVD. */
 const STEP_BYTES = 64 * 1024;
@@ -40,9 +40,6 @@ const MOST_TO_READ = 8 * 1024 * 1024;
 /** Seconds by which the packets of a whole file may fall short of its duration. */
 const SHORT_OF_END = 1;
 
-/** FFmpeg counts the times of a container in microseconds. */
-const CONTAINER_UNITS = 1e6;
-
 /** What one step of demuxing gave. */
 export interface Step {
   /** Nothing comes after it. */
@@ -58,8 +55,7 @@ export class FileInput {
   readonly #context: Pointer;
   readonly #packet: Pointer;
   readonly streams: readonly Stream[];
-  /** The timestamp, in seconds, at which the timeline of Quinoa is 0. */
-  readonly origin: number;
+  #origin: number;
   /** Seconds; null when the file does not tell. */
   readonly duration: number | null;
   readonly #timeline: Timeline;
@@ -83,7 +79,7 @@ export class FileInput {
     this.#context = parts.context;
     this.#packet = parts.packet;
     this.streams = parts.streams;
-    this.origin = parts.origin;
+    this.#origin = parts.origin;
     this.duration = parts.duration;
     this.#timeline = new Timeline(parts.libav, parts.streams);
   }
@@ -97,25 +93,41 @@ export class FileInput {
     await makeReaderDevice(libav, reader, file.size);
     reader.allow(MOST_TO_OPEN);
     const [context, streams] = await libav.ff_init_demuxer_file(DEVICE);
-    /** A time of the container in seconds; null when it gives none. */
-    const time = (low: number, high: number) => {
-      const value = libav.i64tof64(low, high);
-      return value === libav.AV_NOPTS_VALUE ? null : value / CONTAINER_UNITS;
-    };
-    const origin = time(
-      await libav.AVFormatContext_start_time(context),
-      await libav.AVFormatContext_start_timehi(context),
-    );
-    const duration = time(
-      await libav.AVFormatContext_duration(context),
-      await libav.AVFormatContext_durationhi(context),
-    );
     const packet = await libav.av_packet_alloc();
-    return new FileInput({
+    const input = new FileInput({
       ...{ libav, reader, context, packet, streams },
-      origin: origin ?? 0,
-      duration: duration !== null && duration > 0 ? duration : null,
+      ...(await timesOf(libav, context)),
     });
+    await input.#countPictures();
+    return input;
+  }
+
+  /** The timestamp, in seconds, at which the timeline of Quinoa is 0. */
+  get origin(): number {
+    return this.#origin;
+  }
+
+  /** Has the timeline start with the first picture, where FFmpeg passes over it. */
+  async #countPictures(): Promise<void> {
+    const step = await this.#demux();
+    this.#peeked.push(step);
+    for (const { index, codec_type } of this.streams) {
+      if (codec_type !== this.#libav.AVMEDIA_TYPE_VIDEO) continue;
+      for (const packet of step.packets[index] ?? []) {
+        const shown = await this.#timeline.shownAt(index, packet);
+        this.#origin = Math.min(this.#origin, shown ?? Infinity);
+      }
+    }
+  }
+
+  /**
+   * The index of the stream that FFmpeg takes for the picture, out of the program of the
+   * stream `related` if that is in one (-1 for none); negative when it finds none.
+   */
+  async bestPicture(related: number): Promise<number> {
+    const libav = this.#libav;
+    const type = libav.AVMEDIA_TYPE_VIDEO;
+    return libav.av_find_best_stream(this.#context, type, -1, related, 0, 0);
   }
 
   /** Has the demuxer pass over a stream that nobody needs. */

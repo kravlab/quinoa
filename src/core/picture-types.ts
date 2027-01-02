@@ -1,6 +1,6 @@
 // The codecs of pictures that the decoder of old formats lacks, and what a browser is
 // asked whether it decodes them (ADR 0005, D10): Conversion only repackages those.
-import { numberIn } from "./audio/header-reading.ts";
+import { numberIn } from "./containers/header-reading.ts";
 
 /**
  * A picture that Conversion might show: the type that the browser has to decode for

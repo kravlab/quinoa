@@ -1,12 +1,13 @@
 // The way of a picture that the browser can decode (D10): its packets stay as they are.
 // The element decodes from the keyframe before the position by itself.
-import { FragmentWriter, type OnFragment } from "./fragment-writer.ts";
+import type { OnFragment, TrackWriter } from "./fragment-writer.ts";
 import { H264Order } from "./h264-order.ts";
 import type { LibAv, Pointer } from "./libav.ts";
 import { PictureOrder, type TimedPicture } from "./picture-order.ts";
+import { openWriter } from "./repackaged-writer.ts";
 import type { Repackaging } from "./repackaging.ts";
 import { takeOut } from "./stored-packet.ts";
-import type { PathStart, TrackPath } from "./track-path.ts";
+import { noteReach, type PathStart, type TrackPath } from "./track-path.ts";
 
 /** Tells the order in which the pictures of a stream are shown from their content. */
 function rankOfPictures({ stream, header }: Repackaging) {
@@ -25,7 +26,7 @@ export class RepackagedPicture implements TrackPath {
   readonly #repackaging: Repackaging;
   readonly #from: number;
   readonly #onFragment: OnFragment;
-  #writer: FragmentWriter | null = null;
+  #writer: TrackWriter | null = null;
   #order: PictureOrder;
   /** What is not written yet, in the order of decoding. */
   #pictures: TimedPicture[] = [];
@@ -73,14 +74,11 @@ export class RepackagedPicture implements TrackPath {
   async convert(end: boolean): Promise<boolean> {
     if (this.#first === null && !this.#findFirst(end)) return false;
     const { stream } = this.#repackaging;
-    this.#writer ??= await FragmentWriter.open(
+    this.#writer ??= await openWriter(
       this.#libav,
       stream,
       this.#from,
-      (bytes, to, keyframes) => {
-        this.reached = to;
-        this.#onFragment(bytes, to, keyframes);
-      },
+      noteReach(this, this.#onFragment),
     );
     for (const picture of this.#pictures.splice(0)) {
       // Made from pictures before the keyframe, which the element does not get.

@@ -17,6 +17,20 @@ export interface PathStart {
   readonly onEncoded: () => void;
 }
 
+/**
+ * `onFragment` for the muxer of `track`, which first notes how far that reaches, so
+ * that whoever gets the fragment finds `reached` up to date.
+ */
+export function noteReach(
+  track: { reached: number },
+  onFragment: OnFragment,
+): OnFragment {
+  return (bytes, to, ...rest) => {
+    track.reached = to;
+    onFragment(bytes, to, ...rest);
+  };
+}
+
 /** One stream on its way, from one starting point on. */
 export interface TrackPath {
   /** The index of the stream in the file. */

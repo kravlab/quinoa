@@ -36,7 +36,6 @@ export const SHARED_BUTTONS = {
   about: { id: "app.open-about" },
   install: { id: "app.install" },
   downloadDecoder: { id: "app.download-decoder" },
-  downloadDecoderAndOpen: { id: "app.download-decoder-and-open" },
   removeDecoder: { id: "app.remove-decoder" },
   declineDecoder: { id: "app.decline-decoder" },
 } as const satisfies Readonly<Record<string, CommandCall>>;

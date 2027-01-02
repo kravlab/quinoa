@@ -67,7 +67,8 @@ if (missing.length > 0) {
   const conversionDecoder = createConversionDecoder();
   const app = createApp({
     fileAccess: createFileAccess(),
-    // The only engine there is, whatever the file (ARCH-11).
+    // One engine per file, whatever it is: it chooses between the browser and
+    // Conversion by itself (ARCH-11).
     createEngine: () => new BrowserOrConversionEngine(conversionDecoder),
     conversionDecoder,
     textDecoding: createTextDecoding(),

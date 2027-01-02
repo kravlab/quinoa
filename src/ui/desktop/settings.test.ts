@@ -170,7 +170,7 @@ describe("the look of Settings and About (UI-11)", () => {
       "Mobile",
       "A new choice applies the next time Quinoa starts.",
       "Old video formats",
-      "The decoder plays films in old formats such as AVI, MPG and WMV, and sound such as AC-3.",
+      "The decoder plays videos in old formats such as AVI, MPG and WMV, and sound such as AC-3.",
       "Downloaded (about 2\u00a0MB)",
       "Remove",
     ]);

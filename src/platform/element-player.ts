@@ -1,12 +1,16 @@
 // What every engine that plays in a `<video>` element shares: reporting the element
-// as a Playback, its commands and its surface (ARCH-9).
+// as a Playback, its commands and its surface, and what such an engine answers of
+// itself (ARCH-9).
+import type { AudioTrack } from "../core/audio/audio-track.ts";
 import { createValue, type Observable } from "../core/observable.ts";
 import {
   INITIAL_PLAYBACK,
+  type EmbeddedTextTrack,
   type EngineContainer,
   type PictureSize,
   type Playback,
 } from "../core/player-engine.ts";
+import { unload } from "./load-metadata.ts";
 
 /** One `<video>` element as an engine plays in it. What it loads is up to the engine. */
 export class ElementPlayer {
@@ -206,5 +210,78 @@ export class ElementPlayer {
     this.#closing.abort();
     cancelAnimationFrame(this.#frame);
     this.video.remove();
+  }
+}
+
+/**
+ * What the engines that play in an `ElementPlayer` answer alike. How a video is
+ * opened, played, paused, sought and switched is up to each.
+ */
+export abstract class ElementEngine {
+  protected readonly player = new ElementPlayer(() => this.standIn());
+  /** The Audio tracks of the video; empty until it has opened. */
+  protected tracks: readonly AudioTrack[] = [];
+  /** The number of the Audio track that is heard; null while that is not known. */
+  protected readonly heard = createValue<number | null>(null);
+
+  /** As the `standIn` of `ElementPlayer`. */
+  protected standIn(): Playback | null {
+    return null;
+  }
+
+  /** What the element says about itself, as of the last report. */
+  get playback(): Observable<Playback> {
+    return this.player.playback;
+  }
+
+  /** The surface is the `<video>` element itself. */
+  showIn(container: EngineContainer): void {
+    this.player.showIn(container);
+  }
+
+  /** Stops the video; how, the engine knows. */
+  abstract pause(): void;
+
+  /** Changes how fast the video plays, also one that is opened later. */
+  setSpeed(speed: number): void {
+    this.player.setSpeed(speed);
+  }
+
+  /** Changes how loud the video is, also while the sound is off. */
+  setVolume(volume: number): void {
+    this.player.setVolume(volume);
+  }
+
+  /** Turns the sound off or on; the volume stays. */
+  setMuted(muted: boolean): void {
+    this.player.setMuted(muted);
+  }
+
+  /** None: neither the element nor Quinoa reads subtitles inside a file (ARCH-9). */
+  embeddedTextTracks(): readonly EmbeddedTextTrack[] {
+    return [];
+  }
+
+  /** All that the file tells of, also those that cannot be played. */
+  audioTracks(): readonly AudioTrack[] {
+    return this.tracks;
+  }
+
+  /** Which one is heard, as far as it is known. */
+  get currentAudioTrack(): Observable<number | null> {
+    return this.heard;
+  }
+
+  /** Frees what the engine holds besides the element. */
+  protected release(): void {}
+
+  /** Stops, frees what is held and leaves the container. */
+  close(): void {
+    if (this.player.closing.aborted) return;
+    // Also ends what waits for a switch to start the video.
+    this.pause();
+    this.player.close();
+    this.release();
+    unload(this.player.video);
   }
 }

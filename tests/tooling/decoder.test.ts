@@ -9,21 +9,19 @@ import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { DECODER_SOURCE_FILES } from "../../src/ui/shared/settings/licence-files.ts";
+import {
+  builtFiles,
+  builtName,
+  emfiberthreads,
+  ffmpeg,
+  libavjs,
+  source,
+  sources,
+} from "./decoder-build.ts";
 import { root } from "./fixture-tree.ts";
-
-/** The directory the site serves as the source of exactly this build. */
-const sources = join(root, "public/decoder-source");
 
 /** Where the built files of the decoder are committed. */
 const built = join(root, "src/platform/worker/conversion/libav");
-
-/** The name that the three built files share. */
-const name = "libav-6.11.9.0.2-quinoa";
-
-/** Reads one file of the corresponding source as text. */
-function source(file: string): string {
-  return readFileSync(join(sources, file), "utf8");
-}
 
 describe("the source archives of the decoder", () => {
   it("have the checksums that build.sh pins", () => {
@@ -45,9 +43,9 @@ describe("the source archives of the decoder", () => {
     );
 
     expect(Object.keys(pinned).sort()).toEqual([
-      "emfiberthreads-1.3.tar.gz",
-      "ffmpeg-9.0.2.tar.xz",
-      "libav.js-6.11.9.0.2.tar.xz",
+      `emfiberthreads-${emfiberthreads}.tar.gz`,
+      `ffmpeg-${ffmpeg}.tar.xz`,
+      `libav.js-${libavjs}.tar.xz`,
     ]);
     expect(committed).toEqual(pinned);
   });
@@ -79,16 +77,12 @@ describe("the built files of the decoder", () => {
       /\.(mjs|wasm)$/.test(file),
     );
 
-    expect(files.sort()).toEqual([
-      `${name}.mjs`,
-      `${name}.wasm.mjs`,
-      `${name}.wasm.wasm`,
-    ]);
+    expect(files.sort()).toEqual(builtFiles);
   });
 
   // libav.js puts the header on the loader; the other two files carry none.
   it("keep the licence header with the LGPL on the loader", () => {
-    const loader = readFileSync(join(built, `${name}.wasm.mjs`), "utf8");
+    const loader = readFileSync(join(built, `${builtName}.wasm.mjs`), "utf8");
     const header = loader.slice(0, loader.indexOf("*/"));
 
     expect(header).toMatch(/^\/\*!\n \* libav\.js/);
@@ -134,7 +128,7 @@ interface Decoder {
 
 /** Starts the built decoder in this process: libav.js runs in Node too. */
 async function startDecoder(): Promise<Decoder> {
-  const frontend = pathToFileURL(join(built, `${name}.mjs`)).href;
+  const frontend = pathToFileURL(join(built, `${builtName}.mjs`)).href;
   const { default: libav } = await import(/* @vite-ignore */ frontend);
   return libav.LibAV({ noworker: true, base: pathToFileURL(built).href });
 }
@@ -249,8 +243,8 @@ describe("the licence files of the decoder", () => {
       "tar",
       [
         "-xOf",
-        join(sources, "ffmpeg-9.0.2.tar.xz"),
-        "ffmpeg-9.0.2/COPYING.LGPLv2.1",
+        join(sources, `ffmpeg-${ffmpeg}.tar.xz`),
+        `ffmpeg-${ffmpeg}/COPYING.LGPLv2.1`,
       ],
       { encoding: "utf8" },
     );

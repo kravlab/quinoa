@@ -2,6 +2,8 @@
 // and one that is silent, for a hole in the file. A browser waits at a hole, or plays what
 // comes after it too early.
 import { BitReader, BitWriter } from "./bit-reader.ts";
+import { framesIn, headerOf, silentFrame, silentStart } from "./mp3-frames.ts";
+import { Mp3Reservoir } from "./mp3-reservoir.ts";
 
 /** What fills a hole. */
 export interface Silence {
@@ -11,10 +13,15 @@ export interface Silence {
 
 /** The packets of one sound. */
 export interface SoundPieces {
-  /** A packet without what its container has put around it. */
-  bare(data: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer>;
+  /**
+   * The next packet of the file as its writer gets it: without what its container has put
+   * around it, and with what it needs of those before.
+   */
+  next(data: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer>;
+  /** Tells that the next packet does not follow on the last one. */
+  cut(): void;
   /** Exactly how long a packet is heard, in seconds; null when only the file tells. */
-  secondsOf(data: Uint8Array): number | null;
+  secondsOf(data: Uint8Array<ArrayBuffer>): number | null;
   /** null for a codec that none is known of. */
   readonly silence: Silence | null;
 }
@@ -81,7 +88,8 @@ function aacPieces(header: Uint8Array): SoundPieces {
   const seconds = AAC_SAMPLES / rate;
   const silence = parts.length > 0 && { data: silentAac(parts), seconds };
   return {
-    bare: withoutAdts,
+    ...UNKNOWN,
+    next: withoutAdts,
     secondsOf: () => seconds,
     silence: silence || null,
   };
@@ -124,7 +132,7 @@ const OPUS_FAMILY_AT = 18;
 function opusPieces(header: Uint8Array): SoundPieces {
   const isOneStream = header[OPUS_FAMILY_AT] === 0;
   return {
-    bare: asItIs,
+    ...UNKNOWN,
     secondsOf: secondsOfOpus,
     silence: isOneStream ? OPUS_SILENCE : null,
   };
@@ -151,12 +159,23 @@ function vorbisPieces(header: Uint8Array, sampleRate: number): SoundPieces {
   return { ...UNKNOWN, silence };
 }
 
-/** A packet that has nothing around it. */
-const asItIs = (data: Uint8Array<ArrayBuffer>) => data;
+/** The packets of MP3 with this header of a frame. */
+function mp3Pieces(header: Uint8Array): SoundPieces {
+  const { seconds } = headerOf(header, 0)!;
+  const reservoir = new Mp3Reservoir();
+  return {
+    next: (data) => reservoir.next(data),
+    cut: () => reservoir.cut(),
+    secondsOf: (data) => framesIn(data).frames.length * seconds,
+    // As `next` gives a frame, without any main data.
+    silence: { data: silentStart(silentFrame(header)), seconds },
+  };
+}
 
 /** Packets that nothing is known of. */
 const UNKNOWN: SoundPieces = {
-  bare: asItIs,
+  next: (data) => data,
+  cut: () => {},
   secondsOf: () => null,
   silence: null,
 };
@@ -171,5 +190,6 @@ export function soundPiecesOf(
   if (codec === "aac") return aacPieces(header);
   if (codec === "opus") return opusPieces(header);
   if (codec === "vorbis") return vorbisPieces(header, sampleRate);
+  if (codec === "mp3") return mp3Pieces(header);
   return UNKNOWN;
 }

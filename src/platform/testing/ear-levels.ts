@@ -1,14 +1,6 @@
 // How loud each of several tones is in the left and in the right ear. This works for a
 // muted element and without a user gesture, as the tests need it.
-
-/** What TypeScript does not know yet: the sound of a media track in pieces. */
-declare const MediaStreamTrackProcessor: new (init: {
-  track: MediaStreamTrack;
-  maxBufferSize: number;
-}) => { readonly readable: ReadableStream<AudioData> };
-
-/** Chrome gives what an element plays as a stream, which TypeScript does not know. */
-type Capturable = HTMLVideoElement & { captureStream(): MediaStream };
+import { takeSound } from "./sound-track.ts";
 
 /** Seconds that are measured: whole waves of every tone that is a multiple of 2 Hz. */
 const HEARD_SECONDS = 0.5;
@@ -45,11 +37,7 @@ export async function heardByEars(
   video: HTMLVideoElement,
   tones: readonly number[],
 ): Promise<{ left: Ear; right: Ear }> {
-  const [track] = (video as Capturable).captureStream().getAudioTracks();
-  if (!track) throw new Error("The video has no sound.");
-  // A piece that is dropped as nobody takes it would break the waves.
-  const pieces = new MediaStreamTrackProcessor({ track, maxBufferSize: 1000 });
-  const reader = pieces.readable.getReader();
+  const { reader, stop } = takeSound(video);
   const sides: [number[], number[]] = [[], []];
   let sampleRate = 0;
   let isHeard = false;
@@ -66,8 +54,7 @@ export async function heardByEars(
     }
     value.close();
   }
-  await reader.cancel();
-  track.stop();
+  await stop();
   const [left, right] = sides.map((samples): Ear => {
     const heard = Float32Array.from(
       samples.slice(0, HEARD_SECONDS * sampleRate),

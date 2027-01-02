@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AppHarness } from "../../../core/testing/app-harness.ts";
+import { DECODER_SOURCE_FILES } from "../settings/licence-files.ts";
 import { aboutPanel } from "./settings.ts";
 
 /** Shows a UI with no video open, wired as the test says. */
@@ -14,13 +15,10 @@ type RenderEmpty = (
 export const ABOUT_LINKS = [
   ["Third-party software", "/licenses/third-party.txt"],
   ["LGPL 2.1 licence text", "/licenses/LGPL-2.1.txt"],
-  ["README.md", "/decoder-source/README.md"],
-  ["build.sh", "/decoder-source/build.sh"],
-  ["fragments.json", "/decoder-source/fragments.json"],
-  ["changes.diff", "/decoder-source/changes.diff"],
-  ["ffmpeg-9.0.2.tar.xz", "/decoder-source/ffmpeg-9.0.2.tar.xz"],
-  ["libav.js-6.11.9.0.2.tar.xz", "/decoder-source/libav.js-6.11.9.0.2.tar.xz"],
-  ["emfiberthreads-1.3.tar.gz", "/decoder-source/emfiberthreads-1.3.tar.gz"],
+  // tests/tooling/decoder.test.ts holds these names to the files that are served.
+  ...DECODER_SOURCE_FILES.map(
+    (name) => [name, `/decoder-source/${name}`] as const,
+  ),
 ] as const;
 
 /** The tests of the part of About of the UI that `renderEmpty` shows. */

@@ -2,7 +2,7 @@
 import type { PickedFile } from "../file-access.ts";
 import { hasExtension } from "../file-names.ts";
 import type { AudioHeader, Container } from "./container.ts";
-import { NotUnderstood } from "./header-reading.ts";
+import { NotUnderstood } from "../containers/header-reading.ts";
 import { matroska } from "./matroska/matroska.ts";
 import { mp4 } from "./mp4/mp4.ts";
 

@@ -156,6 +156,12 @@ fixes, as none reads these documents.
   takes a buffer that starts within the first second for the beginning of the file (`ShouldSeekToStartOfBuffered` in
   Chromium's `source_buffer_stream.cc`). The conversion now starts at 0 there. Under the same load 12 of 80 runs hung before
   and none of 120 after.
+- **MP3 was silent for up to 0.17 s after every seek when it was only repackaged.** Chromium takes it without a container, as
+  `audio/mpeg`, and decodes from the very frame asked for, while the sound of a frame begins in those before it. Now
+  `mp3-reservoir.ts` brings each frame together with all of its sound, and `mp3-packer.ts` gives it the length that it needs.
+  The sound itself stays as it is in the file.
+- **The beginning of an MKV was lost when its sound started later than its H.264 picture.** FFmpeg does not count pictures
+  without a time of decoding for the start of a file. `file-input.ts` does now.
 - **Prettier and ESLint read the `.ts` transport streams as TypeScript.** Both leave out `tests/fixtures/video/` now.
 
 ## What is left and what the reviewer should look at
@@ -175,7 +181,10 @@ Known limits of playback:
   to open.
 - Timestamps that jump back make the duration too short until that place is read.
 - Without an index the first seek reads up to its target and cannot be interrupted.
-- An MKV with a hole of more than 8 MB ends there. Holes in repackaged MP3, AC-3, E-AC-3 and FLAC get no silence.
+- An MKV with a hole of more than 8 MB ends there. Holes in repackaged AC-3, E-AC-3 and FLAC get no silence.
+- MP3 is silent for a few frames where a file goes on after a hole or a damage, as they need what was before it.
+- Sound that is much longer than the picture is converted to its end at once: `kravlab/quinoa#17`.
+- A cover that is stored in an ASF as an ordinary stream is not told from a film. A real film in the file still comes first.
 - Sound alone that comes back more than 5 s after the last picture is cut.
 - A group of pictures larger than the buffer of the browser cannot play.
 - When the buffer is full, its start may still be cut to a time within the first second, where a move back to 0 would show a
@@ -187,6 +196,7 @@ Not tried:
 - The speed on a phone with the finished engine, files over 1 GB and OpenDML AVI.
 - The Android smoke test, which was only type checked.
 - Repackaging HEVC, AV1, VP8, VP9, Opus, FLAC and AC-3, and the path that encodes AAC.
+- MP3 of 320 kbit/s in a browser. Frames that hold more sound than the longest one can are tested with made-up content only.
 - Whether the host serves `emfiberthreads-1.3.tar.gz` as it is. The local preview calls it gzip-encoded, so the browser
   unpacks it. The release checklist has a step that downloads it.
 - Whether the CI runner has `tar` and `xz`, which the build now needs.

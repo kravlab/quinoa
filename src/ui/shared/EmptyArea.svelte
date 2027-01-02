@@ -5,6 +5,7 @@ why the last video did not open (ERR-4), and the way to open one.
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { App } from "../../core/app.ts";
+  import { actionsOf } from "../../core/code-actions.ts";
   import type { Commands } from "../../core/commands.ts";
   import type { OpenFailure } from "../../core/player.ts";
   import { SHARED_BUTTONS } from "./control-commands.ts";
@@ -34,10 +35,17 @@ why the last video did not open (ERR-4), and the way to open one.
    * nothing moves when its button is pressed.
    */
   const offer = $derived(!failure && ($offered || downloading));
-  /** Whether the failure is one that the decoder would lift (ADR 0005). */
-  const needsDecoder = $derived(failure?.code === "open.needs-decoder");
+  /**
+   * What the code of the failure offers to do about it, besides "Open file". So
+   * far only a missing decoder has such a thing (ADR 0005).
+   */
+  const remedies = $derived(
+    (failure ? actionsOf(failure) : []).filter(
+      ({ id }) => id !== SHARED_BUTTONS.openFile.id,
+    ),
+  );
   /** Whether there is anything to say or to press about the decoder. */
-  const aboutDecoder = $derived(offer || needsDecoder);
+  const aboutDecoder = $derived(offer || remedies.length > 0);
 </script>
 
 <div class="empty" data-testid="empty-area">
@@ -49,22 +57,22 @@ why the last video did not open (ERR-4), and the way to open one.
     <div class={["decoder", { whole: offer, unused: !aboutDecoder }]}>
       <!-- Hidden and not gone while it downloads: it keeps its room. -->
       <div class={["choices", { away: downloading }]}>
-        {#if needsDecoder}
-          <!-- Then opens the video that was picked. -->
-          <Button
-            primary
-            onclick={() => commands.run(SHARED_BUTTONS.downloadDecoderAndOpen)}
-          >
-            {t("command.app.download-decoder-and-open")}
+        {#each remedies as call (call.id)}
+          <Button primary onclick={() => commands.run(call)}>
+            {t(`command.${call.id}`)}
           </Button>
-        {:else if offer}
-          <Button onclick={() => commands.run(SHARED_BUTTONS.downloadDecoder)}>
-            {t("command.app.download-decoder")}
-          </Button>
-          <Button onclick={() => commands.run(SHARED_BUTTONS.declineDecoder)}>
-            {t("old-formats.decline")}
-          </Button>
-        {/if}
+        {:else}
+          {#if offer}
+            <Button
+              onclick={() => commands.run(SHARED_BUTTONS.downloadDecoder)}
+            >
+              {t("command.app.download-decoder")}
+            </Button>
+            <Button onclick={() => commands.run(SHARED_BUTTONS.declineDecoder)}>
+              {t("old-formats.decline")}
+            </Button>
+          {/if}
+        {/each}
       </div>
       <!-- Always there, so that a screen reader tells what comes into it. Not
            `status`, the role of a warning Notice, and no paragraph while it is
@@ -74,7 +82,7 @@ why the last video did not open (ERR-4), and the way to open one.
       </div>
     </div>
     <Button
-      primary={!needsDecoder}
+      primary={remedies.length === 0}
       onclick={() => commands.run(SHARED_BUTTONS.openFile)}
     >
       {t("command.app.open-file")}
