@@ -119,7 +119,7 @@ fixes, as none reads these documents.
 - Specification: issue `kravlab/quinoa#4`. Ticket: issue `kravlab/quinoa#6`
 - Decision: [ADR 0005](../adr/0005-old-formats-converted-while-playing.md)
 
-**State: implemented and checked, not reviewed.**
+**State: implemented, checked and reviewed.**
 
 ## Where the parts are
 
@@ -236,3 +236,21 @@ Left out: the Android smoke test, as no device was there, and CI, which runs onl
 ## Skills for the next session
 
 `review-feedback`, `code-quality`, `investigation`, `tdd`, `debugging`, `vitest`, `svelte-core-bestpractices`.
+
+## Review
+
+- Branch: `feat/video-formats`
+- Fixed point: `30eae79`
+- Reviewed commit: `6d89bb4`
+- Fix decision: Fix all confirmed findings
+- Fix commits: `08ad3f0`
+
+All 15 findings were confirmed, 10 on standards and 5 on the specification. 14 were fixed. The user chose an issue for the
+last one, sound that is much longer than the picture: `kravlab/quinoa#17`. The same commit fixes two defects that the work on
+the findings showed: the lost beginning of an MKV whose sound starts late, and an end-to-end test that could press the wrong
+"Download".
+
+Checks on the fixes: lint, dependency rules and all type checks are clean. `gate:test` passed 5817 and skipped 15,
+`gate:test-webkit` passed 297, the build passed, and E2E passed 309 and skipped 23. Under load the corrected end-to-end test
+passed 40 of 40 runs, where 2 of 40 had failed before. No second review was made, and CI did not run, as it runs only on a
+push to `main`.
