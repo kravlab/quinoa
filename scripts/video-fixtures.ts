@@ -1,49 +1,24 @@
 // Writes the video fixtures of QA-24 with ffmpeg. Everything in them is made up
 // by ffmpeg itself, so that no third party's data is committed (QA-20).
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Stops ffmpeg from stamping its version, which would change the bytes. */
-const BITEXACT = ["-bitexact", "-fflags", "+bitexact", "-map_metadata", "-1"];
-
-/** One encoder thread, because the output of several depends on the machine. */
-const VIDEO = ["-pix_fmt", "yuv420p", "-flags:v", "+bitexact", "-threads", "1"];
-
-/** A moving test picture, long enough to play and short enough to commit. */
-const picture = (seconds: number, rate = 25) => [
-  "-f",
-  "lavfi",
-  "-i",
-  `testsrc2=size=160x90:rate=${rate}:duration=${seconds}`,
-];
-
-/** A tone at the sample rate that Opus and AAC both take without resampling. */
-const tone = (hertz: number, seconds: number) => [
-  "-f",
-  "lavfi",
-  "-i",
-  `sine=frequency=${hertz}:sample_rate=48000:duration=${seconds}`,
-];
-
-/** The picture of the short clips. */
-const PICTURE = picture(2);
-
-/** The sound of the short clips. */
-const TONE = tone(440, 2);
-
-/** A keyframe every second, so that a seek lands close to its target. */
-const keyframes = (rate = 25) => ["-g", `${rate}`, "-keyint_min", `${rate}`];
-
-/** H.264, which every target browser plays. */
-const H264 = ["-c:v", "libx264", ...VIDEO];
-
-/** Keeps x264 from adding keyframes of its own between the regular ones. */
-const h264Keyframes = (rate?: number) => [
-  ...keyframes(rate),
-  ...["-sc_threshold", "0"],
-];
+import {
+  AAC,
+  ffmpeg,
+  H264,
+  h264Keyframes,
+  keyframes,
+  picture,
+  PICTURE,
+  type Recipes,
+  tone,
+  TONE,
+  VIDEO,
+  writeRecipes,
+} from "./ffmpeg-fixtures.ts";
+import { writeOldVideoFixtures } from "./old-video-fixtures.ts";
 
 /** VP9, the picture of a WebM. */
 const VP9 = [
@@ -61,9 +36,6 @@ const HEVC = [
   "info=0:log-level=error:pools=1",
   ...VIDEO,
 ];
-
-/** AAC, the usual sound of an mp4. */
-const AAC = ["-c:a", "aac", "-b:a", "64k", "-flags:a", "+bitexact"];
 
 /** Opus, the usual sound of a WebM. */
 const OPUS = ["-c:a", "libopus", "-b:a", "48k", "-flags:a", "+bitexact"];
@@ -83,19 +55,6 @@ const CLOCK = [
   "y=(h-text_h)/2",
   "text='%{pts\\:hms}'",
 ].join(":");
-
-/** Encodes one file; the arguments go to ffmpeg as they are, without a shell. */
-function ffmpeg(args: string[], output: string): void {
-  execFileSync("ffmpeg", [
-    "-nostdin",
-    "-loglevel",
-    "error",
-    "-y",
-    ...args,
-    ...BITEXACT,
-    output,
-  ]);
-}
 
 /** Frames per second of the clips with two Audio tracks, few to stay small. */
 const TWO_TRACK_RATE = 10;
@@ -153,7 +112,7 @@ const H264_TWO_TONES = [
 const TWO_AAC = [...AAC, ...TWO_TRACK_BITRATE];
 
 /** How each fixture is made, in an order that lets one build on an earlier. */
-const recipes: Record<string, (path: string) => void> = {
+const recipes: Recipes = {
   "h264-aac.mp4": (path) =>
     ffmpeg([...PICTURE, ...TONE, ...H264, ...AAC, ...FASTSTART], path),
   "vp9-opus.webm": (path) =>
@@ -231,12 +190,13 @@ const recipes: Record<string, (path: string) => void> = {
 /** The files of the fixture directory, so that a test can hold it to them. */
 export const videoFixtureNames: string[] = Object.keys(recipes);
 
-/** Writes every fixture into `directory`, replacing what is there. */
+/**
+ * Writes every fixture into `directory`, replacing what is there, those of the
+ * old formats into its subdirectory `old`.
+ */
 export function writeVideoFixtures(directory: string): void {
-  mkdirSync(directory, { recursive: true });
-  for (const [name, write] of Object.entries(recipes)) {
-    write(join(directory, name));
-  }
+  writeRecipes(directory, recipes);
+  writeOldVideoFixtures(join(directory, "old"));
 }
 
 // Only a direct run writes into the repository; an import, as by the test, must

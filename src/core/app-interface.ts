@@ -4,6 +4,7 @@ import type { DictionariesView } from "./dictionaries/dictionaries.ts";
 import type { Fullscreen } from "./fullscreen.ts";
 import type { Notice } from "./notices.ts";
 import type { Observable } from "./observable.ts";
+import type { OldFormatsView } from "./old-formats.ts";
 import type { PanelId } from "./panels.ts";
 import type { Player } from "./player.ts";
 import type { UiChoice } from "./ui-choice.ts";
@@ -26,6 +27,8 @@ export interface App {
   /** The commit that was built, which About shows (UI-4). */
   readonly buildVersion: string;
   readonly dictionaries: DictionariesView;
+  /** The decoder of old video formats, for the first start and Settings. */
+  readonly oldFormats: OldFormatsView;
   readonly notices: {
     readonly visible: Observable<readonly Notice[]>;
     /** Removes the Notice the user closed; an unknown id changes nothing. */

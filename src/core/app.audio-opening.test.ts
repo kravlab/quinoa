@@ -38,7 +38,7 @@ describe("a video with several Audio tracks", () => {
     await harness.open("Episode 1.mp4");
 
     const session = playbackSessionOf(harness);
-    expect(session.audioTracks).toEqual(TWO.audioTracks);
+    expect(read(session.audioTracks)).toEqual(TWO.audioTracks);
     expect(read(session.currentAudioTrack)).toBe(2);
     expect(harness.engine.switches).toEqual([2]);
   });

@@ -32,6 +32,19 @@ function wavesIn(piece: AudioData): number {
  * sound is silence.
  */
 export async function heardTone(video: HTMLVideoElement): Promise<Tone | null> {
+  const hertz = await heardHertz(video);
+  if (hertz === null) return null;
+  // Halfway between the two on the scale the ear has.
+  return hertz < 880 ? 440 : 1760;
+}
+
+/**
+ * The waves a second in the sound of a playing `video` from now on, which is the
+ * frequency of a single tone; null when all of its sound is silence.
+ */
+export async function heardHertz(
+  video: HTMLVideoElement,
+): Promise<number | null> {
   const stream = (video as Capturable).captureStream();
   const [track] = stream.getAudioTracks();
   if (!track) throw new Error("The video has no sound.");
@@ -53,7 +66,5 @@ export async function heardTone(video: HTMLVideoElement): Promise<Tone | null> {
   }
   await reader.cancel();
   track.stop();
-  if (heardMs < HEARD_MS) return null;
-  // Halfway between the two on the scale the ear has.
-  return (waves / heardMs) * 1000 < 880 ? 440 : 1760;
+  return heardMs < HEARD_MS ? null : (waves / heardMs) * 1000;
 }

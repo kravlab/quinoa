@@ -155,6 +155,8 @@ export class TracksHarness {
       clock: this.#clock,
       idGenerator: this.#idGenerator,
     });
+    /** The decoder of old formats plays no part in the tracks. */
+    const ignore = () => {};
     this.#player = createPlayer({
       createEngine: () => (this.#engine = new FakePlayerEngine()),
       sound,
@@ -173,6 +175,7 @@ export class TracksHarness {
         fingerprintRules: FINGERPRINT_RULES,
       }),
       reporter,
+      oldFormats: { picked: ignore, refused: ignore, opened: ignore },
     });
   }
 

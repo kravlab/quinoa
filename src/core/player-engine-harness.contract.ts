@@ -21,6 +21,12 @@ export interface PlayerEngineHarness {
   /** A video whose bytes can no longer be read. */
   readonly unreadable: PickedFile;
   /**
+   * A video that the browser cannot play and the decoder of old formats might,
+   * while that decoder is absent (ADR 0005). Left out by a harness whose engine
+   * cannot know of the decoder; the test about it is then skipped.
+   */
+  readonly needsDecoder?: PickedFile;
+  /**
    * A video at least 3 s long with two Audio tracks that the engine can play. The
    * second one is heard first.
    */
@@ -41,8 +47,16 @@ export interface PlayerEngineHarness {
   dispose(): void | Promise<void>;
 }
 
+/** What the contract needs for all but its part about the Audio tracks. */
+export type OneTrackHarness = Omit<
+  PlayerEngineHarness,
+  "twoAudio" | "unplayableAudio" | "breakSwitching"
+>;
+
 /** Gives a harness that is disposed of when the test ends. */
-export type StartHarness = () => Promise<PlayerEngineHarness>;
+export type StartHarness<
+  Harness extends OneTrackHarness = PlayerEngineHarness,
+> = () => Promise<Harness>;
 
 /** How far a reported time may be from the expected one. */
 export const TOLERANCE_MS = 100;
@@ -56,7 +70,7 @@ export const ROUNDING_MS = 1;
 
 /** Lets time pass until the Playback meets `condition`, and gives that Playback. */
 export async function reach(
-  harness: PlayerEngineHarness,
+  harness: OneTrackHarness,
   condition: (playback: Playback) => boolean,
 ): Promise<Playback> {
   for (let waited = 0; waited < 4000; waited += 50) {
@@ -69,9 +83,7 @@ export async function reach(
 }
 
 /** Plays the last moments of the opened video and gives the Playback after them. */
-export async function playToEnd(
-  harness: PlayerEngineHarness,
-): Promise<Playback> {
+export async function playToEnd(harness: OneTrackHarness): Promise<Playback> {
   const { durationMs } = read(harness.engine.playback);
   const nearEnd = (durationMs ?? 0) - 300;
   harness.engine.seekTo(nearEnd);

@@ -61,6 +61,11 @@ export default defineConfig(
       "coverage/",
       "playwright-report/",
       "test-results/",
+      // The decoder and its source, as public/decoder-source/build.sh leaves them.
+      "public/decoder-source/",
+      "src/platform/worker/conversion/libav/*.mjs",
+      // Transport streams are called .ts too.
+      "tests/fixtures/video/",
     ],
   },
   js.configs.recommended,

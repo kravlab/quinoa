@@ -90,6 +90,7 @@
     {:else}
       <EmptyArea
         failure={$openFailure}
+        oldFormats={app.oldFormats}
         commands={app.commands}
         corner={appMenu}
       />

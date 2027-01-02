@@ -11,8 +11,8 @@ import { controls } from "./testing/targets.ts";
 
 /** Each view with the command that opens it and how many controls it has. */
 const VIEWS = [
-  ["Settings", settingsPanel, "app.open-settings", 4],
-  ["About", aboutPanel, "app.open-about", 1],
+  ["Settings", settingsPanel, "app.open-settings", 5],
+  ["About", aboutPanel, "app.open-about", 10],
 ] as const;
 
 describe.each(VIEWS)("%s", (_name, view, id, count) => {

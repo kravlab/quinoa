@@ -1,19 +1,13 @@
 // The service worker and manifest plugin through the real Vite build of a
 // throwaway project (BUILD-7 to BUILD-10, BUILD-17, BUILD-18).
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { build } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { headersPlugin } from "../../scripts/vite-headers-plugin.ts";
-import { pwaPlugin } from "../../scripts/vite-pwa.ts";
+import { buildPwa, filesOf, precachedUrls } from "./pwa-build.ts";
 import { runServiceWorker } from "./service-worker.ts";
-import {
-  createViteFixture,
-  viteConfig,
-  type ViteFixture,
-} from "./vite-fixture.ts";
+import { createViteFixture, type ViteFixture } from "./vite-fixture.ts";
 
 /** A small app with a file of every type that the precache has to hold. */
 const PROJECT: Record<string, string> = {
@@ -32,33 +26,8 @@ const PROJECT: Record<string, string> = {
   "package.json": '{ "name": "probe-package", "description": "Not for users" }',
 };
 
-/** Builds the project at `root` with the header file and the plugin. */
-async function buildProject(root: string): Promise<void> {
-  const from = process.cwd();
-  // The plugin reads package.json of the working directory, as in a real run.
-  process.chdir(root);
-  try {
-    await build(
-      viteConfig(root, [headersPlugin(), pwaPlugin({ name: "Probe" })]),
-    );
-  } finally {
-    process.chdir(from);
-  }
-}
-
-/** Every file of the built directory, as a path relative to it. */
-function filesOf(dist: string): string[] {
-  return readdirSync(dist, { recursive: true, encoding: "utf8" })
-    .filter((path) => statSync(join(dist, path)).isFile())
-    .sort();
-}
-
-/** The URL of every entry of the precache list, repeats included. */
-function precachedUrls(worker: string): string[] {
-  return [...worker.matchAll(/\burl"?:\s*"([^"]*)",\s*"?revision/g)]
-    .map(([, url = ""]) => url)
-    .sort();
-}
+/** Builds the small app at `root`. */
+const buildProject = (root: string) => buildPwa(root, { name: "Probe" });
 
 let fixture: ViteFixture;
 let worker: string;

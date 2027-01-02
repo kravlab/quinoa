@@ -1,0 +1,8 @@
+# The decoder, built by public/decoder-source/build.sh: not written by hand.
+src/platform/worker/conversion/libav/*.mjs linguist-generated
+src/platform/worker/conversion/libav/*.wasm linguist-generated binary
+public/decoder-source/changes.diff linguist-generated
+
+# The unmodified sources of the decoder.
+public/decoder-source/*.tar.gz binary
+public/decoder-source/*.tar.xz binary

@@ -5,6 +5,7 @@ import { audioTrackFailed, type AudioSwitch } from "./audio/audio-switch.ts";
 import type { Report } from "./codes.ts";
 import type { PickedFile } from "./file-access.ts";
 import { createValue, type Observable } from "./observable.ts";
+import type { OldFormatsPlayerEvents } from "./old-formats.ts";
 import { openWithNewEngine, Superseded } from "./open-engine.ts";
 import { createPlaybackSession } from "./playback-session.ts";
 import { VideoOpenError, type PlayerEngine } from "./player-engine.ts";
@@ -26,7 +27,10 @@ import type { FoundVideo, VideoStates } from "./video-states.ts";
 export type { PlaybackSession };
 
 /** Why the last video did not open. */
-export type OpenFailure = Extract<Report, { code: "open.video-cannot-open" }>;
+export type OpenFailure = Extract<
+  Report,
+  { code: "open.video-cannot-open" | "open.needs-decoder" }
+>;
 
 /** What the UI can follow about playing videos. */
 export interface Player {
@@ -48,7 +52,21 @@ export interface PlayerController {
   open(files: readonly PickedFile[]): Promise<void>;
   /** The open Playback session for the commands; null while no video is open. */
   current(): PlaybackSessionControls | null;
+  /**
+   * Takes back what the empty video area says about a missing decoder, which is
+   * there now (ERR-4).
+   */
+  decoderArrived(): void;
 }
+
+/** What is said about a video file that did not open. */
+const openFailureOf = (
+  { name: file }: PickedFile,
+  { reason }: VideoOpenError,
+): OpenFailure =>
+  reason === "needs-decoder"
+    ? { code: "open.needs-decoder", params: { file } }
+    : { code: "open.video-cannot-open", params: { file, reason } };
 
 /** A player without a Playback session. */
 export function createPlayer({
@@ -60,6 +78,7 @@ export function createPlayer({
   translationSourceTypes,
   reporter,
   videoStates,
+  oldFormats,
 }: {
   createEngine: (file: PickedFile) => PlayerEngine;
   /** The volume and mute, which belong to the App settings. */
@@ -71,6 +90,8 @@ export function createPlayer({
   reporter: Reporter;
   /** What is remembered of the videos, and what saves the open one. */
   videoStates: VideoStates;
+  /** Learns of the videos that need the decoder of old formats. */
+  oldFormats: OldFormatsPlayerEvents;
 }): PlayerController {
   const playbackSession = createValue<PlaybackSession | null>(null);
   const openFailure = createValue<OpenFailure | null>(null);
@@ -82,12 +103,18 @@ export function createPlayer({
   return {
     player: { playbackSession, openFailure, sound },
     current: () => current,
+    decoderArrived() {
+      if (openFailure.get()?.code === "open.needs-decoder") {
+        openFailure.set(null);
+      }
+    },
     async open(files) {
       // The user closed the dialog.
       if (files.length === 0) return;
       // Every pick gives up a video still loading, also one that opens nothing:
       // that video would take away the Notice about this pick unread (ERR-6).
       opening?.abort(new Superseded());
+      oldFormats.picked();
       const [video, ...moreVideos] = files.filter(({ name }) =>
         isVideoFile(name),
       );
@@ -137,6 +164,7 @@ export function createPlayer({
         openFailure.set(null);
         reporter.closeNotices("open.no-single-video");
         reporter.closeNotices("open.video-cannot-open");
+        reporter.closeNotices("open.needs-decoder");
         reporter.closeNotices("open.state-unavailable");
         if (found.failure) {
           reporter.report(
@@ -148,6 +176,7 @@ export function createPlayer({
         if (audio?.failure) {
           reporter.logOnly(audioTrackFailed(audio.track), audio.failure.cause);
         }
+        oldFormats.opened(next, engine.audioTracks());
         return next;
       };
       /** The session of this pick; null when its video does not open. */
@@ -173,11 +202,9 @@ export function createPlayer({
       } catch (cause) {
         if (signal.aborted) return;
         if (!(cause instanceof VideoOpenError)) throw cause;
-        const failure: OpenFailure = {
-          code: "open.video-cannot-open",
-          params: { file: video.name, reason: cause.reason },
-        };
+        const failure = openFailureOf(video, cause);
         reporter.report(failure, cause);
+        if (failure.code === "open.needs-decoder") oldFormats.refused(files);
         // The video area is empty, so it says why (ERR-4).
         if (!current) openFailure.set(failure);
       }

@@ -19,8 +19,11 @@ import { audioTrackName, type AudioTrack } from "./audio-track.ts";
 
 /** The Audio tracks as their Playback session sees them. */
 export interface SessionAudio {
-  /** Those of the file in its order, also the ones that cannot be played. */
-  readonly tracks: readonly AudioTrack[];
+  /**
+   * Those of the file in its order, also the ones that cannot be played; which of
+   * them can may change with the engine.
+   */
+  readonly tracks: Observable<readonly AudioTrack[]>;
   /**
    * The number of the one that is heard; null while none is known. While playback
    * has failed it is the one that Retry puts in place.
@@ -79,8 +82,9 @@ export function createSessionAudio({
   onChange: () => void;
 }): SessionAudio {
   let engine = openedEngine;
-  const tracks = engine.audioTracks();
-  const playable = tracks.filter((track) => track.playable);
+  const tracks = createValue(engine.audioTracks());
+  /** Those of them that the engine can play. */
+  const playable = () => tracks.get().filter((track) => track.playable);
   /** The number of the one that the user chose for this video last. */
   let chosen = remembered;
   /** The number of the one heard last while playback worked, if it ever did. */
@@ -91,7 +95,7 @@ export function createSessionAudio({
 
   /** The one that can be played with this number, if there is one. */
   const playableOf = (wanted: number | null | undefined) =>
-    playable.find(({ number }) => number === wanted);
+    playable().find(({ number }) => number === wanted);
   /** The one that Retry puts in place. */
   const forRetry = () => playableOf(chosen) ?? playableOf(heard) ?? null;
   /** Brings `current` up to date. */
@@ -163,12 +167,13 @@ export function createSessionAudio({
       if (track) await choose(track);
     },
     async nextAudioTrack() {
-      if (playable.length < 2) return;
+      const choices = playable();
+      if (choices.length < 2) return;
       // Two quick presses move two on. Without a place it begins with the first.
       const pending = read(failure) ? null : switching;
       const from = pending?.track.number ?? current.get();
-      const place = playable.findIndex(({ number }) => number === from);
-      await choose(playable[(place + 1) % playable.length]);
+      const place = choices.findIndex(({ number }) => number === from);
+      await choose(choices[(place + 1) % choices.length]);
     },
     state: () => (chosen === undefined ? {} : { audioTrack: chosen }),
     forRetry,
@@ -176,6 +181,7 @@ export function createSessionAudio({
       unfollow();
       switching = null;
       engine = next;
+      tracks.set(engine.audioTracks());
       unfollow = engine.currentAudioTrack.subscribe(show);
     },
     switched,

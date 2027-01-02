@@ -59,6 +59,11 @@ export interface AppSettings {
   readonly fontSizePercent: Readonly<Record<TrackNumber, number | null>>;
   /** Absent as long as the user has chosen no Audio track. */
   readonly audioPreference?: AudioPreference;
+  /**
+   * The user has said whether to download the decoder of old video formats, so the
+   * app does not ask again; absent until then.
+   */
+  readonly decoderOfferAnswered?: true;
 }
 
 /** The key of the one App settings record there is. */

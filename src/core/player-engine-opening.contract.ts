@@ -2,13 +2,16 @@
 // closing the engine.
 import { expect, it } from "vitest";
 import { read } from "./observable.ts";
-import type { StartHarness } from "./player-engine-harness.contract.ts";
+import type {
+  OneTrackHarness,
+  StartHarness,
+} from "./player-engine-harness.contract.ts";
 import { VideoOpenError } from "./player-engine.ts";
 
 /** Adds these tests to the suite; `startOpened` has opened the playable video. */
 export function describeOpening(
-  start: StartHarness,
-  startOpened: StartHarness,
+  start: StartHarness<OneTrackHarness>,
+  startOpened: StartHarness<OneTrackHarness>,
 ): void {
   it("reports the size of no picture before it has opened", async () => {
     const { engine } = await start();
@@ -48,6 +51,17 @@ export function describeOpening(
     const error: unknown = await opening.catch((cause: unknown) => cause);
     expect(error).toBeInstanceOf(VideoOpenError);
     expect(error).toMatchObject({ reason: "unreadable" });
+  });
+
+  it("tells that a file needs the decoder that is absent", async ({ skip }) => {
+    const { engine, needsDecoder } = await start();
+    if (!needsDecoder) return skip();
+
+    const opening = engine.open(needsDecoder, new AbortController().signal);
+
+    const error: unknown = await opening.catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(VideoOpenError);
+    expect(error).toMatchObject({ reason: "needs-decoder" });
   });
 
   it("does not open with a signal that has already fired", async () => {

@@ -19,6 +19,10 @@ describe("isVideoFile", () => {
     "mpg",
     "mpeg",
     "3gp",
+    "vob",
+    "asf",
+    "divx",
+    "m2t",
   ])("takes a name ending with .%s for a video", (extension) => {
     expect(isVideoFile(`Episode 1.${extension}`)).toBe(true);
   });

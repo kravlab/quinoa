@@ -100,6 +100,16 @@ Use by individuals for their own personal purposes is not
 use by or on behalf of an institution merely because they
 study or work there.
 
+## Third-Party Components
+
+These terms do not cover the parts of the software that come
+from others, among them FFmpeg and libav.js, which are under
+the GNU Lesser General Public License 2.1 or later.  Their own
+licenses apply to them, and nothing in these terms limits the
+rights those licenses give you.  You may modify the software
+for your own use, relink it with a modified version of those
+parts, and reverse engineer it to debug such modifications.
+
 ## Fair Use
 
 You may have "fair use" rights for the software under the

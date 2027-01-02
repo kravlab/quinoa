@@ -45,6 +45,7 @@ beforeAll(async () => {
     "main.js": "new Worker('/worker.js');\n",
     "public/worker.js": "self.onmessage = () => {};\n",
     "public/probe.wasm": "\0asm\x01\0\0\0",
+    "public/probe.mjs": "export default 1;\n",
     // Stand-ins: only the paths that the rules name matter here.
     "public/sw.js": "self.onmessage = () => {};\n",
     "public/manifest.webmanifest": "{}\n",
@@ -109,6 +110,9 @@ describe("the build", () => {
 
 /*.wasm
   Content-Type: application/wasm
+
+/*.mjs
+  Content-Type: text/javascript
 `,
     );
   });
@@ -160,6 +164,12 @@ describe("the preview server", () => {
     const response = await get("/probe.wasm");
 
     expect(response.headers.get("content-type")).toBe("application/wasm");
+  });
+
+  it("sends a JavaScript type with a .mjs file", async () => {
+    const response = await get("/probe.mjs");
+
+    expect(response.headers.get("content-type")).toBe("text/javascript");
   });
 
   it.each(["/assets/gone.js", "/gone.wasm", "/gone", "/gone.html"])(

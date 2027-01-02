@@ -1,9 +1,12 @@
 // The message catalog: every UI string comes from here by key, never from
 // markup (UI-7). The build also imports this module in Node to write static
-// text into index.html, so it imports nothing and keeps to erasable syntax.
+// text into index.html, so it imports only parts of the catalog, which import
+// nothing, and keeps to erasable syntax.
+import { oldFormatsMessages } from "./old-formats-messages.ts";
 
 /** English texts by key; `{name}` stands for a parameter. */
 const messages = {
+  ...oldFormatsMessages,
   "app.name": "Quinoa",
   // The commands an action of a code can run, under their ids.
   "command.app.install": "Install",

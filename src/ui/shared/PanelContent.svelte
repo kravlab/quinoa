@@ -14,7 +14,10 @@ or About (UI-9). Each UI puts it in a frame of its own.
   }: {
     /** The panel to show; the app menu is none of these. */
     panel: Exclude<PanelId, "menu">;
-    app: Pick<App, "dictionaries" | "uiChoice" | "buildVersion" | "commands">;
+    app: Pick<
+      App,
+      "dictionaries" | "uiChoice" | "oldFormats" | "buildVersion" | "commands"
+    >;
   } = $props();
 </script>
 
@@ -24,7 +27,11 @@ or About (UI-9). Each UI puts it in a frame of its own.
     commands={app.commands}
   />
 {:else if panel === "settings"}
-  <SettingsContent uiChoice={app.uiChoice} commands={app.commands} />
+  <SettingsContent
+    uiChoice={app.uiChoice}
+    oldFormats={app.oldFormats}
+    commands={app.commands}
+  />
 {:else}
   <AboutContent buildVersion={app.buildVersion} />
 {/if}

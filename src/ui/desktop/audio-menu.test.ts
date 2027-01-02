@@ -145,6 +145,21 @@ describe("the open Audio menu", () => {
     await expect.poll(checkedAudioRows).toEqual([2]);
   });
 
+  // A reopening, as Retry or the arrived decoder does, can find others.
+  it("lists the Audio tracks as they are now", async () => {
+    const harness = await renderPlayerWithAudio([audioTrack(1), audioTrack(2)]);
+    harness.engine.fail(new Error("decode"));
+    harness.nextOpen({
+      durationMs: 100_000,
+      audioTracks: FOUR_AUDIO_TRACKS,
+    });
+    await button("Retry").click();
+
+    await audioButton.click();
+
+    await expect.poll(() => audioRows.elements()).toHaveLength(4);
+  });
+
   it("is closed by the Speed menu, and closes that", async () => {
     await renderAudioMenu();
 

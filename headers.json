@@ -12,5 +12,6 @@
     "path": "/manifest.webmanifest",
     "headers": { "Cache-Control": "no-cache" }
   },
-  { "path": "/*.wasm", "headers": { "Content-Type": "application/wasm" } }
+  { "path": "/*.wasm", "headers": { "Content-Type": "application/wasm" } },
+  { "path": "/*.mjs", "headers": { "Content-Type": "text/javascript" } }
 ]

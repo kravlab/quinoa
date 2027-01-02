@@ -21,6 +21,7 @@ export function reportText({ code, params }: Report): string {
   switch (code) {
     case "open.no-single-video":
     case "app.unexpected-error":
+    case "app.decoder-not-downloaded":
     case "dict.not-readable":
     case "dict.damaged":
     case "dict.unavailable":
@@ -36,8 +37,10 @@ export function reportText({ code, params }: Report): string {
     }
     case "open.video-cannot-open":
       return t(`code.${code}.${params.reason}`, { file: params.file });
+    case "open.needs-decoder":
     case "open.state-unavailable":
     case "play.failed":
+    case "play.sound-needs-decoder":
     case "sub.file-not-readable":
     case "sub.format-not-recognized":
     case "sub.too-large":

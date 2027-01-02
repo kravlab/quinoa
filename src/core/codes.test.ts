@@ -8,6 +8,8 @@ describe("CodeActionId", () => {
       "app.install",
       "app.open-file",
       "app.reload",
+      "app.download-decoder-and-open",
+      "app.download-decoder",
       "play.retry",
       "sub.open-encoding",
       "sub.unload",
@@ -26,7 +28,7 @@ describe("CodeActionId", () => {
       "sub.set-encoding",
     ];
 
-    expect(actions).toHaveLength(14);
+    expect(actions).toHaveLength(16);
   });
 });
 
@@ -87,11 +89,23 @@ describe("CODES", () => {
         inline: "none",
         actions: [],
       },
+      "open.needs-decoder": {
+        level: "error",
+        notice: "always",
+        inline: "video-area",
+        actions: ["app.download-decoder-and-open", "app.open-file"],
+      },
       "app.unexpected-error": {
         level: "error",
         notice: "once-per-series",
         inline: "none",
         actions: ["app.reload"],
+      },
+      "app.decoder-not-downloaded": {
+        level: "error",
+        notice: "always",
+        inline: "none",
+        actions: ["app.download-decoder"],
       },
       "play.failed": {
         level: "error",
@@ -104,6 +118,13 @@ describe("CODES", () => {
         notice: "always",
         inline: "none",
         actions: [],
+      },
+      "play.sound-needs-decoder": {
+        level: "warning",
+        notice: "always",
+        inline: "none",
+        actions: ["app.download-decoder"],
+        staysUntilClosed: true,
       },
       "sub.file-not-readable": {
         level: "error",

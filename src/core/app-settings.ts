@@ -59,6 +59,14 @@ export interface AppSettingsController {
   readonly fontSizes: FontSizeMemory;
   /** What the Audio track chosen last was called, for the videos to come. */
   readonly audioPreference: AudioPreferenceMemory;
+  /**
+   * Whether the user has yet to be asked about the decoder of old video formats:
+   * the stored settings are read and hold no answer. false also while they cannot
+   * be read, as an answer could not be remembered.
+   */
+  readonly decoderQuestionOpen: Observable<boolean>;
+  /** Keeps that the user has answered that question, whatever the answer. */
+  answerDecoderQuestion(): void;
 }
 
 /** The App settings that `saving` has stored, as soon as it has read them. */
@@ -76,6 +84,7 @@ export function createAppSettings({
   let id: string | null = null;
   const sound = createValue(DEFAULT_SOUND);
   const uiChoice = createValue(NOTHING_CHOSEN.ui);
+  const decoderQuestionOpen = createValue(false);
 
   /** Makes `next` the settings that hold now. */
   const use = (next: AppSettings) => {
@@ -120,6 +129,7 @@ export function createAppSettings({
       use(early.reduce((next, change) => change(next), stored.content));
     }
     if (early.length > 0) save();
+    decoderQuestionOpen.set(storage !== null && !settings.decoderOfferAnswered);
     return settings.ui;
   });
 
@@ -132,6 +142,12 @@ export function createAppSettings({
       make((current) => ({ ...current, ...chosen }));
     },
     uiChoice,
+    decoderQuestionOpen,
+    answerDecoderQuestion() {
+      if (settings.decoderOfferAnswered) return;
+      decoderQuestionOpen.set(false);
+      make((current) => ({ ...current, decoderOfferAnswered: true }));
+    },
     uiChoiceAtStart: within(clock, LONGEST_WAIT_FOR_UI_MS, arrival).then(
       (read) => read ?? "auto",
     ),

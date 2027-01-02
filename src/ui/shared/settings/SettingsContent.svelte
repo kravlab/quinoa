@@ -1,7 +1,7 @@
 <!--
 @component What Settings of both UIs show: the choice of the UI, and that it
-applies at the next start (UI-3). It scrolls where the UI around it bounds its
-height.
+applies at the next start (UI-3), and the decoder of old video formats. It scrolls
+where the UI around it bounds its height.
 -->
 <script lang="ts">
   import type { App } from "../../../core/app.ts";
@@ -10,11 +10,17 @@ height.
   import { uiChoiceCommand } from "../control-commands.ts";
   import Button from "../controls/Button.svelte";
   import { t } from "../messages.ts";
+  import DecoderSetting from "./DecoderSetting.svelte";
 
   let {
     uiChoice,
+    oldFormats,
     commands,
-  }: { uiChoice: App["uiChoice"]; commands: Commands } = $props();
+  }: {
+    uiChoice: App["uiChoice"];
+    oldFormats: App["oldFormats"];
+    commands: Commands;
+  } = $props();
   const id = $props.id();
 </script>
 
@@ -38,6 +44,7 @@ height.
     {/each}
   </div>
   <p id="{id}-note">{t("settings.ui-note")}</p>
+  <DecoderSetting {oldFormats} {commands} />
 </div>
 
 <style>

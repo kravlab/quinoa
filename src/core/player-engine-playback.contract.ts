@@ -5,13 +5,14 @@ import {
   playToEnd,
   reach,
   TOLERANCE_MS,
+  type OneTrackHarness,
   type StartHarness,
 } from "./player-engine-harness.contract.ts";
 
 /** Adds these tests to the suite; `startOpened` has opened the playable video. */
 export function describePlayback(
-  start: StartHarness,
-  startOpened: StartHarness,
+  start: StartHarness<OneTrackHarness>,
+  startOpened: StartHarness<OneTrackHarness>,
 ): void {
   it("plays on when the signal fires after the video was opened", async () => {
     const harness = await start();

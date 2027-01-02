@@ -84,8 +84,8 @@ describe("every control is at least 48 by 48 px", () => {
     app.commands.run({ id: "app.open-settings" });
     await expect.element(settingsPanel).toBeVisible();
 
-    // Back and the three choices.
-    expect(controls(settingsPanel.element())).toHaveLength(4);
+    // Back, the three choices and the button of the decoder.
+    expect(controls(settingsPanel.element())).toHaveLength(5);
     expect(tooSmall()).toEqual([]);
     expect(beyondTheSides()).toEqual([]);
   });

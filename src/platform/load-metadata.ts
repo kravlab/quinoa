@@ -7,7 +7,9 @@ import type { LocalFile } from "./local-file.ts";
  * Why the element could not load `file`. It gives the same error for a file that
  * is gone as for a wrong format, so reading the file itself has to tell.
  */
-async function whyNotLoaded(file: LocalFile): Promise<OpenFailureReason> {
+export async function whyNotLoaded(
+  file: LocalFile,
+): Promise<OpenFailureReason> {
   try {
     await file.read(0, 1);
     return "unsupported";

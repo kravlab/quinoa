@@ -4,6 +4,7 @@ import type { AppStorage } from "./app-storage.ts";
 import type { AppUpdates } from "./app-updates.ts";
 import type { CharsetDetector } from "./charset-detector.ts";
 import type { Clock } from "./clock.ts";
+import type { ConversionDecoder } from "./conversion-decoder.ts";
 import type { DictionaryStore } from "./dictionaries/dictionary-store.ts";
 import type { FileAccess, PickedFile } from "./file-access.ts";
 import type { Fullscreen } from "./fullscreen.ts";
@@ -22,6 +23,8 @@ export interface AppDependencies {
   readonly fileAccess: FileAccess;
   /** Picks the engine for a file (ARCH-11). Every call gives a new engine. */
   createEngine(file: PickedFile): PlayerEngine;
+  /** The decoder of old video formats, which the user downloads (ADR 0005). */
+  readonly conversionDecoder: ConversionDecoder;
   /** Reads the bytes of subtitle files as text (ARCH-15). */
   readonly textDecoding: TextDecoding;
   /** Guesses the encoding of a subtitle file (ARCH-15). */

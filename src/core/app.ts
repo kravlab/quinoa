@@ -13,6 +13,7 @@ import { createRestartingStore } from "./dictionaries/restarting-store.ts";
 import { followNewVersions } from "./new-version.ts";
 import { createNotices } from "./notices.ts";
 import { read } from "./observable.ts";
+import { createOldFormats } from "./old-formats.ts";
 import { createOneDialog } from "./one-dialog.ts";
 import { createPanels, type PanelId } from "./panels.ts";
 import { createPlayer } from "./player.ts";
@@ -105,7 +106,19 @@ export function createApp(
     textDecoding,
     onDamaged: dictionaries.foundDamaged,
   });
-  const { player, open, current } = createPlayer({
+  const oldFormats = createOldFormats({
+    decoder: dependencies.conversionDecoder,
+    settings,
+    reporter,
+    // The player is made below, and the decoder does not change before.
+    player: {
+      open: (files) => open(files),
+      decoderArrived: () => decoderArrived(),
+    },
+    onFailure: (cause) => reportUnexpectedError(cause),
+  });
+  const { player, open, current, decoderArrived } = createPlayer({
+    oldFormats,
     createEngine: (file) => dependencies.createEngine(file),
     sound,
     subtitleDecoding: { textDecoding, charsetDetector },
@@ -182,6 +195,7 @@ export function createApp(
         if (read(fullscreen.active)) return fullscreen.leave();
       },
       "app.open-file": openFile,
+      ...oldFormats.commands,
       "app.set-ui": ({ ui }) => settings.changeUi(ui),
       // No await before `prompt`: a browser allows it only during a user gesture.
       "app.install": () => appInstaller.prompt(),
@@ -245,6 +259,7 @@ export function createApp(
     uiChoiceAtStart: settings.uiChoiceAtStart,
     buildVersion,
     dictionaries: dictionaries.view,
+    oldFormats: oldFormats.view,
     notices,
     uiStarted() {
       void saving.opened.then((storage) => {

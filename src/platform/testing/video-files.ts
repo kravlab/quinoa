@@ -9,6 +9,25 @@ const urls = import.meta.glob<string>("../../../tests/fixtures/video/*", {
   eager: true,
 });
 
+/**
+ * As `urls`, of the clips that Quinoa converts (D29). The server of the tests takes a
+ * video by the name of `.ts` for TypeScript, so those come inside of their URL.
+ */
+const oldUrls = {
+  ...import.meta.glob<string>(
+    [
+      "../../../tests/fixtures/video/old/*",
+      "!../../../tests/fixtures/video/old/*.ts",
+    ],
+    { query: "?url", import: "default", eager: true },
+  ),
+  ...import.meta.glob<string>("../../../tests/fixtures/video/old/*.ts", {
+    query: "?url&inline",
+    import: "default",
+    eager: true,
+  }),
+};
+
 /** The name at the end of a fixture's path. */
 const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
@@ -17,24 +36,59 @@ export const fixtureNames: readonly string[] = Object.keys(urls)
   .map(nameOf)
   .sort();
 
-/** Loads one fixture, with the type the browser gives a file of its name. */
-export async function videoFixture(name: string): Promise<LocalFile> {
+/** As `fixtureNames`, of the clips that Quinoa converts. */
+export const oldFixtureNames: readonly string[] = Object.keys(oldUrls)
+  .map(nameOf)
+  .sort();
+
+/** Loads the fixture `name` of those in `from`. */
+async function load(
+  from: Record<string, string>,
+  name: string,
+): Promise<LocalFile> {
   const [, url] =
-    Object.entries(urls).find(([path]) => nameOf(path) === name) ?? [];
+    Object.entries(from).find(([path]) => nameOf(path) === name) ?? [];
   if (url === undefined) throw new Error(`There is no fixture ${name}.`);
   const content = await (await fetch(url)).blob();
   return new LocalFile(new File([content], name, { type: content.type }));
 }
 
+/** Loads one fixture, with the type the browser gives a file of its name. */
+export const videoFixture = (name: string): Promise<LocalFile> =>
+  load(urls, name);
+
+/** Loads one of the clips that Quinoa converts. */
+export const oldVideoFixture = (name: string): Promise<LocalFile> =>
+  load(oldUrls, name);
+
 /** One fixture with its bytes changed by `edit`, under its own name and type. */
 async function editedFixture(
   name: string,
   edit: (bytes: Uint8Array) => void,
+  from = urls,
 ): Promise<LocalFile> {
-  const { file } = await videoFixture(name);
+  const { file } = await load(from, name);
   const bytes = new Uint8Array(await file.arrayBuffer());
   edit(bytes);
   return new LocalFile(new File([bytes], name, { type: file.type }));
+}
+
+/** One of the clips that Quinoa converts, with its bytes changed by `edit`. */
+export const editedOldVideo = (
+  name: string,
+  edit: (bytes: Uint8Array) => void,
+): Promise<LocalFile> => editedFixture(name, edit, oldUrls);
+
+/** A video that a browser shows, with a sound in a codec that nobody knows. */
+export async function unknownSoundVideo(): Promise<LocalFile> {
+  return editedFixture(
+    "h264-ac3.mkv",
+    (bytes) => {
+      const id = new TextDecoder("latin1").decode(bytes).indexOf("A_AC3");
+      bytes.set(new TextEncoder().encode("A_XYZ"), id);
+    },
+    oldUrls,
+  );
 }
 
 /** A video with its picture track taken out, so that only the sound is left. */

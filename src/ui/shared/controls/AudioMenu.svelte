@@ -38,7 +38,7 @@ Audio tracks of the video (PLAY-25). A video with fewer than two has neither.
 </script>
 
 <!-- Also when only one can be played: the menu tells why there is no choice. -->
-{#if audioTracks.length > 1}
+{#if $audioTracks.length > 1}
   <PanelMenu
     text={t("panel.audio")}
     label={t("panel.audio")}
@@ -47,7 +47,7 @@ Audio tracks of the video (PLAY-25). A video with fewer than two has neither.
     bind:open
   >
     {#snippet children(close)}
-      {#each audioTracks as track (track.number)}
+      {#each $audioTracks as track (track.number)}
         <RadioItem
           checked={track.number === $currentAudioTrack}
           aria-disabled={!track.playable}

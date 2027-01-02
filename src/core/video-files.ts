@@ -17,6 +17,10 @@ export const VIDEO_EXTENSIONS = [
   "mpg",
   "mpeg",
   "3gp",
+  "vob",
+  "asf",
+  "divx",
+  "m2t",
 ] as const;
 
 /** Whether a file of this name is a video; its content is never looked at. */

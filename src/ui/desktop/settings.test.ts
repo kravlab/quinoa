@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { read } from "../../core/observable.ts";
+import { DECODER_SOURCE_FILES } from "../shared/settings/licence-files.ts";
 import { appMenuButton, appMenuItem } from "../shared/testing/app-menu.ts";
 import { settings as dictionarySettings } from "../shared/testing/dictionary-settings.ts";
 import { panelElement } from "../shared/testing/locators.ts";
@@ -168,6 +169,10 @@ describe("the look of Settings and About (UI-11)", () => {
       "Desktop",
       "Mobile",
       "A new choice applies the next time Quinoa starts.",
+      "Old video formats",
+      "The decoder plays films in old formats such as AVI, MPG and WMV, and sound such as AC-3.",
+      "Downloaded (about 2\u00a0MB)",
+      "Remove",
     ]);
 
     app.commands.run({ id: "app.open-about" });
@@ -176,6 +181,13 @@ describe("the look of Settings and About (UI-11)", () => {
       "About",
       "Quinoa",
       "Build version: 0123abc",
+      "Open-source licences",
+      "This software uses libraries from the FFmpeg project under the LGPLv2.1",
+      "The sound and picture of old video formats are decoded by FFmpeg.",
+      "Third-party software",
+      "LGPL 2.1 licence text",
+      "Source code of the decoder",
+      ...DECODER_SOURCE_FILES,
     ]);
   });
 });

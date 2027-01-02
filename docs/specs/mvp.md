@@ -1,7 +1,7 @@
 # Quinoa MVP specification
 
 Status: draft for review
-Last changed: 2026-12-29
+Last changed: 2027-01-01
 
 Sections 7 to 11 are in [mvp-part-2.md](mvp-part-2.md); sections 12 to 15 and Appendices A and B are in [mvp-part-3.md](mvp-part-3.md). The three files (this one, mvp-part-2.md and mvp-part-3.md) are one specification.
 
@@ -11,13 +11,13 @@ This document specifies the minimum viable product (MVP) of Quinoa, a video play
 
 The MVP:
 
-- plays a local video file that the browser plays natively, picked through the system file dialog;
+- plays a local video file picked through the system file dialog: natively where the browser can, and converted while it is watched where it cannot ([ADR 0005](../adr/0005-old-formats-converted-while-playing.md));
 - shows up to two SRT Subtitle tracks at once, Track 1 at the bottom and Track 2 at the top, each with its own Subtitle encoding, Frame rate correction, Subtitle offset, font size and visibility;
 - has the standard playback controls, fullscreen, playback speed from 0.5 to 2.0 and Cue navigation, with fixed keys in the desktop UI and panel buttons in both UIs;
 - makes every Word of a shown Cue clickable and shows its translation in a Translation pop-up with one Tab per enabled StarDict dictionary, imported once into the app's own SQLite representation;
 - remembers App settings, the Dictionary list and one Video state per Video fingerprint;
 - reports errors and warnings at the object they belong to and as Notices;
-- is a PWA served from one origin on its own domain, installable and fully usable offline after the first visit.
+- is a PWA served from one origin on its own domain, installable and fully usable offline after the first visit, old video formats once the Decoder is downloaded (BUILD-7).
 
 The MVP targets Chromium on Linux desktop and on Android, with a desktop UI and a mobile UI over shared logic. Other platforms and every feature beyond the MVP act only as constraints on the architecture (section 14). Section 15 lists what is out of scope.
 
@@ -40,7 +40,7 @@ Rationale: [Shape and contents of the MVP specification](../../.scratch/mvp/issu
 
 ### Stack and target browsers
 
-- **ARCH-1** Quinoa MUST be a PWA written in TypeScript, built with Vite, with Svelte UIs, playing video through the `<video>` element. It MUST NOT embed a webview.
+- **ARCH-1** Quinoa MUST be a PWA written in TypeScript, built with Vite, with Svelte UIs, playing video through the `<video>` element, which gets a file that the browser cannot play converted, through Media Source Extensions ([ADR 0005](../adr/0005-old-formats-converted-while-playing.md)). It MUST NOT embed a webview.
 - **ARCH-2** The MVP MUST work in Chromium (Chrome, Edge) on Linux desktop and on Android. Firefox and desktop Safari are not supported.
 - **ARCH-3** The app MUST be one Vite app, not a monorepo, with the layers `core`, `platform`, `ui/shared`, `ui/desktop` and `ui/mobile`, and a composition root that lives outside the UI directories.
 
@@ -54,16 +54,16 @@ Rationale: [Shape and contents of the MVP specification](../../.scratch/mvp/issu
 
 ### Seams specified for the MVP
 
-- **ARCH-9** `PlayerEngine` (in `core`) MUST open a source, play, pause, seek, set speed, volume and mute; report time, duration, paused, ended, errors and the size of the picture; list embedded text tracks; list the Audio tracks of the open video, each with whether it can be played, tell which one is heard and switch to another; and say whether it can play a file. The `<video>` implementation MUST always return an empty list of embedded text tracks. It MUST list the Audio tracks of MKV, WebM, MP4, M4V and MOV files, and an empty list for any other format and for a header it cannot understand. A switch MUST keep the position, speed, volume, mute and whether the video plays, and MUST NOT change the file on the disk ([ADR 0004](../adr/0004-audio-track-by-changed-header.md)); when it fails, the Audio track heard before MUST come back in the same state.
+- **ARCH-9** `PlayerEngine` (in `core`) MUST open a source, play, pause, seek, set speed, volume and mute; report time, duration, paused, ended, errors and the size of the picture; list embedded text tracks; list the Audio tracks of the open video, each with whether it can be played, tell which one is heard and switch to another; and say whether it can play a file. The `<video>` implementation MUST always return an empty list of embedded text tracks. It MUST list the Audio tracks of MKV, WebM, MP4, M4V and MOV files, and an empty list for any other format and for a header it cannot understand. A switch MUST keep the position, speed, volume, mute and whether the video plays, and MUST NOT change the file on the disk ([ADR 0004](../adr/0004-audio-track-by-changed-header.md)); when it fails, the Audio track heard before MUST come back in the same state. Conversion (ARCH-11) MUST return an empty list of embedded text tracks too, MUST list every Audio track of the file and MUST count at most the one that is heard as one that can be played; the size of the picture it reports is that of the shape the file asks for (PLAY-29). Opening MUST also be able to fail because the file needs the Decoder, which is not there (OPEN-19).
 - **ARCH-10** The UI MUST hand the engine a container element, and the engine MUST create its own surface in it (`<video>` in the MVP). Subtitles MUST be drawn by Quinoa's own layer over that surface and MUST NOT use browser text tracks. Cue timing MUST read time only from the engine.
-- **ARCH-11** The composition root MUST pick the engine per file; the `<video>` engine is the only one in the MVP. `core` MUST hand the engine only a `PickedFile` (ARCH-18); the `<video>` engine in `platform` takes the underlying `File` from its own `PickedFile` wrapper.
+- **ARCH-11** The composition root MUST create one `PlayerEngine` per file. `platform` MUST choose behind it between the `<video>` engine and Conversion (OPEN-18), as the choice can need a try. `core` MUST hand the engine only a `PickedFile` (ARCH-18); `platform` takes the underlying `File` from its own `PickedFile` wrapper.
 - **ARCH-12** The subtitle model in `core` MUST be format-neutral and immutable: a list of Cues with integer-millisecond start and end times, whose text is a sequence of styled runs with italic, bold, underline and colour. Properties for font and position MUST be addable later as further run properties that a run can lack, without changing existing ones.
 - **ARCH-13** A subtitle parser registry in `core` MUST hold one module per format that recognizes its files by name or content and turns decoded text into the subtitle model. The MVP registers SRT only (SUB-9). Decoding bytes into text MUST be a separate step before the parser (SUB-1).
 - **ARCH-14** Frame rate correction and Subtitle offset MUST be a per-track time mapping over the model, never a change of the model. A Subtitle track's style (font size in the MVP) MUST belong to the Subtitle track, not to its Cues.
 - **ARCH-15** `TextDecoding` MUST decode bytes by an encoding label, strictly or not; `CharsetDetector` MUST turn bytes into ranked encoding labels. `platform` implements them on `TextDecoder` and the `chardet` package.
 - **ARCH-16** `core` MUST keep a registry of Translation source types; the MVP registers only the "imported dictionary" type, and every enabled imported dictionary is its own Translation source. Each Translation source MUST declare what it translates (Words, sentences) and how its result is shown (inside its Tab, or as a button that opens a URL in a new browser tab).
 - **ARCH-17** A translation request MUST carry the text, its kind (Word or sentence) and its context (the text of the Cue the Word came from). A lookup MUST be asynchronous and cancellable through an `AbortSignal`. A result MUST be one of: "not found", an error code, or a list of articles, each with its Headword, content type and body.
-- **ARCH-18** `FileAccess` MUST let the user pick several files at once and return each as a `PickedFile` with `name`, `size` and `read(offset, length)` returning `Promise<Uint8Array>`. Video, SRT, dictionary and Hunspell files MUST be read through `read()`. The implementations are fixed in STORE-14.
+- **ARCH-18** `FileAccess` MUST let the user pick several files at once and return each as a `PickedFile` with `name`, `size` and `read(offset, length)` returning `Promise<Uint8Array>`. Video, SRT, dictionary and Hunspell files MUST be read through `read()`, except that `<video>` and Conversion read the video's `File` themselves (ARCH-11). The implementations are fixed in STORE-14.
 - **ARCH-19** The time, randomness, hashing, storage quota and logging seams MUST be:
   - `Clock` with `now()` (milliseconds of Unix time) and `after(ms, callback)`, which returns a cancel function; `platform` implements it on `Date.now` and `setTimeout`/`clearTimeout`;
   - `IdGenerator` with `newId()` returning a UUID v4 string; `platform` implements it on `crypto.randomUUID()`;
@@ -71,6 +71,7 @@ Rationale: [Shape and contents of the MVP specification](../../.scratch/mvp/issu
   - `StorageQuota` with `estimate()` returning the origin's usage and quota in bytes and `persist()` returning whether storage is persisted; `platform` implements it on `navigator.storage.estimate()` and `navigator.storage.persist()`; when to call them is policy in `core` (DICT-9, STORE-17);
   - `Logger` taking a code, a level, parameters and a cause; `platform` implements it on the console (ERR-17).
 - **ARCH-25** `core` MUST reach the other Browser tabs through one seam of its own, which sends a message to every other open tab, gives the messages of the others and tells when a tab has closed; `platform` implements the messages on `BroadcastChannel`.
+- **ARCH-26** `core` MUST reach the Decoder through one seam of its own, `ConversionDecoder`, which tells how the device stands with it (checking, unavailable, absent, downloading, present), downloads it and removes it; `platform` implements it on the Cache API (BUILD-25).
 
 ### Allowed globals in `core`
 
@@ -82,9 +83,9 @@ Rationale: [Shape and contents of the MVP specification](../../.scratch/mvp/issu
 
 ### Workers
 
-- **ARCH-24** Dictionary import and lookup MUST run in one dedicated dictionary Worker behind a `core` interface (DICT-1). Subtitle decoding, parsing and the Video fingerprint MUST run on the main thread (SUB-8, OPEN-9).
+- **ARCH-24** Dictionary import and lookup MUST run in one dedicated dictionary Worker behind a `core` interface (DICT-1). Conversion MUST run in Workers of its own. Subtitle decoding, parsing and the Video fingerprint MUST run on the main thread (SUB-8, OPEN-9).
 
-Rationale: [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [Code quality tooling for the MVP](../../.scratch/mvp/issues/22-code-quality-tooling.md), [Subtitle text encodings in the MVP](../../.scratch/mvp/issues/15-subtitle-text-encodings.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Dictionary lists that stay in step between tabs](../../.scratch/mvp-impl/issues/17-dictionary-lists-in-step-between-tabs.md), [ADR 0001](../adr/0001-pwa-stack.md), [ADR 0003](../adr/0003-dictionary-list-merged-between-tabs.md); the Kotlin Multiplatform alternative that was not chosen: [Video playback options for Kotlin Multiplatform](../../.scratch/mvp/issues/02-kmp-video-playback.md), [Webview options for Kotlin Multiplatform](../../.scratch/mvp/issues/03-kmp-webview.md), [Can a PWA meet Quinoa's requirements on Linux and Android?](../../.scratch/mvp/issues/01-pwa-feasibility.md).
+Rationale: [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [Code quality tooling for the MVP](../../.scratch/mvp/issues/22-code-quality-tooling.md), [Subtitle text encodings in the MVP](../../.scratch/mvp/issues/15-subtitle-text-encodings.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Dictionary lists that stay in step between tabs](../../.scratch/mvp-impl/issues/17-dictionary-lists-in-step-between-tabs.md), [ADR 0001](../adr/0001-pwa-stack.md), [ADR 0003](../adr/0003-dictionary-list-merged-between-tabs.md), [ADR 0005](../adr/0005-old-formats-converted-while-playing.md); the Kotlin Multiplatform alternative that was not chosen: [Video playback options for Kotlin Multiplatform](../../.scratch/mvp/issues/02-kmp-video-playback.md), [Webview options for Kotlin Multiplatform](../../.scratch/mvp/issues/03-kmp-webview.md), [Can a PWA meet Quinoa's requirements on Linux and Android?](../../.scratch/mvp/issues/01-pwa-feasibility.md).
 
 ## 4. Opening a video
 
@@ -94,7 +95,7 @@ Rationale: [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues
 - **OPEN-2** When the picked files contain no video or more than one video, the app MUST NOT open any of them, the current Playback session MUST stay as it is, and an error Notice "no single video picked" MUST be shown (Appendix A).
 - **OPEN-3** When the picked files contain exactly one video, that video MUST open, and an SRT file among them whose base name equals the video's base name MUST become Track 1 (STORE-9 applies when the video has a Video state). An SRT file here MUST be a file whose name ends in `.srt` in any case; the content of the other picked files is not looked at.
 - **OPEN-4** Every other picked file (other SRT files, unknown files) MUST be ignored, with one warning Notice "picked files ignored" listing their names. Track 2 MUST be loadable only through the Subtitles menu (PLAY-14).
-- **OPEN-14** A picked file MUST be a video exactly when its name ends, in any case, with a dot and one of the extensions `mp4`, `m4v`, `mov`, `webm`, `mkv`, `ogv`, `avi`, `wmv`, `flv`, `ts`, `m2ts`, `mts`, `mpg`, `mpeg` and `3gp`. The list MUST be a `core` constant. A listed file that the browser cannot play is handled by OPEN-7.
+- **OPEN-14** A picked file MUST be a video exactly when its name ends, in any case, with a dot and one of the extensions `mp4`, `m4v`, `mov`, `webm`, `mkv`, `ogv`, `avi`, `wmv`, `flv`, `ts`, `m2ts`, `mts`, `mpg`, `mpeg`, `3gp`, `vob`, `asf`, `divx` and `m2t`. The list MUST be a `core` constant. A listed file that neither the browser nor Conversion can play is handled by OPEN-7 or OPEN-19.
   Why: `PickedFile` has no MIME type, so a file is classified by its name only.
 - **OPEN-15** The base-name comparison of OPEN-3 MUST ignore case. When several SRT files match, the one equal in case MUST win, otherwise the first by name in code-point order; the other matching files fall under OPEN-4.
 
@@ -102,9 +103,11 @@ Rationale: [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues
 
 - **OPEN-5** Opening MUST succeed only when the engine has reported the video's metadata; an answer of `canPlayType` alone MUST NOT count as success.
 - **OPEN-6** The current Playback session MUST close only after the new video has loaded (OPEN-5). Only one Playback session is open at a time.
-- **OPEN-7** When the new video cannot be opened (format not supported by the browser, file not readable), the current Playback session MUST stay open, the SRT files picked with the video MUST be dropped, a Video state MUST NOT be created, and an error Notice "video cannot be opened" naming the file and the reason MUST be shown with an "Open file" action. With no Playback session open, the empty video area MUST show the same text inline with the same action.
+- **OPEN-7** When the new video cannot be opened (a format that neither the browser nor Conversion can play, file not readable), the current Playback session MUST stay open, the SRT files picked with the video MUST be dropped, a Video state MUST NOT be created, and an error Notice "video cannot be opened" naming the file and the reason MUST be shown with an "Open file" action. With no Playback session open, the empty video area MUST show the same text inline with the same action.
 - **OPEN-16** A video opened without a Video state MUST open paused at 0, as STORE-6 states for a video with a Video state.
-- **OPEN-17** A video whose metadata has no picture that the browser can decode (for example HEVC with AAC sound, of which only the sound would play) MUST be handled by OPEN-7 as a format that the browser does not support.
+- **OPEN-17** A video that has no picture that the browser or Conversion can decode (for example HEVC with AAC sound on a device without an HEVC decoder, of which only the sound would play) MUST be handled by OPEN-7 as a format that is not supported.
+- **OPEN-18** Which way a video is played MUST be told from its content, never from its name or MIME type: Conversion MUST be used only when the browser cannot play the picture or the sound to be heard, and the browser is asked, not a list. Conversion MUST read AVI, MPEG-PS (VOB, MPG), MPEG-TS, FLV and ASF beside MKV, MP4, 3GP and Ogg, and decode the pictures MPEG-1, MPEG-2, MPEG-4 Part 2 with its Microsoft variants, H.263, Sorenson H.263, Theora, WMV 1 and 2 and Motion JPEG and the sound AC-3, E-AC-3, DTS, TrueHD, MLP, MP2, MP3, WMA, PCM (that of DVD and Blu-ray too), ADPCM and AAC (in LATM too). A device that lacks something that Conversion needs MUST still start Quinoa and refuse only a file that needs what is missing; without an encoder for the sound, the picture plays without it.
+- **OPEN-19** A file that only Conversion might play, opened while the Decoder is absent or downloading, MUST be handled by OPEN-7 with the error "video needs the decoder" (Appendix A) in the place of "video cannot be opened", with "Download" and "Open file". That "Download" MUST download the Decoder and then open the same pick, its SRT file included; after a failed download the next successful one MUST do so, and a new pick gives this up. A download that the user did not ask for there MUST only take back what was said (ERR-6). A device that cannot convert MUST refuse such a file by OPEN-7.
 
 ### Video fingerprint
 
@@ -120,13 +123,13 @@ Rationale: [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues
   Why: a write in such a session would overwrite a Video state that only could not be read.
 - **OPEN-13** Two different files with the same size and the same first and last 64 KiB share one Video state, and the same video with other bytes gets a new key; the MVP MUST NOT add protection against either.
 
-Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerprint-rule.md), [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-model.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
+Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerprint-rule.md), [Stack choice: PWA or Kotlin Multiplatform](../../.scratch/mvp/issues/08-stack-choice.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Globals allowed in core](../../.scratch/mvp/issues/23-core-allowed-globals.md), [MVP persistence model](../../.scratch/mvp/issues/16-mvp-persistence-model.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md), [ADR 0005](../adr/0005-old-formats-converted-while-playing.md).
 
 ## 5. Player
 
 ### Controls
 
-- **PLAY-1** The player MUST have a time slider showing the current time and the duration, play/pause, Stop, seek 5 s back and forward, volume with mute (PLAY-8), show/hide per Subtitle track, fullscreen, a Speed menu, a Subtitles menu and, for a video with two or more Audio tracks, an Audio menu. The Audio menu MUST list all of them with language, name, codec and channels and mark the one that is heard; one that the browser cannot play MUST be listed as not supported and MUST NOT be chosen.
+- **PLAY-1** The player MUST have a time slider showing the current time and the duration, play/pause, Stop, seek 5 s back and forward, volume with mute (PLAY-8), show/hide per Subtitle track, fullscreen, a Speed menu, a Subtitles menu and, for a video with two or more Audio tracks, an Audio menu. The Audio menu MUST list all of them with language, name, codec and channels and mark the one that is heard; one that cannot be played MUST be listed as not supported and MUST NOT be chosen.
 - **PLAY-2** Stop MUST pause and return to the start; the video and its Subtitle tracks MUST stay open.
 - **PLAY-3** Seek back and forward MUST move the position by 5 s.
 - **PLAY-4** Playback speed MUST be one of the seven values 0.5, 0.75, 1.0, 1.25, 1.5, 1.75 and 2.0, chosen in the Speed menu or stepped with keys (Appendix B), with pitch preserved.
@@ -137,6 +140,8 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 - **PLAY-26** Setting the volume with the volume control (`play.set-volume`) MUST unmute. The volume and mute MUST stay as they are when another video is opened.
 - **PLAY-5** Fullscreen MUST be available in both UIs through the Fullscreen API when the browser provides it; otherwise the fullscreen control and the F key do nothing visible (ERR-19). Subtitle tracks, the Translation pop-up and Notices MUST stay usable in fullscreen.
 - **PLAY-6** On Android, orientation MUST follow the device and the system rotation lock; entering or leaving fullscreen MUST NOT change it.
+- **PLAY-29** A converted video MUST play like any other, with its subtitles, seeking, every speed with the pitch kept and its remembered position. It MUST start without waiting for the whole file, which is read piece by piece; only a limited stretch ahead of the position is converted, and nothing of it is written to the disk. A seek MUST show the asked position, not the nearest keyframe. A stream that the browser can decode MUST only be repackaged. An interlaced picture that Quinoa decodes MUST have no stripes; one that is only repackaged looks as the browser shows it. The picture MUST have the shape the file asks for, also with pixels that are not square, and converted multichannel sound MUST be mixed down to stereo.
+- **PLAY-30** A video of which no Audio track can be played without the Decoder, while it is absent or downloading, MUST open and play without sound, with the warning "sound needs the decoder" and its "Download", which does not hide by itself and goes once the Decoder is there or another video opens (ERR-6). Once the Decoder is there, the same file MUST be opened again and go on at the same position with sound, with its speed, volume, mute and subtitles, playing or paused as before; when it cannot be reopened, the video MUST go on as it was, and the failure is only logged. A video that has failed is left to Retry (PLAY-19).
 
 ### Cue navigation
 
@@ -179,10 +184,10 @@ Rationale: [Video fingerprint rule](../../.scratch/mvp/issues/24-video-fingerpri
 
 - **PLAY-18** Time updates of the `<video>` engine MUST be reported on every animation frame during playback, by reading `currentTime`, and on `seeked`, `pause`, `play`, `ratechange`, `ended` and `timeupdate`; the frame loop MUST stop while paused.
   Why: `timeupdate` alone comes about every 250 ms, which is too coarse for subtitle timing. A hidden tab gets no animation frames, so without `timeupdate` the position written there (STORE-11) would be old.
-- **PLAY-19** When the engine reports an error during playback (decode error, file no longer readable), the video MUST pause, the Playback session MUST stay open with its position kept, and the video area MUST show an inline error "playback failed" with "Retry" (reopen the same file at the current position) and "Open file". Subtitle tracks and menus MUST keep working. The error MUST go away after a successful Retry or when another video is opened.
+- **PLAY-19** When the engine reports an error during playback (decode error, file no longer readable, a Conversion that fails), the video MUST pause, the Playback session MUST stay open with its position kept, and the video area MUST show an inline error "playback failed" with "Retry" (reopen the same file at the current position) and "Open file". Subtitle tracks and menus MUST keep working. The error MUST go away after a successful Retry or when another video is opened.
 - **PLAY-24** After a successful Retry the video MUST be paused, with the position, speed, volume and mute it had. While the error is shown, seeking and Stop MUST change the position that Retry reopens at, and play/pause MUST do nothing. A Retry that cannot reopen the file MUST leave the error shown.
 
-Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Build, hosting and installation of the PWA](../../.scratch/mvp/issues/18-build-hosting-installation.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md).
+Rationale: [Player feature scope of the MVP](../../.scratch/mvp/issues/06-mvp-player-scope.md), [Subtitle parsing and active Cue lookup](../../.scratch/mvp/issues/25-subtitle-parsing-cue-lookup.md), [Error messages in the MVP](../../.scratch/mvp/issues/17-mvp-error-messages.md), [Architecture seams for requirements beyond the MVP](../../.scratch/mvp/issues/09-architecture-seams.md), [Build, hosting and installation of the PWA](../../.scratch/mvp/issues/18-build-hosting-installation.md), [Open questions of the MVP specification](../../.scratch/mvp/issues/27-mvp-spec-open-questions.md), [ADR 0005](../adr/0005-old-formats-converted-while-playing.md).
 
 ## 6. Subtitle tracks
 

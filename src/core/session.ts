@@ -89,6 +89,14 @@ export interface PlaybackSessionController extends PlaybackSessionControls {
   readonly session: PlaybackSession;
   /** Loads the SRT file picked with the video as Track 1 (OPEN-3, STORE-9). */
   loadWithVideo: SessionTracks["loadWithVideo"];
+  /**
+   * Opens the file of a working video again with a new engine, for which there is
+   * now a decoder that the one before lacked: at the same position, with the same
+   * speed, sound and subtitles, playing or paused as before. A file that cannot be
+   * reopened is only logged, and the video goes on as it was. It does nothing while
+   * the video has failed: that is for Retry. It rejects only for a bug.
+   */
+  reopen(): Promise<void>;
   /** Saves the session for the last time, ends it and frees its file. */
   close(): void;
 }

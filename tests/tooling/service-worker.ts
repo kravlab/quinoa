@@ -20,22 +20,45 @@ export interface RunningWorker {
   skips: () => number;
   /** How often it has claimed the open pages. */
   claims: () => number;
+  /**
+   * What it answers a request for `url` with, once all it does about it is done:
+   * "network", or "cache" and the name of that cache.
+   */
+  answerTo: (url: string) => Promise<string>;
+  /** The URL of every response it has put into a cache. */
+  stored: () => string[];
 }
 
-/** Starts `code` with caches that hold everything and a silent network. */
-export function runServiceWorker(code: string): RunningWorker {
+/**
+ * Starts `code` with caches that hold everything, but those named in `empty`, and
+ * a network that answers every request.
+ */
+export function runServiceWorker(
+  code: string,
+  { empty = [] }: { empty?: string[] } = {},
+): RunningWorker {
   const listeners: { type: string; listen: (event: object) => void }[] = [];
   let skips = 0;
   let claims = 0;
-  /** Finds a response for every request. */
-  const match = async () => new Response();
+  const stored: string[] = [];
+  /** Finds a response for every request, except in an empty cache. */
+  const match = async (_request: unknown, options?: { cacheName?: string }) => {
+    const name = options?.cacheName ?? "";
+    return empty.includes(name) ? undefined : new Response(`cache ${name}`);
+  };
   const cache = {
     match,
     keys: async () => [],
-    put: async () => {},
+    put: async (request: { url: string }) => {
+      stored.push(request.url);
+    },
     delete: async () => true,
   };
   const scope: Record<string, unknown> = {
+    // Workbox asks whether an event is one of a fetch; none made here is.
+    FetchEvent: class {},
+    // Workbox puts a response into a cache in a task of its own.
+    setTimeout,
     URL,
     Request,
     Response,
@@ -59,7 +82,7 @@ export function runServiceWorker(code: string): RunningWorker {
       keys: async () => [],
       delete: async () => true,
     },
-    fetch: match,
+    fetch: async () => new Response("network"),
   };
   scope["self"] = scope;
   runInNewContext(code, scope);
@@ -73,22 +96,45 @@ export function runServiceWorker(code: string): RunningWorker {
   /** Takes the promise of an event, whose outcome no test reads. */
   const settle = (work: Promise<unknown>) => void work.catch(() => {});
 
+  /** Fires the fetch event; gives the promised response, if it answers. */
+  const request = (
+    url: string,
+    mode: string,
+    waitUntil: (work: Promise<unknown>) => void,
+  ) => {
+    let answer: Promise<Response> | undefined;
+    // A plain object, since no Request can be made in mode "navigate".
+    const asked = {
+      url: new URL(url, ORIGIN).href,
+      method: "GET",
+      mode,
+      clone: () => asked,
+    };
+    dispatch("fetch", {
+      request: asked,
+      waitUntil,
+      respondWith: (response: Promise<Response>) => {
+        answer = response;
+        settle(response);
+      },
+    });
+    return answer;
+  };
+
   return {
     activate: () => dispatch("activate", { waitUntil: settle }),
     post: (data) => dispatch("message", { data, waitUntil: settle }),
-    answers: (url, mode = "no-cors") => {
-      let answered = false;
-      dispatch("fetch", {
-        // A plain object, since no Request can be made in mode "navigate".
-        request: { url: new URL(url, ORIGIN).href, method: "GET", mode },
-        waitUntil: settle,
-        respondWith: (response: Promise<Response>) => {
-          answered = true;
-          settle(response);
-        },
-      });
-      return answered;
+    answers: (url, mode = "no-cors") =>
+      request(url, mode, settle) !== undefined,
+    answerTo: async (url) => {
+      const work: Promise<unknown>[] = [];
+      const response = request(url, "cors", (more) => void work.push(more));
+      if (!response) return "network";
+      const body = await (await response).text();
+      await Promise.all(work);
+      return body;
     },
+    stored: () => stored,
     skips: () => skips,
     claims: () => claims,
   };

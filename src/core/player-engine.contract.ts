@@ -7,6 +7,7 @@
 // (PLAY-18).
 import { describe, onTestFinished } from "vitest";
 import type {
+  OneTrackHarness,
   PlayerEngineHarness,
   StartHarness,
 } from "./player-engine-harness.contract.ts";
@@ -16,28 +17,47 @@ import { describePlayback } from "./player-engine-playback.contract.ts";
 
 export type { PlayerEngineHarness };
 
-/** Runs the contract against one implementation; `setup` is called per test. */
-export function describePlayerEngineContract(
-  name: string,
-  setup: () => Promise<PlayerEngineHarness>,
-): void {
-  /** A harness that is disposed of when the test ends. */
-  const start: StartHarness = async () => {
+/** Gives what `setup` does, disposed of when the test ends. */
+const disposed =
+  <Harness extends OneTrackHarness>(
+    setup: StartHarness<Harness>,
+  ): StartHarness<Harness> =>
+  async () => {
     const harness = await setup();
     onTestFinished(() => harness.dispose());
     return harness;
   };
 
+/** Adds all tests but those about the Audio tracks to the suite. */
+function describeOneTrack(start: StartHarness<OneTrackHarness>): void {
   /** A harness whose engine has opened the playable video. */
-  const startOpened: StartHarness = async () => {
+  const startOpened: StartHarness<OneTrackHarness> = async () => {
     const harness = await start();
     await harness.engine.open(harness.playable, new AbortController().signal);
     return harness;
   };
+  describeOpening(start, startOpened);
+  describePlayback(start, startOpened);
+}
 
+/** Runs the contract against one implementation; `setup` is called per test. */
+export function describePlayerEngineContract(
+  name: string,
+  setup: () => Promise<PlayerEngineHarness>,
+): void {
+  const start = disposed(setup);
   describe(`${name} as PlayerEngine`, () => {
-    describeOpening(start, startOpened);
-    describePlayback(start, startOpened);
+    describeOneTrack(start);
     describeAudioTracks(start);
+  });
+}
+
+/** As `describePlayerEngineContract`, for an engine that cannot switch yet. */
+export function describeOneTrackContract(
+  name: string,
+  setup: () => Promise<OneTrackHarness>,
+): void {
+  describe(`${name} as PlayerEngine without switching`, () => {
+    describeOneTrack(disposed(setup));
   });
 }

@@ -8,6 +8,7 @@ import { FakeAppInstaller } from "../core/testing/fake-app-installer.ts";
 import { FakeAppStorage } from "../core/testing/fake-app-storage.ts";
 import { FakeAppUpdates } from "../core/testing/fake-app-updates.ts";
 import { FakeClock } from "../core/testing/fake-clock.ts";
+import { FakeConversionDecoder } from "../core/testing/fake-conversion-decoder.ts";
 import { FakeDictionaryStore } from "../core/testing/fake-dictionary-store.ts";
 import { FakeFullscreen } from "../core/testing/fake-fullscreen.ts";
 import { FakeIdGenerator } from "../core/testing/fake-id-generator.ts";
@@ -71,6 +72,7 @@ async function openClip() {
       pickOne: () => Promise.resolve(null),
     },
     createEngine: () => engine,
+    conversionDecoder: new FakeConversionDecoder(),
     textDecoding: createTextDecoding(),
     charsetDetector: createCharsetDetector(),
     translationSourceTypes: [],

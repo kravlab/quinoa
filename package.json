@@ -12,6 +12,7 @@
     "benchmark:linux": "node scripts/benchmark-run.ts --target linux",
     "format": "prettier --write .",
     "icons": "node scripts/app-icons.ts",
+    "decoder": "bash public/decoder-source/build.sh src/platform/worker/conversion/libav",
     "fixtures:video": "node scripts/video-fixtures.ts",
     "fixtures:srt": "node scripts/srt-fixtures.ts",
     "fixtures:stardict": "node scripts/stardict-fixtures.ts",

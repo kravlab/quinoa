@@ -14,6 +14,14 @@ import { expect } from "./test.ts";
 export const slider = (page: Page) =>
   page.getByRole("slider", { name: "Playback position" });
 
+/** Clicks the time slider at this part of the way from its start to its end. */
+export async function clickTime(page: Page, part: number) {
+  const box = await slider(page).boundingBox();
+  await slider(page).click({
+    position: { x: box!.width * part, y: box!.height / 2 },
+  });
+}
+
 /** Where the <video> element of the open video is, in seconds. */
 export const videoTime = (page: Page) =>
   page.locator("video").evaluate((v: HTMLVideoElement) => v.currentTime);

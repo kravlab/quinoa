@@ -27,6 +27,17 @@ export interface CommandArgs {
   "app.escape": undefined;
   "app.close-panel": undefined;
   "app.open-file": undefined;
+  /** Downloads the decoder of old video formats (ADR 0005). */
+  "app.download-decoder": undefined;
+  /**
+   * Downloads the decoder of old video formats, and then opens the pick that was
+   * refused last for needing it.
+   */
+  "app.download-decoder-and-open": undefined;
+  /** Removes that decoder from the device. */
+  "app.remove-decoder": undefined;
+  /** "Not now" to the question of the first start, which is not asked again. */
+  "app.decline-decoder": undefined;
   /** Closes the app menu when it is open already, as its button does (UI-9). */
   "app.open-menu": undefined;
   "app.open-settings": undefined;

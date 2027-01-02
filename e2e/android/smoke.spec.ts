@@ -7,6 +7,7 @@ import { PREVIEW_PORT } from "../../scripts/preview-server.ts";
 import type { Tone } from "../../src/platform/testing/tone.ts";
 import { expectUi } from "../fixtures/app-menu.ts";
 import { chooseAudioTrack, playPause, slowDown } from "../fixtures/controls.ts";
+import { downloadButton, emptyArea, offer } from "../fixtures/decoder.ts";
 import {
   htmlDictionaryFiles,
   importDictionaries,
@@ -15,8 +16,20 @@ import {
   popUp,
   wordOf,
 } from "../fixtures/dictionaries.ts";
+import { replaceFileDialog } from "../fixtures/file-dialog.ts";
 import { heardTone } from "../fixtures/heard-tone.ts";
-import { expectPaused, openVideo, videoTime } from "../fixtures/player.ts";
+import {
+  CLOCK,
+  clockColour,
+  frameWhilePlaying,
+  oldVideo,
+} from "../fixtures/old-video.ts";
+import {
+  expectPaused,
+  openVideo,
+  pickVideo,
+  videoTime,
+} from "../fixtures/player.ts";
 import { goOffline, untilAppIsStored } from "../fixtures/service-worker.ts";
 import { cuesOf } from "../fixtures/subtitles-menu.ts";
 import { expect, test } from "./device-test.ts";
@@ -122,6 +135,22 @@ test("switches the Audio track of a video that plays, which goes on", async ({
   const now = await videoTime(page);
   // Not "greater": the clip may have started again.
   await expect.poll(() => videoTime(page)).not.toBe(now);
+});
+
+test("downloads the decoder and plays a video of an old format", async ({
+  page,
+}) => {
+  const dialog = await replaceFileDialog(page);
+  await page.goto("/");
+  await downloadButton(emptyArea(page)).click();
+  // The question stays while the decoder downloads.
+  await expect(offer(page)).toHaveCount(0);
+
+  await pickVideo(page, dialog, oldVideo(CLOCK));
+
+  await expectPlays(page);
+  const { at, colour } = await frameWhilePlaying(page);
+  expect(colour).toBe(clockColour(at));
 });
 
 test.describe("with the service worker", () => {

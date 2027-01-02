@@ -22,6 +22,10 @@ _Avoid_: Chapter, segment, DVD title, playlist entry
 Changing a Video that the browser cannot play into one that it can, while it is being watched; the files on the disk stay as they are.
 _Avoid_: Transcoding, remuxing, import, export
 
+**Decoder**:
+What Conversion cannot do without and a device does not get with Quinoa: it is downloaded only when the user asks, and stays on the device until the user removes it.
+_Avoid_: Codec, converter, plug-in
+
 **Video fingerprint**:
 What identifies a Video regardless of the name or location of its files, so that its remembered state and history follow it.
 _Avoid_: File ID, hash, path

@@ -90,7 +90,7 @@ function tracksPositionIn(seekHead: Uint8Array): number | null {
  * hold the sound and the picture; where it is behind them, a SeekHead in front
  * tells its place, so that the Clusters need not be walked over.
  */
-async function findTracks(file: PickedFile): Promise<Element> {
+export async function findTracks(file: PickedFile): Promise<Element> {
   const segment = await findSegment(file);
   const seekHeads: Element[] = [];
   for await (const element of elementsOf(file, segment.data)) {

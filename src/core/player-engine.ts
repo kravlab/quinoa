@@ -56,12 +56,19 @@ export interface EmbeddedTextTrack {
   readonly language: string;
 }
 
-/** A video that cannot be opened, for one of the reasons the user is told (OPEN-7). */
+/**
+ * Why a video did not open: one of the reasons the user is told (OPEN-7), or
+ * "needs-decoder" when the browser cannot play the file, and the decoder that might
+ * is absent or still downloading (ADR 0005).
+ */
+export type VideoOpenReason = OpenFailureReason | "needs-decoder";
+
+/** A video that cannot be opened. */
 export class VideoOpenError extends Error {
-  readonly reason: OpenFailureReason;
+  readonly reason: VideoOpenReason;
 
   /** `options.cause` is what the platform reported; it only reaches the log. */
-  constructor(reason: OpenFailureReason, options?: ErrorOptions) {
+  constructor(reason: VideoOpenReason, options?: ErrorOptions) {
     super(`The video cannot be opened: ${reason}`, options);
     this.name = "VideoOpenError";
     this.reason = reason;
@@ -76,7 +83,9 @@ export interface PlayerEngine {
   /**
    * Resolves once the metadata of the video is there, paused at 0 (OPEN-16).
    * Rejects with a VideoOpenError, or with `signal.reason` when the signal fires
-   * before that (ARCH-23); a signal that fires later changes nothing.
+   * before that (ARCH-23); a signal that fires later changes nothing. An engine
+   * that knows of the decoder of old formats gives "needs-decoder" for a file that
+   * only that decoder might play, while it is absent or downloading.
    */
   open(file: PickedFile, signal: AbortSignal): Promise<void>;
   /** Creates the engine's own surface in `container`, or moves it there. */

@@ -125,7 +125,8 @@ describe("toHeadersFile", () => {
 });
 
 describe("headers.json of the repository", () => {
-  it("holds the headers of BUILD-4 and BUILD-5 and no other", () => {
+  // The decoder's modules are loaded as they were built, from a cache too.
+  it("holds the headers of BUILD-4 and BUILD-5 and the type of modules", () => {
     expect(readHeaderRules(join(root, "headers.json"))).toEqual([
       {
         path: "/*",
@@ -142,6 +143,7 @@ describe("headers.json of the repository", () => {
         headers: { "Cache-Control": "no-cache" },
       },
       { path: "/*.wasm", headers: { "Content-Type": "application/wasm" } },
+      { path: "/*.mjs", headers: { "Content-Type": "text/javascript" } },
     ]);
   });
 });

@@ -53,6 +53,8 @@ export type CodeActionId = Extract<
   | "app.install"
   | "app.open-file"
   | "app.reload"
+  | "app.download-decoder-and-open"
+  | "app.download-decoder"
   | "dict.dismiss-failed"
   | "dict.pick-again"
   | "play.retry"
@@ -118,6 +120,12 @@ export const CODES: {
     inline: "video-area",
     actions: ["app.open-file"],
   },
+  "open.needs-decoder": {
+    level: "error",
+    notice: "always",
+    inline: "video-area",
+    actions: ["app.download-decoder-and-open", "app.open-file"],
+  },
   "open.state-unavailable": {
     level: "warning",
     notice: "always",
@@ -129,6 +137,12 @@ export const CODES: {
     notice: "once-per-series",
     inline: "none",
     actions: ["app.reload"],
+  },
+  "app.decoder-not-downloaded": {
+    level: "error",
+    notice: "always",
+    inline: "none",
+    actions: ["app.download-decoder"],
   },
   "play.failed": {
     level: "error",
@@ -142,6 +156,13 @@ export const CODES: {
     notice: "always",
     inline: "none",
     actions: [],
+  },
+  "play.sound-needs-decoder": {
+    level: "warning",
+    notice: "always",
+    inline: "none",
+    actions: ["app.download-decoder"],
+    staysUntilClosed: true,
   },
   "sub.file-not-readable": {
     level: "error",

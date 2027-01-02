@@ -11,7 +11,9 @@ describePlayerEngineContract("FakePlayerEngine", () => {
   const unreadable = new FakePickedFile("unreadable.mp4");
   const twoAudio = new FakePickedFile("two-audio.mp4");
   const unplayableAudio = new FakePickedFile("ac3-audio.mkv");
+  const needsDecoder = new FakePickedFile("old.avi");
   const engine = new FakePlayerEngine((file) => {
+    if (file === needsDecoder) return { reason: "needs-decoder" };
     if (file === unplayable) return { reason: "unsupported" };
     if (file === unreadable) return { reason: "unreadable" };
     if (file === twoAudio) {
@@ -34,6 +36,7 @@ describePlayerEngineContract("FakePlayerEngine", () => {
     unreadable,
     twoAudio,
     unplayableAudio,
+    needsDecoder,
     breakSwitching: () => engine.refuseSwitch(new Error("broken")),
     container,
     surfaceCount: () => (engine.container === container ? 1 : 0),

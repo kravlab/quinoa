@@ -6,14 +6,13 @@ import { createSessionAudio } from "./audio/session-audio.ts";
 import type { Feedback } from "./feedback.ts";
 import type { PickedFile } from "./file-access.ts";
 import { createValue, read, type Observable } from "./observable.ts";
-import { openWithNewEngine, Superseded } from "./open-engine.ts";
 import type { VideoState } from "./records.ts";
-import {
-  VideoOpenError,
-  type EngineContainer,
-  type Playback,
-  type PlayerEngine,
+import type {
+  EngineContainer,
+  Playback,
+  PlayerEngine,
 } from "./player-engine.ts";
+import { createReopening } from "./reopening.ts";
 import type { Reporter } from "./reporter.ts";
 import type { SessionToSave, SessionSaver } from "./session-saver.ts";
 import type { PlaybackFailure, PlaybackSessionController } from "./session.ts";
@@ -126,9 +125,6 @@ export function createPlaybackSession({
     if (audio) sessionAudio.switched(audio);
   };
 
-  /** Cancels the Retry begun last; does nothing once that one has ended. */
-  let retrying: AbortController | null = null;
-
   /** One for all that the session tells, so that the last message is shown. */
   const feedback = createValue<Feedback | null>(null);
   const sessionAudio = createSessionAudio({
@@ -139,6 +135,17 @@ export function createPlaybackSession({
     feedback,
     reporter,
     onChange: () => void saver.save(),
+  });
+  const reopening = createReopening({
+    createEngine,
+    file,
+    playback,
+    failure,
+    playFailed,
+    sessionAudio,
+    audioPreference,
+    reporter,
+    swapIn,
   });
   // They follow the session's playback, which a Retry does not replace.
   const sessionTracks = createSessionTracks(
@@ -236,31 +243,14 @@ export function createPlaybackSession({
     stepSpeed: (steps) => changeSpeed(stepSpeed(speed.get(), steps)),
     setAudioTrack: sessionAudio.setAudioTrack,
     nextAudioTrack: sessionAudio.nextAudioTrack,
-    async retry() {
-      if (!failure.get()) return;
-      retrying?.abort(new Superseded());
-      retrying = new AbortController();
-      const { signal } = retrying;
-      try {
-        // All that the new engine needs is known.
-        const alongside = () => Promise.resolve();
-        const audioTrack = sessionAudio.forRetry;
-        await openWithNewEngine(
-          { createEngine, file, signal, alongside, audioTrack },
-          swapIn,
-        );
-      } catch (cause) {
-        if (signal.aborted) return;
-        if (!(cause instanceof VideoOpenError)) throw cause;
-        reporter.report(playFailed, cause);
-      }
-    },
+    retry: reopening.retry,
+    reopen: reopening.reopen,
     trackPlaces: sessionTracks.trackPlaces,
     loadWithVideo: sessionTracks.loadWithVideo,
     save: () => saver.save(),
     popUp,
     close() {
-      retrying?.abort(new Superseded());
+      reopening.cancel();
       // Before the tracks: a Word that goes with its track plays the video on.
       popUp.abandon();
       // While its tracks are still there.

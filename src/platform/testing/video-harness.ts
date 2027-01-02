@@ -1,12 +1,15 @@
 // The `<video>` engine as its tests use it.
 import { onTestFinished, vi } from "vitest";
+import type { ConversionDecoder } from "../../core/conversion-decoder.ts";
 import { read } from "../../core/observable.ts";
 import type { Playback, PlayerEngine } from "../../core/player-engine.ts";
+import { BrowserOrConversionEngine } from "../browser-or-conversion-engine.ts";
+import { ConvertingEngine } from "../converting-engine.ts";
+import type { LocalFile } from "../local-file.ts";
 import { VideoElementEngine } from "../video-element-engine.ts";
 
-/** An engine without sound in a container of the page, both gone after the test. */
-export function startEngine() {
-  const engine = new VideoElementEngine();
+/** `engine` without sound and a container of the page, both gone after the test. */
+function start<Engine extends PlayerEngine>(engine: Engine) {
   // Chrome lets a page play sound only after a user gesture, and a test has none.
   engine.setMuted(true);
   const container = document.createElement("div");
@@ -17,6 +20,24 @@ export function startEngine() {
   });
   return { engine, container };
 }
+
+/** A `<video>` engine as `start` gives it. */
+export const startEngine = () => start(new VideoElementEngine());
+
+/** An engine that converts, as `start` gives it. */
+export const startConvertingEngine = () => start(new ConvertingEngine());
+
+/** An engine that has opened `file` by converting it, and its shown `<video>` element. */
+export async function openConverted(file: LocalFile) {
+  const { engine, container } = startConvertingEngine();
+  engine.showIn(container);
+  await engine.open(file, never());
+  return { engine, video: container.querySelector("video")! };
+}
+
+/** The engine of the app on a device with this decoder, as `start` gives it. */
+export const startEngineWith = (decoder: ConversionDecoder) =>
+  start(new BrowserOrConversionEngine(decoder));
 
 /**
  * `startEngine` with the surface in its container, as the app has it. WebKit

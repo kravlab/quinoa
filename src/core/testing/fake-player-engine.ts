@@ -1,5 +1,4 @@
 import type { AudioTrack } from "../audio/audio-track.ts";
-import type { OpenFailureReason } from "../codes.ts";
 import type { PickedFile } from "../file-access.ts";
 import { createValue, type Observable } from "../observable.ts";
 import {
@@ -10,6 +9,7 @@ import {
   type PictureSize,
   type Playback,
   type PlayerEngine,
+  type VideoOpenReason,
 } from "../player-engine.ts";
 import { unlessAborted } from "./unless-aborted.ts";
 
@@ -27,7 +27,7 @@ export type OpenEnd =
       /** The number of the one heard first; that of the first playable one unless told. */
       readonly heardFirst?: number | null;
     }
-  | { readonly reason: OpenFailureReason }
+  | { readonly reason: VideoOpenReason }
   | { readonly rejectsWith: unknown };
 
 /** The size of the picture unless the test chooses another one. */

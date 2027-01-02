@@ -1,0 +1,1705 @@
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/configure b/configure
+--- a/configure
++++ b/configure
+@@ -1,4 +1,5 @@
+ #!/bin/sh
++# Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01.
+ #
+ # FFmpeg configure script
+ #
+@@ -4374,7 +4375,7 @@
+ avutil_extralibs="d3d11va_extralibs d3d12va_extralibs mediacodec_extralibs nanosleep_extralibs pthreads_extralibs vaapi_drm_extralibs vaapi_x11_extralibs vaapi_win32_extralibs vdpau_x11_extralibs"
+ 
+ # programs
+-ffmpeg_deps="avcodec avfilter avformat threads"
++ffmpeg_deps="avcodec avfilter avformat"
+ ffmpeg_select="aformat_filter anull_filter atrim_filter crop_filter
+                format_filter hflip_filter null_filter rotate_filter
+                transpose_filter trim_filter vflip_filter"
+@@ -7232,7 +7233,10 @@
+ # check for some common methods of building with pthread support
+ # do this before the optional library checks as some of them require pthreads
+ if ! disabled pthreads && ! enabled w32threads && ! enabled os2threads; then
+-    if check_lib pthreads pthread.h pthread_join   -pthread &&
++    if check_lib pthreads pthread.h pthread_join -lemfiberthreads &&
++       check_lib pthreads pthread.h pthread_create -lemfiberthreads; then
++        add_cflags -lemfiberthreads
++    elif check_lib pthreads pthread.h pthread_join   -pthread &&
+        check_lib pthreads pthread.h pthread_create -pthread; then
+         add_allcflags -pthread
+     elif check_lib pthreads pthread.h pthread_join   -pthreads &&
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/doc/Doxyfile b/doc/Doxyfile
+--- a/doc/Doxyfile
++++ b/doc/Doxyfile
+@@ -1,3 +1,4 @@
++# Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01.
+ # Doxyfile 1.8.8
+ 
+ # This file describes the settings to be used by the documentation system
+@@ -1030,7 +1031,7 @@
+ # If the GENERATE_HTML tag is set to YES doxygen will generate HTML output
+ # The default value is: YES.
+ 
+-GENERATE_HTML          = YES
++GENERATE_HTML          = NO
+ 
+ # The HTML_OUTPUT tag is used to specify where the HTML docs will be put. If a
+ # relative path is entered the value of OUTPUT_DIRECTORY will be put in front of
+@@ -1821,7 +1822,7 @@
+ # captures the structure of the code including all documentation.
+ # The default value is: NO.
+ 
+-GENERATE_XML           = NO
++GENERATE_XML           = YES
+ 
+ # The XML_OUTPUT tag is used to specify where the XML pages will be put. If a
+ # relative path is entered the value of OUTPUT_DIRECTORY will be put in front of
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/fftools/ffmpeg.c b/fftools/ffmpeg.c
+--- a/fftools/ffmpeg.c
++++ b/fftools/ffmpeg.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * Copyright (c) 2000-2003 Fabrice Bellard
+  *
+@@ -324,22 +325,29 @@
+     for (int i = 0; i < nb_filtergraphs; i++)
+         fg_free(&filtergraphs[i]);
+     av_freep(&filtergraphs);
++    nb_filtergraphs = 0;
+ 
+     for (int i = 0; i < nb_output_files; i++)
+         of_free(&output_files[i]);
++    av_freep(&output_files);
++    nb_output_files = 0;
+ 
+     for (int i = 0; i < nb_input_files; i++)
+         ifile_close(&input_files[i]);
++    av_freep(&input_files);
++    nb_input_files = 0;
+ 
+     for (int i = 0; i < nb_decoders; i++)
+         dec_free(&decoders[i]);
+     av_freep(&decoders);
++    nb_decoders = 0;
+ 
+     if (vstats_file) {
+         if (fclose(vstats_file))
+             av_log(NULL, AV_LOG_ERROR,
+                    "Error closing vstats file, loss of information possible: %s\n",
+                    av_err2str(AVERROR(errno)));
++        vstats_file = NULL;
+     }
+     av_freep(&vstats_filename);
+     of_enc_stats_close();
+@@ -978,7 +986,12 @@
+ #endif
+ }
+ 
++#ifdef __EMSCRIPTEN__
++int ffmpeg_main(int argc, char **argv);
++int ffmpeg_main(int argc, char **argv)
++#else
+ int main(int argc, char **argv)
++#endif
+ {
+     Scheduler *sch = NULL;
+ 
+@@ -1048,11 +1061,15 @@
+         ret = 0;
+ 
+     ffmpeg_cleanup(ret);
++    ffmpeg_exited = 0;
+ 
+     sch_free(&sch);
+ 
+     av_log(NULL, AV_LOG_VERBOSE, "\n");
+     av_log(NULL, AV_LOG_VERBOSE, "Exiting with exit code %d\n", ret);
+ 
++#ifdef __EMSCRIPTEN__
++    exit(ret);
++#endif
+     return ret;
+ }
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/fftools/ffmpeg.h b/fftools/ffmpeg.h
+--- a/fftools/ffmpeg.h
++++ b/fftools/ffmpeg.h
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * This file is part of FFmpeg.
+  *
+@@ -575,7 +576,7 @@
+ 
+     AVIOContext        *io;
+ 
+-    pthread_mutex_t     lock;
++    EMFT(pthread_mutex_t)     lock;
+     int                 lock_initialized;
+ } EncStats;
+ 
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/fftools/ffmpeg_enc.c b/fftools/ffmpeg_enc.c
+--- a/fftools/ffmpeg_enc.c
++++ b/fftools/ffmpeg_enc.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * This file is part of FFmpeg.
+  *
+@@ -479,7 +480,7 @@
+         ptsi = fd->dec.pts;
+     }
+ 
+-    pthread_mutex_lock(&es->lock);
++    EMFT(pthread_mutex_lock)(&es->lock);
+ 
+     for (size_t i = 0; i < es->nb_components; i++) {
+         const EncStatsComponent *c = &es->components[i];
+@@ -529,7 +530,7 @@
+     avio_w8(io, '\n');
+     avio_flush(io);
+ 
+-    pthread_mutex_unlock(&es->lock);
++    EMFT(pthread_mutex_unlock)(&es->lock);
+ }
+ 
+ static inline double psnr(double d)
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/fftools/ffmpeg_mux.c b/fftools/ffmpeg_mux.c
+--- a/fftools/ffmpeg_mux.c
++++ b/fftools/ffmpeg_mux.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * This file is part of FFmpeg.
+  *
+@@ -794,7 +795,7 @@
+     av_freep(&es->components);
+ 
+     if (es->lock_initialized)
+-        pthread_mutex_destroy(&es->lock);
++        EMFT(pthread_mutex_destroy)(&es->lock);
+     es->lock_initialized = 0;
+ }
+ 
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/fftools/ffmpeg_mux_init.c b/fftools/ffmpeg_mux_init.c
+--- a/fftools/ffmpeg_mux_init.c
++++ b/fftools/ffmpeg_mux_init.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * Muxer/output file setup.
+  *
+@@ -363,7 +364,7 @@
+             return ret;
+     }
+ 
+-    ret = pthread_mutex_init(&es->lock, NULL);
++    ret = EMFT(pthread_mutex_init)(&es->lock, NULL);
+     if (ret)
+         return AVERROR(ret);
+     es->lock_initialized = 1;
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/fftools/ffmpeg_sched.c b/fftools/ffmpeg_sched.c
+--- a/fftools/ffmpeg_sched.c
++++ b/fftools/ffmpeg_sched.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * Inter-thread scheduling/synchronization.
+  * Copyright (c) 2023 Anton Khirnov
+@@ -50,8 +51,8 @@
+ };
+ 
+ typedef struct SchWaiter {
+-    pthread_mutex_t     lock;
+-    pthread_cond_t      cond;
++    EMFT(pthread_mutex_t)     lock;
++    EMFT(pthread_cond_t)      cond;
+     atomic_int          choked;
+ 
+     // the following are internal state of schedule_update_locked() and must not
+@@ -67,7 +68,7 @@
+     SchThreadFunc       func;
+     void               *func_arg;
+ 
+-    pthread_t           thread;
++    EMFT(pthread_t)           thread;
+     int                 thread_running;
+ } SchTask;
+ 
+@@ -100,7 +101,7 @@
+ typedef struct SchSyncQueue {
+     SyncQueue          *sq;
+     AVFrame            *frame;
+-    pthread_mutex_t     lock;
++    EMFT(pthread_mutex_t)     lock;
+ 
+     unsigned           *enc_idx;
+     unsigned         nb_enc_idx;
+@@ -280,12 +281,12 @@
+     unsigned         nb_mux;
+ 
+     unsigned         nb_mux_ready;
+-    pthread_mutex_t     mux_ready_lock;
++    EMFT(pthread_mutex_t)     mux_ready_lock;
+ 
+     unsigned         nb_mux_done;
+     unsigned            task_failed;
+-    pthread_mutex_t     finish_lock;
+-    pthread_cond_t      finish_cond;
++    EMFT(pthread_mutex_t)     finish_lock;
++    EMFT(pthread_cond_t)      finish_cond;
+ 
+ 
+     SchDec             *dec;
+@@ -306,7 +307,7 @@
+     enum SchedulerState state;
+     atomic_int          terminate;
+ 
+-    pthread_mutex_t     schedule_lock;
++    EMFT(pthread_mutex_t)     schedule_lock;
+ 
+     atomic_int_least64_t last_dts;
+ };
+@@ -324,26 +325,26 @@
+     if (!atomic_load(&w->choked))
+         return 0;
+ 
+-    pthread_mutex_lock(&w->lock);
++    EMFT(pthread_mutex_lock)(&w->lock);
+ 
+     while (atomic_load(&w->choked) && !atomic_load(&sch->terminate))
+-        pthread_cond_wait(&w->cond, &w->lock);
++        EMFT(pthread_cond_wait)(&w->cond, &w->lock);
+ 
+     terminate = atomic_load(&sch->terminate);
+ 
+-    pthread_mutex_unlock(&w->lock);
++    EMFT(pthread_mutex_unlock)(&w->lock);
+ 
+     return terminate;
+ }
+ 
+ static void waiter_set(SchWaiter *w, int choked)
+ {
+-    pthread_mutex_lock(&w->lock);
++    EMFT(pthread_mutex_lock)(&w->lock);
+ 
+     atomic_store(&w->choked, choked);
+-    pthread_cond_signal(&w->cond);
++    EMFT(pthread_cond_signal)(&w->cond);
+ 
+-    pthread_mutex_unlock(&w->lock);
++    EMFT(pthread_mutex_unlock)(&w->lock);
+ }
+ 
+ static int waiter_init(SchWaiter *w)
+@@ -352,11 +353,11 @@
+ 
+     atomic_init(&w->choked, 0);
+ 
+-    ret = pthread_mutex_init(&w->lock, NULL);
++    ret = EMFT(pthread_mutex_init)(&w->lock, NULL);
+     if (ret)
+         return AVERROR(ret);
+ 
+-    ret = pthread_cond_init(&w->cond, NULL);
++    ret = EMFT(pthread_cond_init)(&w->cond, NULL);
+     if (ret)
+         return AVERROR(ret);
+ 
+@@ -365,8 +366,8 @@
+ 
+ static void waiter_uninit(SchWaiter *w)
+ {
+-    pthread_mutex_destroy(&w->lock);
+-    pthread_cond_destroy(&w->cond);
++    EMFT(pthread_mutex_destroy)(&w->lock);
++    EMFT(pthread_cond_destroy)(&w->cond);
+ }
+ 
+ static int queue_alloc(ThreadQueue **ptq, unsigned nb_streams, unsigned queue_size,
+@@ -412,7 +413,7 @@
+ 
+     av_assert0(!task->thread_running);
+ 
+-    ret = pthread_create(&task->thread, NULL, task_wrapper, task);
++    ret = EMFT(pthread_create)(&task->thread, NULL, task_wrapper, task);
+     if (ret) {
+         av_log(task->func_arg, AV_LOG_ERROR, "pthread_create() failed: %s\n",
+                strerror(ret));
+@@ -578,7 +579,7 @@
+         SchSyncQueue *sq = &sch->sq_enc[i];
+         sq_free(&sq->sq);
+         av_frame_free(&sq->frame);
+-        pthread_mutex_destroy(&sq->lock);
++        EMFT(pthread_mutex_destroy)(&sq->lock);
+         av_freep(&sq->enc_idx);
+     }
+     av_freep(&sch->sq_enc);
+@@ -597,12 +598,12 @@
+ 
+     av_freep(&sch->sdp_filename);
+ 
+-    pthread_mutex_destroy(&sch->schedule_lock);
++    EMFT(pthread_mutex_destroy)(&sch->schedule_lock);
+ 
+-    pthread_mutex_destroy(&sch->mux_ready_lock);
++    EMFT(pthread_mutex_destroy)(&sch->mux_ready_lock);
+ 
+-    pthread_mutex_destroy(&sch->finish_lock);
+-    pthread_cond_destroy(&sch->finish_cond);
++    EMFT(pthread_mutex_destroy)(&sch->finish_lock);
++    EMFT(pthread_cond_destroy)(&sch->finish_cond);
+ 
+     av_freep(psch);
+ }
+@@ -624,19 +625,19 @@
+     sch->class    = &scheduler_class;
+     sch->sdp_auto = 1;
+ 
+-    ret = pthread_mutex_init(&sch->schedule_lock, NULL);
++    ret = EMFT(pthread_mutex_init)(&sch->schedule_lock, NULL);
+     if (ret)
+         goto fail;
+ 
+-    ret = pthread_mutex_init(&sch->mux_ready_lock, NULL);
++    ret = EMFT(pthread_mutex_init)(&sch->mux_ready_lock, NULL);
+     if (ret)
+         goto fail;
+ 
+-    ret = pthread_mutex_init(&sch->finish_lock, NULL);
++    ret = EMFT(pthread_mutex_init)(&sch->finish_lock, NULL);
+     if (ret)
+         goto fail;
+ 
+-    ret = pthread_cond_init(&sch->finish_cond, NULL);
++    ret = EMFT(pthread_cond_init)(&sch->finish_cond, NULL);
+     if (ret)
+         goto fail;
+ 
+@@ -916,7 +917,7 @@
+     if (!sq->frame)
+         return AVERROR(ENOMEM);
+ 
+-    ret = pthread_mutex_init(&sq->lock, NULL);
++    ret = EMFT(pthread_mutex_init)(&sq->lock, NULL);
+     if (ret)
+         return AVERROR(ret);
+ 
+@@ -1258,7 +1259,7 @@
+ 
+     av_assert0(stream_idx < mux->nb_streams);
+ 
+-    pthread_mutex_lock(&sch->mux_ready_lock);
++    EMFT(pthread_mutex_lock)(&sch->mux_ready_lock);
+ 
+     av_assert0(mux->nb_streams_ready < mux->nb_streams);
+ 
+@@ -1268,7 +1269,7 @@
+         sch->state >= SCH_STATE_STARTED)
+         ret = mux_init(sch, mux);
+ 
+-    pthread_mutex_unlock(&sch->mux_ready_lock);
++    EMFT(pthread_mutex_unlock)(&sch->mux_ready_lock);
+ 
+     return ret;
+ }
+@@ -1794,9 +1795,9 @@
+             goto fail;
+     }
+ 
+-    pthread_mutex_lock(&sch->schedule_lock);
++    EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+     schedule_update_locked(sch);
+-    pthread_mutex_unlock(&sch->schedule_lock);
++    EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+ 
+     return 0;
+ fail:
+@@ -1811,18 +1812,18 @@
+     // convert delay to absolute timestamp
+     timeout_us += av_gettime();
+ 
+-    pthread_mutex_lock(&sch->finish_lock);
++    EMFT(pthread_mutex_lock)(&sch->finish_lock);
+ 
+     if (sch->nb_mux_done < sch->nb_mux) {
+         struct timespec tv = { .tv_sec  =  timeout_us / 1000000,
+                                .tv_nsec = (timeout_us % 1000000) * 1000 };
+-        pthread_cond_timedwait(&sch->finish_cond, &sch->finish_lock, &tv);
++        EMFT(pthread_cond_timedwait)(&sch->finish_cond, &sch->finish_lock, &tv);
+     }
+ 
+     // abort transcoding if any task failed
+     ret = sch->nb_mux_done == sch->nb_mux || sch->task_failed;
+ 
+-    pthread_mutex_unlock(&sch->finish_lock);
++    EMFT(pthread_mutex_unlock)(&sch->finish_lock);
+ 
+     *transcode_ts = atomic_load(&sch->last_dts);
+ 
+@@ -1845,11 +1846,11 @@
+         av_assert0(enc->sq_idx[0] >= 0);
+         sq = &sch->sq_enc[enc->sq_idx[0]];
+ 
+-        pthread_mutex_lock(&sq->lock);
++        EMFT(pthread_mutex_lock)(&sq->lock);
+ 
+         sq_frame_samples(sq->sq, enc->sq_idx[1], ret);
+ 
+-        pthread_mutex_unlock(&sq->lock);
++        EMFT(pthread_mutex_unlock)(&sq->lock);
+     }
+ 
+     return 0;
+@@ -1895,16 +1896,16 @@
+             mux = &sch->mux[enc->dst[i].idx];
+             ms = &mux->streams[enc->dst[i].idx_stream];
+ 
+-            pthread_mutex_lock(&sch->schedule_lock);
++            EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+ 
+             ms->source_finished = 1;
+             schedule_update_locked(sch);
+ 
+-            pthread_mutex_unlock(&sch->schedule_lock);
++            EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+         }
+     }
+ 
+-    pthread_mutex_lock(&sq->lock);
++    EMFT(pthread_mutex_lock)(&sq->lock);
+ 
+     ret = sq_send(sq->sq, enc->sq_idx[1], SQFRAME(frame));
+     if (ret < 0)
+@@ -1945,7 +1946,7 @@
+     }
+ 
+ finish:
+-    pthread_mutex_unlock(&sq->lock);
++    EMFT(pthread_mutex_unlock)(&sq->lock);
+ 
+     return ret;
+ }
+@@ -2020,14 +2021,14 @@
+ 
+         // the muxer could have started between the above atomic check and
+         // locking the mutex, then this block falls through to normal send path
+-        pthread_mutex_lock(&sch->mux_ready_lock);
++        EMFT(pthread_mutex_lock)(&sch->mux_ready_lock);
+ 
+         if (!atomic_load(&mux->mux_started)) {
+             int ret = mux_queue_packet(mux, ms, pkt);
+             queued = ret < 0 ? ret : 1;
+         }
+ 
+-        pthread_mutex_unlock(&sch->mux_ready_lock);
++        EMFT(pthread_mutex_unlock)(&sch->mux_ready_lock);
+ 
+         if (queued < 0)
+             return queued;
+@@ -2051,14 +2052,14 @@
+     // TODO: use atomics to check whether this changes trailing dts
+     // to avoid locking unnecessarily
+     if (dts != AV_NOPTS_VALUE || !pkt) {
+-        pthread_mutex_lock(&sch->schedule_lock);
++        EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+ 
+         if (pkt) ms->last_dts = dts;
+         else     ms->source_finished = 1;
+ 
+         schedule_update_locked(sch);
+ 
+-        pthread_mutex_unlock(&sch->schedule_lock);
++        EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+     }
+ 
+     return 0;
+@@ -2209,13 +2210,13 @@
+             ret = err_merge(ret, err);
+     }
+ 
+-    pthread_mutex_lock(&sch->schedule_lock);
++    EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+ 
+     d->task_exited = 1;
+ 
+     schedule_update_locked(sch);
+ 
+-    pthread_mutex_unlock(&sch->schedule_lock);
++    EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+ 
+     return ret;
+ }
+@@ -2243,12 +2244,12 @@
+     av_assert0(stream_idx < mux->nb_streams);
+     tq_receive_finish(mux->queue, stream_idx);
+ 
+-    pthread_mutex_lock(&sch->schedule_lock);
++    EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+     mux->streams[stream_idx].source_finished = 1;
+ 
+     schedule_update_locked(sch);
+ 
+-    pthread_mutex_unlock(&sch->schedule_lock);
++    EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+ }
+ 
+ int sch_mux_sub_heartbeat(Scheduler *sch, unsigned mux_idx, unsigned stream_idx,
+@@ -2281,7 +2282,7 @@
+ {
+     SchMux *mux = &sch->mux[mux_idx];
+ 
+-    pthread_mutex_lock(&sch->schedule_lock);
++    EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+ 
+     for (unsigned i = 0; i < mux->nb_streams; i++) {
+         tq_receive_finish(mux->queue, i);
+@@ -2290,16 +2291,16 @@
+ 
+     schedule_update_locked(sch);
+ 
+-    pthread_mutex_unlock(&sch->schedule_lock);
++    EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+ 
+-    pthread_mutex_lock(&sch->finish_lock);
++    EMFT(pthread_mutex_lock)(&sch->finish_lock);
+ 
+     av_assert0(sch->nb_mux_done < sch->nb_mux);
+     sch->nb_mux_done++;
+ 
+-    pthread_cond_signal(&sch->finish_cond);
++    EMFT(pthread_cond_signal)(&sch->finish_cond);
+ 
+-    pthread_mutex_unlock(&sch->finish_lock);
++    EMFT(pthread_mutex_unlock)(&sch->finish_lock);
+ 
+     return 0;
+ }
+@@ -2339,7 +2340,7 @@
+     if (frame)
+         return tq_send(fg->queue, in_idx, frame);
+ 
+-    pthread_mutex_lock(&sch->schedule_lock);
++    EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+ 
+     if (!fg->inputs[in_idx].send_finished) {
+         fg->inputs[in_idx].send_finished = 1;
+@@ -2352,7 +2353,7 @@
+         schedule_update_locked(sch);
+     }
+ 
+-    pthread_mutex_unlock(&sch->schedule_lock);
++    EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+     return 0;
+ }
+ 
+@@ -2564,12 +2565,12 @@
+     // this check needs no locking because only the filtering thread
+     // updates this value
+     if (*in_idx != fg->best_input) {
+-        pthread_mutex_lock(&sch->schedule_lock);
++        EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+ 
+         fg->best_input = *in_idx;
+         schedule_update_locked(sch);
+ 
+-        pthread_mutex_unlock(&sch->schedule_lock);
++        EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+     }
+ 
+     if (*in_idx == fg->nb_inputs) {
+@@ -2610,7 +2611,7 @@
+     av_assert0(in_idx < fg->nb_inputs);
+     fi = &fg->inputs[in_idx];
+ 
+-    pthread_mutex_lock(&sch->schedule_lock);
++    EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+ 
+     if (!fi->receive_finished) {
+         fi->receive_finished = 1;
+@@ -2623,7 +2624,7 @@
+         schedule_update_locked(sch);
+     }
+ 
+-    pthread_mutex_unlock(&sch->schedule_lock);
++    EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+ }
+ 
+ int sch_filter_send(Scheduler *sch, unsigned fg_idx, unsigned out_idx, AVFrame *frame)
+@@ -2668,13 +2669,13 @@
+             ret = err_merge(ret, err);
+     }
+ 
+-    pthread_mutex_lock(&sch->schedule_lock);
++    EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+ 
+     fg->task_exited = 1;
+ 
+     schedule_update_locked(sch);
+ 
+-    pthread_mutex_unlock(&sch->schedule_lock);
++    EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+ 
+     return ret;
+ }
+@@ -2695,10 +2696,10 @@
+     av_assert0(fg_idx < sch->nb_filters);
+     fg = &sch->filters[fg_idx];
+ 
+-    pthread_mutex_lock(&sch->schedule_lock);
++    EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+     fg->best_input = fg->nb_inputs;
+     schedule_update_locked(sch);
+-    pthread_mutex_unlock(&sch->schedule_lock);
++    EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+ }
+ 
+ static int task_cleanup(Scheduler *sch, SchedulerNode node)
+@@ -2732,10 +2733,10 @@
+     if (ret == AVERROR_EOF)
+         ret = 0;
+     if (ret < 0) {
+-        pthread_mutex_lock(&sch->finish_lock);
++        EMFT(pthread_mutex_lock)(&sch->finish_lock);
+         sch->task_failed = 1;
+-        pthread_cond_signal(&sch->finish_cond);
+-        pthread_mutex_unlock(&sch->finish_lock);
++        EMFT(pthread_cond_signal)(&sch->finish_cond);
++        EMFT(pthread_mutex_unlock)(&sch->finish_lock);
+     }
+ 
+     av_log(task->func_arg, ret < 0 ? AV_LOG_ERROR : AV_LOG_VERBOSE,
+@@ -2756,7 +2757,7 @@
+     if (!task->thread_running)
+         return task_cleanup(sch, task->node);
+ 
+-    ret = pthread_join(task->thread, &thread_ret);
++    ret = EMFT(pthread_join)(task->thread, &thread_ret);
+     av_assert0(ret == 0);
+ 
+     task->thread_running = 0;
+@@ -2775,7 +2776,7 @@
+ 
+     // Ensure no other thread is currently in schedule_update_locked while
+     // we are choking all demuxers
+-    pthread_mutex_lock(&sch->schedule_lock);
++    EMFT(pthread_mutex_lock)(&sch->schedule_lock);
+ 
+     for (unsigned type = 0; type < 2; type++)
+         for (unsigned i = 0; i < (type ? sch->nb_demux : sch->nb_filters); i++) {
+@@ -2785,7 +2786,7 @@
+                 choke_demux(sch, i, 0); // unfreeze to allow draining
+         }
+ 
+-    pthread_mutex_unlock(&sch->schedule_lock);
++    EMFT(pthread_mutex_unlock)(&sch->schedule_lock);
+ 
+     for (unsigned i = 0; i < sch->nb_demux; i++) {
+         SchDemux *d = &sch->demux[i];
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/fftools/ffmpeg_sched.h b/fftools/ffmpeg_sched.h
+--- a/fftools/ffmpeg_sched.h
++++ b/fftools/ffmpeg_sched.h
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * Inter-thread scheduling/synchronization.
+  * Copyright (c) 2023 Anton Khirnov
+@@ -25,6 +26,13 @@
+ #include <stddef.h>
+ #include <stdint.h>
+ 
++#ifdef __EMSCRIPTEN__
++#include <emft-pthread.h>
++#define EMFT(x) emfiber_ ## x
++#else
++#define EMFT(x) x
++#endif
++
+ #include "ffmpeg_utils.h"
+ 
+ /*
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/fftools/ffprobe.c b/fftools/ffprobe.c
+--- a/fftools/ffprobe.c
++++ b/fftools/ffprobe.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * Copyright (c) 2007-2010 Stefano Sabatini
+  *
+@@ -29,6 +30,13 @@
+ #include <string.h>
+ #include <math.h>
+ 
++#if defined(__EMSCRIPTEN__) && HAVE_THREADS
++#include <emft-pthread.h>
++#define EMFT(x) emfiber_ ## x
++#else
++#define EMFT(x) x
++#endif
++
+ #include "libavformat/avformat.h"
+ #include "libavformat/version.h"
+ #include "libavcodec/avcodec.h"
+@@ -71,6 +79,8 @@
+ 
+ #include "libavutil/thread.h"
+ 
++static void ffprobe_cleanup_exit(int);
++
+ // attached as opaque_ref to packets/frames
+ typedef struct FrameData {
+     int64_t pkt_pos;
+@@ -90,8 +100,10 @@
+     int       nb_streams;
+ } InputFile;
+ 
++#ifndef __EMSCRIPTEN__
+ const char program_name[] = "ffprobe";
+ const int program_birth_year = 2007;
++#endif
+ 
+ static int do_analyze_frames = 0;
+ static int do_bitexact = 0;
+@@ -2614,7 +2626,7 @@
+ 
+     ifile->streams = av_calloc(fmt_ctx->nb_streams, sizeof(*ifile->streams));
+     if (!ifile->streams)
+-        exit(1);
++        ffprobe_cleanup_exit(1);
+     ifile->nb_streams = fmt_ctx->nb_streams;
+ 
+     /* bind a decoder to each input stream */
+@@ -2635,15 +2647,15 @@
+             err = filter_codec_opts(codec_opts, stream->codecpar->codec_id,
+                                     fmt_ctx, stream, codec, &opts, NULL);
+             if (err < 0)
+-                exit(1);
++                ffprobe_cleanup_exit(1);
+ 
+             ist->dec_ctx = avcodec_alloc_context3(codec);
+             if (!ist->dec_ctx)
+-                exit(1);
++                ffprobe_cleanup_exit(1);
+ 
+             err = avcodec_parameters_to_context(ist->dec_ctx, stream->codecpar);
+             if (err < 0)
+-                exit(1);
++                ffprobe_cleanup_exit(1);
+ 
+             if (do_show_log) {
+                 // For logging it is needed to disable at least frame threads as otherwise
+@@ -2659,7 +2671,7 @@
+             if (avcodec_open2(ist->dec_ctx, codec, &opts) < 0) {
+                 av_log(NULL, AV_LOG_WARNING, "Could not open codec for input stream %d\n",
+                        stream->index);
+-                exit(1);
++                ffprobe_cleanup_exit(1);
+             }
+ 
+             if ((t = av_dict_iterate(opts, NULL))) {
+@@ -3042,6 +3054,7 @@
+     return print_input_filename ? 0 : AVERROR(ENOMEM);
+ }
+ 
++#ifndef __EMSCRIPTEN__
+ void show_help_default(const char *opt, const char *arg)
+ {
+     av_log_set_callback(log_callback_help);
+@@ -3052,6 +3065,7 @@
+     show_help_children(avformat_get_class(), AV_OPT_FLAG_DECODING_PARAM);
+     show_help_children(avcodec_get_class(), AV_OPT_FLAG_DECODING_PARAM);
+ }
++#endif
+ 
+ /**
+  * Parse interval specification, according to the format:
+@@ -3363,7 +3377,59 @@
+             do_show_##varname = 1;                                      \
+     } while (0)
+ 
++#ifdef __EMSCRIPTEN__
++static void ffprobe_cleanup(void);
++static void ffprobe_cleanup()
++{
++    do_bitexact = do_count_frames = do_count_packets = do_read_frames =
++        do_read_packets = do_show_chapters = do_show_error = do_show_format =
++        do_show_frames = do_show_packets = do_show_programs =
++        do_show_stream_groups = do_show_stream_group_components =
++        do_show_streams = do_show_stream_disposition =
++        do_show_stream_group_disposition = do_show_data =
++        do_show_program_version = do_show_library_versions =
++        do_show_pixel_formats = 0;
++    do_show_chapter_tags = do_show_format_tags = do_show_frame_tags =
++        do_show_program_tags = do_show_stream_group_tags = do_show_stream_tags =
++        do_show_packet_tags = 0;
++    show_value_unit = use_value_prefix = use_byte_value_binary_prefix =
++        use_value_sexagesimal_format = 0;
++    show_private_data = 1;
++    show_optional_fields = SHOW_OPTIONAL_FIELDS_AUTO;
++
++    av_freep(&output_format);
++    av_freep(&stream_specifier);
++    av_freep(&show_data_hash);
++
++    av_freep(&read_intervals);
++    read_intervals_nb = 0;
++
++    find_stream_info = 1;
++
++    options = NULL;
++
++    av_freep(&input_filename);
++    av_freep(&print_input_filename);
++    iformat = NULL;
++    av_freep(&output_filename);
++
++    nb_streams = 0;
++    av_freep(&nb_streams_packets);
++    av_freep(&nb_streams_frames);
++    av_freep(&selected_streams);
++}
++
++static void ffprobe_cleanup_exit(int code)
++{
++    ffprobe_cleanup();
++    exit(code);
++}
++
++int ffprobe_main(int argc, char **argv);
++int ffprobe_main(int argc, char **argv)
++#else
+ int main(int argc, char **argv)
++#endif
+ {
+     const AVTextFormatter *f;
+     AVTextFormatContext *tctx;
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/fftools/thread_queue.c b/fftools/thread_queue.c
+--- a/fftools/thread_queue.c
++++ b/fftools/thread_queue.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * This file is part of FFmpeg.
+  *
+@@ -19,6 +20,13 @@
+ #include <stdint.h>
+ #include <string.h>
+ 
++#ifdef __EMSCRIPTEN__
++#include <emft-pthread.h>
++#define EMFT(x) emfiber_ ## x
++#else
++#define EMFT(x) x
++#endif
++
+ #include "libavutil/avassert.h"
+ #include "libavutil/container_fifo.h"
+ #include "libavutil/error.h"
+@@ -47,8 +55,8 @@
+     AVContainerFifo *fifo;
+     AVFifo          *fifo_stream_index;
+ 
+-    pthread_mutex_t lock;
+-    pthread_cond_t  cond;
++    EMFT(pthread_mutex_t) lock;
++    EMFT(pthread_cond_t)  cond;
+ };
+ 
+ void tq_free(ThreadQueue **ptq)
+@@ -63,8 +71,8 @@
+ 
+     av_freep(&tq->finished);
+ 
+-    pthread_cond_destroy(&tq->cond);
+-    pthread_mutex_destroy(&tq->lock);
++    EMFT(pthread_cond_destroy)(&tq->cond);
++    EMFT(pthread_mutex_destroy)(&tq->lock);
+ 
+     av_freep(ptq);
+ }
+@@ -79,15 +87,15 @@
+     if (!tq)
+         return NULL;
+ 
+-    ret = pthread_cond_init(&tq->cond, NULL);
++    ret = EMFT(pthread_cond_init)(&tq->cond, NULL);
+     if (ret) {
+         av_freep(&tq);
+         return NULL;
+     }
+ 
+-    ret = pthread_mutex_init(&tq->lock, NULL);
++    ret = EMFT(pthread_mutex_init)(&tq->lock, NULL);
+     if (ret) {
+-        pthread_cond_destroy(&tq->cond);
++        EMFT(pthread_cond_destroy)(&tq->cond);
+         av_freep(&tq);
+         return NULL;
+     }
+@@ -122,7 +130,7 @@
+     av_assert0(stream_idx < tq->nb_streams);
+     finished = &tq->finished[stream_idx];
+ 
+-    pthread_mutex_lock(&tq->lock);
++    EMFT(pthread_mutex_lock)(&tq->lock);
+ 
+     if (*finished & FINISHED_SEND) {
+         ret = AVERROR(EINVAL);
+@@ -130,7 +138,7 @@
+     }
+ 
+     while (!(*finished & FINISHED_RECV) && !av_fifo_can_write(tq->fifo_stream_index))
+-        pthread_cond_wait(&tq->cond, &tq->lock);
++        EMFT(pthread_cond_wait)(&tq->cond, &tq->lock);
+ 
+     if (*finished & FINISHED_RECV) {
+         ret = AVERROR_EOF;
+@@ -144,11 +152,11 @@
+         if (ret < 0)
+             goto finish;
+ 
+-        pthread_cond_broadcast(&tq->cond);
++        EMFT(pthread_cond_broadcast)(&tq->cond);
+     }
+ 
+ finish:
+-    pthread_mutex_unlock(&tq->lock);
++    EMFT(pthread_mutex_unlock)(&tq->lock);
+ 
+     return ret;
+ }
+@@ -200,7 +208,7 @@
+ 
+     *stream_idx = -1;
+ 
+-    pthread_mutex_lock(&tq->lock);
++    EMFT(pthread_mutex_lock)(&tq->lock);
+ 
+     while (1) {
+         size_t can_read = av_container_fifo_can_read(tq->fifo);
+@@ -209,17 +217,17 @@
+ 
+         // signal other threads if the fifo state changed
+         if (can_read != av_container_fifo_can_read(tq->fifo))
+-            pthread_cond_broadcast(&tq->cond);
++            EMFT(pthread_cond_broadcast)(&tq->cond);
+ 
+         if (ret == AVERROR(EAGAIN) && !(flags & THREAD_QUEUE_FLAG_NO_BLOCK)) {
+-            pthread_cond_wait(&tq->cond, &tq->lock);
++            EMFT(pthread_cond_wait)(&tq->cond, &tq->lock);
+             continue;
+         }
+ 
+         break;
+     }
+ 
+-    pthread_mutex_unlock(&tq->lock);
++    EMFT(pthread_mutex_unlock)(&tq->lock);
+ 
+     return ret;
+ }
+@@ -228,41 +236,41 @@
+ {
+     av_assert0(stream_idx < tq->nb_streams);
+ 
+-    pthread_mutex_lock(&tq->lock);
++    EMFT(pthread_mutex_lock)(&tq->lock);
+ 
+     /* mark the stream as send-finished;
+      * next time the consumer thread tries to read this stream it will get
+      * an EOF and recv-finished flag will be set */
+     tq->finished[stream_idx] |= FINISHED_SEND;
+     tq->choked = 0;
+-    pthread_cond_broadcast(&tq->cond);
++    EMFT(pthread_cond_broadcast)(&tq->cond);
+ 
+-    pthread_mutex_unlock(&tq->lock);
++    EMFT(pthread_mutex_unlock)(&tq->lock);
+ }
+ 
+ void tq_receive_finish(ThreadQueue *tq, unsigned int stream_idx)
+ {
+     av_assert0(stream_idx < tq->nb_streams);
+ 
+-    pthread_mutex_lock(&tq->lock);
++    EMFT(pthread_mutex_lock)(&tq->lock);
+ 
+     /* mark the stream as recv-finished;
+      * next time the producer thread tries to send for this stream, it will
+      * get an EOF and send-finished flag will be set */
+     tq->finished[stream_idx] |= FINISHED_RECV;
+-    pthread_cond_broadcast(&tq->cond);
++    EMFT(pthread_cond_broadcast)(&tq->cond);
+ 
+-    pthread_mutex_unlock(&tq->lock);
++    EMFT(pthread_mutex_unlock)(&tq->lock);
+ }
+ 
+ void tq_choke(ThreadQueue *tq, int choked)
+ {
+-    pthread_mutex_lock(&tq->lock);
++    EMFT(pthread_mutex_lock)(&tq->lock);
+ 
+     int prev_choked = tq->choked;
+     tq->choked = choked;
+     if (choked != prev_choked)
+-        pthread_cond_broadcast(&tq->cond);
++        EMFT(pthread_cond_broadcast)(&tq->cond);
+ 
+-    pthread_mutex_unlock(&tq->lock);
++    EMFT(pthread_mutex_unlock)(&tq->lock);
+ }
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/libavcodec/golomb.h b/libavcodec/golomb.h
+--- a/libavcodec/golomb.h
++++ b/libavcodec/golomb.h
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * exp golomb vlc stuff
+  * Copyright (c) 2003 Michael Niedermayer <michaelni@gmx.at>
+@@ -612,10 +613,10 @@
+     return i;
+ }
+ 
+-#define get_ue_golomb(a) get_ue(a, __FILE__, __func__, __LINE__)
+-#define get_se_golomb(a) get_se(a, __FILE__, __func__, __LINE__)
+-#define get_te_golomb(a, r)  get_te(a, r, __FILE__, __func__, __LINE__)
+-#define get_te0_golomb(a, r) get_te(a, r, __FILE__, __func__, __LINE__)
++#define get_ue_golomb(a) get_ue(a, "", __func__, __LINE__)
++#define get_se_golomb(a) get_se(a, "", __func__, __LINE__)
++#define get_te_golomb(a, r)  get_te(a, r, "", __func__, __LINE__)
++#define get_te0_golomb(a, r) get_te(a, r, "", __func__, __LINE__)
+ 
+ #endif /* TRACE */
+ #endif /* AVCODEC_GOLOMB_H */
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/libavcodec/libopenh264enc.c b/libavcodec/libopenh264enc.c
+--- a/libavcodec/libopenh264enc.c
++++ b/libavcodec/libopenh264enc.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * OpenH264 video encoder
+  * Copyright (C) 2014 Martin Storsjo
+@@ -372,7 +373,11 @@
+     sp.iPicHeight = avctx->height;
+ 
+     if (frame->pict_type == AV_PICTURE_TYPE_I) {
+-        (*s->encoder)->ForceIntraFrame(s->encoder, true);
++        (*s->encoder)->ForceIntraFrame(s->encoder, true
++#ifdef __EMSCRIPTEN__
++            , -1
++#endif
++        );
+     }
+ 
+     encoded = (*s->encoder)->EncodeFrame(s->encoder, &sp, &fbi);
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/libavcodec/libopusdec.c b/libavcodec/libopusdec.c
+--- a/libavcodec/libopusdec.c
++++ b/libavcodec/libopusdec.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * Opus decoder using libopus
+  * Copyright (c) 2012 Nicolas George
+@@ -63,8 +64,8 @@
+     }
+ 
+     avc->sample_rate    = 48000;
+-    avc->sample_fmt     = avc->request_sample_fmt == AV_SAMPLE_FMT_FLT ?
+-                          AV_SAMPLE_FMT_FLT : AV_SAMPLE_FMT_S16;
++    avc->sample_fmt     = avc->request_sample_fmt == AV_SAMPLE_FMT_S16 ?
++                          AV_SAMPLE_FMT_S16 : AV_SAMPLE_FMT_FLT;
+     av_channel_layout_uninit(&avc->ch_layout);
+     if (channels > 8) {
+         avc->ch_layout.order       = AV_CHANNEL_ORDER_UNSPEC;
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/libavformat/Makefile b/libavformat/Makefile
+--- a/libavformat/Makefile
++++ b/libavformat/Makefile
+@@ -1,3 +1,4 @@
++# Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01.
+ NAME = avformat
+ DESC = FFmpeg container format library
+ 
+@@ -732,6 +733,10 @@
+ OBJS-$(CONFIG_UDPLITE_PROTOCOL)          += udp.o ip.o
+ OBJS-$(CONFIG_UNIX_PROTOCOL)             += unix.o
+ 
++# libav.js
++OBJS-$(CONFIG_JSFETCH_PROTOCOL)          += jsfetch.o
++# /libav.js
++
+ # external library protocols
+ OBJS-$(CONFIG_LIBAMQP_PROTOCOL)          += libamqp.o
+ OBJS-$(CONFIG_LIBRIST_PROTOCOL)          += librist.o
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/libavformat/aviobuf.c b/libavformat/aviobuf.c
+--- a/libavformat/aviobuf.c
++++ b/libavformat/aviobuf.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * buffered I/O
+  * Copyright (c) 2000,2001 Fabrice Bellard
+@@ -19,6 +20,10 @@
+  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
+  */
+ 
++#ifdef __EMSCRIPTEN__
++#include <emscripten.h>
++#endif
++
+ #include "libavutil/bprint.h"
+ #include "libavutil/crc.h"
+ #include "libavutil/dict.h"
+@@ -133,6 +138,12 @@
+     av_freep(ps);
+ }
+ 
++#ifdef __EMSCRIPTEN__
++EM_JS(static void, writeoutEmscriptenOOM, (), {
++    throw new Error("Out of memory");
++});
++#endif
++
+ static void writeout(AVIOContext *s, const uint8_t *data, int len)
+ {
+     FFIOContext *const ctx = ffiocontext(s);
+@@ -147,6 +158,10 @@
+             ret = s->write_packet(s->opaque, data, len);
+         if (ret < 0) {
+             s->error = ret;
++#ifdef __EMSCRIPTEN__
++            if (ret == AVERROR(ENOMEM))
++                writeoutEmscriptenOOM();
++#endif
+         } else {
+             ctx->bytes_written += len;
+             s->bytes_written = ctx->bytes_written;
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/libavformat/file.c b/libavformat/file.c
+--- a/libavformat/file.c
++++ b/libavformat/file.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * buffered file I/O
+  * Copyright (c) 2001 Fabrice Bellard
+@@ -45,6 +46,10 @@
+ #include "os_support.h"
+ #include "url.h"
+ 
++#ifdef __EMSCRIPTEN__
++#include <emscripten.h>
++#endif
++
+ /* Some systems may not have S_ISFIFO */
+ #ifndef S_ISFIFO
+ #  ifdef S_IFIFO
+@@ -141,12 +146,46 @@
+     .version    = LIBAVUTIL_VERSION_INT,
+ };
+ 
++/* libav.js */
++#ifdef __EMSCRIPTEN__
++EM_JS(void, libavjs_wait_reader, (int fd), {
++    return Asyncify.handleAsync(function() {
++        return new Promise(function(res) {
++#ifndef __EMSCRIPTEN_PTHREADS__
++            var name = Module.fdName(fd);
++#else
++            var name = "" + fd;
++#endif
++            var waiters = Module.ff_reader_dev_waiters[name];
++            if (!waiters)
++                waiters = Module.ff_reader_dev_waiters[name] = [];
++            waiters.push(res);
++#ifdef __EMSCRIPTEN_PTHREADS__
++            postMessage({c: "libavjs_wait_reader", fd: fd});
++#endif
++        });
++    });
++});
++#endif
++/* /libav.js */
++
+ static int file_read(URLContext *h, unsigned char *buf, int size)
+ {
+     FileContext *c = h->priv_data;
+     int ret;
+     size = FFMIN(size, c->blocksize);
+     ret = read(c->fd, buf, size);
++
++    /* libav.js */
++#ifdef __EMSCRIPTEN__
++    while (ret < 0 && errno == EAGAIN) {
++        /* wait for more data */
++        libavjs_wait_reader(c->fd);
++        ret = read(c->fd, buf, size);
++    }
++#endif
++    /* /libav.js */
++
+     if (ret == 0 && c->follow)
+         return AVERROR(EAGAIN);
+     if (ret == 0)
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/libavformat/hls.c b/libavformat/hls.c
+--- a/libavformat/hls.c
++++ b/libavformat/hls.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * Apple HTTP Live Streaming demuxer
+  * Copyright (c) 2010 Martin Storsjo
+@@ -715,6 +716,8 @@
+         is_http = 1;
+     } else if (av_strstart(proto_name, "data", NULL)) {
+         ;
++    } else if (av_strstart(proto_name, "jsfetch", NULL)) {
++        ;
+     } else
+         return AVERROR_INVALIDDATA;
+ 
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/libavformat/jsfetch.c b/libavformat/jsfetch.c
+--- a/libavformat/jsfetch.c
++++ b/libavformat/jsfetch.c
+@@ -0,0 +1,336 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
++/*
++ * JavaScript fetch metaprotocol for ffmpeg client
++ * Copyright (c) 2023 Yahweasel and contributors
++ *
++ * This file is part of FFmpeg in libav.js. The following license applies only
++ * to this file.
++ *
++ * Permission to use, copy, modify, and/or distribute this software for any
++ * purpose with or without fee is hereby granted.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
++ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
++ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
++ * SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
++ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
++ * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
++ * CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
++ */
++
++#include "config.h"
++#include "config_components.h"
++
++#include "libavutil/error.h"
++#include "libavutil/opt.h"
++
++#include "url.h"
++
++#include <emscripten.h>
++#include <errno.h>
++
++typedef struct JSFetchContext {
++    const AVClass *class;
++    // All of the real information is stored in a JavaScript structure
++    int idx;
++    uint64_t off, filesize;
++    int seekable;
++} JSFetchContext;
++
++static const AVOption options[] = {
++    { NULL }
++};
++
++#if CONFIG_JSFETCH_PROTOCOL
++static const AVClass jsfetch_context_class = {
++    .class_name = "jsfetch",
++    .item_name = av_default_item_name,
++    .option = options,
++    .version = LIBAVUTIL_VERSION_INT
++};
++
++/**
++ * Open a fetch connection (JavaScript side).
++ */
++EM_JS(int, jsfetch_open_js, (const char *url, uint64_t start_offset), {
++    return Asyncify.handleAsync(function() {
++            url = UTF8ToString(url);
++            var fetchUrl = url.slice(0, 8) === "jsfetch:" ? url.slice(8) : url;
++        return Promise.all([]).then(function() {
++            var fetchOptions = {};
++            
++            if (start_offset > 0) {
++                fetchOptions.headers = {
++                    'Range': 'bytes=' + start_offset + '-'
++                };
++            }
++            
++            // Create AbortController for cancellation
++            var abortController = new AbortController();
++            fetchOptions.signal = abortController.signal;
++            
++            return fetch(fetchUrl, fetchOptions).then(function(response) {
++                return {response: response, abortController: abortController};
++            });
++        }).then(function(result) {
++            var response = result.response;
++            var abortController = result.abortController;
++            if (!Module.libavjsJSFetch)
++                Module.libavjsJSFetch = {ctr: 1, fetches: {}};
++            var jsf = Module.libavjsJSFetch;
++            var idx = jsf.ctr++;
++            var reader = response.body.getReader();
++            var jsfo = jsf.fetches[idx] = {
++                url: fetchUrl,
++                response: response,
++                reader: reader,
++                abortController: abortController,
++                buf: null,
++                rej: null,
++                filesize: 0,
++            };
++            
++            var contentLength = response.headers.get('Content-Length');
++            var contentRange = response.headers.get('Content-Range');
++            
++            if (contentRange) {
++                // Parse "bytes start-end/total" format
++                var match = contentRange.match(/bytes \\\\d+-\\\\d+\\\\/(\\\\d+)/);
++                if (match) {
++                    jsfo.filesize = parseInt(match[1]);
++                }
++            } else if (contentLength && start_offset === 0) {
++                jsfo.filesize = parseInt(contentLength);
++            }
++            return idx;
++        }).catch(function(ex) {
++            Module.fsThrownError = ex;
++            console.error(ex);
++            return -11 /* ECANCELED */;
++        });
++    });
++});
++
++/**
++ * Get file size from JavaScript side.
++ */
++EM_JS(uint64_t, jsfetch_get_filesize_js, (int idx), {
++    var jsfo = Module.libavjsJSFetch.fetches[idx];
++    return jsfo ? jsfo.filesize : 0;
++});
++
++/**
++ * Open a fetch connection.
++ */
++static int jsfetch_open(URLContext *h, const char *url, int flags, AVDictionary **options)
++{
++    JSFetchContext *ctx = h->priv_data;
++    ctx->off = 0;
++    ctx->seekable = -1; // probe seekability
++    ctx->idx = jsfetch_open_js(url, 0);
++    
++    if (ctx->idx > 0) {
++        ctx->filesize = jsfetch_get_filesize_js(ctx->idx);
++        // If we got a filesize, assume seekable. Otherwise keep as streaming.
++        if (ctx->filesize > 0) {
++            h->is_streamed = 0;
++            ctx->seekable = 1;
++        } else {
++            h->is_streamed = 1;
++            ctx->seekable = 0;
++        }
++        return 0;
++    }
++    return ctx->idx;
++}
++
++/**
++ * Read from a fetch connection (JavaScript side).
++ */
++EM_JS(int, jsfetch_read_js, (int idx, unsigned char *toBuf, int size), {
++      var jsfo = Module.libavjsJSFetch.fetches[idx];
++      return Asyncify.handleAsync(async function () {
++        try {
++          if (jsfo.buf && jsfo.buf.value && jsfo.buf.value.length > 0) {
++            const chunk = jsfo.buf.value;
++            const len = Math.min(size, chunk.length);
++
++            Module.HEAPU8.set(chunk.subarray(0, len), toBuf);
++            jsfo.buf.value = chunk.subarray(len);
++            if (jsfo.buf.value.length === 0) {
++              jsfo.buf = null;
++            }
++            return len;
++          }
++
++          const res = await jsfo.reader.read();
++          if (res.done) {
++            return -0x20464f45;
++          }
++
++          const chunk = res.value;
++          const len = Math.min(size, chunk.length);
++          Module.HEAPU8.set(chunk.subarray(0, len), toBuf);
++
++          if (chunk.length > len) {
++            jsfo.buf = { value: chunk.subarray(len) };
++          } else {
++            jsfo.buf = null;
++          }
++
++          return len;
++        } catch (e) {
++          console.error("jsfetch_read_js error", e);
++          Module.fsThrownError = e;
++          return -11;
++        }
++      });
++});
++
++/**
++ * Read from a fetch connection.
++ */
++static int jsfetch_read(URLContext *h, unsigned char *buf, int size)
++{
++    JSFetchContext *ctx = h->priv_data;
++    return jsfetch_read_js(ctx->idx, buf, size);
++}
++
++EM_JS(int, jsfetch_seek_js, (int old_idx, const char *url, uint64_t start_offset), {
++    return Asyncify.handleAsync(function () {
++        url = UTF8ToString(url);
++        var fetchUrl = url.slice(0, 8) === "jsfetch:" ? url.slice(8) : url;
++        return Promise.all([])
++          .then(function () {
++            var fetchOptions = {
++              headers: { Range: "bytes=" + start_offset + "-" },
++            };
++            var abortController = new AbortController();
++            fetchOptions.signal = abortController.signal;
++            return fetch(fetchUrl, fetchOptions).then(function (response) {
++              return { response: response, abortController: abortController };
++            });
++          })
++          .then(function (result) {
++            var response = result.response;
++            var abortController = result.abortController;
++            if (!Module.libavjsJSFetch)
++              Module.libavjsJSFetch = { ctr: 1, fetches: {} };
++            var jsf = Module.libavjsJSFetch;
++            if (old_idx > 0 && jsf.fetches[old_idx]) {
++              try {
++                jsf.fetches[old_idx].buf = null;
++                jsf.fetches[old_idx].reader.cancel();
++                if (jsf.fetches[old_idx].abortController) {
++                  jsf.fetches[old_idx].abortController.abort();
++                }
++              } catch (ex) {}
++              delete jsf.fetches[old_idx];
++            }
++            var idx = jsf.ctr++;
++            var reader = response.body.getReader();
++            var jsfo = (jsf.fetches[idx] = {
++              url: fetchUrl,
++              response: response,
++              reader: reader,
++              abortController: abortController,
++              buf: null,
++              rej: null,
++              filesize: 0,
++            });
++            var contentRange = response.headers.get("Content-Range");
++            if (contentRange) {
++              var match = contentRange.match(/bytes \\\\d+-\\\\d+\\\\/(\\\\d+)/);
++              if (match) {
++                jsfo.filesize = parseInt(match[1]);
++              }
++            }
++
++            return idx;
++          })
++          .catch(function (ex) {
++            Module.fsThrownError = ex;
++            console.error(ex);
++            return -11;
++          });
++      });
++});
++
++/**
++ * Close a fetch connection (JavaScript side).
++ */
++EM_JS(void, jsfetch_close_js, (int idx), {
++    var jsfo = Module.libavjsJSFetch.fetches[idx];
++    if (jsfo) {
++        try {
++            jsfo.reader.cancel();
++            if (jsfo.abortController) {
++                jsfo.abortController.abort();
++            }
++        } catch (ex) {}
++        delete Module.libavjsJSFetch.fetches[idx];
++    }
++});
++
++/**
++ * Seek to a position in the fetch stream.
++ */
++static int64_t jsfetch_seek(URLContext *h, int64_t off, int whence)
++{
++    JSFetchContext *ctx = h->priv_data;
++    int64_t old_off = ctx->off;
++    
++    if (whence == AVSEEK_SIZE)
++        return ctx->filesize;
++    else if (((whence == SEEK_CUR && off == 0) ||
++              (whence == SEEK_SET && off == ctx->off)))
++        return ctx->off;
++    else if ((ctx->filesize == UINT64_MAX && whence == SEEK_END))
++        return AVERROR(ENOSYS);
++
++    if (whence == SEEK_CUR)
++        off += ctx->off;
++    else if (whence == SEEK_END)
++        off += ctx->filesize;
++    else if (whence != SEEK_SET)
++        return AVERROR(EINVAL);
++    if (off < 0)
++        return AVERROR(EINVAL);
++    ctx->off = off;
++
++    if (ctx->off && h->is_streamed)
++        return AVERROR(ENOSYS);
++
++    int new_idx = jsfetch_seek_js(ctx->idx, h->filename, off);
++    if (new_idx < 0) {
++       ctx->off = old_off;
++       return old_off;
++    }
++    
++    ctx->idx = new_idx;
++
++    return off;
++}
++
++/**
++ * Close a fetch connection.
++ */
++static int jsfetch_close(URLContext *h)
++{
++    JSFetchContext *ctx = h->priv_data;
++    jsfetch_close_js(ctx->idx);
++    return 0;
++}
++
++const URLProtocol ff_jsfetch_protocol = {
++    .name               = "jsfetch",
++    .url_open2          = jsfetch_open,
++    .url_read           = jsfetch_read,
++    .url_seek           = jsfetch_seek,
++    .url_close          = jsfetch_close,
++    .priv_data_size     = sizeof(JSFetchContext),
++    .priv_data_class    = &jsfetch_context_class,
++    .flags              = URL_PROTOCOL_FLAG_NETWORK,
++    .default_whitelist  = "jsfetch,http,https"
++};
++#endif
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/libavformat/oggdec.c b/libavformat/oggdec.c
+--- a/libavformat/oggdec.c
++++ b/libavformat/oggdec.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * Ogg bitstream support
+  * Luca Barbato <lu_zero@gentoo.org>
+@@ -326,10 +327,12 @@
+     int flags, nsegs;
+     uint64_t gp;
+     uint32_t serial;
+-    uint32_t crc, crc_tmp;
++    uint32_t crc /*, crc_tmp*/;
+     int size = 0, idx;
+     int64_t version, page_pos;
++#if 0
+     int64_t start_pos;
++#endif
+     uint8_t sync[4];
+     uint8_t segments[255];
+     uint8_t *readout_buf;
+@@ -366,6 +369,7 @@
+         return AVERROR_INVALIDDATA;
+     }
+ 
++#if 0
+     /* 0x4fa9b05f = av_crc(AV_CRC_32_IEEE, 0x0, "OggS", 4) */
+     ffio_init_checksum(bc, ff_crc04C11DB7_update, 0x4fa9b05f);
+ 
+@@ -374,6 +378,7 @@
+     if (ret < 0)
+         return ret;
+     start_pos = avio_tell(bc);
++#endif
+ 
+     version = avio_r8(bc);
+     flags   = avio_r8(bc);
+@@ -381,10 +386,14 @@
+     serial  = avio_rl32(bc);
+     avio_rl32(bc); /* seq */
+ 
++#if 0
+     crc_tmp = ffio_get_checksum(bc);
++#endif
+     crc     = avio_rb32(bc);
++#if 0
+     crc_tmp = ff_crc04C11DB7_update(crc_tmp, (uint8_t[4]){0}, 4);
+     ffio_init_checksum(bc, ff_crc04C11DB7_update, crc_tmp);
++#endif
+ 
+     nsegs    = avio_r8(bc);
+     page_pos = avio_tell(bc) - 27;
+@@ -416,6 +425,7 @@
+         return ret < 0 ? ret : AVERROR_EOF;
+     }
+ 
++#if 0
+     if (crc ^ ffio_get_checksum(bc)) {
+         av_log(s, AV_LOG_ERROR, "CRC mismatch!\n");
+         if (idx < 0)
+@@ -435,6 +445,7 @@
+         *sid = -1;
+         return 0;
+     }
++#endif
+ 
+     /* CRC is correct so we can be 99% sure there's an actual change here */
+     if (idx < 0) {
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/libavformat/protocols.c b/libavformat/protocols.c
+--- a/libavformat/protocols.c
++++ b/libavformat/protocols.c
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * This file is part of FFmpeg.
+  *
+@@ -80,6 +81,10 @@
+ extern const URLProtocol ff_ipfs_gateway_protocol;
+ extern const URLProtocol ff_ipns_gateway_protocol;
+ 
++/* libav.js */
++extern const URLProtocol ff_jsfetch_protocol;
++/* /libav.js */
++
+ #include "libavformat/protocol_list.c"
+ 
+ const AVClass *ff_urlcontext_child_class_iterate(void **iter)
+diff -urN -x 'build-*' -x PATCHED -x '*.orig' a/libavutil/avassert.h b/libavutil/avassert.h
+--- a/libavutil/avassert.h
++++ b/libavutil/avassert.h
+@@ -1,3 +1,4 @@
++/* Changed for Quinoa's build by the FFmpeg patches of libav.js. Date of change: 2027-01-01. */
+ /*
+  * copyright (c) 2010 Michael Niedermayer <michaelni@gmx.at>
+  *
+@@ -42,7 +43,7 @@
+ #define av_assert0(cond) do {                                           \
+     if (!(cond)) {                                                      \
+         av_log(NULL, AV_LOG_PANIC, "Assertion %s failed at %s:%d\n",    \
+-               AV_STRINGIFY(cond), __FILE__, __LINE__);                 \
++               AV_STRINGIFY(cond), __func__, __LINE__);                 \
+         abort();                                                        \
+     }                                                                   \
+ } while (0)

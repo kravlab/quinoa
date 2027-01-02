@@ -12,7 +12,7 @@ On every push to `main` that changes code, CI runs these checks by itself. After
 - The job `android` runs the smoke suite in an Android emulator [QA-15].
 - The benchmark jobs publish reports. No deploy waits for them [QA-19].
 
-This list adds what automation does not cover: installing and running as an installed app, fullscreen, gestures, and the import speed of a large dictionary on a real device [QA-16].
+This list adds what automation does not cover: installing and running as an installed app, fullscreen, gestures, the import speed of a large dictionary on a real device, and old video formats: their speed, a long film, the decoder and its licences [QA-16].
 
 For manual testing during development, use the preview of the branch over HTTPS with Chrome remote debugging [QA-16]:
 
@@ -110,6 +110,33 @@ Test the preview of the commit that you will release. Copy to the phone: two vid
 - [ ] Open the video and the SRT file, play, and tap a Word. Expected: the video pauses and the bottom sheet shows the translation [BUILD-7, POP-7].
 - [ ] Turn airplane mode off.
 
+### Old video formats and the decoder
+
+Copy to the phone a film in an old format that is longer than an hour, such as an AVI or a VOB file of a DVD, an SRT file for it, and an MKV whose only sound is AC-3. The first two steps need a phone on which the question about the decoder was never answered: if needed, delete the data of the preview's site in Chrome before you start section 3.
+
+- [ ] Open the installed app. Expected: the empty video area asks about the decoder, with "Download" and "Not now" [UI-14].
+- [ ] Tap "Not now", close the app and open it again. Expected: the question is gone [UI-14].
+- [ ] Tap "Open file" and pick the old film and its SRT file. Expected: a message and a Notice say that it cannot be opened without the decoder, with "Download" [OPEN-19].
+- [ ] Tap "Download". Expected: the film opens with its subtitles [OPEN-19].
+- [ ] In the app menu, tap Settings. Expected: "Old video formats" says "Downloaded" and has "Remove" [UI-13].
+- [ ] Close the app, turn on airplane mode with Wi-Fi off, open the app, the film and its SRT file, and play. Expected: picture, sound and subtitles [BUILD-7, BUILD-25]. Turn airplane mode off.
+- [ ] In Settings, tap "Remove". Expected: "Not downloaded" [UI-13, BUILD-25].
+- [ ] Open the MKV. Expected: it plays without sound, with a Notice that offers "Download" [PLAY-30]. A phone with an AC-3 decoder of its own plays it with sound; then skip the next step.
+- [ ] Tap "Download" in the Notice. Expected: the film goes on from the same place, with sound [PLAY-30].
+
+Speed and a long film:
+
+- [ ] Open the old film and play it at speed 1.0 for ten minutes. Expected: it starts without waiting for the whole file, does not stop, and picture and sound stay in step [PLAY-29].
+- [ ] In the Speed menu, choose 2.0 and play for two minutes. Expected: speech keeps its pitch [PLAY-4]. Playback may have to wait; note in the record of runs whether it did.
+- [ ] Drag the time slider far ahead, then back. Expected: each time the picture of the asked position comes up [PLAY-29].
+- [ ] Play the film to its end without leaving the app. Expected: it reaches the end with no error and no reload of the app [PLAY-29].
+
+Codecs of the decoder that no clip covers, so that no test opens them [OPEN-18, QA-24]. WMV 3 and VC-1 are not in the decoder at all [BUILD-24].
+
+- [ ] For each of these of which you have a file, open the file. Expected: picture and sound.
+  - Picture: MS MPEG-4 version 1, Intel H.263, and MPEG-4 in AVI with packed B-frames.
+  - Sound: WMA Pro, WMA Lossless, WMA Voice.
+
 ### Update to a new version
 
 - [ ] Close the app. Push a new commit to the same branch, start CI on it (section 1) and wait for the job `preview` to pass. Expected: the job is green.
@@ -185,6 +212,8 @@ The first result is the reference. Compare later runs on the same phone with it.
 
 - [ ] On GitHub, open the CI run of the push to `main`. Expected: the job `production` is green, so the published files and headers are those of the build.
 - [ ] Open the app at its address, then About in the app menu. Expected: the build version is the hash of the released commit [BUILD-23].
+- [ ] In About, open each link about the licences: the third-party notices, the text of LGPL 2.1 and the source of the decoder. Expected: each opens from the address of the app [UI-4].
+- [ ] Open `https://app.example.com/decoder-source/ffmpeg-9.0.2.tar.xz`, and the same for `libav.js-6.11.9.0.2.tar.xz` and `emfiberthreads-1.3.tar.gz`. Expected: each file downloads [BUILD-24].
 
 ## 6. Record of runs
 

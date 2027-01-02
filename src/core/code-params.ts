@@ -22,9 +22,14 @@ export interface CodeParams {
     readonly file: string;
     readonly reason: OpenFailureReason;
   };
+  /** The browser cannot play the file, and the decoder that might is not there. */
+  "open.needs-decoder": { readonly file: string };
   "open.state-unavailable": { readonly file: string };
   "app.unexpected-error": Record<string, never>;
+  "app.decoder-not-downloaded": Record<string, never>;
   "play.failed": { readonly file: string };
+  /** The video plays, and no Audio track of it can be without the decoder. */
+  "play.sound-needs-decoder": { readonly file: string };
   /** The Audio track that could not be put in place. */
   "play.audio-track-failed": AudioTrackName;
   "sub.file-not-readable": { readonly file: string };

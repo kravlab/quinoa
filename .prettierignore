@@ -9,6 +9,11 @@ skills-lock.json
 pnpm-lock.yaml
 # Written by scripts/stardict-fixtures.ts, whose test holds it to its output.
 tests/fixtures/stardict/expected.json
+# The decoder: built by public/decoder-source/build.sh, and its source.
+public/decoder-source/
+src/platform/worker/conversion/libav/*.mjs
+# Videos: transport streams are called .ts too.
+tests/fixtures/video/
 
 # Build and test output.
 dist/

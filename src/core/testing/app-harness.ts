@@ -14,6 +14,7 @@ import { FakeAppStorage } from "./fake-app-storage.ts";
 import { FakeAppUpdates } from "./fake-app-updates.ts";
 import { FakeCharsetDetector } from "./fake-charset-detector.ts";
 import { FakeClock } from "./fake-clock.ts";
+import { FakeConversionDecoder } from "./fake-conversion-decoder.ts";
 import { FakeDictionaryStore } from "./fake-dictionary-store.ts";
 import { FakeFileAccess } from "./fake-file-access.ts";
 import { FakeFullscreen } from "./fake-fullscreen.ts";
@@ -58,6 +59,7 @@ export class AppHarness {
   readonly storageQuota: FakeStorageQuota;
   readonly appUpdates: FakeAppUpdates;
   readonly otherTabs: FakeOtherTabs;
+  readonly conversionDecoder: FakeConversionDecoder;
   #reloads = 0;
   readonly #outcomes: OpenOutcome[] = [];
 
@@ -85,6 +87,7 @@ export class AppHarness {
     reloadMemory = new FakeReloadMemory(),
     appUpdates = new FakeAppUpdates(),
     otherTabs = new FakeOtherTabs(),
+    conversionDecoder = new FakeConversionDecoder({ state: "present" }),
   }: {
     fullscreen?: FakeFullscreen;
     translationSourceTypes?: readonly TranslationSourceType[];
@@ -97,6 +100,7 @@ export class AppHarness {
     reloadMemory?: FakeReloadMemory;
     appUpdates?: FakeAppUpdates;
     otherTabs?: FakeOtherTabs;
+    conversionDecoder?: FakeConversionDecoder;
   } = {}) {
     this.fullscreen = fullscreen;
     this.storage = storage;
@@ -106,12 +110,14 @@ export class AppHarness {
     this.storageQuota = storageQuota;
     this.appUpdates = appUpdates;
     this.otherTabs = otherTabs;
+    this.conversionDecoder = conversionDecoder;
     this.app = createApp(
       {
         dictionaryStore,
         storageQuota,
         appUpdates,
         otherTabs,
+        conversionDecoder,
         fullscreen,
         translationSourceTypes,
         storage,

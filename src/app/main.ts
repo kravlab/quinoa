@@ -5,10 +5,12 @@ import { findMissingApis } from "../core/start-check.ts";
 import { chooseUi, type UiKind } from "../core/ui-choice.ts";
 import { createApiDetector } from "../platform/api-detector.ts";
 import { createAppInstaller } from "../platform/browser-app-installer.ts";
+import { BrowserOrConversionEngine } from "../platform/browser-or-conversion-engine.ts";
 import { createStorageQuota } from "../platform/browser-storage-quota.ts";
 import { createOtherTabs } from "../platform/broadcast-other-tabs.ts";
 import { createCharsetDetector } from "../platform/charset-detector.ts";
 import { createConsoleLogger } from "../platform/console-logger.ts";
+import { createConversionDecoder } from "../platform/decoder-store.ts";
 import { WorkerDictionaryStore } from "../platform/dictionary-store.ts";
 import { createDocumentFullscreen } from "../platform/document-fullscreen.ts";
 import { createFileAccess } from "../platform/file-access.ts";
@@ -28,7 +30,6 @@ import { createHasher } from "../platform/subtle-hasher.ts";
 import { createSystemClock } from "../platform/system-clock.ts";
 import { createTextDecoding } from "../platform/text-decoding.ts";
 import { watchUncaughtErrors } from "../platform/uncaught-errors.ts";
-import { VideoElementEngine } from "../platform/video-element-engine.ts";
 
 /** What a UI module exports. */
 interface UiModule {
@@ -63,10 +64,12 @@ if (missing.length > 0) {
   // Removed before the UI is loaded, so that a slow download cannot let the
   // stylesheet show the page in a supported browser.
   unsupported?.remove();
+  const conversionDecoder = createConversionDecoder();
   const app = createApp({
     fileAccess: createFileAccess(),
     // The only engine there is, whatever the file (ARCH-11).
-    createEngine: () => new VideoElementEngine(),
+    createEngine: () => new BrowserOrConversionEngine(conversionDecoder),
+    conversionDecoder,
     textDecoding: createTextDecoding(),
     charsetDetector: createCharsetDetector(),
     // Only those from outside core, which adds the imported dictionaries itself.

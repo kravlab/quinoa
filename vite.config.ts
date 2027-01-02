@@ -5,9 +5,11 @@ import { defineConfig } from "vite";
 
 import { buildVersion } from "./scripts/build-version.ts";
 import { headersPlugin } from "./scripts/vite-headers-plugin.ts";
+import { licensePlugin } from "./scripts/vite-license-plugin.ts";
 import { messagesPlugin } from "./scripts/vite-messages-plugin.ts";
 import { pwaPlugin } from "./scripts/vite-pwa.ts";
 import { workerSettings } from "./scripts/vite-worker-settings.ts";
+import { DECODER_CACHE } from "./src/platform/decoder-cache.ts";
 import { t, type MessageKey } from "./src/ui/shared/messages.ts";
 
 export default defineConfig({
@@ -17,7 +19,23 @@ export default defineConfig({
     // scripts import no application code (QA-7), so the catalog is passed in
     // here. A key read from markup is unchecked: the plugin rejects unknown ones.
     messagesPlugin({ lookup: (key) => t(key as MessageKey) }),
-    pwaPlugin({ name: t("app.name") }),
+    // The text of the decoder's licence, which the repository holds only inside
+    // the source of FFmpeg.
+    licensePlugin({
+      archive: "public/decoder-source/ffmpeg-9.0.2.tar.xz",
+      member: "ffmpeg-9.0.2/COPYING.LGPLv2.1",
+      fileName: "licenses/LGPL-2.1.txt",
+    }),
+    pwaPlugin({
+      name: t("app.name"),
+      // The decoder of old video formats is downloaded when the user asks, and
+      // its source is there for whoever wants it (ADR 0005).
+      onRequest: {
+        directory: "src/platform/worker/conversion/libav",
+        cacheName: DECODER_CACHE,
+      },
+      servedOnly: ["decoder-source"],
+    }),
   ],
   // The commit that is built, for About and the console (BUILD-23).
   define: {
